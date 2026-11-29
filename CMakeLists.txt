@@ -2,6 +2,50 @@ cmake_minimum_required(VERSION 3.25)
 
 project(EntornVGI LANGUAGES C CXX)
 
+# Quest's NativeActivity is intentionally a separate, narrow build route. Keep
+# the established desktop dependency graph and src/ target untouched.
+if(ANDROID)
+	if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
+		message(FATAL_ERROR "The Quest route supports only ANDROID_ABI=arm64-v8a.")
+	endif()
+	if(NOT ANDROID_PLATFORM)
+		message(FATAL_ERROR "Set ANDROID_PLATFORM from the device/toolchain requirements; it is intentionally not guessed here.")
+	endif()
+
+	find_package(unofficial-enet CONFIG REQUIRED)
+	if(NOT TARGET unofficial::enet::enet)
+		message(FATAL_ERROR "vcpkg enet did not provide unofficial::enet::enet.")
+	endif()
+	find_package(OpenXR CONFIG REQUIRED)
+	if(NOT TARGET OpenXR::openxr_loader)
+		message(FATAL_ERROR "The Khronos OpenXR Prefab package did not provide OpenXR::openxr_loader.")
+	endif()
+
+	set(ANDROID_NATIVE_APP_GLUE_DIR "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
+	if(NOT EXISTS "${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c")
+		message(FATAL_ERROR "Android NDK native_app_glue is missing: ${ANDROID_NATIVE_APP_GLUE_DIR}")
+	endif()
+	add_library(EntornVGI_quest SHARED
+		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestEntry.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/android/PlatformPaths.cpp"
+		"${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c"
+	)
+	target_include_directories(EntornVGI_quest PRIVATE "${ANDROID_NATIVE_APP_GLUE_DIR}")
+	target_compile_features(EntornVGI_quest PRIVATE cxx_std_20)
+	target_link_libraries(EntornVGI_quest PRIVATE
+		OpenXR::openxr_loader
+		unofficial::enet::enet
+		GLESv3
+		EGL
+		android
+		log
+	)
+	set_target_properties(EntornVGI_quest PROPERTIES
+		OUTPUT_NAME "EntornVGI_quest"
+	)
+	return()
+endif()
+
 include(CTest)
 find_path(ENTORNVGI_STB_INCLUDE_DIR
     NAMES stb_vorbis.c stb_vorbis.h

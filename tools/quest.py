@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Build and optionally install/run the Android NativeActivity APK."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import unittest
+from unittest.mock import Mock, patch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ANDROID_DIR = ROOT / "android"
+DEFAULT_APK = ANDROID_DIR / "app" / "build" / "outputs" / "apk" / "local" / "debug" / "app-local-debug.apk"
+
+
+class QuestError(RuntimeError):
+    pass
+
+
+def run(command: list[str], *, capture: bool = False, check: bool = True):
+    result = subprocess.run(command, cwd=ROOT, text=True,
+                            stdout=subprocess.PIPE if capture else None,
+                            stderr=subprocess.STDOUT if capture else None)
+    if check and result.returncode:
+        output = (result.stdout or "").strip()
+        raise QuestError(f"Command failed ({result.returncode}): {' '.join(command)}"
+                         + (f"\n{output}" if output else ""))
+    return result
+
+
+def adb_path() -> str:
+    value = shutil.which("adb")
+    if not value:
+        raise QuestError("adb was not found. Install Android platform-tools yourself and add adb to PATH.")
+    return value
+
+
+def gradle_command(platform_name: str | None = None) -> list[str]:
+    platform_name = platform_name or os.name
+    wrapper = ANDROID_DIR / ("gradlew.bat" if platform_name == "nt" else "gradlew")
+    if not wrapper.is_file():
+        raise QuestError(f"Gradle wrapper not found: {wrapper}. Q-010 Android project setup is required.")
+    if platform_name == "nt":
+        return [str(wrapper), "-p", str(ANDROID_DIR), ":app:assembleLocalDebug"]
+    # Invoke through sh so the wrapper works even when its executable bit was
+    # lost while checking it out on a POSIX filesystem.
+    return ["sh", str(wrapper), "-p", str(ANDROID_DIR), ":app:assembleLocalDebug"]
+
+
+def app_id() -> str:
+    candidates = [ANDROID_DIR / "app" / "build.gradle", ANDROID_DIR / "app" / "build.gradle.kts"]
+    for path in candidates:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        match = re.search(r"(?:applicationId|namespace)\s*(?:=\s*)?[\"']([^\"']+)[\"']", text)
+        if match:
+            return match.group(1)
+    raise QuestError("Cannot determine Android application id from android/app/build.gradle(.kts).")
+
+
+def select_device(adb: str, serial: str | None, execute=run) -> str:
+    result = execute([adb, "devices"], capture=True)
+    devices = []
+    for line in (result.stdout or "").splitlines()[1:]:
+        fields = line.split()
+        if len(fields) >= 2:
+            devices.append((fields[0], fields[1]))
+    if serial:
+        states = [state for name, state in devices if name == serial]
+        if states != ["device"]:
+            raise QuestError(f"Requested serial '{serial}' is not uniquely connected and authorized (state: {states or 'missing'}).")
+        return serial
+    online = [name for name, state in devices if state == "device"]
+    if len(online) != 1:
+        raise QuestError(f"Expected exactly one authorized ADB device, found {len(online)}. Pass --serial explicitly.")
+    return online[0]
+
+
+def execute(args, execute=run) -> None:
+    apk = Path(args.apk) if args.apk else DEFAULT_APK
+    if not apk.is_absolute():
+        apk = ROOT / apk
+
+    # A build failure exits before inspecting, installing, or launching any APK.
+    if not args.install_only:
+        execute(gradle_command())
+        if not apk.is_file():
+            raise QuestError(f"Build completed but APK was not found: {apk}")
+        if args.no_install:
+            print(f"Build complete: {apk}")
+            return
+    elif not apk.is_file():
+        raise QuestError(f"--install-only requires an existing APK: {apk}")
+
+    if args.no_install:
+        raise QuestError("--no-install cannot be combined with --install-only")
+
+    adb = adb_path()
+    chosen = select_device(adb, args.serial, execute)
+    execute([adb, "-s", chosen, "install", "-r", str(apk)])
+    if args.install_only or args.no_run:
+        print(f"Installed {apk} on {chosen}")
+        return
+
+    execute([adb, "-s", chosen, "shell", "monkey", "-p", app_id(), "1"])
+    if args.logcat:
+        execute([adb, "-s", chosen, "logcat", "-s", "EntornVGI_quest:I", "*:S"], check=False)
+
+
+def parser() -> argparse.ArgumentParser:
+    result = argparse.ArgumentParser(description=__doc__)
+    modes = result.add_mutually_exclusive_group()
+    modes.add_argument("--no-install", action="store_true", help="Build only; do not contact ADB.")
+    modes.add_argument("--install-only", action="store_true", help="Install an existing APK without building or launching.")
+    result.add_argument("--no-run", action="store_true", help="Build and install, but do not launch.")
+    result.add_argument("--serial", help="ADB serial to use; required when device selection is ambiguous.")
+    result.add_argument("--logcat", action="store_true", help="Follow EntornVGI_quest Android log output after launch.")
+    result.add_argument("--apk", help="APK path (default: android/app/build/outputs/apk/local/debug/app-local-debug.apk).")
+    result.add_argument("--self-test", action="store_true", help=argparse.SUPPRESS)
+    return result
+
+
+class ScriptChecks(unittest.TestCase):
+    def setUp(self):
+        self.apk = ROOT / "mock-test.apk"
+        self.calls = []
+
+    def args(self, *flags):
+        return parser().parse_args(["--apk", str(self.apk), *flags])
+
+    def mock_run(self, command, **kwargs):
+        self.calls.append(command)
+        if command[-1:] == ["devices"]:
+            return subprocess.CompletedProcess(command, 0, "List of devices attached\nabc\tdevice\ndef\tdevice\n")
+        return subprocess.CompletedProcess(command, 0, "")
+
+    def test_wrong_serial_rejected_without_install(self):
+        with self.assertRaisesRegex(QuestError, "not uniquely connected"):
+            select_device("adb", "missing", self.mock_run)
+        self.assertEqual(len(self.calls), 1)
+
+    def test_gradle_command_uses_platform_wrapper_safely(self):
+        with patch.object(Path, "is_file", return_value=True):
+            self.assertEqual(gradle_command("posix"), ["sh", str(ANDROID_DIR / "gradlew"), "-p", str(ANDROID_DIR), ":app:assembleLocalDebug"])
+            self.assertEqual(gradle_command("nt"), [str(ANDROID_DIR / "gradlew.bat"), "-p", str(ANDROID_DIR), ":app:assembleLocalDebug"])
+
+    def test_build_failure_cannot_launch_stale_apk(self):
+        failing = Mock(side_effect=QuestError("build failed"))
+        with patch("__main__.gradle_command", return_value=["gradle", ":app:assembleLocalDebug"]):
+            with self.assertRaisesRegex(QuestError, "build failed"):
+                execute(self.args("--serial", "abc"), failing)
+        failing.assert_called_once()
+
+    def test_install_only_skips_build_and_launch(self):
+        with patch.object(Path, "is_file", return_value=True), patch("__main__.adb_path", return_value="adb"):
+            execute(self.args("--install-only", "--serial", "abc"), self.mock_run)
+        self.assertEqual(self.calls[0][-1], "devices")
+        self.assertEqual(self.calls[1][-3:], ["install", "-r", str(self.apk)])
+        self.assertEqual(len(self.calls), 2)
+
+
+def main() -> int:
+    args = parser().parse_args()
+    if args.self_test:
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(ScriptChecks)
+        return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
+    try:
+        execute(args)
+    except QuestError as error:
+        print(f"quest: error: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

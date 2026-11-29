@@ -377,6 +377,11 @@ FodyWeavers.xsd
 # Dependencias locales de vcpkg
 vcpkg_installed/
 
+# Android Studio / Gradle local state and machine-specific SDK location.
+android/.gradle/
+android/local.properties
+.kotlin/
+
 # Archivos temporales de macOS
 .DS_Store
 

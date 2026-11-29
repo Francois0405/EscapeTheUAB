@@ -3,17 +3,17 @@
   "version-string": "1.0.0",
   "builtin-baseline": "e456309491fd875487bf02b8a0dca76c1b1b00cc",
   "dependencies": [
-    "glfw3",
-    "glew",
-    "glm",
-    "meshoptimizer",
-    "bullet3",
-    "stb",
-    "nativefiledialog-extended",
+    { "name": "glfw3", "platform": "!android" },
+    { "name": "glew", "platform": "!android" },
+    { "name": "glm", "platform": "!android" },
+    { "name": "meshoptimizer", "platform": "!android" },
+    { "name": "bullet3", "platform": "!android" },
+    { "name": "stb", "platform": "!android" },
+    { "name": "nativefiledialog-extended", "platform": "!android" },
     "enet",
     {
       "name": "openxr-loader",
-      "platform": "windows"
+      "platform": "windows & !android"
     }
   ],
   "features": {
