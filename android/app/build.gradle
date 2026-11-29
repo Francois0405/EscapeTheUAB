@@ -11,6 +11,8 @@ def ndkPath = android.ndkDirectory.absolutePath
 android {
     namespace "org.escapetheuab.game.local"
     compileSdk 34
+    buildToolsVersion "34.0.0"
+    ndkVersion "27.3.13750724"
 
     flavorDimensions += "distribution"
     productFlavors {
