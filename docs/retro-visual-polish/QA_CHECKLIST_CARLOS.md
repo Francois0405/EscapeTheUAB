@@ -35,4 +35,5 @@ Windows y resultado; conservar capturas o vídeo de los fallos.
 - [ ] Dos equipos LAN: agarre reconocido por host, aviso/help correctos, liberación y objeto visible en posición física
       para el otro jugador. El test loopback no sustituye este punto.
 
-No activar el HUD retro ni el viewmodel por defecto hasta que el equipo cierre este checklist y apruebe el resultado.
+El HUD retro y el viewmodel parten ahora activados por defecto tras la aprobación de la posición del objeto.
+Este checklist registra la comprobación final de interacción, escalado y modos antes de la integración en `master`.

@@ -2,9 +2,10 @@
 
 ## Objetivo
 
-Implementar una segunda fase de pulido visual con el preset PSX Classic intacto. El HUD retro queda optativo
-hasta aprobación: el círculo comunica estamina y la potencia de lanzamiento usa una escala angular independiente.
-El modo clásico sigue disponible en F1. El viewmodel también queda desactivado por defecto.
+Aplicar la fase de pulido visual con el preset PSX Classic intacto. Tras la aprobación manual de la posición del
+objeto, el viewmodel y el HUD retro quedan activados por defecto. El círculo comunica estamina y la potencia de
+lanzamiento usa una escala angular independiente. El HUD clásico y el interruptor del viewmodel siguen disponibles
+en F1; las elecciones se persisten.
 
 ## Base y coordinación
 

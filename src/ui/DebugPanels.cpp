@@ -156,11 +156,11 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 	ImGui::Checkbox("Subtitulos grandes (32 px a 1080p)", &retroSettings.largeSubtitles);
 	ImGui::Checkbox("Describir sonidos", &retroSettings.soundCaptions);
 	ImGui::Checkbox("Mostrar textos sin verificar", &retroSettings.unverifiedSubtitles);
-	ImGui::Checkbox("Objeto en primera persona (experimental)", &retroSettings.heldViewModel);
+	ImGui::Checkbox("Objeto sostenido en primera persona", &retroSettings.heldViewModel);
 	ImGui::Checkbox("Aviso al agarrar", &retroSettings.pickupNotice);
 	ImGui::SeparatorText("HUD de juego");
 	ImGui::Checkbox("HUD retro (estamina circular + escala angular)", &retroSettings.retroHudEnabled);
-	ImGui::TextUnformatted("Desactivado por defecto hasta la aprobacion del equipo; la opcion clasica conserva la barra y el anillo de bloques.");
+	ImGui::TextUnformatted("Desactívalo para usar el HUD clásico con barra de estamina y anillo de carga.");
 	ImGui::TextUnformatted("Los efectos no afectan a F2, OpenXR ni al editor.");
 	ImGui::End();
 

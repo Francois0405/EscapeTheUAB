@@ -101,5 +101,30 @@ resolución, escala de Windows, preset, HUD seleccionado y resultado.
 
 - La revisión visual de esta sesión usa capturas automáticas y pantallas limitadas por el área disponible. No equivale
   a una prueba manual de teclado, DPI real, editor, OpenXR con visor, LAN de dos equipos ni a aprobación del equipo.
-- El HUD retro y el viewmodel siguen desactivados por defecto, a la espera de QA y decisión del equipo.
+- El HUD retro y el viewmodel quedan activados por defecto tras la aprobación manual de la posición del viewmodel.
+  El QA manual final de F1, DPI real, otros modos, multijugador LAN y revisión en el equipo sigue pendiente.
 - Se mantienen doce subtítulos verificados; solo `story.hello_gl` continúa pendiente de escucha humana.
+
+## Ajustes tras QA manual
+
+- Carlos aprobó la posición inferior derecha del viewmodel. Se activó por defecto y se retiró la etiqueta
+  «experimental» de la opción F1; el control sigue disponible para desactivarlo.
+- El HUD retro quedó activo por defecto. El indicador circular continúa representando estamina y la potencia usa
+  su escala angular independiente; F1 conserva el HUD clásico como alternativa exclusiva.
+- `retro_settings.ini` pasa a formato v3. En archivos v1/v2 se promueven a activo únicamente las dos opciones
+  visuales introducidas por esta fase; parámetros del preset, ajustes gráficos y preferencias de subtítulos se
+  conservan. Como v2 no registraba si los valores `0` de estas opciones eran defaults o una elección expresa,
+  esos ceros se interpretan como defaults antiguos. El formato v3 preserva elecciones explícitas `0`.
+- Pruebas de persistencia cubren default-on en instalaciones nuevas, migración desde v2, preservación de los demás
+  ajustes y roundtrip de opciones v3 desactivadas.
+- Tras los cambios: Debug y Release compilaron correctamente; CTest pasó 25/25 en ambas configuraciones.
+  `RetroTests` confirmó defaults activos, migración v2 y persistencia de las opciones v3 desactivadas.
+- El Release recorrió el harness: 37 fases, 40 PNG y `gl_error=0` en las 37 entradas. Incluye comparativa
+  clásico/retro, retícula, estamina, potencia, objeto con subtítulos y capturas a 1280x720, 1920x1080 y 3840x2160.
+  Se inspeccionó `retro_held_subtitle.png`: viewmodel abajo a la derecha, sin invadir la retícula; retícula, escala,
+  porcentaje, subtítulos, aviso y ayuda son visibles simultáneamente. Las capturas de fixtures no validan interacción.
+- El Release leyó `build/windows-release/bin/retro_settings.ini`, un archivo v2 preexistente con HUD retro en `0`;
+  el harness de captura no lo guardó y su hash/timestamp permanecieron iguales. La migración y los defaults se
+  validaron con pruebas unitarias; no se sobrescribieron preferencias de usuario.
+- La captura usa resolución 4K del escritorio y genera 720p/1080p/4K. No hubo cambio de DPI real: Windows 125 % y
+  150 %, F1 interactivo y prueba manual siguen pendientes.
