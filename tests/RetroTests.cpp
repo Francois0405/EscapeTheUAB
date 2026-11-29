@@ -211,6 +211,7 @@ namespace
 		const auto actual = [&](subtitles::Filter f = {}) { return manager.Current(suena, posicion, f, linea); };
 
 		manager.OnPlay("assets\\audio\\hirity\\story\\holahiritygallego.ogg", 1);
+		cursor = 1.0f; // El primer segmento dura entre 0 y 3 s.
 		Check(actual() && linea.speaker == "Hirity" && !linea.verified, "unverified dialogue can be displayed");
 		Check(!actual({ true, false }), "unverified lines can be hidden");
 		sonando.insert(2);
