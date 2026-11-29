@@ -45,6 +45,8 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
+   El APK preparado es `app/build/outputs/apk/local/debug/app-local-debug.apk`, SHA-256 `bffde80c1012669e9c7c2981b5d92bc85057f31c590c3988e6f47681db5be189`. Comprueba el hash de nuevo antes de instalar.
+
    ```bash
    APK=app/build/outputs/apk/local/debug/app-local-debug.apk
    test -f "$APK" && sha256sum "$APK"
@@ -64,7 +66,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 5. Recoge únicamente lo necesario: `adb -s <serial> logcat -d -s OpenXR:* AndroidRuntime:E`. Sanea números de serie, tokens, SSID/IP y datos personales antes de compartir.
 6. ADB por USB solo demuestra instalación/logging. Conecta Mac y Quest a la misma LAN Wi-Fi convencional autorizada y prueba ENet desde la app real. No declares conexión por haber visto el visor en `adb devices`.
 
-**Estado de hoy:** ninguna de estas acciones físicas se ejecutó; no se detectó `adb` ni Quest conectada. La POC oficial está descrita en [POC.md](POC.md), pero no es todavía APK ni port del juego.
+**Estado del spike:** el APK se compiló y su SHA/manifest/firma están en [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md). `adb devices -l` con Platform Tools 37.0.3 devolvió cero dispositivos, así que no se instaló ni ejecutó. Cuando el visor esté autorizado y conectado por USB, corre `adb devices -l`, copia el serial confirmado en el comando de instalación y luego valida logs/imagen/lifecycle. El spike demuestra NativeActivity/GLES y bibliotecas enlazadas; no demuestra que OpenXR haya iniciado sesión ni que el juego esté portado.
 
 ## Informe mínimo a devolver
 

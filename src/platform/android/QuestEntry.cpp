@@ -3,6 +3,7 @@
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <GLES3/gl3.h>
+#include <enet/enet.h>
 
 #include <array>
 #include <cmath>
@@ -174,7 +175,9 @@ void HandleCommand(android_app* app, int32_t command)
 
 extern "C" void android_main(android_app* app)
 {
-	app_dummy();
+	const bool enetInitialized = enet_initialize() == 0;
+	__android_log_write(enetInitialized ? ANDROID_LOG_INFO : ANDROID_LOG_ERROR,
+		kLogTag, enetInitialized ? "ENet initialized" : "ENet initialization failed");
 	Renderer renderer;
 	app->userData = &renderer;
 	app->onAppCmd = HandleCommand;
@@ -191,6 +194,7 @@ extern "C" void android_main(android_app* app)
 		if (!app->destroyRequested) renderer.Draw();
 	}
 	renderer.Destroy();
+	if (enetInitialized) enet_deinitialize();
 	app->userData = nullptr;
 	__android_log_write(ANDROID_LOG_INFO, kLogTag, "NativeActivity entry stopped");
 }

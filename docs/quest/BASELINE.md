@@ -82,7 +82,7 @@ y no se copiarán a la rama Quest.
 - CTest Release: 21/25; los mismos cuatro tests fallan que en Debug (`SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests`, `RetroTests`).
 - Se regeneraron `visualstudio/EntornVGI.vcxproj` y `.filters`; `python tools/generate_vs_project.py --check` pasa.
 - `python tools/quest.py --self-test`: 4/4 mocks PASS. No representa instalación ADB.
-- No existe APK. El wrapper Gradle real falla antes de evaluar el proyecto en JDK 25 con `Unsupported class file major version 69`; no hay JDK 17, Android SDK, NDK ni ADB disponibles.
+- Estado a la fecha de esta auditoría original: no había APK; Gradle fallaba con JDK25 y faltaba SDK. La actualización actual del APK/toolchain está en [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md).
 - Fetch continúa bloqueado por permiso al escribir `FETCH_HEAD`; no fue necesario reintentar ni mutar `origin/master`. No se tocó Retro.
 
 No se simuló macOS. Ejecutar desde la raíz del repositorio en un Mac M1 Pro real; guardar la salida y anotar el modelo/versión de macOS. Ninguno de estos pasos se ha ejecutado todavía.

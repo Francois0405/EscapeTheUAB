@@ -6,13 +6,12 @@ def vcpkgRoot = providers.environmentVariable("VCPKG_ROOT").orNull
 if (vcpkgRoot == null || vcpkgRoot.isBlank()) {
     throw new GradleException("Set VCPKG_ROOT to an existing vcpkg checkout; dependencies are not downloaded by this project.")
 }
-def ndkPath = android.ndkDirectory.absolutePath
-
 android {
     namespace "org.escapetheuab.game.local"
     compileSdk 34
     buildToolsVersion "34.0.0"
     ndkVersion "27.3.13750724"
+    def ndkPath = android.ndkDirectory.absolutePath
 
     flavorDimensions += "distribution"
     productFlavors {
@@ -44,7 +43,7 @@ android {
     externalNativeBuild {
         cmake {
             path file("../../CMakeLists.txt")
-            version "3.25.1"
+            version "3.30.5"
         }
     }
 }

@@ -1,6 +1,7 @@
 param(
     [string]$ToolchainRoot = (Join-Path $PSScriptRoot '..\build\android-toolchain'),
-    [switch]$InstallSdkPackages
+    [switch]$InstallSdkPackages,
+    [switch]$BuildApk
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,21 +52,67 @@ $env:PATH = "$(Join-Path $jdk 'bin');$(Join-Path $sdk 'platform-tools');$env:PAT
 Write-Output "JAVA_HOME=$env:JAVA_HOME"
 Write-Output "ANDROID_HOME=$env:ANDROID_HOME"
 & (Join-Path $jdk 'bin\java.exe') -version
-& $cmdlineTools --list_installed
+$installedOutput = & $cmdlineTools --list_installed 2>&1
 if ($LASTEXITCODE -ne 0) { throw "sdkmanager --list_installed failed ($LASTEXITCODE)." }
+$installedOutput | Write-Output
+$installedText = $installedOutput | Out-String
 
 if ($InstallSdkPackages) {
     Write-Output 'Review each Android SDK license in the following interactive prompt. Accept only if authorized by Carlos.'
     & $cmdlineTools --licenses
     if ($LASTEXITCODE -ne 0) { throw "Android SDK license review/acceptance did not complete ($LASTEXITCODE)." }
 
-    & $cmdlineTools --install `
-        'platform-tools' `
-        'platforms;android-34' `
-        'build-tools;34.0.0' `
-        'ndk;27.3.13750724' `
-        'cmake;3.25.1'
-    if ($LASTEXITCODE -ne 0) { throw "Android SDK package installation failed ($LASTEXITCODE)." }
+    $packages = @(
+        'platform-tools',
+        'platforms;android-34',
+        'build-tools;34.0.0',
+        'ndk;27.3.13750724',
+        'cmake;3.30.5'
+    ) | Where-Object { $installedText -notmatch [regex]::Escape($_) }
+    if ($packages.Count -eq 0) {
+        Write-Output 'All requested Android SDK packages are already installed.'
+    } else {
+        Write-Output "Installing missing SDK packages: $($packages -join ', ')"
+        & $cmdlineTools --install @packages
+        if ($LASTEXITCODE -ne 0) { throw "Android SDK package installation failed ($LASTEXITCODE)." }
+        $installedOutput = & $cmdlineTools --list_installed 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "sdkmanager --list_installed failed after installation ($LASTEXITCODE)." }
+        $installedText = $installedOutput | Out-String
+    }
+}
+
+if ($BuildApk) {
+    $requiredPackages = @('platform-tools', 'platforms;android-34', 'build-tools;34.0.0', 'ndk;27.3.13750724', 'cmake;3.30.5')
+    $missing = @($requiredPackages | Where-Object { $installedText -notmatch [regex]::Escape($_) })
+    if ($missing.Count -gt 0) { throw "SDK packages missing; run with -InstallSdkPackages first: $($missing -join ', ')" }
+    if (-not $env:VCPKG_ROOT -or -not (Test-Path (Join-Path $env:VCPKG_ROOT 'scripts\buildsystems\vcpkg.cmake'))) {
+        throw 'Set VCPKG_ROOT in this PowerShell session to an existing vcpkg checkout.'
+    }
+
+    $subst = Join-Path $env:SystemRoot 'System32\subst.exe'
+    $usedDrives = @((Get-PSDrive -PSProvider FileSystem).Name)
+    $drive = @('R','Q','P','O','N','M','L','K','J','I','H') | Where-Object { $_ -notin $usedDrives } | Select-Object -First 1
+    if (-not $drive) { throw 'No free temporary drive letter is available to shorten the Gradle cache path.' }
+    & $subst "$drive`:" $root
+    if ($LASTEXITCODE -ne 0) { throw "Could not create temporary $drive`: drive mapping." }
+    Write-Output "Gradle cache mapped temporarily to $drive`: to avoid the Windows MAX_PATH limit."
+
+    $savedGradleHome = $env:GRADLE_USER_HOME
+    $savedVcpkgDownloads = $env:VCPKG_DOWNLOADS
+    try {
+        # Prefab AAR paths exceed MAX_PATH with the checkout path plus Gradle cache;
+        # use a temporary DOS drive only for the existing local cache.
+        $env:GRADLE_USER_HOME = "$drive`:\build\android-toolchain\gradle-home"
+        $env:VCPKG_DOWNLOADS = "$drive`:\build\android-toolchain\vcpkg-downloads"
+        $python = Get-Command python.exe -ErrorAction SilentlyContinue
+        if (-not $python) { throw 'python.exe was not found in PATH.' }
+        & $python.Source (Join-Path $PSScriptRoot 'quest.py') --no-install
+        if ($LASTEXITCODE -ne 0) { throw "Android APK build failed ($LASTEXITCODE)." }
+    } finally {
+        $env:GRADLE_USER_HOME = $savedGradleHome
+        $env:VCPKG_DOWNLOADS = $savedVcpkgDownloads
+        & $subst "$drive`:" /d | Out-Null
+    }
 }
 
 Write-Output 'Toolchain environment is scoped to this PowerShell process.'
