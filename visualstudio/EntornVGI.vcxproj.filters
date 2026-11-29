@@ -25,6 +25,7 @@
     <Filter Include="src\networking\transport" />
     <Filter Include="src\physics" />
     <Filter Include="src\platform" />
+    <Filter Include="src\platform\android" />
     <Filter Include="src\rendering" />
     <Filter Include="src\scene" />
     <Filter Include="src\ui" />
@@ -582,6 +583,9 @@
     </ClInclude>
     <ClInclude Include="..\src\physics\PhysicsWorld.h">
       <Filter>src\physics</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\PlatformPaths.h">
+      <Filter>src\platform\android</Filter>
     </ClInclude>
     <ClInclude Include="..\src\platform\file_dialog_compat.h">
       <Filter>src\platform</Filter>

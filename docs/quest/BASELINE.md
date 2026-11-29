@@ -75,6 +75,16 @@ La rama Retro tiene un commit local adicional y cambios de trabajo en `SceneLoad
 `NetJuegoTests.cpp` y `RetroTests.cpp`. Se inspeccionó solo su estado Git; esos archivos no se leyeron ni editaron,
 y no se copiarán a la rama Quest.
 
+## Actualización después de consolidar Quest — 2026-11-29
+
+- El commit Q local es `bc41e93`; se integró `origin/master=8653b998` únicamente en esta rama mediante merge local `3ee2264`.
+- Windows Release ya está compilado: `run-windows.ps1 -Configuration Release -NoRun`, CMake/Ninja/MSVC, 522 pasos.
+- CTest Release: 21/25; los mismos cuatro tests fallan que en Debug (`SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests`, `RetroTests`).
+- Se regeneraron `visualstudio/EntornVGI.vcxproj` y `.filters`; `python tools/generate_vs_project.py --check` pasa.
+- `python tools/quest.py --self-test`: 4/4 mocks PASS. No representa instalación ADB.
+- No existe APK. El wrapper Gradle real falla antes de evaluar el proyecto en JDK 25 con `Unsupported class file major version 69`; no hay JDK 17, Android SDK, NDK ni ADB disponibles.
+- Fetch continúa bloqueado por permiso al escribir `FETCH_HEAD`; no fue necesario reintentar ni mutar `origin/master`. No se tocó Retro.
+
 No se simuló macOS. Ejecutar desde la raíz del repositorio en un Mac M1 Pro real; guardar la salida y anotar el modelo/versión de macOS. Ninguno de estos pasos se ha ejecutado todavía.
 
 ### Identidad y prerrequisitos

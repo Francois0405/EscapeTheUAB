@@ -4,7 +4,7 @@ Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No inst
 
 ## Windows local disponible
 
-Q-002 intentó `pwsh -NoProfile -File ./run-windows.ps1 -Configuration Debug -NoRun`; vcpkg no pudo extraer CMake 4.4.0 por `Access is denied`. CTest no tenía un build configurado y `python tools/generate_vs_project.py --check` no encontró `build.ninja`. No se ejecutó el juego. Ver [BASELINE.md](BASELINE.md).
+Validación actual: Windows Debug y Release compilan con el launcher oficial. CTest registra 21/25 en ambas configuraciones, con cuatro fallos pendientes (`SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests`, `RetroTests`). El generador de Visual Studio fue actualizado y `--check` pasa. CMake/Ninja/CTest están instalados junto a Visual Studio aunque no estén en PATH; vcpkg requirió guardar sus herramientas descargadas en la caché ignorada `build/` por restricciones de acceso del perfil compartido. No se ejecutó el juego. Ver [BASELINE.md](BASELINE.md).
 
 ## MacBook M1 Pro — ejecutar por una persona con acceso
 
@@ -43,8 +43,23 @@ Para control desktop temporal en el segundo equipo se puede probar `--connect <I
 Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en el visor prestado. Nunca uses una cuenta/token GitHub personal en el dispositivo. No uses `adb -d`, `uninstall`, root ni comandos de reconfiguración del sistema.
 
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
-2. Usa el serial exacto confirmado por `adb devices -l`: `adb -s <serial> install -r <ruta-apk>`. Registra código/resultado y SHA APK; no instales en un dispositivo ambiguo.
-3. Obtén package/activity del manifest de ese artefacto y arráncalo con `adb -s <serial> shell am start -n <package>/<activity>`. No inventes un identificador antes de tener el APK.
+2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
+
+   ```bash
+   APK=app/build/outputs/apk/local/debug/app-local-debug.apk
+   test -f "$APK" && sha256sum "$APK"
+   adb -s <serial> install -r "$APK"
+   ```
+
+   En PowerShell usa `Get-FileHash -Algorithm SHA256 <ruta-apk>` y la misma orden `adb -s <serial> install -r <ruta-apk>`. No instales en un dispositivo ambiguo.
+3. El manifest del spike declara package `org.escapetheuab.game.local` y activity `android.app.NativeActivity`; lanza y recoge el log:
+
+   ```bash
+   adb -s <serial> shell am start -n org.escapetheuab.game.local/android.app.NativeActivity
+   adb -s <serial> logcat -d -s EntornVGI_quest:V AndroidRuntime:E
+   ```
+
+   El sistema debe resolver la NativeActivity al `libEntornVGI_quest.so` declarado en el manifest. Si el package/activity o el nombre de biblioteca cambian al inspeccionar el APK, usa los valores del artefacto y anótalos.
 4. Confirma arranque autónomo en el visor (sin PC streaming, Internet, Parallels, TeamViewer ni OXRSys), imagen binocular distinta por ojo, seguimiento estable, controles realmente enlazados y pausa/reanuda. Registra runtime, OS, build y limitaciones.
 5. Recoge únicamente lo necesario: `adb -s <serial> logcat -d -s OpenXR:* AndroidRuntime:E`. Sanea números de serie, tokens, SSID/IP y datos personales antes de compartir.
 6. ADB por USB solo demuestra instalación/logging. Conecta Mac y Quest a la misma LAN Wi-Fi convencional autorizada y prueba ENet desde la app real. No declares conexión por haber visto el visor en `adb devices`.

@@ -254,6 +254,7 @@
     <ClInclude Include="..\src\physics\ColliderDrawing.h" />
     <ClInclude Include="..\src\physics\PhysicsScene.h" />
     <ClInclude Include="..\src\physics\PhysicsWorld.h" />
+    <ClInclude Include="..\src\platform\android\PlatformPaths.h" />
     <ClInclude Include="..\src\platform\file_dialog_compat.h" />
     <ClInclude Include="..\src\platform\platform_compat.h" />
     <ClInclude Include="..\src\rendering\FrustumCulling.h" />
