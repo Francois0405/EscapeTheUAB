@@ -62,8 +62,8 @@
       "id": "puerta_acceso_laboratorio",
       "model": "../animations/Puerta_Lab.glb",
       "position": [
-        -2.5,
-        4.5,
+        -8.149999618530273,
+        3.9000000953674316,
         -3.049999952316284
       ],
       "rotation": [
@@ -77,212 +77,67 @@
       "colliders": [
         {
           "halfSize": [
-            0.05,
-            1.05,
-            0.04
+            0.05000000074505806,
+            1.0499999523162842,
+            0.03999999910593033
           ],
           "node": "DoorFrame",
           "offset": [
-            -0.45,
-            1.05,
-            -0.013
+            -0.44999998807907104,
+            1.0499999523162842,
+            -0.013000000268220901
           ],
           "type": "static"
         },
         {
           "halfSize": [
-            0.05,
-            1.05,
-            0.04
+            0.05000000074505806,
+            1.0499999523162842,
+            0.03999999910593033
           ],
           "node": "DoorFrame",
           "offset": [
-            0.45,
-            1.05,
-            -0.013
+            0.44999998807907104,
+            1.0499999523162842,
+            -0.013000000268220901
           ],
           "type": "static"
         },
         {
           "halfSize": [
-            0.4,
-            0.05,
-            0.04
-          ],
-          "node": "DoorFrame",
-          "offset": [
-            0.0,
-            2.05,
-            -0.013
-          ],
-          "type": "static"
-        },
-        {
-          "halfSize": [
-            0.418,
-            1.005,
-            0.017
-          ],
-          "node": "Door",
-          "offset": [
-            -0.418,
-            -0.041,
-            -0.017
-          ],
-          "type": "kinematic"
-        }
-      ],
-      "id": "puerta_almacen_fregona",
-      "model": "../animations/Puerta_Lab.glb",
-      "position": [
-        4.0,
-        -1.5,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": 1.0
-    },
-    {
-      "colliders": [
-        {
-          "halfSize": [
-            0.05,
-            1.05,
-            0.04
-          ],
-          "node": "DoorFrame",
-          "offset": [
-            -0.45,
-            1.05,
-            -0.013
-          ],
-          "type": "static"
-        },
-        {
-          "halfSize": [
-            0.05,
-            1.05,
-            0.04
-          ],
-          "node": "DoorFrame",
-          "offset": [
-            0.45,
-            1.05,
-            -0.013
-          ],
-          "type": "static"
-        },
-        {
-          "halfSize": [
-            0.4,
-            0.05,
-            0.04
+            0.4000000059604645,
+            0.05000000074505806,
+            0.03999999910593033
           ],
           "node": "DoorFrame",
           "offset": [
             0.0,
-            2.05,
-            -0.013
+            2.049999952316284,
+            -0.013000000268220901
           ],
           "type": "static"
         },
         {
           "halfSize": [
-            0.418,
-            1.005,
-            0.017
+            0.4180000126361847,
+            1.0049999952316284,
+            0.017000000923871994
           ],
           "node": "Door",
           "offset": [
-            -0.418,
-            -0.041,
-            -0.017
+            -0.4180000126361847,
+            -0.04100000113248825,
+            -0.017000000923871994
           ],
           "type": "kinematic"
         }
       ],
-      "id": "puerta_sala_combinacion",
+      "id": "Puerta_Lab",
       "model": "../animations/Puerta_Lab.glb",
+      "openingId": "Puerta_Lab_opening",
       "position": [
-        -0.5,
-        -1.5,
-        -3.049999952316284
-      ],
-      "rotation": [
+        7.849999904632568,
         0.0,
-        0.0,
-        0.0
-      ],
-      "scale": 1.0
-    },
-    {
-      "colliders": [
-        {
-          "halfSize": [
-            0.05,
-            1.05,
-            0.04
-          ],
-          "node": "DoorFrame",
-          "offset": [
-            -0.45,
-            1.05,
-            -0.013
-          ],
-          "type": "static"
-        },
-        {
-          "halfSize": [
-            0.05,
-            1.05,
-            0.04
-          ],
-          "node": "DoorFrame",
-          "offset": [
-            0.45,
-            1.05,
-            -0.013
-          ],
-          "type": "static"
-        },
-        {
-          "halfSize": [
-            0.4,
-            0.05,
-            0.04
-          ],
-          "node": "DoorFrame",
-          "offset": [
-            0.0,
-            2.05,
-            -0.013
-          ],
-          "type": "static"
-        },
-        {
-          "halfSize": [
-            0.418,
-            1.005,
-            0.017
-          ],
-          "node": "Door",
-          "offset": [
-            -0.418,
-            -0.041,
-            -0.017
-          ],
-          "type": "kinematic"
-        }
-      ],
-      "id": "puerta_pasillo_combinacion",
-      "model": "../animations/Puerta_Lab.glb",
-      "position": [
-        -2.5,
-        -4.0,
         -3.049999952316284
       ],
       "rotation": [
@@ -290,78 +145,229 @@
         0.0,
         90.0
       ],
-      "scale": 1.0
+      "scale": 1.0,
+      "wallId": "tabique_pasillo_laboratorio_s1_copy"
     },
     {
       "colliders": [
         {
           "halfSize": [
-            0.05,
-            1.05,
-            0.04
+            0.05000000074505806,
+            1.0499999523162842,
+            0.03999999910593033
           ],
           "node": "DoorFrame",
           "offset": [
-            -0.45,
-            1.05,
-            -0.013
+            -0.44999998807907104,
+            1.0499999523162842,
+            -0.013000000268220901
           ],
           "type": "static"
         },
         {
           "halfSize": [
-            0.05,
-            1.05,
-            0.04
+            0.05000000074505806,
+            1.0499999523162842,
+            0.03999999910593033
           ],
           "node": "DoorFrame",
           "offset": [
-            0.45,
-            1.05,
-            -0.013
+            0.44999998807907104,
+            1.0499999523162842,
+            -0.013000000268220901
           ],
           "type": "static"
         },
         {
           "halfSize": [
-            0.4,
-            0.05,
-            0.04
+            0.4000000059604645,
+            0.05000000074505806,
+            0.03999999910593033
           ],
           "node": "DoorFrame",
           "offset": [
             0.0,
-            2.05,
-            -0.013
+            2.049999952316284,
+            -0.013000000268220901
           ],
           "type": "static"
         },
         {
           "halfSize": [
-            0.418,
-            1.005,
-            0.017
+            0.4180000126361847,
+            1.0049999952316284,
+            0.017000000923871994
           ],
           "node": "Door",
           "offset": [
-            -0.418,
-            -0.041,
-            -0.017
+            -0.4180000126361847,
+            -0.04100000113248825,
+            -0.017000000923871994
           ],
           "type": "kinematic"
         }
       ],
-      "id": "puerta_oficina_pasillo",
+      "id": "Puerta_Lab_1",
       "model": "../animations/Puerta_Lab.glb",
+      "openingId": "Puerta_Lab_1_opening",
       "position": [
-        -5.0,
-        1.5,
+        7.849999904632568,
+        10.5,
         -3.049999952316284
       ],
       "rotation": [
         0.0,
         0.0,
-        0.0
+        90.0
+      ],
+      "scale": 1.0,
+      "wallId": "tabique_pasillo_laboratorio_s1_copy"
+    },
+    {
+      "colliders": [
+        {
+          "halfSize": [
+            0.05000000074505806,
+            1.0499999523162842,
+            0.03999999910593033
+          ],
+          "node": "DoorFrame",
+          "offset": [
+            -0.44999998807907104,
+            1.0499999523162842,
+            -0.013000000268220901
+          ],
+          "type": "static"
+        },
+        {
+          "halfSize": [
+            0.05000000074505806,
+            1.0499999523162842,
+            0.03999999910593033
+          ],
+          "node": "DoorFrame",
+          "offset": [
+            0.44999998807907104,
+            1.0499999523162842,
+            -0.013000000268220901
+          ],
+          "type": "static"
+        },
+        {
+          "halfSize": [
+            0.4000000059604645,
+            0.05000000074505806,
+            0.03999999910593033
+          ],
+          "node": "DoorFrame",
+          "offset": [
+            0.0,
+            2.049999952316284,
+            -0.013000000268220901
+          ],
+          "type": "static"
+        },
+        {
+          "halfSize": [
+            0.4180000126361847,
+            1.0049999952316284,
+            0.017000000923871994
+          ],
+          "node": "Door",
+          "offset": [
+            -0.4180000126361847,
+            -0.04100000113248825,
+            -0.017000000923871994
+          ],
+          "type": "kinematic"
+        }
+      ],
+      "id": "Puerta_Lab_2",
+      "model": "../animations/Puerta_Lab.glb",
+      "openingId": "Puerta_Lab_2_opening",
+      "position": [
+        7.849999904632568,
+        -10.5,
+        -3.049999952316284
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": 1.0,
+      "wallId": "tabique_pasillo_laboratorio_s1_copy"
+    },
+    {
+      "colliders": [
+        {
+          "halfSize": [
+            0.05000000074505806,
+            1.0499999523162842,
+            0.03999999910593033
+          ],
+          "node": "DoorFrame",
+          "offset": [
+            -0.44999998807907104,
+            1.0499999523162842,
+            -0.013000000268220901
+          ],
+          "type": "static"
+        },
+        {
+          "halfSize": [
+            0.05000000074505806,
+            1.0499999523162842,
+            0.03999999910593033
+          ],
+          "node": "DoorFrame",
+          "offset": [
+            0.44999998807907104,
+            1.0499999523162842,
+            -0.013000000268220901
+          ],
+          "type": "static"
+        },
+        {
+          "halfSize": [
+            0.4000000059604645,
+            0.05000000074505806,
+            0.03999999910593033
+          ],
+          "node": "DoorFrame",
+          "offset": [
+            0.0,
+            2.049999952316284,
+            -0.013000000268220901
+          ],
+          "type": "static"
+        },
+        {
+          "halfSize": [
+            0.4180000126361847,
+            1.0049999952316284,
+            0.017000000923871994
+          ],
+          "node": "Door",
+          "offset": [
+            -0.4180000126361847,
+            -0.04100000113248825,
+            -0.017000000923871994
+          ],
+          "type": "kinematic"
+        }
+      ],
+      "id": "Puerta_Lab_3",
+      "model": "../animations/Puerta_Lab.glb",
+      "position": [
+        -8.149999618530273,
+        -3.8759756088256836,
+        -3.049999952316284
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
       ],
       "scale": 1.0
     }
@@ -383,9 +389,14 @@
       "model": "../models/escape_pack/arquitectura/suelo_base.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
@@ -400,7 +411,7 @@
         0.0
       ],
       "scale": [
-        9.0,
+        12.0,
         21.0,
         0.15000000596046448
       ]
@@ -421,9 +432,14 @@
       "model": "../models/escape_pack/arquitectura/techo.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
@@ -438,7 +454,7 @@
         0.0
       ],
       "scale": [
-        9.0,
+        12.0,
         21.0,
         0.15000000596046448
       ]
@@ -459,9 +475,14 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
@@ -476,10 +497,22 @@
         0.0
       ],
       "scale": [
-        9.0,
+        12.0,
         0.15000000596046448,
         1.4499996900558472
-      ]
+      ],
+      "wall": {
+        "apertures": [
+          {
+            "base": 0.7200000286102295,
+            "centerU": 10.002462387084961,
+            "doorId": "",
+            "height": 1.5499999523162842,
+            "id": "windowCreepy_south_opening",
+            "width": 1.0399999618530273
+          }
+        ]
+      }
     },
     {
       "id": "pared_oeste_s1",
@@ -497,14 +530,19 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        -9.149999618530273,
+        -12.149999618530273,
         0.0,
         -1.600000023841858
       ],
@@ -535,14 +573,19 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        9.149999618530273,
+        12.149999618530273,
         0.0,
         -1.600000023841858
       ],
@@ -554,160 +597,28 @@
       "scale": [
         21.0,
         0.15000000596046448,
-        1.4499998092651367
-      ]
-    },
-    {
-      "id": "pared_norte_s1",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
+        1.4499995708465576
+      ],
+      "wall": {
+        "apertures": [
+          {
+            "base": 0.6800000071525574,
+            "centerU": 6.77230978012085,
+            "doorId": "",
+            "height": 1.5499999523162842,
+            "id": "windowCreepy_east_positive_opening",
+            "width": 5.039999961853027
+          },
+          {
+            "base": 0.7200000286102295,
+            "centerU": -6.77230978012085,
+            "doorId": "",
+            "height": 1.5499999523162842,
+            "id": "windowCreepy_east_negative_opening",
+            "width": 5.039999961853027
+          }
         ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        -0.5,
-        7.5,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        7.0,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "tabique_recepcion_pasillo_s1",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        -6.5,
-        1.5,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "tabique_recepcion_pasillo_dintel_2",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        -5.0,
-        1.5,
-        -0.550000011920929
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.5,
-        0.15000000596046448,
-        0.4000000059604645
-      ]
-    },
-    {
-      "id": "tabique_recepcion_pasillo_s3",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        -3.5,
-        1.5,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
+      }
     },
     {
       "id": "tabique_oficina_laboratorio_s1",
@@ -725,15 +636,20 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        -2.5,
-        2.75,
+        -8.149999618530273,
+        0.01198434829711914,
         -1.600000023841858
       ],
       "rotation": [
@@ -742,9 +658,9 @@
         90.0
       ],
       "scale": [
-        1.25,
+        3.3923146724700928,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499980211257935
       ]
     },
     {
@@ -763,15 +679,20 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        -2.5,
-        4.5,
+        -8.149999618530273,
+        3.9000000953674316,
         -0.550000011920929
       ],
       "rotation": [
@@ -782,7 +703,7 @@
       "scale": [
         0.5,
         0.15000000596046448,
-        0.4000000059604645
+        0.39999982714653015
       ]
     },
     {
@@ -801,15 +722,20 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        -2.5,
-        6.25,
+        -8.149999618530273,
+        5.645532608032227,
         -1.600000023841858
       ],
       "rotation": [
@@ -820,17 +746,17 @@
       "scale": [
         1.25,
         0.15000000596046448,
-        1.4500000476837158
+        1.449999451637268
       ]
     },
     {
-      "id": "tabique_pasillo_acceso_s1",
+      "id": "laberinto_sala3_pared_01",
       "material": {
         "dirtScale": 0.44999998807907104,
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
         "tileSize": [
           2.0,
           2.9000000953674316
@@ -839,15 +765,20 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        -2.5,
-        -6.0,
+        4.699999809265137,
+        10.774999618530273,
         -1.600000023841858
       ],
       "rotation": [
@@ -856,19 +787,19 @@
         90.0
       ],
       "scale": [
-        1.5,
+        1.125,
         0.15000000596046448,
         1.4500000476837158
       ]
     },
     {
-      "id": "tabique_pasillo_acceso_dintel_2",
+      "id": "laberinto_sala3_pared_02",
       "material": {
         "dirtScale": 0.44999998807907104,
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
         "tileSize": [
           2.0,
           2.9000000953674316
@@ -877,16 +808,107 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        -2.5,
-        -4.0,
-        -0.550000011920929
+        6.099999904632568,
+        16.399999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_03",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        3.299999952316284,
+        9.649999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_04",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        1.899999976158142,
+        10.774999618530273,
+        -1.600000023841858
       ],
       "rotation": [
         0.0,
@@ -894,112 +916,213 @@
         90.0
       ],
       "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_05",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        3.299999952316284,
+        14.149999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_06",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        3.299999952316284,
+        16.399999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_07",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        3.299999952316284,
+        18.649999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_08",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -0.8999999761581421,
+        8.524999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_09",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
         0.5,
-        0.15000000596046448,
-        0.4000000059604645
-      ]
-    },
-    {
-      "id": "tabique_pasillo_acceso_s3",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        -2.5,
-        -2.5,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        1.0,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "tabique_pasillo_laboratorio_s1",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        -2.5,
-        0.0,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        1.5,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "tabique_laboratorio_acceso_mantenimiento_s1",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        -1.75,
-        -1.5,
+        11.899999618530273,
         -1.600000023841858
       ],
       "rotation": [
@@ -1008,19 +1131,19 @@
         0.0
       ],
       "scale": [
-        0.75,
+        1.399999976158142,
         0.15000000596046448,
         1.4500000476837158
       ]
     },
     {
-      "id": "tabique_laboratorio_acceso_mantenimiento_dintel_2",
+      "id": "laberinto_sala3_pared_10",
       "material": {
         "dirtScale": 0.44999998807907104,
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
         "tileSize": [
           2.0,
           2.9000000953674316
@@ -1029,53 +1152,20 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        -0.5,
-        -1.5,
-        -0.550000011920929
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
         0.5,
-        0.15000000596046448,
-        0.4000000059604645
-      ]
-    },
-    {
-      "id": "tabique_laboratorio_acceso_mantenimiento_s3",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        1.75,
-        -1.5,
+        14.149999618530273,
         -1.600000023841858
       ],
       "rotation": [
@@ -1084,19 +1174,19 @@
         0.0
       ],
       "scale": [
-        1.75,
+        1.399999976158142,
         0.15000000596046448,
         1.4500000476837158
       ]
     },
     {
-      "id": "tabique_laboratorio_acceso_mantenimiento_dintel_4",
+      "id": "laberinto_sala3_pared_11",
       "material": {
         "dirtScale": 0.44999998807907104,
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
         "tileSize": [
           2.0,
           2.9000000953674316
@@ -1105,91 +1195,20 @@
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        4.0,
-        -1.5,
-        -0.550000011920929
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.5,
-        0.15000000596046448,
-        0.4000000059604645
-      ]
-    },
-    {
-      "id": "tabique_laboratorio_acceso_mantenimiento_s5",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        5.5,
-        -1.5,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "tabique_acceso_mantenimiento_s1",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "type": "static"
-      },
-      "position": [
-        1.5,
-        -4.5,
+        -0.8999999761581421,
+        15.274999618530273,
         -1.600000023841858
       ],
       "rotation": [
@@ -1198,7 +1217,781 @@
         90.0
       ],
       "scale": [
-        3.0,
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_12",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -0.8999999761581421,
+        17.524999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_13",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -2.299999952316284,
+        9.649999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_14",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -3.700000047683716,
+        10.774999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_15",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -2.299999952316284,
+        14.149999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_16",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -2.299999952316284,
+        16.399999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -3.700000047683716,
+        19.774999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_18",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -6.5,
+        10.774999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_19",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -6.5,
+        13.024999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_20",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -6.5,
+        17.524999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_21",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -6.5,
+        19.774999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_22",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -9.149999618530273,
+        8.524999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_23",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -7.824999809265137,
+        11.899999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.3250000476837158,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_24",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -9.149999618530273,
+        13.024999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_25",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -10.475000381469727,
+        16.399999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.3250000476837158,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_26",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        6.099999904632568,
+        11.899999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_27",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -3.700000047683716,
+        13.024999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_28",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -6.5,
+        15.274999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4500000476837158
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_29",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        0.5,
+        18.649999618530273,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.399999976158142,
         0.15000000596046448,
         1.4500000476837158
       ]
@@ -1259,10 +2052,22 @@
         0.0
       ],
       "scale": [
-        9.0,
+        12.0,
         0.15000002086162567,
         1.449999451637268
-      ]
+      ],
+      "wall": {
+        "apertures": [
+          {
+            "base": 0.7200000286102295,
+            "centerU": 10.002462387084961,
+            "doorId": "",
+            "height": 1.5499999523162842,
+            "id": "windowCreepy_north_opening",
+            "width": 1.0399999618530273
+          }
+        ]
+      }
     },
     {
       "id": "obj_Prop_Light_Wide_mesa_copy",
@@ -1285,9 +2090,22 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        7.0,
-        0.0,
+        2.75,
+        -14.0,
         -0.23999999463558197
       ],
       "rotation": [
@@ -1296,8 +2114,8 @@
         90.0
       ],
       "scale": [
+        0.9999997615814209,
         0.9999998211860657,
-        0.9999998807907104,
         1.0
       ]
     },
@@ -1322,9 +2140,22 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        7.0,
-        6.0,
+        10.0,
+        5.5,
         -0.23999999463558197
       ],
       "rotation": [
@@ -1359,9 +2190,22 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        7.0,
-        -6.0,
+        10.0,
+        -5.5,
         -0.23999999463558197
       ],
       "rotation": [
@@ -1370,8 +2214,8 @@
         90.0
       ],
       "scale": [
-        0.9999998211860657,
-        0.9999998807907104,
+        0.9999997019767761,
+        0.9999997615814209,
         1.0
       ]
     },
@@ -1396,9 +2240,22 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        7.0,
-        -12.0,
+        -7.050000190734863,
+        -14.0,
         -0.23999999463558197
       ],
       "rotation": [
@@ -1407,8 +2264,8 @@
         90.0
       ],
       "scale": [
+        0.9999997615814209,
         0.9999998211860657,
-        0.9999998807907104,
         1.0
       ]
     },
@@ -1433,9 +2290,22 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        7.0,
-        -18.0,
+        10.0,
+        -16.5,
         -0.23999999463558197
       ],
       "rotation": [
@@ -1470,9 +2340,22 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        7.0,
-        18.0,
+        10.0,
+        16.5,
         -0.23999999463558197
       ],
       "rotation": [
@@ -1481,8 +2364,8 @@
         90.0
       ],
       "scale": [
+        0.9999997615814209,
         0.9999998211860657,
-        0.9999998807907104,
         1.0
       ]
     },
@@ -1507,19 +2390,32 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        7.0,
-        12.0,
+        -9.149999618530273,
+        18.649999618530273,
         -0.23999999463558197
       ],
       "rotation": [
         90.0,
         0.0,
-        90.0
+        0.0
       ],
       "scale": [
-        0.9999998211860657,
-        0.9999998807907104,
+        0.9999996423721313,
+        0.9999997019767761,
         1.0
       ]
     },
@@ -1561,7 +2457,7 @@
         0.0
       ],
       "scale": [
-        6.849999904632568,
+        9.83072566986084,
         0.15000000596046448,
         1.4499998092651367
       ]
@@ -1604,7 +2500,7 @@
         0.0
       ],
       "scale": [
-        6.849999904632568,
+        9.797778129577637,
         0.15000000596046448,
         1.4499995708465576
       ]
@@ -1630,9 +2526,22 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        -6.35329532623291,
-        -3.460226535797119,
+        -10.149999618530273,
+        -3.9000000953674316,
         -0.23999999463558197
       ],
       "rotation": [
@@ -1641,8 +2550,8 @@
         90.0
       ],
       "scale": [
-        0.9999997615814209,
-        0.9999998211860657,
+        0.9999996423721313,
+        0.9999997019767761,
         1.0
       ]
     },
@@ -1667,9 +2576,22 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        -6.282087802886963,
-        3.004641532897949,
+        -4.0,
+        0.0,
         -0.23999999463558197
       ],
       "rotation": [
@@ -1678,8 +2600,8 @@
         90.0
       ],
       "scale": [
+        0.9999996423721313,
         0.9999997019767761,
-        0.9999997615814209,
         1.0
       ]
     },
@@ -1702,9 +2624,9 @@
         "type": "bouncy"
       },
       "position": [
-        -5.5,
-        -5.650000095367432,
-        -3.0
+        11.17489242553711,
+        -20.101573944091797,
+        -2.5
       ],
       "rotation": [
         0.0,
@@ -1738,76 +2660,33 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
-      "position": [
-        1.5,
-        3.200000047683716,
-        -0.23999999463558197
-      ],
-      "rotation": [
-        90.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ]
-    },
-    {
-      "id": "obj_Prop_Light_Wide_mesa",
-      "light": {
-        "areaSize": [
-          2.4000000953674316,
-          0.3799999952316284
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
         ],
-        "color": [
-          0.8199999928474426,
-          0.9399999976158142,
-          1.0
-        ],
-        "enabled": true,
-        "intensity": 6.0,
         "offset": [
           0.0,
-          -0.05400000140070915,
+          -0.05672749876976013,
           0.0
-        ]
+        ],
+        "type": "static"
       },
-      "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
       "position": [
+        4.0,
         0.0,
-        -3.700000047683716,
         -0.23999999463558197
       ],
       "rotation": [
         90.0,
         0.0,
-        0.0
+        90.0
       ],
       "scale": [
         1.0,
         1.0,
         1.0
-      ]
-    },
-    {
-      "id": "rejilla_sector_laboratorio",
-      "model": "../models/escape_pack/arquitectura/rejilla_sector.obj",
-      "position": [
-        4.900000095367432,
-        -5.300000190734863,
-        -3.130000114440918
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.75,
-        1.0,
-        0.10000000149011612
       ]
     },
     {
@@ -1815,16 +2694,15 @@
       "model": "../models/escape_pack/lab/counter_counter/counter_counter.obj",
       "physics": {
         "halfSize": [
-          0.31,
-          0.384,
-          0.348
+          0.3100000023841858,
+          0.3840000033378601,
+          0.3479999899864197
         ],
         "offset": [
           0.0,
           0.0,
-          0.348
+          0.3479999899864197
         ],
-        "shape": "box",
         "type": "static"
       },
       "position": [
@@ -1848,16 +2726,15 @@
       "model": "../models/escape_pack/lab/cabinet_cabinet_two_shelves/cabinet_cabinet_two_shelves.obj",
       "physics": {
         "halfSize": [
-          0.31,
-          0.155,
-          0.31
+          0.3100000023841858,
+          0.1550000011920929,
+          0.3100000023841858
         ],
         "offset": [
           0.0,
           0.0,
-          0.31
+          0.3100000023841858
         ],
-        "shape": "box",
         "type": "static"
       },
       "position": [
@@ -1877,25 +2754,6 @@
       ]
     },
     {
-      "id": "terminal_laboratorio",
-      "model": "../models/escape_pack/scifi/Prop_Computer.obj",
-      "position": [
-        0.550000011920929,
-        -2.200000047683716,
-        -1.7200000286102295
-      ],
-      "rotation": [
-        90.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.4000000059604645,
-        0.4000000059604645,
-        0.4000000059604645
-      ]
-    },
-    {
       "id": "microscopio_laboratorio",
       "model": "../models/escape_pack/lab/machine_microscope/machine_microscope.obj",
       "position": [
@@ -1912,39 +2770,6 @@
         0.8500000238418579,
         0.8500000238418579,
         0.8500000238418579
-      ]
-    },
-    {
-      "id": "caja_laboratorio",
-      "model": "../models/escape_pack/scifi/Prop_Crate3.obj",
-      "physics": {
-        "halfSize": [
-          0.5,
-          0.5,
-          0.5
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "shape": "box",
-        "type": "static"
-      },
-      "position": [
-        5.800000190734863,
-        2.0999999046325684,
-        -2.6500000953674316
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.550000011920929,
-        0.550000011920929,
-        0.550000011920929
       ]
     },
     {
@@ -1970,14 +2795,14 @@
       "id": "caja_abandonada_pared",
       "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
       "position": [
-        -6.800000190734863,
-        -6.5,
-        -3.049999952316284
+        -8.478130340576172,
+        1.765864610671997,
+        -3.047398090362549
       ],
       "rotation": [
         0.0,
         0.0,
-        0.0
+        90.0
       ],
       "scale": [
         0.44999998807907104,
@@ -1990,14 +2815,14 @@
       "model": "../models/escape_pack/lab/counter_counter/counter_counter.obj",
       "physics": {
         "halfSize": [
-          0.31,
-          0.38,
-          0.35
+          0.3100000023841858,
+          0.3799999952316284,
+          0.3499999940395355
         ],
         "offset": [
-          0,
-          0,
-          0.35
+          0.0,
+          0.0,
+          0.3499999940395355
         ],
         "type": "static"
       },
@@ -2041,20 +2866,20 @@
       "model": "../models/escape_pack/lab/counter_counter_sink/counter_counter_sink.obj",
       "physics": {
         "halfSize": [
-          0.31,
-          0.38,
-          0.54
+          0.3100000023841858,
+          0.3799999952316284,
+          0.5400000214576721
         ],
         "offset": [
-          0,
-          0,
-          0.54
+          0.0,
+          0.0,
+          0.5400000214576721
         ],
         "type": "static"
       },
       "position": [
         -0.5,
-        4.5,
+        -1.0559346675872803,
         -3.049999952316284
       ],
       "rotation": [
@@ -2069,37 +2894,18 @@
       ]
     },
     {
-      "id": "instrumento_banco_lateral",
-      "model": "../models/escape_pack/lab/machine_hot_plate/machine_hot_plate.obj",
-      "position": [
-        -0.4000000059604645,
-        4.5,
-        -2.140000104904175
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.350000023841858,
-        1.350000023841858,
-        1.350000023841858
-      ]
-    },
-    {
       "id": "armario_lateral_este",
       "model": "../models/escape_pack/lab/cabinet_cabinet_two_shelves/cabinet_cabinet_two_shelves.obj",
       "physics": {
         "halfSize": [
-          0.31,
-          0.16,
-          0.31
+          0.3100000023841858,
+          0.1599999964237213,
+          0.3100000023841858
         ],
         "offset": [
-          0,
-          0,
-          0.31
+          0.0,
+          0.0,
+          0.3100000023841858
         ],
         "type": "static"
       },
@@ -2124,14 +2930,14 @@
       "model": "../models/escape_pack/lab/cabinet_cabinet/cabinet_cabinet.obj",
       "physics": {
         "halfSize": [
-          0.31,
-          0.16,
-          0.31
+          0.3100000023841858,
+          0.1599999964237213,
+          0.3100000023841858
         ],
         "offset": [
-          0,
-          0,
-          0.31
+          0.0,
+          0.0,
+          0.3100000023841858
         ],
         "type": "static"
       },
@@ -2152,41 +2958,22 @@
       ]
     },
     {
-      "id": "caja_tecnica_este",
-      "model": "../models/escape_pack/scifi/Prop_Crate3.obj",
-      "position": [
-        5.800000190734863,
-        -6.599999904632568,
-        -2.6700000762939453
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.699999988079071,
-        0.699999988079071,
-        0.699999988079071
-      ]
-    },
-    {
       "id": "ventilacion_pared_fondo",
       "model": "../models/escape_pack/scifi/Prop_Vent_Wide.obj",
       "position": [
-        2.299999952316284,
-        7.340000152587891,
+        -4.0,
+        6.848002910614014,
         -1.25
       ],
       "rotation": [
         0.0,
         0.0,
-        0.0
+        180.0
       ],
       "scale": [
         1.25,
         1.25,
-        1.25
+        1.2499998807907104
       ]
     },
     {
@@ -2209,59 +2996,23 @@
       ]
     },
     {
+      "allowArchitecturePenetration": true,
       "id": "cable_banco_lateral",
       "model": "../models/escape_pack/scifi/Prop_Cable_3.obj",
       "position": [
-        -0.30000001192092896,
-        5.199999809265137,
-        -2.130000114440918
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.3499999940395355,
-        0.3499999940395355,
-        0.3499999940395355
-      ]
-    },
-    {
-      "id": "obj_Prop_Light_Wide_03",
-      "light": {
-        "areaSize": [
-          2.4000000953674316,
-          0.3799999952316284
-        ],
-        "color": [
-          0.8199999928474426,
-          0.9399999976158142,
-          1.0
-        ],
-        "enabled": true,
-        "intensity": 6.0,
-        "offset": [
-          0.0,
-          -0.05400000140070915,
-          0.0
-        ]
-      },
-      "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
-      "position": [
-        4.800000190734863,
-        -4.400000095367432,
-        -0.23999999463558197
+        -11.971711158752441,
+        4.019733905792236,
+        -1.761784315109253
       ],
       "rotation": [
         90.0,
-        0.0,
+        270.0,
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.9999973177909851,
+        0.9106367826461792,
+        0.9543173909187317
       ]
     },
     {
@@ -2285,19 +3036,32 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "halfSize": [
+          1.3202439546585083,
+          0.09095250070095062,
+          0.22266000509262085
+        ],
+        "offset": [
+          0.0,
+          -0.05672749876976013,
+          0.0
+        ],
+        "type": "static"
+      },
       "position": [
-        -5.199999809265137,
-        5.199999809265137,
+        -10.149999618530273,
+        3.9000000953674316,
         -0.23999999463558197
       ],
       "rotation": [
         90.0,
         0.0,
-        0.0
+        90.0
       ],
       "scale": [
-        1.0,
-        1.0,
+        0.9999998807907104,
+        0.9999998807907104,
         1.0
       ]
     },
@@ -2306,16 +3070,15 @@
       "model": "../models/escape_pack/lab/counter_counter_2_shelves/counter_counter_2_shelves.obj",
       "physics": {
         "halfSize": [
-          0.31,
-          0.38,
-          0.348
+          0.3100000023841858,
+          0.3799999952316284,
+          0.3479999899864197
         ],
         "offset": [
-          0,
-          0,
-          0.348
+          0.0,
+          0.0,
+          0.3479999899864197
         ],
-        "shape": "box",
         "type": "static"
       },
       "position": [
@@ -2377,15 +3140,15 @@
       "model": "../models/escape_pack/lab/bottle_glassware_erlenmeyer_flask_medium/bottle_glassware_erlenmeyer_flask_medium.obj",
       "physics": {
         "halfSize": [
-          0.055,
-          0.055,
-          0.082
+          0.054999999701976776,
+          0.054999999701976776,
+          0.0820000022649765
         ],
-        "mass": 0.35,
+        "mass": 0.3499999940395355,
         "offset": [
-          0,
-          0,
-          0.082
+          0.0,
+          0.0,
+          0.0820000022649765
         ],
         "type": "dynamic"
       },
@@ -2410,22 +3173,21 @@
       "model": "../models/escape_pack/kenney/desk.obj",
       "physics": {
         "halfSize": [
-          0.7345,
-          0.3923,
-          0.3845
+          0.734499990940094,
+          0.392300009727478,
+          0.38449999690055847
         ],
         "offset": [
-          0,
-          0,
-          0.3845
+          0.0,
+          0.0,
+          0.38449999690055847
         ],
-        "shape": "box",
         "type": "static"
       },
       "position": [
-        -5.099999904632568,
-        5.199999809265137,
-        -3.049999952316284
+        3.1560826301574707,
+        -9.619550704956055,
+        -2.905362606048584
       ],
       "rotation": [
         0.0,
@@ -2442,17 +3204,17 @@
       "id": "monitor_control_sur",
       "model": "../models/escape_pack/kenney/computerScreen.obj",
       "position": [
-        -5.099999904632568,
-        5.099999904632568,
-        -2.140000104904175
+        -8.646844863891602,
+        1.4983582496643066,
+        -2.6455440521240234
       ],
       "rotation": [
-        90.0,
-        0.0,
+        25.0000057220459,
+        3.9999988079071045,
         0.0
       ],
       "scale": [
-        0.800000011920929,
+        0.8000001907348633,
         0.800000011920929,
         0.800000011920929
       ]
@@ -2461,104 +3223,19 @@
       "id": "teclado_control_sur",
       "model": "../models/escape_pack/kenney/computerKeyboard.obj",
       "position": [
-        -5.099999904632568,
-        4.650000095367432,
-        -2.140000104904175
+        -8.768928527832031,
+        1.9663028717041016,
+        -3.033881425857544
       ],
       "rotation": [
         0.0,
         0.0,
-        0.0
+        90.0
       ],
       "scale": [
         0.75,
         0.75,
-        0.75
-      ]
-    },
-    {
-      "id": "silla_control_sur",
-      "model": "../models/escape_pack/kenney/chairDesk.obj",
-      "physics": {
-        "halfSize": [
-          0.335,
-          0.314,
-          0.608
-        ],
-        "offset": [
-          0,
-          0,
-          0.608
-        ],
-        "shape": "box",
-        "type": "static"
-      },
-      "position": [
-        -5.0,
-        4.0,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.800000011920929,
-        0.800000011920929,
-        0.800000011920929
-      ]
-    },
-    {
-      "id": "estanteria_suministros_sur",
-      "model": "../models/escape_pack/kenney/bookcaseOpen.obj",
-      "physics": {
-        "halfSize": [
-          0.4,
-          0.25,
-          0.88
-        ],
-        "offset": [
-          0,
-          0,
-          0.88
-        ],
-        "shape": "box",
-        "type": "static"
-      },
-      "position": [
-        -7.0,
-        6.599999904632568,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0499999523162842,
-        1.0499999523162842,
-        1.0
-      ]
-    },
-    {
-      "id": "papelera_control_sur",
-      "model": "../models/escape_pack/kenney/trashcan.obj",
-      "position": [
-        -3.4000000953674316,
-        2.200000047683716,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.800000011920929,
-        0.800000011920929,
-        0.800000011920929
+        0.7499997019767761
       ]
     },
     {
@@ -2566,20 +3243,19 @@
       "model": "../models/escape_pack/lab/counter_counter_2_shelves/counter_counter_2_shelves.obj",
       "physics": {
         "halfSize": [
-          0.31,
-          0.38,
-          0.348
+          0.3100000023841858,
+          0.3799999952316284,
+          0.3479999899864197
         ],
         "offset": [
-          0,
-          0,
-          0.348
+          0.0,
+          0.0,
+          0.3479999899864197
         ],
-        "shape": "box",
         "type": "static"
       },
       "position": [
-        4.300000190734863,
+        4.350435256958008,
         -3.5,
         -3.049999952316284
       ],
@@ -2589,7 +3265,7 @@
         0.0
       ],
       "scale": [
-        2.200000047683716,
+        5.099915981292725,
         1.7999999523162842,
         1.2999999523162842
       ]
@@ -2598,9 +3274,9 @@
       "id": "caja_material_embalaje",
       "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
       "position": [
-        4.300000190734863,
-        -3.5,
-        -2.140000104904175
+        -8.458380699157715,
+        2.025066375732422,
+        -3.0093674659729004
       ],
       "rotation": [
         0.0,
@@ -2614,86 +3290,19 @@
       ]
     },
     {
-      "id": "caja_material_sur",
-      "model": "../models/escape_pack/kenney/cardboardBoxOpen.obj",
-      "physics": {
-        "halfSize": [
-          0.372,
-          0.212,
-          0.281
-        ],
-        "offset": [
-          0,
-          0,
-          0.281
-        ],
-        "shape": "box",
-        "type": "static"
-      },
-      "position": [
-        5.699999809265137,
-        -6.400000095367432,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        0.8999999761581421
-      ]
-    },
-    {
-      "id": "estanteria_documentacion_centro",
-      "model": "../models/escape_pack/kenney/bookcaseClosed.obj",
-      "physics": {
-        "halfSize": [
-          0.4,
-          0.25,
-          0.85
-        ],
-        "offset": [
-          0,
-          0,
-          0.85
-        ],
-        "shape": "box",
-        "type": "static"
-      },
-      "position": [
-        5.800000190734863,
-        1.5,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0499999523162842,
-        1.0499999523162842,
-        1.0
-      ]
-    },
-    {
       "id": "silla_isla_central",
       "model": "../models/escape_pack/kenney/chairDesk.obj",
       "physics": {
         "halfSize": [
-          0.335,
-          0.314,
-          0.608
+          0.33500000834465027,
+          0.3140000104904175,
+          0.6079999804496765
         ],
         "offset": [
-          0,
-          0,
-          0.608
+          0.0,
+          0.0,
+          0.6079999804496765
         ],
-        "shape": "box",
         "type": "static"
       },
       "position": [
@@ -2713,39 +3322,19 @@
       ]
     },
     {
-      "id": "papelera_isla_central",
-      "model": "../models/escape_pack/kenney/trashcan.obj",
-      "position": [
-        -0.699999988079071,
-        3.700000047683716,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.75,
-        0.75,
-        0.75
-      ]
-    },
-    {
       "id": "banco_investigacion_norte",
       "model": "../models/escape_pack/lab/counter_counter_2_shelves/counter_counter_2_shelves.obj",
       "physics": {
         "halfSize": [
-          0.31,
-          0.38,
-          0.348
+          0.3100000023841858,
+          0.3799999952316284,
+          0.3479999899864197
         ],
         "offset": [
-          0,
-          0,
-          0.348
+          0.0,
+          0.0,
+          0.3479999899864197
         ],
-        "shape": "box",
         "type": "static"
       },
       "position": [
@@ -2784,68 +3373,34 @@
       ]
     },
     {
-      "id": "vaso_investigacion_norte",
-      "model": "../models/escape_pack/lab/bottle_glassware_beaker_medium/bottle_glassware_beaker_medium.obj",
-      "physics": {
-        "halfSize": [
-          0.056,
-          0.052,
-          0.054
-        ],
-        "mass": 0.3,
-        "offset": [
-          0,
-          0,
-          0.054
-        ],
-        "type": "dynamic"
-      },
-      "position": [
-        -4.179543495178223,
-        -3.5164618492126465,
-        -1.767413854598999
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.800000011920929,
-        0.800000011920929,
-        0.800000011920929
-      ]
-    },
-    {
       "id": "silla_mesa_norte",
       "model": "../models/escape_pack/kenney/chairDesk.obj",
       "physics": {
         "halfSize": [
-          0.335,
-          0.314,
-          0.608
+          0.33500000834465027,
+          0.3140000104904175,
+          0.6079999804496765
         ],
         "offset": [
-          0,
-          0,
-          0.608
+          0.0,
+          0.0,
+          0.6079999804496765
         ],
-        "shape": "box",
         "type": "static"
       },
       "position": [
-        -5.699999809265137,
-        3.700000047683716,
-        -3.049999952316284
+        2.9541611671447754,
+        -8.979043006896973,
+        -2.907405376434326
       ],
       "rotation": [
         0.0,
         0.0,
-        0.0
+        180.0
       ],
       "scale": [
-        0.75,
-        0.75,
+        0.7500001788139343,
+        0.7500001788139343,
         0.75
       ]
     },
@@ -2869,148 +3424,1517 @@
       ]
     },
     {
-      "id": "almacenaje_ala_este",
-      "model": "../models/escape_pack/kenney/bookcaseOpen.obj",
-      "physics": {
-        "halfSize": [
-          0.4,
-          0.25,
-          0.88
-        ],
-        "offset": [
-          0,
-          0,
-          0.88
-        ],
-        "shape": "box",
-        "type": "static"
-      },
-      "position": [
-        5.800000190734863,
-        -2.299999952316284,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ]
-    },
-    {
-      "id": "caja_suministros_ala_este",
-      "model": "../models/escape_pack/scifi/Prop_Crate3.obj",
-      "physics": {
-        "halfSize": [
-          0.5,
-          0.5,
-          0.5
-        ],
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "shape": "box",
-        "type": "static"
-      },
-      "position": [
-        2.0999999046325684,
-        -6.599999904632568,
-        -2.674999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.699999988079071,
-        0.699999988079071,
-        0.699999988079071
-      ]
-    },
-    {
-      "id": "caja_embalaje_ala_este",
-      "model": "../models/escape_pack/kenney/cardboardBoxOpen.obj",
-      "position": [
-        2.799999952316284,
-        -6.599999904632568,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.800000011920929,
-        0.800000011920929,
-        0.800000011920929
-      ]
-    },
-    {
-      "id": "papelera_ala_este",
-      "model": "../models/escape_pack/kenney/trashcan.obj",
-      "position": [
-        6.0,
-        -5.800000190734863,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.75,
-        0.75,
-        0.75
-      ]
-    },
-    {
       "id": "cuadro_referencia_botanica",
       "model": "../models/escape_pack/lab/clue_botanical_frame.obj",
       "position": [
-        0.0,
-        7.320000171661377,
-        -1.5499999523162842
+        -10.149999618530273,
+        0.8233769536018372,
+        -1.5841388702392578
       ],
       "rotation": [
         0.0,
         0.0,
-        0.0
+        180.0
       ],
       "scale": [
+        2.836819887161255,
         1.0,
-        1.0,
-        1.0
+        2.9957568645477295
       ]
     },
     {
-      "id": "obj_tauler",
-      "model": "../models/tauler.obj",
+      "id": "tabique_pasillo_laboratorio_s1_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1.0499999523162842,
-          0.125,
-          1.0499999523162842
+          1.0,
+          1.0,
+          1.0
         ],
         "offset": [
           0.0,
-          0.07500000298023224,
+          0.0,
           0.0
         ],
         "type": "static"
       },
       "position": [
-        7.0,
-        19.0,
-        -2.9000000953674316
+        7.823311805725098,
+        0.0,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        21.0,
+        0.15000000596046448,
+        1.449998378753662
+      ],
+      "wall": {
+        "apertures": [
+          {
+            "base": 0.0,
+            "centerU": -1.1665738375299384e-09,
+            "doorId": "Puerta_Lab",
+            "height": 2.0999999046325684,
+            "id": "Puerta_Lab_opening",
+            "width": 1.0399999618530273
+          },
+          {
+            "base": 0.0,
+            "centerU": 10.5,
+            "doorId": "Puerta_Lab_1",
+            "height": 2.0999999046325684,
+            "id": "Puerta_Lab_1_opening",
+            "width": 1.0399999618530273
+          },
+          {
+            "base": 0.0,
+            "centerU": -10.5,
+            "doorId": "Puerta_Lab_2",
+            "height": 2.0999999046325684,
+            "id": "Puerta_Lab_2_opening",
+            "width": 1.0399999618530273
+          }
+        ]
+      }
+    },
+    {
+      "id": "obj_pizarra",
+      "model": "../models/pizarra.obj",
+      "physics": {
+        "halfSize": [
+          0.019999999552965164,
+          0.5,
+          1.286692500114441
+        ],
+        "offset": [
+          0.008302999660372734,
+          0.017064988613128662,
+          0.009171485900878906
+        ],
+        "type": "static"
+      },
+      "position": [
+        -2.1500000953674316,
+        -7.205711364746094,
+        -1.5700442790985107
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.9999998807907104,
+        2.5,
+        3.5
+      ]
+    },
+    {
+      "id": "obj_servers",
+      "model": "../models/servers.obj",
+      "position": [
+        6.8985700607299805,
+        -6.235193252563477,
+        -2.741941452026367
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        270.0
+      ],
+      "scale": [
+        0.39999935030937195,
+        0.44999998807907104,
+        0.550000011920929
+      ]
+    },
+    {
+      "id": "caja_material_embalaje_copy",
+      "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
+      "physics": {
+        "halfSize": [
+          0.21250000596046448,
+          0.21250000596046448,
+          0.2809999883174896
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.2809999883174896
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.839184761047363,
+        1.3957711458206177,
+        -3.058288097381592
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.550000011920929
+      ]
+    },
+    {
+      "id": "caja_material_embalaje_copy_copy",
+      "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
+      "physics": {
+        "halfSize": [
+          0.21250000596046448,
+          0.21250000596046448,
+          0.2809999883174896
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.2809999883174896
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.499333381652832,
+        2.399484157562256,
+        -3.0525879859924316
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.5499999523162842
+      ]
+    },
+    {
+      "id": "caja_material_embalaje_copy_copy_copy",
+      "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
+      "physics": {
+        "halfSize": [
+          0.21250000596046448,
+          0.21250000596046448,
+          0.2809999883174896
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.2809999883174896
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.479776382446289,
+        1.4645581245422363,
+        -3.0361380577087402
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.75,
+        0.75,
+        0.550000011920929
+      ]
+    },
+    {
+      "id": "tabique_oficina_laboratorio_s1_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -10.150490760803223,
+        1.0647261142730713,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.8509913682937622,
+        0.15000000596046448,
+        1.4499995708465576
+      ]
+    },
+    {
+      "id": "obj_servers_1",
+      "model": "../models/servers.obj",
+      "position": [
+        3.9152796268463135,
+        -6.225532054901123,
+        -2.7497687339782715
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        270.0
+      ],
+      "scale": [
+        0.39999985694885254,
+        0.44999998807907104,
+        0.550000011920929
+      ]
+    },
+    {
+      "id": "obj_Prop_Cable_1",
+      "model": "../models/escape_pack/scifi/Prop_Cable_1.obj",
+      "physics": {
+        "halfSize": [
+          0.5092294812202454,
+          0.07412250339984894,
+          0.8234540224075317
+        ],
+        "offset": [
+          0.0206184983253479,
+          0.055819496512413025,
+          0.24840998649597168
+        ],
+        "type": "static"
+      },
+      "position": [
+        -11.411683082580566,
+        1.7123284339904785,
+        -3.0316967964172363
+      ],
+      "rotation": [
+        90.0,
+        -0.08233281970024109,
+        89.69071960449219
+      ],
+      "scale": [
+        1.0,
+        1.0000004768371582,
+        0.9999998807907104
+      ]
+    },
+    {
+      "id": "obj_pottedPlant",
+      "model": "../models/escape_pack/kenney/pottedPlant.obj",
+      "physics": {
+        "halfSize": [
+          0.21205919981002808,
+          0.24146200716495514,
+          0.6540169715881348
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.6540169715881348
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.506537437438965,
+        -0.3698626756668091,
+        -3.0422749519348145
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "allowArchitecturePenetration": true,
+      "id": "obj_table",
+      "model": "../models/escape_pack/kenney/table.obj",
+      "physics": {
+        "halfSize": [
+          0.8414878845214844,
+          0.44737330079078674,
+          0.3267340064048767
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3267340064048767
+        ],
+        "type": "static"
+      },
+      "position": [
+        -2.0,
+        -9.04977035522461,
+        -4.940143585205078
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        8.924141883850098,
+        4.8895087242126465,
+        3.114798069000244
+      ]
+    },
+    {
+      "id": "obj_books",
+      "model": "../models/escape_pack/kenney/books.obj",
+      "position": [
+        3.5755462646484375,
+        -9.64694881439209,
+        -1.904386043548584
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        48.380950927734375
+      ],
+      "scale": [
+        0.9999995827674866,
+        1.0,
+        1.0000001192092896
+      ]
+    },
+    {
+      "id": "obj_chairCushion",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        4.25,
+        -14.088479995727539,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        4.0,
+        -13.5,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        0.9999999403953552,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "ventilacion_pared_fondo_copy",
+      "model": "../models/escape_pack/scifi/Prop_Vent_Wide.obj",
+      "position": [
+        4.0,
+        6.848003387451172,
+        -1.25
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ]
+    },
+    {
+      "id": "ventilacion_pared_fondo_copy_copy",
+      "model": "../models/escape_pack/scifi/Prop_Vent_Wide.obj",
+      "position": [
+        0.0,
+        6.839448928833008,
+        -1.25
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ]
+    },
+    {
+      "id": "obj_desk_1",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        4.0,
+        -16.0,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        0.9999999403953552,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_2",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        4.0,
+        -18.5,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_3",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        0.0,
+        -13.5,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_4",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        -4.0,
+        -13.5,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_5",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.0,
+        -13.5,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_6",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        -4.0,
+        -18.5,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_7",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        -4.0,
+        -16.0,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_8",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.0,
+        -16.0,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_9",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        0.0,
+        -18.5,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_10",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        0.0,
+        -16.0,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_desk_11",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.7344753742218018,
+          0.392300009727478,
+          0.3844076097011566
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3844076097011566
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.0,
+        -18.5,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        4.25,
+        -16.602231979370117,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        0.25,
+        -16.590755462646484,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        4.25,
+        -19.10450553894043,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy_copy_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        0.25,
+        -14.088479995727539,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy_copy_copy_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        -3.75,
+        -14.099958419799805,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy_copy_copy_copy_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        -7.75,
+        -14.099958419799805,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy_copy_1",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        0.25,
+        -19.093029022216797,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy_copy_copy_copy_copy_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        -3.75,
+        -19.138940811157227,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy_copy_copy_copy_copy_copy_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        -7.75,
+        -19.093029022216797,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy_copy_copy_copy_copy_copy_copy_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        -7.75,
+        -16.602231979370117,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_chairCushion_copy_copy_copy_copy_copy_copy_copy_copy_copy_copy",
+      "model": "../models/escape_pack/kenney/chairCushion.obj",
+      "physics": {
+        "halfSize": [
+          0.20000000298023224,
+          0.20000000298023224,
+          0.46000000834465027
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.46000000834465027
+        ],
+        "type": "static"
+      },
+      "position": [
+        -3.75,
+        -16.59075355529785,
+        -3.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "tabique_oficina_laboratorio_dintel_2_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.149999618530273,
+        -3.883983850479126,
+        -0.550000011920929
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.5,
+        0.15000000596046448,
+        0.3999997675418854
+      ]
+    },
+    {
+      "id": "tabique_oficina_laboratorio_s1_copy_1",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.149999618530273,
+        -5.601286888122559,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.217875361442566,
+        0.15000000596046448,
+        1.4499982595443726
+      ]
+    },
+    {
+      "id": "obj_windowCreepy",
+      "model": "../models/Marc/windowCreepy.obj",
+      "physics": {
+        "halfSize": [
+          0.15095649659633636,
+          0.7629140615463257,
+          0.4999760091304779
+        ],
+        "offset": [
+          0.23196949064731598,
+          0.5960479974746704,
+          0.35446199774742126
+        ],
+        "type": "static"
+      },
+      "position": [
+        9.64799976348877,
+        20.91802978515625,
+        -2.1500000953674316
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.9999992847442627,
+        0.9999996423721313,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_windowCreepy_copy",
+      "model": "../models/Marc/windowCreepy.obj",
+      "physics": {
+        "halfSize": [
+          0.15095649659633636,
+          0.7629140615463257,
+          0.4999760091304779
+        ],
+        "offset": [
+          0.23196949064731598,
+          0.5960479974746704,
+          0.35446199774742126
+        ],
+        "type": "static"
+      },
+      "position": [
+        9.64799976348877,
+        -21.381969451904297,
+        -2.1500000953674316
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.9999992251396179,
+        0.9999994039535522,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_windowCreepy_copy_1",
+      "model": "../models/Marc/windowCreepy.obj",
+      "physics": {
+        "halfSize": [
+          0.15095649659633636,
+          0.7629140615463257,
+          0.4999760091304779
+        ],
+        "offset": [
+          0.23196949064731598,
+          0.5960479974746704,
+          0.35446199774742126
+        ],
+        "type": "static"
+      },
+      "position": [
+        11.91802978515625,
+        5.0,
+        -1.0000001192092896
+      ],
+      "rotation": [
+        270.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.9999998211860657,
+        1.0,
+        5.0
+      ]
+    },
+    {
+      "id": "obj_windowCreepy_copy_1_copy",
+      "model": "../models/Marc/windowCreepy.obj",
+      "physics": {
+        "halfSize": [
+          0.15095649659633636,
+          0.7629140615463257,
+          0.4999760091304779
+        ],
+        "offset": [
+          0.23196949064731598,
+          0.5960479974746704,
+          0.35446199774742126
+        ],
+        "type": "static"
+      },
+      "position": [
+        11.91802978515625,
+        -5.0,
+        -2.1500000953674316
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.9999998211860657,
+        1.0,
+        5.0
+      ]
+    },
+    {
+      "id": "obj_monstruoVentana",
+      "model": "../models/Marc/monstruoVentana.obj",
+      "position": [
+        10.42528247833252,
+        -21.179410934448242,
+        -2.1772522926330566
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        270.0
+      ],
+      "scale": [
+        0.9999988675117493,
+        0.9999999403953552,
+        1.0
+      ]
+    },
+    {
+      "id": "sala_recompensa_pedestal",
+      "model": "../models/escape_pack/lab/counter_counter/counter_counter.obj",
+      "physics": {
+        "halfSize": [
+          0.3100000023841858,
+          0.3840000033378601,
+          0.3479999899864197
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.3479999899864197
+        ],
+        "type": "static"
+      },
+      "position": [
+        -9.149999618530273,
+        18.649999618530273,
+        -3.049999952316284
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.600000023841858,
+        1.600000023841858,
+        1.2999999523162842
+      ]
+    },
+    {
+      "id": "objetivo_sala_recompensa",
+      "model": "../models/escape_pack/scifi/Prop_Computer.obj",
+      "position": [
+        -9.149999618530273,
+        18.649999618530273,
+        -2.140000104904175
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.4000000059604645,
+        0.4000000059604645,
+        0.4000000059604645
+      ]
+    },
+    {
+      "id": "obj_tauler",
+      "model": "../models/tauler.obj",
+      "position": [
+        5.099999904632568,
+        -3.5999999046325684,
+        -2.124635934829712
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3021,9 +4945,9 @@
         0.0
       ],
       "scale": [
-        0.9999994039535522,
-        1.0,
-        1.0
+        0.4999999701976776,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3044,9 +4968,9 @@
         "type": "dynamic"
       },
       "position": [
-        7.75,
-        19.75,
-        -2.5
+        5.5,
+        -4.0,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3057,12 +4981,13 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.4999999403953552,
+        0.5,
+        0.5
       ]
     },
     {
+      "allowArchitecturePenetration": true,
       "id": "obj_pieza2",
       "model": "../models/pieza2.obj",
       "physics": {
@@ -3080,9 +5005,9 @@
         "type": "dynamic"
       },
       "position": [
-        7.75,
-        19.25,
-        -2.5
+        5.25,
+        -4.0,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3093,9 +5018,9 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.4999999701976776,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3116,9 +5041,9 @@
         "type": "dynamic"
       },
       "position": [
-        7.75,
-        18.75,
-        -2.5
+        5.0,
+        -4.0,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3129,9 +5054,9 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3152,9 +5077,9 @@
         "type": "dynamic"
       },
       "position": [
-        7.75,
-        18.25,
-        -2.5
+        4.75,
+        -4.0,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3165,9 +5090,9 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3188,9 +5113,9 @@
         "type": "dynamic"
       },
       "position": [
-        7.25,
-        19.75,
-        -2.5
+        5.5,
+        -3.75,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3201,9 +5126,9 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3224,9 +5149,9 @@
         "type": "dynamic"
       },
       "position": [
-        7.25,
-        19.25,
-        -2.5
+        5.25,
+        -3.75,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3237,9 +5162,9 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3260,9 +5185,9 @@
         "type": "dynamic"
       },
       "position": [
-        7.25,
-        18.75,
-        -2.5
+        5.0,
+        -3.75,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3273,45 +5198,9 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
-      ]
-    },
-    {
-      "id": "obj_pieza8",
-      "model": "../models/pieza8.obj",
-      "physics": {
-        "halfSize": [
-          0.25,
-          0.10000000149011612,
-          0.25
-        ],
-        "mass": 0.25,
-        "offset": [
-          0.0,
-          0.10000000149011612,
-          0.0
-        ],
-        "type": "dynamic"
-      },
-      "position": [
-        7.25,
-        18.25,
-        -2.5
-      ],
-      "puzzle": {
-        "type": "slidingPuzzle"
-      },
-      "rotation": [
-        90.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3332,9 +5221,9 @@
         "type": "dynamic"
       },
       "position": [
-        6.75,
-        19.75,
-        -2.5
+        5.5,
+        -3.5,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3345,9 +5234,45 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "obj_pieza8",
+      "model": "../models/pieza8.obj",
+      "physics": {
+        "halfSize": [
+          0.25,
+          0.10000000149011612,
+          0.25
+        ],
+        "mass": 0.25,
+        "offset": [
+          0.0,
+          0.10000000149011612,
+          0.0
+        ],
+        "type": "dynamic"
+      },
+      "position": [
+        4.75,
+        -3.75,
+        -2.0
+      ],
+      "puzzle": {
+        "type": "slidingPuzzle"
+      },
+      "rotation": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3368,9 +5293,9 @@
         "type": "dynamic"
       },
       "position": [
-        6.75,
-        19.25,
-        -2.5
+        5.25,
+        -3.5,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3381,9 +5306,9 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3404,9 +5329,9 @@
         "type": "dynamic"
       },
       "position": [
-        6.75,
-        18.75,
-        -2.5
+        5.0,
+        -3.5,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3417,45 +5342,9 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
-      ]
-    },
-    {
-      "id": "obj_pieza12",
-      "model": "../models/pieza12.obj",
-      "physics": {
-        "halfSize": [
-          0.25,
-          0.10000000149011612,
-          0.25
-        ],
-        "mass": 0.25,
-        "offset": [
-          0.0,
-          0.10000000149011612,
-          0.0
-        ],
-        "type": "dynamic"
-      },
-      "position": [
-        6.75,
-        18.25,
-        -2.5
-      ],
-      "puzzle": {
-        "type": "slidingPuzzle"
-      },
-      "rotation": [
-        90.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.9999999403953552,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3476,9 +5365,9 @@
         "type": "dynamic"
       },
       "position": [
-        6.25,
-        19.75,
-        -2.5
+        5.5,
+        -3.25,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3489,9 +5378,45 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "id": "obj_pieza12",
+      "model": "../models/pieza12.obj",
+      "physics": {
+        "halfSize": [
+          0.25,
+          0.10000000149011612,
+          0.25
+        ],
+        "mass": 0.25,
+        "offset": [
+          0.0,
+          0.10000000149011612,
+          0.0
+        ],
+        "type": "dynamic"
+      },
+      "position": [
+        4.75,
+        -3.5,
+        -2.0
+      ],
+      "puzzle": {
+        "type": "slidingPuzzle"
+      },
+      "rotation": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3512,9 +5437,9 @@
         "type": "dynamic"
       },
       "position": [
-        6.25,
-        19.25,
-        -2.5
+        5.25,
+        -3.25,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3525,9 +5450,9 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
       ]
     },
     {
@@ -3548,9 +5473,9 @@
         "type": "dynamic"
       },
       "position": [
-        6.25,
-        18.75,
-        -2.5
+        5.0,
+        -3.25,
+        -2.0
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -3561,16 +5486,16 @@
         0.0
       ],
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        0.5,
+        0.5,
+        0.5
       ]
     }
   ],
   "playerSpawn": {
     "feetPosition": [
-      -6.5,
-      3.0,
+      10.0,
+      -17.0,
       -3.05
     ],
     "lookDirection": [

@@ -18,8 +18,7 @@ SlidingPuzzleObj::SlidingPuzzleObj(std::vector<SceneObject>& objetosEscena, phys
 // INICIAR
 // ------------------------------------------------------------
 
-bool SlidingPuzzleObj::iniciar()
-{
+bool SlidingPuzzleObj::iniciar() {
     vaciar();
     m_puzzle.iniciar();
     if (!localizarTablero()) {
@@ -65,8 +64,7 @@ bool SlidingPuzzleObj::iniciar()
 // LOCALIZAR TABLERO
 // ------------------------------------------------------------
 
-bool SlidingPuzzleObj::localizarTablero()
-{
+bool SlidingPuzzleObj::localizarTablero() {
     for (const SceneObject& objeto : m_objetosEscena) {
         if (objeto.id == "obj_tauler") {
             m_origen = objeto.position;
@@ -152,9 +150,9 @@ glm::vec3 SlidingPuzzleObj::centroFisicoDePieza(const SceneObject& objeto, const
 bool SlidingPuzzleObj::intentarMover(int fila, int columna)
 {
     // Comprobar si la pieza seleccionada puede moverse.
-    if (!m_puzzle.puedeMover(fila, columna))
+    if (!m_puzzle.puedeMover(fila, columna)) {
         return false;
-
+    }
     int pieza = m_puzzle.getPieza(fila, columna);
 
     if (pieza <= 0 || pieza > 15)
@@ -162,9 +160,9 @@ bool SlidingPuzzleObj::intentarMover(int fila, int columna)
 
     SceneObject* objeto = objetoDePieza(pieza);
 
-    if (!objeto)
+    if (!objeto) {
         return false;
-
+    }
     int indiceObjeto = m_indicesObjetos[pieza];
 
     // Calcular la posición de destino: la casilla vacía.
@@ -214,8 +212,9 @@ bool SlidingPuzzleObj::intentarMoverObjeto(int indiceObjeto) {
 // ------------------------------------------------------------
 
 SceneObject* SlidingPuzzleObj::objetoDePieza(int numero) {
-    if (numero < 1 || numero > 15)
+    if (numero < 1 || numero > 15) {
         return nullptr;
+    }
     int indice = m_indicesObjetos[numero];
 
     if (indice < 0 || indice >= static_cast<int>(m_objetosEscena.size())) {
