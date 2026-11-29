@@ -7,4 +7,3 @@ void InitializeGraphicsResources(); // legacy VGI GL state and shared models
 void RegisterWindowCallbacks();     // GLFW callbacks and editor asset loaders
 void InitializeImGui();
 bool StartGame();                   // gameplay preset, startup scene, player and optional network
-void LoadMenuBackground();

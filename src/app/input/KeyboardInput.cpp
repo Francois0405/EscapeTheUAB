@@ -45,6 +45,12 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		syncFpsCursor(window);
 		return;
 	}
+	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS && mods == 0 &&
+		runtimeui::HandleMenuEscape(currentGameState, showNetworkPanel))
+	{
+		syncFpsCursor(window);
+		return;
+	}
 	if (key == GLFW_KEY_E && action == GLFW_RELEASE && throwChargeActive)
 	{
 		if (fpsInputActive() && !io.WantTextInput && !io.WantCaptureKeyboard &&

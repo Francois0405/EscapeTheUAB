@@ -27,5 +27,4 @@ extern float sceneDirectLightScale;
 extern glm::vec3 sceneGroundBounceColor;
 extern glm::vec3 sceneSkyBounceColor;
 extern GLuint rayVao, rayVbo;
-extern GLuint menuBackgroundTexture;
 extern GLuint interactionHandTexture;

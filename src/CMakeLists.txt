@@ -128,6 +128,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/rendering/RuntimeRenderer.cpp
 	${REPO_ROOT}/src/rendering/shader.cpp
 	${REPO_ROOT}/src/ui/DebugPanels.cpp
+	${REPO_ROOT}/src/ui/CinematicMenu.cpp
 	${REPO_ROOT}/src/ui/NetworkPanels.cpp
 	${REPO_ROOT}/src/ui/RuntimeUi.cpp
 	${REPO_ROOT}/src/ui/StatusBar.cpp

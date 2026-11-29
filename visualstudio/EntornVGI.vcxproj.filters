@@ -280,6 +280,9 @@
     <ClCompile Include="..\src\scene\SceneRuntime.cpp">
       <Filter>src\scene</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\ui\CinematicMenu.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\ui\DebugPanels.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
@@ -663,6 +666,9 @@
     </ClInclude>
     <ClInclude Include="..\src\scene\SceneRuntime.h">
       <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\CinematicMenu.h">
+      <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\RuntimeUi.h">
       <Filter>src\ui</Filter>

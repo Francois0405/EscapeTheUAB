@@ -26,8 +26,25 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 	auto& pendingNetworkConfig = context.pendingConfig;
 	using netgame::NetworkPhase;
 	const netgame::NetworkDiagnostics d = networkGame.GetDiagnosticInfo();
-	ImGui::SetNextWindowPos(ImVec2(12.0f * uiScale, 12.0f * uiScale), ImGuiCond_FirstUseEver);
-	ImGui::SetNextWindowSize(ImVec2(360.0f * uiScale, 0.0f), ImGuiCond_FirstUseEver);
+	const ImVec2 display = ImGui::GetIO().DisplaySize;
+	ImGui::SetNextWindowPos(ImVec2(std::max(12.0f * uiScale, display.x - 468.0f * uiScale),
+		std::max(12.0f * uiScale, (display.y - 500.0f * uiScale) * 0.5f)), ImGuiCond_Always);
+	ImGui::SetNextWindowSize(ImVec2(440.0f * uiScale, 0.0f), ImGuiCond_Always);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f * uiScale, 18.0f * uiScale));
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(7, 16, 18, 246));
+	ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(233, 193, 110, 90));
+	ImGui::PushStyleColor(ImGuiCol_TitleBg, IM_COL32(7, 16, 18, 255));
+	ImGui::PushStyleColor(ImGuiCol_TitleBgActive, IM_COL32(13, 27, 29, 255));
+	ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(21, 31, 31, 255));
+	ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(34, 45, 41, 255));
+	ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(31, 39, 35, 255));
+	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(76, 61, 37, 255));
+	ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(112, 82, 43, 255));
+	ImGui::PushStyleColor(ImGuiCol_CheckMark, IM_COL32(233, 193, 110, 255));
+	ImGui::PushStyleColor(ImGuiCol_SliderGrab, IM_COL32(233, 193, 110, 230));
+	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(230, 227, 216, 255));
 	ImGui::Begin("Multijugador", &context.panelVisible);
 	ImGui::Text("Modo: %s | Estado: %s", d.modo.c_str(), d.estado.c_str());
 	if (d.fase != NetworkPhase::Offline)
@@ -95,6 +112,8 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 		ImGui::TextUnformatted("E / gatillo apuntando al cubo amarillo: coger o soltar.");
 	}
 	ImGui::End();
+	ImGui::PopStyleColor(12);
+	ImGui::PopStyleVar(3);
 }
 
 // Snapshot solo de lectura para el panel F4. Bullet se consulta en una captura

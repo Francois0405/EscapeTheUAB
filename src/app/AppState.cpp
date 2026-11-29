@@ -157,7 +157,7 @@ bool labLampsEnabled = true;
 netgame::NetworkGame networkGame;
 
 // El panel puede cerrarse y recuperarse con F4, sin depender de los paneles F1.
-bool showNetworkPanel = true;
+bool showNetworkPanel = false;
 
 std::unique_ptr<netgame::GlbDoors> networkDoors;       // adaptador de las puertas GLB (IDs de escena)
 
@@ -194,7 +194,5 @@ GLuint rayVao = 0, rayVbo = 0;
 // Entorn VGI: Dibuixa el menú principal ImGui que controla colors i permet activar altres menús:
 //		- menú standard Imgui [show_demo_window()]
 //		- menú propi de l'aplicació EntornVGI [show_EntornVGI_window()]
-
-GLuint menuBackgroundTexture = 0;
 
 GameState currentGameState = GAME_STATE_MAIN_MENU;
