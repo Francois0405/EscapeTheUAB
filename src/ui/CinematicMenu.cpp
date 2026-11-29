@@ -36,9 +36,16 @@ Page rememberedStatePage = Page::Main;
 std::array<Page, 5> pageStack{};
 int stackSize = 0;
 float transitionTime = 0.0f;
-float hoverMix[6]{};
+float hoverOffset[6]{};
 float pressTime[6]{};
 int keyboardSelection = 0;
+bool keyboardNavigationMode = true;
+
+void ResetItemAnimations()
+{
+	std::fill(hoverOffset, hoverOffset + 6, 0.0f);
+	std::fill(pressTime, pressTime + 6, 0.0f);
+}
 
 void PushPage(Page next)
 {
@@ -46,6 +53,8 @@ void PushPage(Page next)
 	page = next;
 	transitionTime = 0.0f;
 	keyboardSelection = 0;
+	keyboardNavigationMode = true;
+	ResetItemAnimations();
 }
 
 void PopPage()
@@ -54,6 +63,8 @@ void PopPage()
 	else page = rememberedStatePage;
 	transitionTime = 0.0f;
 	keyboardSelection = 0;
+	keyboardNavigationMode = true;
+	ResetItemAnimations();
 }
 
 void ResetNavigation(Page root)
@@ -62,6 +73,8 @@ void ResetNavigation(Page root)
 	rememberedStatePage = root;
 	stackSize = 0;
 	keyboardSelection = 0;
+	keyboardNavigationMode = true;
+	ResetItemAnimations();
 	transitionTime = 0.0f;
 }
 
@@ -73,69 +86,40 @@ bool IsInsideMenu()
 void DrawBackdrop(ImDrawList* draw, const ImVec2& topLeft, const ImVec2& size)
 {
 	const ImVec2 bottomRight(topLeft.x + size.x, topLeft.y + size.y);
-	// Let the live scene remain visible; the color field is a readability gradient.
+	// A soft left-to-right ink wash keeps the photographed scene readable without a panel.
 	draw->AddRectFilledMultiColor(topLeft, bottomRight,
-		IM_COL32(3, 10, 12, 190), IM_COL32(3, 10, 12, 25),
-		IM_COL32(3, 10, 12, 110), IM_COL32(3, 10, 12, 165));
-	const float panelRight = topLeft.x + size.x * 0.49f;
-	draw->AddRectFilledMultiColor(topLeft, ImVec2(panelRight, bottomRight.y),
-		IM_COL32(5, 13, 15, 168), IM_COL32(5, 13, 15, 140),
-		IM_COL32(5, 13, 15, 95), IM_COL32(5, 13, 15, 150));
-
-	// Discreet pixel marks form a vignette without a full-screen post-process.
-	const float cell = 7.0f;
-	for (int i = 0; i < 5; ++i)
-	{
-		const float alpha = 15.0f + i * 4.0f;
-		const float inset = i * cell;
-		draw->AddRect(ImVec2(topLeft.x + inset, topLeft.y + inset),
-			ImVec2(bottomRight.x - inset, bottomRight.y - inset),
-			IM_COL32(0, 0, 0, static_cast<int>(alpha)), 0.0f, 0, 1.0f);
-	}
-}
-
-void DrawMark(ImDrawList* draw, const ImVec2& origin, float scale)
-{
-	for (int block = 0; block < 3; ++block)
-	{
-		const float y = origin.y + block * 11.0f * scale;
-		draw->AddRectFilled(ImVec2(origin.x, y), ImVec2(origin.x + 5.0f * scale, y + 8.0f * scale), kGold);
-		draw->AddRectFilled(ImVec2(origin.x + 9.0f * scale, y + 2.0f * scale),
-			ImVec2(origin.x + 13.0f * scale, y + 7.0f * scale), IM_COL32(233, 193, 110, 110));
-	}
+		IM_COL32(3, 9, 11, 125), IM_COL32(3, 9, 11, 18),
+		IM_COL32(3, 9, 11, 86), IM_COL32(3, 9, 11, 8));
+	draw->AddRectFilledMultiColor(topLeft, ImVec2(topLeft.x + size.x * 0.43f, bottomRight.y),
+		IM_COL32(4, 10, 12, 68), IM_COL32(4, 10, 12, 0),
+		IM_COL32(4, 10, 12, 42), IM_COL32(4, 10, 12, 0));
 }
 
 bool MenuRow(const char* label, const char* detail, int index, int rowCount,
 	ImVec2 position, float width, float scale, float dt)
 {
-	const float rowHeight = 49.0f * scale;
+	(void)detail;
+	const float rowHeight = 52.0f * scale;
 	ImGui::SetCursorScreenPos(position);
 	ImGui::PushID(index);
 	const bool clicked = ImGui::InvisibleButton(label, ImVec2(width, rowHeight));
 	const bool hovered = ImGui::IsItemHovered();
-	const bool active = hovered || keyboardSelection == index;
-	if (hovered) keyboardSelection = index;
-	const float target = active ? 1.0f : 0.0f;
-	hoverMix[index] += (target - hoverMix[index]) * (1.0f - std::exp(-dt / 0.15f));
+	if (hovered && !keyboardNavigationMode) keyboardSelection = index;
+	const bool active = keyboardNavigationMode ? keyboardSelection == index : hovered;
+	const float targetOffset = active ? 5.0f * scale : 0.0f;
+	hoverOffset[index] += (targetOffset - hoverOffset[index]) * (1.0f - std::exp(-dt / 0.075f));
 	if (clicked) pressTime[index] = 0.11f;
 	pressTime[index] = std::max(0.0f, pressTime[index] - dt);
 	const float pulse = pressTime[index] > 0.0f ? std::sin((0.11f - pressTime[index]) / 0.11f * 3.14159f) : 0.0f;
-	const float mix = hoverMix[index];
-	const float x = position.x + 7.0f * scale * mix - pulse * 2.0f * scale;
+	const float x = position.x + hoverOffset[index] - pulse * 2.0f * scale;
 	ImDrawList* draw = ImGui::GetWindowDrawList();
-	const ImVec2 min(x, position.y);
-	const ImVec2 max(position.x + width, position.y + rowHeight - 2.0f * scale);
-	if (mix > 0.01f)
-	{
-		draw->AddRectFilled(min, max, IM_COL32(233, 193, 110, static_cast<int>(16.0f * mix)));
-		DrawMark(draw, ImVec2(min.x, min.y + 8.0f * scale), scale);
-	}
 	const ImU32 titleColor = active ? kGold : kPaper;
-	draw->AddText(ImVec2(min.x + 25.0f * scale, min.y + 4.0f * scale), titleColor, label);
-	if (detail && detail[0] != '\0')
-		draw->AddText(ImVec2(min.x + 25.0f * scale, min.y + 25.0f * scale), kMuted, detail);
+	const float titleSize = 25.0f * scale;
+	const ImVec2 labelSize = ImGui::GetFont()->CalcTextSizeA(titleSize, FLT_MAX, 0.0f, label);
+	draw->AddText(ImGui::GetFont(), titleSize, ImVec2(x, position.y + (rowHeight - labelSize.y) * 0.5f), titleColor, label);
 	ImGui::PopID();
-	if (!clicked && keyboardSelection == index && rowCount > 0 && ImGui::IsKeyPressed(ImGuiKey_Enter))
+	if (!clicked && keyboardNavigationMode && keyboardSelection == index && rowCount > 0 &&
+		(ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_Space)))
 		return true;
 	return clicked;
 }
@@ -143,11 +127,10 @@ bool MenuRow(const char* label, const char* detail, int index, int rowCount,
 bool BackLink(const ImVec2& position, float scale)
 {
 	ImGui::SetCursorScreenPos(position);
-	ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
-	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(233, 193, 110, 30));
-	ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
-	const bool back = ImGui::Button("<  VOLVER", ImVec2(130.0f * scale, 31.0f * scale));
-	ImGui::PopStyleColor(3);
+	const bool back = ImGui::InvisibleButton("<  VOLVER", ImVec2(170.0f * scale, 34.0f * scale));
+	const bool active = ImGui::IsItemHovered() || ImGui::IsItemFocused();
+	ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), 17.0f * scale, position,
+		active ? kGold : kMuted, "<  VOLVER");
 	return back;
 }
 
@@ -155,10 +138,8 @@ void DrawHeader(ImDrawList* draw, ImVec2 origin, float scale, const char* eyebro
 	const char* subtitle)
 {
 	draw->AddText(ImVec2(origin.x, origin.y), kGold, eyebrow);
-	draw->AddText(ImVec2(origin.x, origin.y + 26.0f * scale), kPaper, title);
-	draw->AddText(ImVec2(origin.x, origin.y + 63.0f * scale), kMuted, subtitle);
-	draw->AddLine(ImVec2(origin.x, origin.y + 91.0f * scale),
-		ImVec2(origin.x + 315.0f * scale, origin.y + 91.0f * scale), IM_COL32(233, 193, 110, 110), 1.0f);
+	draw->AddText(ImGui::GetFont(), 32.0f * scale, ImVec2(origin.x, origin.y + 24.0f * scale), kPaper, title);
+	if (subtitle && subtitle[0] != '\0') draw->AddText(ImVec2(origin.x, origin.y + 67.0f * scale), kMuted, subtitle);
 }
 
 void BeginPanel(const char* id, ImVec2 position, ImVec2 size, float scale)
@@ -166,10 +147,10 @@ void BeginPanel(const char* id, ImVec2 position, ImVec2 size, float scale)
 	ImGui::SetNextWindowPos(position, ImGuiCond_Always);
 	ImGui::SetNextWindowSize(size, ImGuiCond_Always);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(24.0f * scale, 20.0f * scale));
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
-	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(7, 16, 18, 238));
-	ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(233, 193, 110, 75));
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(7, 16, 18, 0));
+	ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(233, 193, 110, 0));
 	ImGui::PushStyleColor(ImGuiCol_Text, kPaper);
 	ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(20, 31, 31, 255));
 	ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(34, 46, 42, 255));
@@ -177,15 +158,18 @@ void BeginPanel(const char* id, ImVec2 position, ImVec2 size, float scale)
 	ImGui::PushStyleColor(ImGuiCol_SliderGrab, IM_COL32(233, 193, 110, 255));
 	ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, IM_COL32(245, 208, 132, 255));
 	ImGui::PushStyleColor(ImGuiCol_CheckMark, IM_COL32(233, 193, 110, 255));
-	ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(26, 36, 34, 255));
-	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(62, 52, 36, 255));
-	ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(90, 68, 39, 255));
+	ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(7, 16, 18, 90));
+	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(7, 16, 18, 125));
+	ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(7, 16, 18, 160));
 	ImGui::Begin(id, nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
 		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
+	const float globalFontScale = ImGui::GetIO().FontGlobalScale;
+	ImGui::SetWindowFontScale(globalFontScale > 0.0f ? scale / globalFontScale : scale);
 }
 
 void EndPanel()
 {
+	ImGui::SetWindowFontScale(1.0f);
 	ImGui::End();
 	ImGui::PopStyleColor(12);
 	ImGui::PopStyleVar(3);
@@ -194,55 +178,50 @@ void EndPanel()
 void DrawMain(const MenuContext& menu, const MultiplayerContext& multiplayer, ImVec2 origin, float scale, float dt)
 {
 	ImDrawList* draw = ImGui::GetWindowDrawList();
-	const float width = std::min(390.0f * scale, ImGui::GetMainViewport()->Size.x * 0.44f);
-	draw->AddText(ImVec2(origin.x, origin.y), kMuted, "UAB  /  LABORATORIO DE SISTEMAS");
-	draw->AddText(nullptr, 35.0f * scale, ImVec2(origin.x, origin.y + 31.0f * scale), kPaper, "ESCAPE");
-	draw->AddText(nullptr, 35.0f * scale, ImVec2(origin.x, origin.y + 70.0f * scale), kGold, "THE UAB");
-	draw->AddText(ImVec2(origin.x, origin.y + 119.0f * scale), kMuted, "NO TODAS LAS PUERTAS LLEVAN A LA SALIDA");
-	draw->AddLine(ImVec2(origin.x, origin.y + 151.0f * scale),
-		ImVec2(origin.x + width, origin.y + 151.0f * scale), IM_COL32(233, 193, 110, 115), 1.0f);
+	const float width = std::min(540.0f * scale, ImGui::GetMainViewport()->Size.x * 0.43f);
+	draw->AddText(ImGui::GetFont(), 15.0f * scale, ImVec2(origin.x, origin.y), kMuted, "UAB  /  VGI");
+	draw->AddText(ImGui::GetFont(), 58.0f * scale, ImVec2(origin.x - 2.0f * scale, origin.y + 28.0f * scale), kPaper, "ESCAPE");
+	draw->AddText(ImGui::GetFont(), 58.0f * scale, ImVec2(origin.x - 2.0f * scale, origin.y + 88.0f * scale), kGold, "THE UAB");
 
 	const float startY = origin.y + 174.0f * scale;
-	if (MenuRow("JUGAR", "Continuar al escenario", 0, 5, ImVec2(origin.x, startY), width, scale, dt))
+	if (MenuRow("JUGAR", nullptr, 0, 5, ImVec2(origin.x, startY), width, scale, dt))
 	{
 		menu.state = GAME_STATE_PLAYING;
 		menu.resetMouseLook();
 		ResetNavigation(Page::Main);
 	}
-	if (MenuRow("MULTIJUGADOR", "Crear o conectar una partida", 1, 5,
-		ImVec2(origin.x, startY + 51.0f * scale), width, scale, dt))
+	if (MenuRow("MULTIJUGADOR", nullptr, 1, 5,
+		ImVec2(origin.x, startY + 52.0f * scale), width, scale, dt))
 	{
 		multiplayer.panelVisible = true;
 		PushPage(Page::Multiplayer);
 	}
-	if (MenuRow("OPCIONES", "Imagen, audio y accesibilidad", 2, 5,
-		ImVec2(origin.x, startY + 102.0f * scale), width, scale, dt)) PushPage(Page::Options);
-	if (MenuRow("CREDITOS", "El proyecto y la asignatura", 3, 5,
-		ImVec2(origin.x, startY + 153.0f * scale), width, scale, dt)) PushPage(Page::Credits);
-	if (MenuRow("SALIR", "Cerrar EscapeTheUAB", 4, 5,
-		ImVec2(origin.x, startY + 204.0f * scale), width, scale, dt))
+	if (MenuRow("OPCIONES", nullptr, 2, 5,
+		ImVec2(origin.x, startY + 104.0f * scale), width, scale, dt)) PushPage(Page::Options);
+	if (MenuRow("CREDITOS", nullptr, 3, 5,
+		ImVec2(origin.x, startY + 156.0f * scale), width, scale, dt)) PushPage(Page::Credits);
+	if (MenuRow("SALIR", nullptr, 4, 5,
+		ImVec2(origin.x, startY + 208.0f * scale), width, scale, dt))
 		glfwSetWindowShouldClose(menu.window, true);
 }
 
 void DrawPause(const MenuContext& menu, ImVec2 origin, float scale, float dt)
 {
 	ImDrawList* draw = ImGui::GetWindowDrawList();
-	const float width = std::min(390.0f * scale, ImGui::GetMainViewport()->Size.x * 0.44f);
-	draw->AddText(ImVec2(origin.x, origin.y), kGold, "SECTOR EN PAUSA");
-	draw->AddText(nullptr, 38.0f * scale, ImVec2(origin.x, origin.y + 35.0f * scale), kPaper, "PAUSA");
-	draw->AddLine(ImVec2(origin.x, origin.y + 90.0f * scale),
-		ImVec2(origin.x + width, origin.y + 90.0f * scale), IM_COL32(233, 193, 110, 115), 1.0f);
-	const float startY = origin.y + 119.0f * scale;
-	if (MenuRow("REANUDAR", "Volver al escenario", 0, 3, ImVec2(origin.x, startY), width, scale, dt))
+	const float width = std::min(540.0f * scale, ImGui::GetMainViewport()->Size.x * 0.43f);
+	draw->AddText(ImGui::GetFont(), 15.0f * scale, ImVec2(origin.x, origin.y), kMuted, "PAUSA");
+	draw->AddText(ImGui::GetFont(), 54.0f * scale, ImVec2(origin.x - 2.0f * scale, origin.y + 29.0f * scale), kPaper, "SECTOR EN PAUSA");
+	const float startY = origin.y + 113.0f * scale;
+	if (MenuRow("REANUDAR", nullptr, 0, 3, ImVec2(origin.x, startY), width, scale, dt))
 	{
 		menu.state = GAME_STATE_PLAYING;
 		menu.resetMouseLook();
 		ResetNavigation(Page::Main);
 	}
-	if (MenuRow("OPCIONES", "Configurar la experiencia", 1, 3,
-		ImVec2(origin.x, startY + 51.0f * scale), width, scale, dt)) PushPage(Page::Options);
-	if (MenuRow("MENU PRINCIPAL", "Volver a la pantalla de inicio", 2, 3,
-		ImVec2(origin.x, startY + 102.0f * scale), width, scale, dt))
+	if (MenuRow("OPCIONES", nullptr, 1, 3,
+		ImVec2(origin.x, startY + 57.0f * scale), width, scale, dt)) PushPage(Page::Options);
+	if (MenuRow("MENU PRINCIPAL", nullptr, 2, 3,
+		ImVec2(origin.x, startY + 114.0f * scale), width, scale, dt))
 	{
 		menu.state = GAME_STATE_MAIN_MENU;
 		ResetNavigation(Page::Main);
@@ -263,8 +242,8 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 	if (activePage == Page::Options)
 	{
 		const std::array<std::pair<const char*, const char*>, 4> rows{{
-			{"AUDIO", "Volumen maestro"}, {"GRAFICOS", "Imagen PSX Classic"},
-			{"CONTROLES", "Teclas y acciones"}, {"ACCESIBILIDAD", "Subtitulos y avisos"}
+			{"AUDIO", ""}, {"GRAFICOS", ""},
+			{"CONTROLES", ""}, {"ACCESIBILIDAD", ""}
 		}};
 		for (int i = 0; i < static_cast<int>(rows.size()); ++i)
 			if (MenuRow(rows[i].first, rows[i].second, i, static_cast<int>(rows.size()),
@@ -356,10 +335,8 @@ void DrawMultiplayerPage(ImVec2 position, float scale, const MultiplayerContext&
 {
 	ImDrawList* draw = ImGui::GetWindowDrawList();
 	const float x = position.x;
-	draw->AddText(ImVec2(x, position.y), kGold, "ENCUENTRO EN RED");
-	draw->AddText(nullptr, 32.0f * scale, ImVec2(x, position.y + 31.0f * scale), kPaper, "MULTIJUGADOR");
-	draw->AddText(ImVec2(x, position.y + 78.0f * scale), kMuted, "Crea una sala o conectate a una partida.");
-	draw->AddText(ImVec2(x, position.y + 103.0f * scale), kMuted, "La sesion usa el servicio de red existente.");
+	draw->AddText(ImVec2(x, position.y), kGold, "SECTOR DE RED");
+	draw->AddText(ImGui::GetFont(), 42.0f * scale, ImVec2(x, position.y + 25.0f * scale), kPaper, "MULTIJUGADOR");
 	if (!multiplayer.panelVisible) PopPage();
 }
 }
@@ -381,7 +358,21 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 	const ImVec2 origin(viewport->Pos.x, viewport->Pos.y);
 	const ImVec2 size = viewport->Size;
 	const float dt = std::clamp(ImGui::GetIO().DeltaTime, 0.0f, 0.1f);
+	const ImGuiIO& io = ImGui::GetIO();
+	if (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f || ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+		keyboardNavigationMode = false;
 	transitionTime = std::min(0.24f, transitionTime + dt);
+	const int navCount = page == Page::Main ? 5 : page == Page::Pause ? 3 : page == Page::Options ? 4 : 0;
+	if (navCount > 0 && ImGui::IsKeyPressed(ImGuiKey_DownArrow))
+	{
+		keyboardNavigationMode = true;
+		keyboardSelection = (keyboardSelection + 1) % navCount;
+	}
+	if (navCount > 0 && ImGui::IsKeyPressed(ImGuiKey_UpArrow))
+	{
+		keyboardNavigationMode = true;
+		keyboardSelection = (keyboardSelection + navCount - 1) % navCount;
+	}
 	if (page == Page::Main || page == Page::Pause || IsInsideMenu())
 	{
 		ImDrawList* background = ImGui::GetBackgroundDrawList();
@@ -394,27 +385,21 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(0, 0, 0, 0));
 	ImGui::Begin("##cinematic-menu-layer", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
 		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoBackground);
-	const float left = origin.x + 7.0f * size.x / 1280.0f;
+	const float left = origin.x + std::max(52.0f * uiScale, size.x * 0.055f);
 	const float top = origin.y + (page == Page::Main
-		? std::max(24.0f * uiScale, size.y * 0.06f)
-		: std::max(45.0f * uiScale, size.y * 0.19f));
+		? std::max(28.0f * uiScale, size.y * 0.055f)
+		: std::max(42.0f * uiScale, size.y * 0.14f));
 	if (page == Page::Main) DrawMain(menu, multiplayer, ImVec2(left, top), uiScale, dt);
 	else if (page == Page::Pause) DrawPause(menu, ImVec2(left, top), uiScale, dt);
-	else if (page == Page::Options) DrawOptions(menu, ImVec2(origin.x + size.x - 435.0f * uiScale,
+	else if (page == Page::Options) DrawOptions(menu, ImVec2(left,
 		origin.y + size.y * 0.5f - 205.0f * uiScale), uiScale, page);
 	else if (page == Page::Audio || page == Page::Graphics || page == Page::Controls || page == Page::Accessibility)
-		DrawOptions(menu, ImVec2(origin.x + size.x - 435.0f * uiScale,
+		DrawOptions(menu, ImVec2(left,
 			origin.y + size.y * 0.5f - 205.0f * uiScale), uiScale, page);
 	else if (page == Page::Credits)
-		DrawCredits(ImVec2(origin.x + size.x - 435.0f * uiScale, origin.y + size.y * 0.5f - 205.0f * uiScale), uiScale);
+		DrawCredits(ImVec2(left, origin.y + size.y * 0.5f - 205.0f * uiScale), uiScale);
 	else if (page == Page::Multiplayer)
-		DrawMultiplayerPage(ImVec2(origin.x + 54.0f * uiScale, origin.y + size.y - 145.0f * uiScale), uiScale, multiplayer);
-
-	if ((page == Page::Main || page == Page::Pause || page == Page::Multiplayer) && ImGui::IsKeyPressed(ImGuiKey_DownArrow))
-		keyboardSelection = (keyboardSelection + 1) % (page == Page::Main ? 5 : page == Page::Pause ? 3 : 1);
-	if ((page == Page::Main || page == Page::Pause || page == Page::Multiplayer) && ImGui::IsKeyPressed(ImGuiKey_UpArrow))
-		keyboardSelection = (keyboardSelection + (page == Page::Main ? 4 : page == Page::Pause ? 2 : 0)) %
-			(page == Page::Main ? 5 : page == Page::Pause ? 3 : 1);
+		DrawMultiplayerPage(ImVec2(left, origin.y + 48.0f * uiScale), uiScale, multiplayer);
 
 	const float fade = transitionTime < 0.10f ? transitionTime / 0.10f : 1.0f - (transitionTime - 0.10f) / 0.14f;
 	if (transitionTime < 0.24f)

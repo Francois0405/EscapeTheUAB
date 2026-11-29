@@ -26,6 +26,8 @@ int main()
 		std::sqrt(1.5f), "resolucion grande limita el factor logico antes de combinarlo");
 	comprobarCerca(uiscale::ComputeUiScale(1280.0f, 720.0f, 2.0f, 2.0f),
 		std::sqrt(2.0f), "DPI 200% se combina geometricamente sin usar el framebuffer nativo");
+	comprobarCerca(uiscale::ComputeUiScale(1280.0f, 720.0f, 1.5f, 1.5f),
+		std::sqrt(1.5f), "DPI 150% se combina geometricamente con la resolucion logica");
 	comprobarCerca(uiscale::ComputeUiScale(640.0f, 360.0f, 1.0f, 1.0f),
 		std::sqrt(0.75f), "ventana pequena respeta el limite inferior de resolucion logica");
 	comprobarCerca(uiscale::ComputeUiScale(3840.0f, 2160.0f, 2.0f, 2.0f),

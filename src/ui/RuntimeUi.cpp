@@ -206,6 +206,9 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	ImGui_ImplOpenGL3_NewFrame();
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
+	const float altoLogico = ImGui::GetIO().DisplaySize.y;
+	const float menuScale = std::min(uiScale * std::max(1.0f, altoLogico / 720.0f),
+		std::max(0.65f, (altoLogico - 36.0f * uiScale) / 440.0f));
 
 	// 1. La barra de estamina solo se dibuja mientras juegas
 	if (context.menu.state == GAME_STATE_PLAYING)
@@ -217,12 +220,12 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	// El audio sigue sonando en pausa y en el menu; el menu principal no muestra subtitulos.
 	if (context.menu.state != GAME_STATE_MAIN_MENU) DrawSubtitles(context.subtitle);
 
-	DrawCinematicMenu(context.menu, context.network, uiScale);
+	DrawCinematicMenu(context.menu, context.network, menuScale);
 
 	if (context.network.panelVisible &&
 		(context.menu.state == GAME_STATE_PLAYING || IsMultiplayerPageOpen()))
 	{
-		DrawMultiplayerPanel(context.network, uiScale);
+		DrawMultiplayerPanel(context.network, menuScale);
 		if (context.menu.state == GAME_STATE_PLAYING && context.hud.isFpsMode() && context.network.panelVisible)
 			DrawDynamicObjectsPanel(context.dynamicObjects);
 	}

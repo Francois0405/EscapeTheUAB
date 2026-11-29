@@ -58,7 +58,7 @@ struct SceneRenderContext
 	LLUM (&llumGL)[NUM_MAX_LLUMS];
 	bool showHeldViewModel;
 	float fogDensity;
-	const bool& showPhone;
+	bool showPhone;
 	COBJModel* const& phoneOBJ;
 	const float& phoneScale;
 

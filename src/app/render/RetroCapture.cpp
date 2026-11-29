@@ -8,7 +8,6 @@
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/render/RetroCapture.h"
-
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -40,7 +39,10 @@ namespace
 		{ "resize_2560x1080", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 2560, 1080, -1.0f },
 		{ "resize_800x900", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 800, 900, -1.0f },
 		{ "pause", kOfficial, false, false, -1.0f, GAME_STATE_PAUSED, 1280, 720, -1.0f },
-		{ "main_menu", kOfficial, false, false, -1.0f, GAME_STATE_MAIN_MENU, 0, 0, -1.0f },
+		{ "main_menu_720p", kOfficial, false, false, -1.0f, GAME_STATE_MAIN_MENU, 1280, 720, -1.0f },
+		{ "main_menu_1080p", kOfficial, false, false, -1.0f, GAME_STATE_MAIN_MENU, 1920, 1080, -1.0f },
+		{ "main_menu_1440p", kOfficial, false, false, -1.0f, GAME_STATE_MAIN_MENU, 2560, 1440, -1.0f },
+		{ "main_menu_4k", kOfficial, false, false, -1.0f, GAME_STATE_MAIN_MENU, 3840, 2160, -1.0f },
 	};
 	constexpr int kPhaseCount = static_cast<int>(sizeof(kPhases) / sizeof(kPhases[0]));
 
