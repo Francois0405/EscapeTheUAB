@@ -92,6 +92,17 @@ namespace
 			parcial.fogDensity == 0.0f, "missing keys come from the saved preset");
 		Check(retro::Serialize(retro::Parse("")) == retro::Serialize(retro::Settings{}),
 			"new install gets the official look");
+		Check(!retro::Settings{}.retroHudEnabled &&
+			!retro::Parse("version=2\npreset=2\nmodified=0\n").retroHudEnabled,
+			"retro HUD stays opt-in for defaults and older settings");
+		retro::Settings retroHud = retro::Settings{};
+		retroHud.retroHudEnabled = true;
+		Check(retro::Parse(retro::Serialize(retroHud)).retroHudEnabled, "retro HUD preference round trips");
+		retro::Settings subtitulos = retro::Settings{};
+		subtitulos.largeSubtitles = true;
+		Check(retro::Parse(retro::Serialize(subtitulos)).largeSubtitles &&
+			!retro::Parse("version=2\npreset=2\nmodified=0\n").largeSubtitles,
+			"large subtitle preference round trips and defaults to existing size");
 		Check(retro::Serialize(retro::Settings{}).rfind("version=2\n", 0) == 0, "file is versioned");
 
 		const retro::Settings roto = retro::Parse(
@@ -192,18 +203,20 @@ namespace
 		Check(!manager.LoadJson(R"({"lines":[{"audio":"a","text":"b","segments":[{"start":2,"end":1,"text":"c"}]}]})", error),
 			"inverted segment rejected");
 
-		std::set<unsigned int> sonando = { 1, 2 };
+		std::set<unsigned int> sonando = { 1 };
 		float cursor = 0.0f;
 		const auto suena = [&](unsigned int id) { return sonando.count(id) != 0; };
 		const auto posicion = [&](unsigned int) { return cursor; };
 		subtitles::Visible linea;
 		const auto actual = [&](subtitles::Filter f = {}) { return manager.Current(suena, posicion, f, linea); };
 
-		manager.OnPlay("assets\\audio\\hirity\\story\\agarrame.ogg", 1);
+		manager.OnPlay("assets\\audio\\hirity\\story\\holahiritygallego.ogg", 1);
+		Check(actual() && linea.speaker == "Hirity" && !linea.verified, "unverified dialogue can be displayed");
+		Check(!actual({ true, false }), "unverified lines can be hidden");
+		sonando.insert(2);
 		manager.OnPlay("assets/audio/hirity/ambient/cough.ogg", 2);
 		manager.OnPlay("assets/audio/desconocido.ogg", 3);
 		Check(actual() && linea.speaker == "Hirity" && !linea.verified, "dialogue outranks ambient caption");
-		Check(!actual({ true, false }), "unverified lines can be hidden");
 		sonando.erase(1);
 		Check(actual() && linea.text == "[Tos]", "caption shows once dialogue ends");
 		Check(!actual({ false, true }), "captions can be disabled");

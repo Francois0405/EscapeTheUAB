@@ -49,10 +49,12 @@ namespace retro
 
 		// Independientes del preset.
 		bool subtitles = true;
+		bool largeSubtitles = false;       // escala accesible optativa; 26 px a 1080p por defecto
 		bool soundCaptions = true;
 		bool unverifiedSubtitles = true;   // marcados en pantalla como "sin verificar"
 		bool heldViewModel = false;        // experimental hasta validarlo jugando
 		bool pickupNotice = true;
+		bool retroHudEnabled = false;      // HUD alternativo disponible, pendiente de aprobacion del equipo
 	};
 
 	// Restaura los parametros de imagen del preset; subtitulos y viewmodel se conservan.
@@ -200,10 +202,12 @@ namespace retro
 			<< "fogDensity=" << s.fogDensity << '\n'
 			<< "nearestTextures=" << s.nearestTextures << '\n'
 			<< "subtitles=" << s.subtitles << '\n'
+			<< "largeSubtitles=" << s.largeSubtitles << '\n'
 			<< "soundCaptions=" << s.soundCaptions << '\n'
 			<< "unverifiedSubtitles=" << s.unverifiedSubtitles << '\n'
 			<< "heldViewModel=" << s.heldViewModel << '\n'
-			<< "pickupNotice=" << s.pickupNotice << '\n';
+			<< "pickupNotice=" << s.pickupNotice << '\n'
+			<< "retroHudEnabled=" << s.retroHudEnabled << '\n';
 		return out.str();
 	}
 
@@ -255,10 +259,12 @@ namespace retro
 			else if (clave == "fogDensity") s.fogDensity = real;
 			else if (clave == "nearestTextures") s.nearestTextures = entero != 0;
 			else if (clave == "subtitles") s.subtitles = entero != 0;
+			else if (clave == "largeSubtitles") s.largeSubtitles = entero != 0;
 			else if (clave == "soundCaptions") s.soundCaptions = entero != 0;
 			else if (clave == "unverifiedSubtitles") s.unverifiedSubtitles = entero != 0;
 			else if (clave == "heldViewModel") s.heldViewModel = entero != 0;
 			else if (clave == "pickupNotice") s.pickupNotice = entero != 0;
+			else if (clave == "retroHudEnabled") s.retroHudEnabled = entero != 0;
 		}
 		Sanitize(s);
 		if (version < kSettingsVersion && !s.modified) ApplyPreset(s, s.preset);

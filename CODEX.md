@@ -10,3 +10,9 @@ Windows:
 - Los ficheros de `docs/` y `assets/subtitles/` están en UTF-8; léelos con esa codificación antes de reportar
   caracteres corruptos.
 - Las auditorías son de solo lectura.
+- Para `feat/retro-visual-polish`, confirma `git status`, worktrees y `origin/master` actualizado antes de editar.
+  Si el checkout comparte almacenamiento de referencias con otra línea, limita los cambios de rama al nombre
+  autorizado y no modifiques los otros worktrees. Los agentes que compartan checkout deben tener archivos
+  exclusivos y solo el coordinador opera Git.
+- Registra por separado compilación, CTest, capturas automáticas, validación visual manual y aprobación del equipo
+  en `docs/retro-visual-polish/VALIDATION.md`; no infieras una de otra.
