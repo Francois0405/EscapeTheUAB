@@ -1460,14 +1460,13 @@ namespace editor
 				}
 				ImGui::Separator();
 				ImGui::TextUnformatted("Puzzle");
-				int TipoPuzzle = objeto.puzzle.tipo == physics::PuzzleType::SlidingPuzzle ? 1 : 0;
+				int TipoPuzzle = (int)objeto.puzzle.tipo;
 
-				const char* tiposPuzzle[] = {"None", "Sliding Puzzle"};
+				const char* tiposPuzzle[] = {"None", "Sliding Puzzle", "chem"};
 
 				if (ImGui::Combo("Interactable type", &TipoPuzzle, tiposPuzzle, 
 					IM_ARRAYSIZE(tiposPuzzle))) {
-					objeto.puzzle.tipo = TipoPuzzle == 1 ? physics::PuzzleType::SlidingPuzzle : 
-					physics::PuzzleType::None;
+					objeto.puzzle.tipo = (physics::PuzzleType)TipoPuzzle;
 					MarkModified();
 				}
 			}
