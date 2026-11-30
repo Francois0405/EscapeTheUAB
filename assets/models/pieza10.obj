@@ -1,6 +1,6 @@
 # Blender 5.2.2 LTS
 # www.blender.org
-mtllib peça8.mtl
+mtllib pieza10.mtl
 o Cubo.006
 v -0.200000 0.000000 0.200000
 v -0.200000 0.020000 0.250000

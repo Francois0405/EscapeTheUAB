@@ -77,8 +77,8 @@ bool SlidingPuzzleObj::localizarTablero() {
 
             // Los ejes locales del tablero transformados
             // a coordenadas del mundo.
-            m_ejeColumnas = glm::normalize(glm::vec3(giro * glm::vec4(1, 0, 0, 0)));
-            m_ejeFilas = glm::normalize(glm::vec3(giro * glm::vec4(0, 0, 1, 0)));
+            m_ejeColumnas = glm::normalize(glm::vec3(giro * glm::vec4(-1, 0, 0, 0)));
+            m_ejeFilas = glm::normalize(glm::vec3(giro * glm::vec4(0, 0, -1, 0)));
 
             return true;
         }

@@ -20,7 +20,12 @@ void SlidingPuzzle::iniciar() {
     m_columnas = 4;
     m_size = 16;
     m_indiceHueco = 9;
-    int tablero[16] = {4, 6, 3, 5, 1, 7, 8, 10, 9, 0, 2, 12, 15, 11, 13, 14};
+    int tablero[16] = {
+        2, 4, 5, 7,
+        9, 1, 3, 6,
+        10, 12, 11, 13,
+        14, 15, 0, 8
+    };
     for (int i = 0; i < m_size; i++) {
         m_tablero[i] = tablero[i];
         if (m_tablero[i] == 0) {
