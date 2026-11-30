@@ -12,6 +12,9 @@ opcional. Entrega: 18-12-2026.
 4. Para esta fase, consulta [docs/retro-visual-polish/PLAN.md](docs/retro-visual-polish/PLAN.md),
    [TASKS.md](docs/retro-visual-polish/TASKS.md), [DECISIONS.md](docs/retro-visual-polish/DECISIONS.md) y
    [VALIDATION.md](docs/retro-visual-polish/VALIDATION.md).
+5. Para experiencia de escritorio, consulta [docs/desktop-ux-polish/PLAN.md](docs/desktop-ux-polish/PLAN.md),
+   [TASKS.md](docs/desktop-ux-polish/TASKS.md), [DECISIONS.md](docs/desktop-ux-polish/DECISIONS.md) y
+   [VALIDATION.md](docs/desktop-ux-polish/VALIDATION.md); no declares las pruebas manuales pendientes como realizadas.
 
 ## Compilar y probar
 
