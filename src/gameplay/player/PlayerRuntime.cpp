@@ -99,7 +99,7 @@ namespace gameplay::player
 		return true;
 	}
 
-	void moveFpsPlayer(PlayerContext& context, GLFWwindow* window, double speed, double stickX = 0.0, double stickY = 0.0)
+	void moveFpsPlayer(PlayerContext& context, GLFWwindow* window, double speed, double stickX, double stickY)
 	{
 		const double dx = context.lookAt[0] - context.cameraOrigin.x;
 		const double dy = context.lookAt[1] - context.cameraOrigin.y;

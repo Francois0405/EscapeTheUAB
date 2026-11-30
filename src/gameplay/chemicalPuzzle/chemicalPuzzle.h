@@ -1,0 +1,34 @@
+#pragma once
+
+#include <array>
+
+class ChemicalPuzzle {
+public:
+    static constexpr int NUM_QUIMICOS = 4;
+
+    using Dosis = std::array<int, NUM_QUIMICOS>;
+
+    ChemicalPuzzle();
+
+    void iniciar();
+    void vaciarVaso();
+
+    void setObjetivo(const Dosis& objetivo);
+    const Dosis& getObjetivo() const;
+    const Dosis& getActuales() const;
+
+    bool puedeAnadir(int indiceQuimico) const;
+    bool anadirQuimico(int indiceQuimico, int cantidad = 1);
+    int getCantidad(int indiceQuimico) const;
+
+    // Verdadero si cada químico tiene exactamente la cantidad objetivo
+    // (el orden en que se hayan echado no importa).
+    bool estaResuelto() const;
+
+    // Verdadero si algún químico supera su cantidad objetivo o no forma parte de la mezcla.
+    bool mezclaPasada() const;
+
+private:
+    Dosis m_objetivo{ 2, 1, 0, 3 };
+    Dosis m_actuales{ 0, 0, 0, 0 };
+};
