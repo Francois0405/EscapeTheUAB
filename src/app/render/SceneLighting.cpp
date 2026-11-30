@@ -3,6 +3,89 @@
 #include "src/app/state/RenderState.h"
 #include "src/app/render/SceneLighting.h"
 
+namespace
+{
+	GLuint dustProgram = 0, dustVao = 0, dustVbo = 0;
+	GLuint compileDustShader(GLenum type, const char* source)
+	{
+		GLuint shader = glCreateShader(type);
+		glShaderSource(shader, 1, &source, nullptr);
+		glCompileShader(shader);
+		GLint ok = GL_FALSE;
+		glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+		if (!ok) { glDeleteShader(shader); return 0; }
+		return shader;
+	}
+	void ensureDustRenderer()
+	{
+		if (dustProgram) return;
+		static constexpr char vs[] = "#version 330 core\nlayout(location=0) in vec3 p; layout(location=1) in vec4 c; layout(location=2) in float s; uniform mat4 vp; out vec4 color; void main(){ gl_Position=vp*vec4(p,1.0); gl_PointSize=s; color=c; }";
+		static constexpr char fs[] = "#version 330 core\nin vec4 color; out vec4 outColor; void main(){ vec2 q=gl_PointCoord*2.0-1.0; float r=dot(q,q); if(r>1.0) discard; outColor=vec4(color.rgb,color.a*(1.0-smoothstep(0.15,1.0,r))); }";
+		GLuint v = compileDustShader(GL_VERTEX_SHADER, vs), f = compileDustShader(GL_FRAGMENT_SHADER, fs);
+		if (!v || !f) { if(v) glDeleteShader(v); if(f) glDeleteShader(f); return; }
+		dustProgram = glCreateProgram(); glAttachShader(dustProgram, v); glAttachShader(dustProgram, f); glLinkProgram(dustProgram);
+		glDeleteShader(v); glDeleteShader(f);
+		GLint linked = GL_FALSE; glGetProgramiv(dustProgram, GL_LINK_STATUS, &linked);
+		if (!linked) { glDeleteProgram(dustProgram); dustProgram = 0; return; }
+		glGenVertexArrays(1, &dustVao); glGenBuffers(1, &dustVbo);
+		glBindVertexArray(dustVao); glBindBuffer(GL_ARRAY_BUFFER, dustVbo);
+		glBufferData(GL_ARRAY_BUFFER, 256 * 8 * sizeof(float), nullptr, GL_STREAM_DRAW);
+		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), nullptr); glEnableVertexAttribArray(0);
+		glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float))); glEnableVertexAttribArray(1);
+		glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(7 * sizeof(float))); glEnableVertexAttribArray(2);
+		glBindVertexArray(0);
+	}
+}
+
+void drawAmbientDust(int budget, float timeSeconds)
+{
+	if (budget <= 0 || !std::isfinite(timeSeconds)) return;
+	ensureDustRenderer();
+	if (!dustProgram || !dustVao || !dustVbo) return;
+	struct Particle { float v[8]; };
+	std::array<Particle, 256> particles{};
+	int count = 0;
+	const glm::vec3 cameraWorld(glm::inverse(ViewMatrix)[3]);
+	for (int slot = 4; slot < NUM_MAX_LLUMS && count < budget; ++slot)
+	{
+		const auto& light = llumGL[slot];
+		if (!light.encesa) continue;
+		const glm::vec3 lightPosition(static_cast<float>(light.posicio.x), static_cast<float>(light.posicio.y), static_cast<float>(light.posicio.z));
+		if (glm::distance(cameraWorld, lightPosition) > 8.0f) continue;
+		const int n = (std::min)(24, budget - count);
+		const glm::vec3 center = lightPosition;
+		for (int i = 0; i < n; ++i, ++count)
+		{
+			const float seed = static_cast<float>(slot * 37 + i * 19);
+			const float a = seed * 2.399963f + timeSeconds * (0.11f + 0.005f * (i % 7));
+			const float radius = 0.22f + 0.055f * static_cast<float>(i % 5);
+			const float lift = 0.20f + 0.12f * static_cast<float>(i % 9) + std::sin(timeSeconds * 0.35f + seed) * 0.08f;
+			auto& p = particles[static_cast<std::size_t>(count)].v;
+			p[0] = center.x + std::cos(a) * radius; p[1] = center.y + std::sin(a) * radius; p[2] = center.z - lift;
+			p[3] = 0.78f; p[4] = 0.72f; p[5] = 0.55f; p[6] = 0.24f; p[7] = 2.0f + static_cast<float>(i % 3);
+		}
+	}
+	if (!count) return;
+	glUseProgram(dustProgram);
+	const glm::mat4 vp = ProjectionMatrix * ViewMatrix;
+	glUniformMatrix4fv(glGetUniformLocation(dustProgram, "vp"), 1, GL_FALSE, glm::value_ptr(vp));
+	glBindBuffer(GL_ARRAY_BUFFER, dustVbo); glBufferSubData(GL_ARRAY_BUFFER, 0, count * sizeof(Particle), particles.data());
+	glBindVertexArray(dustVao);
+	GLboolean blendWasEnabled = GL_FALSE, depthWriteWasEnabled = GL_TRUE, programPointSizeWasEnabled = GL_FALSE;
+	GLint blendSrcRgb = GL_ONE, blendDstRgb = GL_ZERO, blendSrcAlpha = GL_ONE, blendDstAlpha = GL_ZERO;
+	glGetBooleanv(GL_BLEND, &blendWasEnabled); glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWriteWasEnabled);
+	glGetIntegerv(GL_BLEND_SRC_RGB, &blendSrcRgb); glGetIntegerv(GL_BLEND_DST_RGB, &blendDstRgb);
+	glGetIntegerv(GL_BLEND_SRC_ALPHA, &blendSrcAlpha); glGetIntegerv(GL_BLEND_DST_ALPHA, &blendDstAlpha);
+	glGetBooleanv(GL_PROGRAM_POINT_SIZE, &programPointSizeWasEnabled);
+	glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE); glDepthMask(GL_FALSE);
+	glEnable(GL_PROGRAM_POINT_SIZE);
+	glDrawArrays(GL_POINTS, 0, count);
+	glDepthMask(depthWriteWasEnabled); glBlendFuncSeparate(blendSrcRgb, blendDstRgb, blendSrcAlpha, blendDstAlpha);
+	if (!blendWasEnabled) glDisable(GL_BLEND);
+	if (!programPointSizeWasEnabled) glDisable(GL_PROGRAM_POINT_SIZE);
+	glBindVertexArray(0); glUseProgram(0);
+}
+
 // Slots 4-16 pertenecen a las luces declaradas en JSON. Los slots 0-3 siguen
 // reservados para las fuentes generales y la linterna móvil.
 void updateSceneLights()
@@ -34,9 +117,14 @@ void updateSceneLights()
 		const glm::vec3 direccion = glm::normalize(glm::mat3(modelo) * glm::vec3(0.0f, -1.0f, 0.0f));
 		const glm::vec3 position(modelo * glm::vec4(objeto.luz.desplazamiento, 1.0f));
 		luz.posicio = { position.x, position.y, position.z, 1.0 };
-		luz.difusa = { objeto.luz.color.r * objeto.luz.intensidad,
-			objeto.luz.color.g * objeto.luz.intensidad,
-			objeto.luz.color.b * objeto.luz.intensidad, 1.0f };
+		// Una luminaria del corredor aporta un acento cálido localizado; las demás
+		// conservan el tinte frío definido por la escena.
+		const bool acentoCalido = objeto.id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
+		const glm::vec3 tinte = acentoCalido ? glm::vec3(1.0f, 0.55f, 0.32f) : objeto.luz.color;
+		const float intensidad = objeto.luz.intensidad * (acentoCalido ? 0.42f : 1.0f);
+		luz.difusa = { tinte.r * intensidad,
+			tinte.g * intensidad,
+			tinte.b * intensidad, 1.0f };
 		luz.especular = { 0.14f, 0.16f, 0.16f, 1.0f };
 		luz.atenuacio.a = 0.018;
 		luz.atenuacio.b = 0.08;

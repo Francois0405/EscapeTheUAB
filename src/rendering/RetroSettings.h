@@ -46,6 +46,9 @@ namespace retro
 		float grading = 0.0f;         // sombras frias, luces calidas
 		float fogDensity = 0.040f;    // 0..0.08 por metro a partir de 3 m
 		bool nearestTextures = true;
+		bool lampBloom = false;           // bloom selectivo experimental; independiente del preset
+		bool dustParticles = false;        // particulas locales, desactivadas por defecto
+		int dustBudget = 96;               // maximo de particulas simultaneas
 
 		// Independientes del preset.
 		bool subtitles = true;
@@ -108,6 +111,7 @@ namespace retro
 		if (static_cast<int>(s.pattern) < 0 || static_cast<int>(s.pattern) > static_cast<int>(Pattern::Hash))
 			s.pattern = d.pattern;
 		s.internalHeight = std::clamp(s.internalHeight, kMinHeight, kMaxHeight);
+		s.dustBudget = std::clamp(s.dustBudget, 0, 256);
 		s.bitsPerChannel = std::clamp(s.bitsPerChannel, 3, 8);
 		s.ditherStrength = SafeValue(s.ditherStrength, 0.0f, 1.5f, d.ditherStrength);
 		s.saturation = SafeValue(s.saturation, 0.5f, 1.5f, d.saturation);
@@ -201,6 +205,9 @@ namespace retro
 			<< "grading=" << s.grading << '\n'
 			<< "fogDensity=" << s.fogDensity << '\n'
 			<< "nearestTextures=" << s.nearestTextures << '\n'
+			<< "lampBloom=" << s.lampBloom << '\n'
+			<< "dustParticles=" << s.dustParticles << '\n'
+			<< "dustBudget=" << s.dustBudget << '\n'
 			<< "subtitles=" << s.subtitles << '\n'
 			<< "largeSubtitles=" << s.largeSubtitles << '\n'
 			<< "soundCaptions=" << s.soundCaptions << '\n'
@@ -259,6 +266,9 @@ namespace retro
 			else if (clave == "grading") s.grading = real;
 			else if (clave == "fogDensity") s.fogDensity = real;
 			else if (clave == "nearestTextures") s.nearestTextures = entero != 0;
+			else if (clave == "lampBloom") s.lampBloom = entero != 0;
+			else if (clave == "dustParticles") s.dustParticles = entero != 0;
+			else if (clave == "dustBudget") s.dustBudget = entero;
 			else if (clave == "subtitles") s.subtitles = entero != 0;
 			else if (clave == "largeSubtitles") s.largeSubtitles = entero != 0;
 			else if (clave == "soundCaptions") s.soundCaptions = entero != 0;

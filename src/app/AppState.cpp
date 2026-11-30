@@ -56,6 +56,11 @@ bool phongOccludersDirty = true;
 GLuint gpuQueries[3]{};
 
 double lastGpuMs = 0.0;
+double lastGpuPostMs = 0.0;
+double lastGpuDustMs = 0.0;
+bool gpuSceneSampleFresh = false;
+bool gpuPostSampleFresh = false;
+bool gpuDustSampleFresh = false;
 
 int lightingDiagnosticMode = 0;
 

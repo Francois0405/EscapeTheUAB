@@ -151,6 +151,11 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 		if (cambiado) retroSettings.modified = true;
 		retro::Sanitize(retroSettings);
 	}
+	ImGui::Checkbox("Halo selectivo de luminarias (experimental)", &retroSettings.lampBloom);
+	ImGui::Checkbox("Polvo ambiental (solo escritorio)", &retroSettings.dustParticles);
+	if (retroSettings.dustParticles)
+		ImGui::SliderInt("Presupuesto de particulas", &retroSettings.dustBudget, 0, 256);
+	retro::Sanitize(retroSettings);
 	ImGui::Separator();
 	ImGui::Checkbox("Subtitulos", &retroSettings.subtitles);
 	ImGui::Checkbox("Subtitulos grandes (32 px a 1080p)", &retroSettings.largeSubtitles);

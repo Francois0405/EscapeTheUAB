@@ -4,3 +4,4 @@
 
 void updateSceneLights();
 void updatePhongOccluders();
+void drawAmbientDust(int budget, float timeSeconds);
