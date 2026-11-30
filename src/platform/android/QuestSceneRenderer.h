@@ -1,0 +1,39 @@
+#pragma once
+
+#include "src/scene/SceneLoader.h"
+#include "src/animation/GlbAnimatedObjects.h"
+
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace entornvgi::platform::android {
+
+class QuestSceneRenderer {
+public:
+	~QuestSceneRenderer();
+	QuestSceneRenderer();
+	QuestSceneRenderer(const QuestSceneRenderer&) = delete;
+	QuestSceneRenderer& operator=(const QuestSceneRenderer&) = delete;
+
+	[[nodiscard]] bool Load(const std::filesystem::path& scenePath, std::string& error);
+	void Update(float deltaSeconds);
+	void Draw(const glm::mat4& viewProjection);
+	void Release();
+	[[nodiscard]] bool IsLoaded() const { return loaded_; }
+	[[nodiscard]] std::size_t ObjectCount() const { return scene_.objetos.size() + animated_.objetos.size(); }
+	[[nodiscard]] const SceneSpawn& Spawn() const { return scene_.spawn; }
+
+private:
+	struct Impl;
+	std::unique_ptr<Impl> impl_;
+	SceneData scene_;
+	glb::AnimatedScene animated_;
+	std::filesystem::path scenePath_;
+	glm::mat4 gameToXr_{1.0f};
+	bool loaded_{};
+};
+
+} // namespace entornvgi::platform::android

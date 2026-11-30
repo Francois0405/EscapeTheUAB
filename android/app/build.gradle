@@ -2,6 +2,19 @@ plugins {
     id "com.android.application"
 }
 
+def questRepoRoot = rootProject.projectDir.parentFile
+def questAssetsOutput = layout.buildDirectory.dir("generated/questAssets")
+def questPython = System.getProperty("os.name").toLowerCase().contains("windows") ? "python" : "python3"
+def packageQuestAssets = tasks.register("packageQuestAssets", Exec) {
+    workingDir questRepoRoot
+    commandLine questPython, new File(questRepoRoot, "tools/package_quest_assets.py"),
+        "--asset-root", new File(questRepoRoot, "assets"),
+        "--scene", new File(questRepoRoot, "assets/scenes/aula_informatica_calibrada.json"),
+        "--output", questAssetsOutput.get().asFile
+    outputs.dir(questAssetsOutput)
+    outputs.upToDateWhen { false }
+}
+
 def vcpkgRoot = providers.environmentVariable("VCPKG_ROOT").orNull
 if (vcpkgRoot == null || vcpkgRoot.isBlank()) {
     throw new GradleException("Set VCPKG_ROOT to an existing vcpkg checkout; dependencies are not downloaded by this project.")
@@ -39,6 +52,8 @@ android {
         }
     }
 
+    sourceSets.main.assets.srcDir(questAssetsOutput)
+
     buildFeatures { prefab true }
     externalNativeBuild {
         cmake {
@@ -47,6 +62,8 @@ android {
         }
     }
 }
+
+tasks.named("preBuild").configure { dependsOn(packageQuestAssets) }
 
 dependencies {
     implementation "org.khronos.openxr:openxr_loader_for_android:1.1.65"

@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Build a deterministic, scene-scoped Android asset bundle without editing source assets."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import sys
+from pathlib import Path, PurePosixPath
+
+
+def _safe_asset(root: Path, base: Path, reference: str) -> Path:
+    candidate = (base / reference).resolve(strict=True)
+    try:
+        relative = candidate.relative_to(root.resolve(strict=True))
+    except ValueError as exc:
+        raise ValueError(f"asset path escapes the source root: {reference}") from exc
+    if not candidate.is_file():
+        raise ValueError(f"asset is not a regular file: {reference}")
+    return candidate
+
+
+def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
+    root = root.resolve(strict=True)
+    scene = scene.resolve(strict=True)
+    try:
+        scene_rel = scene.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("scene must be inside the source asset root") from exc
+    data = json.loads(scene.read_text(encoding="utf-8"))
+    pending: list[Path] = [scene]
+    for group in ("architecture", "objects", "animated"):
+        for instance in data.get(group, []):
+            if instance.get("model"):
+                pending.append(_safe_asset(root, scene.parent, instance["model"]))
+            material = instance.get("material", {})
+            if isinstance(material, dict) and material.get("texture"):
+                pending.append(_safe_asset(root, scene.parent, material["texture"]))
+
+    seen: set[Path] = set()
+    cursor = 0
+    while cursor < len(pending):
+        asset = pending[cursor]
+        cursor += 1
+        if asset in seen:
+            continue
+        seen.add(asset)
+        if asset.suffix.lower() == ".obj":
+            for raw in asset.read_text(encoding="utf-8", errors="replace").splitlines():
+                line = raw.strip()
+                if line.lower().startswith("mtllib "):
+                    pending.append(_safe_asset(root, asset.parent, line.split(None, 1)[1]))
+        elif asset.suffix.lower() == ".mtl":
+            map_directives = {"map_kd", "map_ka", "map_ks", "map_ns", "map_d", "map_bump", "bump", "disp", "decal", "norm"}
+            for raw in asset.read_text(encoding="utf-8", errors="replace").splitlines():
+                parts = raw.strip().split(None, 1)
+                if len(parts) < 2 or parts[0].lower() not in map_directives:
+                    continue
+                remainder = parts[1].strip()
+                tokens = remainder.split()
+                cursor = 0
+                option_arity = {"-bm": 1, "-boost": 1, "-texres": 1, "-clamp": 1, "-blendu": 1,
+                                "-blendv": 1, "-cc": 1, "-imfchan": 1, "-type": 1, "-mm": 2}
+                while cursor < len(tokens) and tokens[cursor].startswith("-"):
+                    option = tokens[cursor].lower()
+                    if option in {"-o", "-s", "-t"}:
+                        cursor += 1
+                        consumed = 0
+                        while cursor < len(tokens) and consumed < 3:
+                            try:
+                                float(tokens[cursor])
+                            except ValueError:
+                                break
+                            cursor += 1
+                            consumed += 1
+                    elif option in option_arity:
+                        cursor += 1 + option_arity[option]
+                    else:
+                        raise ValueError(f"unsupported MTL map option {tokens[cursor]} in {asset}")
+                filename = " ".join(tokens[cursor:])
+                if not filename:
+                    raise ValueError(f"MTL map has no filename: {asset}")
+                pending.append(_safe_asset(root, asset.parent, filename))
+
+    return PurePosixPath(*scene_rel.parts).as_posix(), sorted(seen, key=lambda path: path.relative_to(root).as_posix().casefold())
+
+
+def package(root: Path, scene: Path, output: Path) -> dict:
+    root = root.resolve(strict=True)
+    scene_path, assets = collect_assets(root, scene)
+    entries = []
+    bundle_hash = hashlib.sha256()
+    files_root = output / "quest" / "assets"
+    files_root.mkdir(parents=True, exist_ok=True)
+    for source in assets:
+        relative = source.relative_to(root).as_posix()
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        size = source.stat().st_size
+        entries.append({"path": relative, "size": size, "sha256": digest})
+        bundle_hash.update(relative.encode("utf-8"))
+        bundle_hash.update(b"\0")
+        bundle_hash.update(digest.encode("ascii"))
+        destination = files_root.joinpath(*PurePosixPath(relative).parts)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+    index = {
+        "schema": 1,
+        "scene": scene_path,
+        "bundleSha256": bundle_hash.hexdigest(),
+        "assets": entries,
+    }
+    index_path = output / "quest" / "asset-index.json"
+    index_path.parent.mkdir(parents=True, exist_ok=True)
+    index_path.write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"count": len(entries), "bytes": sum(entry["size"] for entry in entries), "bundleSha256": index["bundleSha256"], "scene": scene_path}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--asset-root", type=Path, default=Path("assets"))
+    parser.add_argument("--scene", type=Path, default=Path("assets/scenes/aula_informatica_calibrada.json"))
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        result = package(args.asset_root, args.scene, args.output)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"Quest asset packaging failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"Packaged {result['count']} files ({result['bytes']} bytes), scene={result['scene']}, bundle SHA-256={result['bundleSha256']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

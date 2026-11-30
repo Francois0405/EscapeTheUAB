@@ -1,29 +1,162 @@
+#define XR_USE_PLATFORM_ANDROID
+#define XR_USE_GRAPHICS_API_OPENGL_ES
+
 #include <android/log.h>
 #include <android_native_app_glue.h>
 #include <EGL/egl.h>
-#include <EGL/eglext.h>
 #include <GLES3/gl3.h>
+#include "src/platform/android/QuestAssets.h"
+#include "src/platform/android/QuestSceneRenderer.h"
+#include <openxr/openxr.h>
+#include <openxr/openxr_platform.h>
 #include <enet/enet.h>
 
+#include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <iterator>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <vector>
 
 namespace {
 
 constexpr char kLogTag[] = "EntornVGI_quest";
+constexpr XrViewConfigurationType kViewConfiguration = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+constexpr float kNearPlane = 0.05f;
+constexpr float kFarPlane = 100.0f;
+
+void Log(int priority, const char* message)
+{
+	__android_log_write(priority, kLogTag, message);
+}
+
+void LogXrFailure(const char* operation, XrResult result, XrInstance instance = XR_NULL_HANDLE)
+{
+	char resultName[XR_MAX_RESULT_STRING_SIZE] = "unknown XR result";
+	if (instance != XR_NULL_HANDLE) {
+		xrResultToString(instance, result, resultName);
+	}
+	__android_log_print(ANDROID_LOG_ERROR, kLogTag, "%s failed: %s (%d)", operation, resultName, result);
+}
+
+void CheckXr(XrResult result, const char* operation, XrInstance instance = XR_NULL_HANDLE)
+{
+	if (XR_FAILED(result)) {
+		LogXrFailure(operation, result, instance);
+		throw std::runtime_error(operation);
+	}
+}
+
+struct Mat4 {
+	std::array<float, 16> values{};
+	float* data() { return values.data(); }
+	const float* data() const { return values.data(); }
+	float& at(int row, int column) { return values[static_cast<std::size_t>(column * 4 + row)]; }
+	float at(int row, int column) const { return values[static_cast<std::size_t>(column * 4 + row)]; }
+};
+
+Mat4 Identity()
+{
+	Mat4 matrix;
+	matrix.at(0, 0) = matrix.at(1, 1) = matrix.at(2, 2) = matrix.at(3, 3) = 1.0f;
+	return matrix;
+}
+
+Mat4 Multiply(const Mat4& a, const Mat4& b)
+{
+	Mat4 result;
+	for (int row = 0; row < 4; ++row) {
+		for (int column = 0; column < 4; ++column) {
+			for (int k = 0; k < 4; ++k) result.at(row, column) += a.at(row, k) * b.at(k, column);
+		}
+	}
+	return result;
+}
+
+Mat4 ViewFromPose(const XrPosef& pose)
+{
+	const float x = pose.orientation.x;
+	const float y = pose.orientation.y;
+	const float z = pose.orientation.z;
+	const float w = pose.orientation.w;
+	Mat4 rotation = Identity();
+	rotation.at(0, 0) = 1.0f - 2.0f * (y * y + z * z);
+	rotation.at(0, 1) = 2.0f * (x * y - z * w);
+	rotation.at(0, 2) = 2.0f * (x * z + y * w);
+	rotation.at(1, 0) = 2.0f * (x * y + z * w);
+	rotation.at(1, 1) = 1.0f - 2.0f * (x * x + z * z);
+	rotation.at(1, 2) = 2.0f * (y * z - x * w);
+	rotation.at(2, 0) = 2.0f * (x * z - y * w);
+	rotation.at(2, 1) = 2.0f * (y * z + x * w);
+	rotation.at(2, 2) = 1.0f - 2.0f * (x * x + y * y);
+	Mat4 view = Identity();
+	for (int row = 0; row < 3; ++row) {
+		for (int column = 0; column < 3; ++column) view.at(row, column) = rotation.at(column, row);
+	}
+	const float position[3]{pose.position.x, pose.position.y, pose.position.z};
+	for (int row = 0; row < 3; ++row) {
+		for (int k = 0; k < 3; ++k) view.at(row, 3) -= view.at(row, k) * position[k];
+	}
+	return view;
+}
+
+Mat4 ProjectionFromFov(const XrFovf& fov)
+{
+	const float left = std::tan(fov.angleLeft);
+	const float right = std::tan(fov.angleRight);
+	const float down = std::tan(fov.angleDown);
+	const float up = std::tan(fov.angleUp);
+	Mat4 projection;
+	projection.at(0, 0) = 2.0f / (right - left);
+	projection.at(1, 1) = 2.0f / (up - down);
+	projection.at(0, 2) = (right + left) / (right - left);
+	projection.at(1, 2) = (up + down) / (up - down);
+	projection.at(2, 2) = -(kFarPlane + kNearPlane) / (kFarPlane - kNearPlane);
+	projection.at(2, 3) = -(2.0f * kFarPlane * kNearPlane) / (kFarPlane - kNearPlane);
+	projection.at(3, 2) = -1.0f;
+	return projection;
+}
+
+glm::mat4 ToGlm(const Mat4& matrix)
+{
+	glm::mat4 result(1.0f);
+	for (int row = 0; row < 4; ++row)
+		for (int column = 0; column < 4; ++column)
+			result[column][row] = matrix.at(row, column);
+	return result;
+}
+
+GLuint CompileShader(GLenum type, const char* source)
+{
+	const GLuint shader = glCreateShader(type);
+	glShaderSource(shader, 1, &source, nullptr);
+	glCompileShader(shader);
+	GLint compiled = GL_FALSE;
+	glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+	if (compiled == GL_TRUE) return shader;
+	std::array<char, 1024> log{};
+	glGetShaderInfoLog(shader, static_cast<GLsizei>(log.size()), nullptr, log.data());
+	__android_log_print(ANDROID_LOG_ERROR, kLogTag, "XR cube shader compilation failed: %s", log.data());
+	glDeleteShader(shader);
+	return 0;
+}
+
 constexpr char kVertexShader[] = R"(
 #version 300 es
 layout(location = 0) in vec3 aPosition;
-uniform float uAngle;
+uniform mat4 uMvp;
 out vec3 vColor;
 void main() {
-    float c = cos(uAngle), s = sin(uAngle);
-    vec3 p = vec3(c * aPosition.x + s * aPosition.z,
-                  aPosition.y,
-                  -s * aPosition.x + c * aPosition.z);
-    gl_Position = vec4(p.xy * 0.62, p.z * 0.25 + 0.5, 1.0);
+    gl_Position = uMvp * vec4(aPosition * 0.24, 1.0);
     vColor = aPosition * 0.5 + 0.5;
 })";
+
 constexpr char kFragmentShader[] = R"(
 #version 300 es
 precision mediump float;
@@ -35,166 +168,648 @@ void main() { outColor = vec4(vColor, 1.0); }
 constexpr std::array<GLfloat, 108> kCubeVertices{
 	-1,-1, 1,  1,-1, 1,  1, 1, 1,  -1,-1, 1,  1, 1, 1,  -1, 1, 1,
 	 1,-1,-1, -1,-1,-1, -1, 1,-1,   1,-1,-1, -1, 1,-1,  1, 1,-1,
-	-1,-1,-1, -1,-1, 1, -1, 1, 1,  -1,-1,-1, -1, 1, 1,  -1, 1,-1,
+	-1,-1,-1, -1,-1, 1, -1, 1, 1,  -1,-1,-1, -1, 1, 1, -1, 1,-1,
 	 1,-1, 1,  1,-1,-1,  1, 1,-1,   1,-1, 1,  1, 1,-1,  1, 1, 1,
 	-1, 1, 1,  1, 1, 1,  1, 1,-1,  -1, 1, 1,  1, 1,-1, -1, 1,-1,
 	-1,-1,-1,  1,-1,-1,  1,-1, 1,  -1,-1,-1,  1,-1, 1, -1,-1, 1
 };
 
-GLuint Compile(GLenum type, const char* source)
-{
-	const GLuint shader = glCreateShader(type);
-	glShaderSource(shader, 1, &source, nullptr);
-	glCompileShader(shader);
-	GLint ok = GL_FALSE;
-	glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-	if (ok != GL_TRUE) {
-		std::array<char, 512> message{};
-		glGetShaderInfoLog(shader, static_cast<GLsizei>(message.size()), nullptr, message.data());
-		__android_log_print(ANDROID_LOG_ERROR, kLogTag, "Shader compilation failed: %s", message.data());
-		glDeleteShader(shader);
-		return 0;
-	}
-	return shader;
-}
+class QuestOpenXr {
+public:
+	~QuestOpenXr() { Shutdown(); }
 
-struct Renderer {
-	EGLDisplay display{EGL_NO_DISPLAY};
-	EGLSurface surface{EGL_NO_SURFACE};
-	EGLContext context{EGL_NO_CONTEXT};
-	GLuint program{};
-	GLuint vertexBuffer{};
-	GLuint vertexArray{};
-	GLint angleLocation{-1};
-	int width{};
-	int height{};
-	float angle{};
-	bool paused{};
-
-	bool Initialize(ANativeWindow* window)
+	void Initialize(android_app* app)
 	{
-		display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-		if (display == EGL_NO_DISPLAY || !eglInitialize(display, nullptr, nullptr)) return false;
-		const EGLint configAttrs[]{EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
-			EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8,
-			EGL_BLUE_SIZE, 8, EGL_NONE};
-		EGLConfig config{};
-		EGLint count{};
-		if (!eglChooseConfig(display, configAttrs, &config, 1, &count) || count < 1) return false;
-		const EGLint contextAttrs[]{EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
-		context = eglCreateContext(display, config, EGL_NO_CONTEXT, contextAttrs);
-		if (context == EGL_NO_CONTEXT) return false;
-		const EGLint surfaceAttrs[]{EGL_NONE};
-		surface = eglCreateWindowSurface(display, config, window, surfaceAttrs);
-		if (surface == EGL_NO_SURFACE || !eglMakeCurrent(display, surface, surface, context)) return false;
-		eglQuerySurface(display, surface, EGL_WIDTH, &width);
-		eglQuerySurface(display, surface, EGL_HEIGHT, &height);
-		const GLuint vertex = Compile(GL_VERTEX_SHADER, kVertexShader);
-		const GLuint fragment = Compile(GL_FRAGMENT_SHADER, kFragmentShader);
-		if (!vertex || !fragment) {
-			if (vertex) glDeleteShader(vertex);
-			if (fragment) glDeleteShader(fragment);
-			return false;
+		InitializeLoader(app);
+		CreateInstance(app);
+		CreateSystem();
+		CreateGraphics();
+		CreateSession();
+		CreateControllerPoseActions();
+		CreateViewsAndSwapchain();
+		CreateReferenceSpace();
+		CreateCubeResources();
+		Log(ANDROID_LOG_INFO, "OpenXR initialization complete; waiting for session READY");
+	}
+
+	void PollEvents(bool& shouldExit)
+	{
+		XrEventDataBuffer event{XR_TYPE_EVENT_DATA_BUFFER};
+		while (xrPollEvent(instance_, &event) == XR_SUCCESS) {
+			if (event.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) {
+				const auto* changed = reinterpret_cast<const XrEventDataSessionStateChanged*>(&event);
+				sessionState_ = changed->state;
+				__android_log_print(ANDROID_LOG_INFO, kLogTag, "OpenXR session state: %d", sessionState_);
+				if (sessionState_ == XR_SESSION_STATE_READY && !sessionRunning_) {
+					XrSessionBeginInfo beginInfo{XR_TYPE_SESSION_BEGIN_INFO};
+					beginInfo.primaryViewConfigurationType = kViewConfiguration;
+					CheckXr(xrBeginSession(session_, &beginInfo), "xrBeginSession", instance_);
+					sessionRunning_ = true;
+					Log(ANDROID_LOG_INFO, "OpenXR session began");
+				} else if (sessionState_ == XR_SESSION_STATE_STOPPING && sessionRunning_) {
+					CheckXr(xrEndSession(session_), "xrEndSession", instance_);
+					sessionRunning_ = false;
+					Log(ANDROID_LOG_INFO, "OpenXR session ended for lifecycle transition");
+				} else if (sessionState_ == XR_SESSION_STATE_EXITING || sessionState_ == XR_SESSION_STATE_LOSS_PENDING) {
+				shouldExit = true;
+				}
+			}
+			event = {XR_TYPE_EVENT_DATA_BUFFER};
 		}
-		program = glCreateProgram();
-		glAttachShader(program, vertex);
-		glAttachShader(program, fragment);
-		glLinkProgram(program);
+	}
+
+	bool IsSessionRunning() const { return sessionRunning_; }
+
+	bool LoadSceneBundle(const std::string& scenePath, std::string& error)
+	{
+		return sceneRenderer_.Load(scenePath, error);
+	}
+
+	std::size_t SceneObjectCount() const { return sceneRenderer_.ObjectCount(); }
+
+	void RenderFrame()
+	{
+		XrFrameWaitInfo waitInfo{XR_TYPE_FRAME_WAIT_INFO};
+		XrFrameState frameState{XR_TYPE_FRAME_STATE};
+		CheckXr(xrWaitFrame(session_, &waitInfo, &frameState), "xrWaitFrame", instance_);
+		XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
+		CheckXr(xrBeginFrame(session_, &beginInfo), "xrBeginFrame", instance_);
+		PollControllerPoses(frameState.predictedDisplayTime);
+		float deltaSeconds = 0.0f;
+		if (lastDisplayTime_ != 0 && frameState.predictedDisplayTime > lastDisplayTime_)
+			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
+		lastDisplayTime_ = frameState.predictedDisplayTime;
+		sceneRenderer_.Update(std::min(deltaSeconds, 0.1f));
+
+		std::array<XrCompositionLayerProjectionView, 2> projectionViews{};
+		XrCompositionLayerProjection projectionLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
+		const XrCompositionLayerBaseHeader* layers[1]{};
+		uint32_t layerCount = 0;
+		if (frameState.shouldRender) {
+			XrViewState viewState{XR_TYPE_VIEW_STATE};
+			XrViewLocateInfo locateInfo{XR_TYPE_VIEW_LOCATE_INFO};
+			locateInfo.viewConfigurationType = kViewConfiguration;
+			locateInfo.displayTime = frameState.predictedDisplayTime;
+			locateInfo.space = appSpace_;
+			std::array<XrView, 2> views{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
+			uint32_t viewCount = 0;
+			CheckXr(xrLocateViews(session_, &locateInfo, &viewState, static_cast<uint32_t>(views.size()), &viewCount, views.data()), "xrLocateViews", instance_);
+			if (viewCount == views.size() && (viewState.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT) != 0) {
+				RenderViews(frameState.predictedDisplayTime, views, projectionViews);
+				projectionLayer.space = appSpace_;
+				projectionLayer.viewCount = static_cast<uint32_t>(projectionViews.size());
+				projectionLayer.views = projectionViews.data();
+				layers[0] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&projectionLayer);
+				layerCount = 1;
+				if (!loggedStereo_) {
+					Log(ANDROID_LOG_INFO, "OpenXR stereo projection submitted (2 views, head pose located)");
+					loggedStereo_ = true;
+				}
+			}
+		}
+
+		XrFrameEndInfo endInfo{XR_TYPE_FRAME_END_INFO};
+		endInfo.displayTime = frameState.predictedDisplayTime;
+		endInfo.environmentBlendMode = blendMode_;
+		endInfo.layerCount = layerCount;
+		endInfo.layers = layerCount ? layers : nullptr;
+		CheckXr(xrEndFrame(session_, &endInfo), "xrEndFrame", instance_);
+	}
+
+	void Shutdown()
+	{
+		if (display_ != EGL_NO_DISPLAY && context_ != EGL_NO_CONTEXT) {
+			eglMakeCurrent(display_, surface_, surface_, context_);
+			sceneRenderer_.Release();
+			if (vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
+			if (vertexBuffer_) glDeleteBuffers(1, &vertexBuffer_);
+			if (program_) glDeleteProgram(program_);
+			if (framebuffer_) glDeleteFramebuffers(1, &framebuffer_);
+			if (depthBuffer_) glDeleteRenderbuffers(1, &depthBuffer_);
+			eglMakeCurrent(display_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+		}
+		if (swapchain_ != XR_NULL_HANDLE) xrDestroySwapchain(swapchain_);
+		if (appSpace_ != XR_NULL_HANDLE) xrDestroySpace(appSpace_);
+		if (leftControllerSpace_ != XR_NULL_HANDLE) xrDestroySpace(leftControllerSpace_);
+		if (rightControllerSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightControllerSpace_);
+		if (session_ != XR_NULL_HANDLE) {
+			if (sessionRunning_) xrEndSession(session_);
+			xrDestroySession(session_);
+		}
+		if (controllerActionSet_ != XR_NULL_HANDLE) xrDestroyActionSet(controllerActionSet_);
+		if (instance_ != XR_NULL_HANDLE) xrDestroyInstance(instance_);
+		if (display_ != EGL_NO_DISPLAY) {
+			if (surface_ != EGL_NO_SURFACE) eglDestroySurface(display_, surface_);
+			if (context_ != EGL_NO_CONTEXT) eglDestroyContext(display_, context_);
+			eglTerminate(display_);
+		}
+		instance_ = XR_NULL_HANDLE;
+		session_ = XR_NULL_HANDLE;
+		swapchain_ = XR_NULL_HANDLE;
+		appSpace_ = XR_NULL_HANDLE;
+		display_ = EGL_NO_DISPLAY;
+		surface_ = EGL_NO_SURFACE;
+		context_ = EGL_NO_CONTEXT;
+	}
+
+private:
+	void InitializeLoader(android_app* app)
+	{
+		PFN_xrInitializeLoaderKHR initializeLoader = nullptr;
+		const XrResult lookup = xrGetInstanceProcAddr(XR_NULL_HANDLE, "xrInitializeLoaderKHR", reinterpret_cast<PFN_xrVoidFunction*>(&initializeLoader));
+		CheckXr(lookup, "xrGetInstanceProcAddr(xrInitializeLoaderKHR)");
+		if (!initializeLoader) throw std::runtime_error("xrInitializeLoaderKHR is unavailable");
+		XrLoaderInitInfoAndroidKHR loaderInfo{XR_TYPE_LOADER_INIT_INFO_ANDROID_KHR};
+		loaderInfo.applicationVM = app->activity->vm;
+		loaderInfo.applicationContext = app->activity->clazz;
+		CheckXr(initializeLoader(reinterpret_cast<const XrLoaderInitInfoBaseHeaderKHR*>(&loaderInfo)), "xrInitializeLoaderKHR");
+		Log(ANDROID_LOG_INFO, "OpenXR Android loader initialized");
+	}
+
+	void CreateInstance(android_app* app)
+	{
+		uint32_t count = 0;
+		CheckXr(xrEnumerateInstanceExtensionProperties(nullptr, 0, &count, nullptr), "xrEnumerateInstanceExtensionProperties");
+		std::vector<XrExtensionProperties> available(count, {XR_TYPE_EXTENSION_PROPERTIES});
+		CheckXr(xrEnumerateInstanceExtensionProperties(nullptr, count, &count, available.data()), "xrEnumerateInstanceExtensionProperties");
+		const auto hasExtension = [&available](const char* name) {
+			return std::any_of(available.begin(), available.end(), [name](const XrExtensionProperties& extension) {
+				return std::strcmp(extension.extensionName, name) == 0;
+			});
+		};
+		if (!hasExtension(XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME) || !hasExtension(XR_KHR_OPENGL_ES_ENABLE_EXTENSION_NAME)) {
+			Log(ANDROID_LOG_ERROR, "OpenXR runtime lacks required Android instance or OpenGL ES extension");
+			throw std::runtime_error("required OpenXR extensions unavailable");
+		}
+		const char* extensions[]{XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME, XR_KHR_OPENGL_ES_ENABLE_EXTENSION_NAME};
+		XrInstanceCreateInfoAndroidKHR androidInfo{XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR};
+		androidInfo.applicationVM = app->activity->vm;
+		androidInfo.applicationActivity = app->activity->clazz;
+		XrInstanceCreateInfo createInfo{XR_TYPE_INSTANCE_CREATE_INFO};
+		createInfo.next = &androidInfo;
+		std::strncpy(createInfo.applicationInfo.applicationName, "EscapeTheUAB", XR_MAX_APPLICATION_NAME_SIZE - 1);
+		createInfo.applicationInfo.applicationVersion = 1;
+		std::strncpy(createInfo.applicationInfo.engineName, "EscapeTheUAB native runtime", XR_MAX_ENGINE_NAME_SIZE - 1);
+		createInfo.applicationInfo.engineVersion = 1;
+		createInfo.applicationInfo.apiVersion = XR_CURRENT_API_VERSION;
+		createInfo.enabledExtensionCount = static_cast<uint32_t>(std::size(extensions));
+		createInfo.enabledExtensionNames = extensions;
+		CheckXr(xrCreateInstance(&createInfo, &instance_), "xrCreateInstance");
+		XrInstanceProperties properties{XR_TYPE_INSTANCE_PROPERTIES};
+		CheckXr(xrGetInstanceProperties(instance_, &properties), "xrGetInstanceProperties", instance_);
+		__android_log_print(ANDROID_LOG_INFO, kLogTag, "OpenXR instance created: runtime=%s version=%u.%u.%u",
+			properties.runtimeName, XR_VERSION_MAJOR(properties.runtimeVersion), XR_VERSION_MINOR(properties.runtimeVersion), XR_VERSION_PATCH(properties.runtimeVersion));
+	}
+
+	void CreateSystem()
+	{
+		XrSystemGetInfo systemInfo{XR_TYPE_SYSTEM_GET_INFO};
+		systemInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
+		CheckXr(xrGetSystem(instance_, &systemInfo, &systemId_), "xrGetSystem", instance_);
+		uint32_t blendCount = 0;
+		CheckXr(xrEnumerateEnvironmentBlendModes(instance_, systemId_, kViewConfiguration, 0, &blendCount, nullptr), "xrEnumerateEnvironmentBlendModes", instance_);
+		std::vector<XrEnvironmentBlendMode> modes(blendCount);
+		CheckXr(xrEnumerateEnvironmentBlendModes(instance_, systemId_, kViewConfiguration, blendCount, &blendCount, modes.data()), "xrEnumerateEnvironmentBlendModes", instance_);
+		const auto opaque = std::find(modes.begin(), modes.end(), XR_ENVIRONMENT_BLEND_MODE_OPAQUE);
+		if (opaque == modes.end()) throw std::runtime_error("OpenXR runtime does not support opaque blend mode");
+		blendMode_ = *opaque;
+		Log(ANDROID_LOG_INFO, "OpenXR HMD system acquired");
+	}
+
+	void CreateGraphics()
+	{
+		PFN_xrGetOpenGLESGraphicsRequirementsKHR getRequirements = nullptr;
+		CheckXr(xrGetInstanceProcAddr(instance_, "xrGetOpenGLESGraphicsRequirementsKHR", reinterpret_cast<PFN_xrVoidFunction*>(&getRequirements)), "xrGetInstanceProcAddr(xrGetOpenGLESGraphicsRequirementsKHR)", instance_);
+		if (!getRequirements) throw std::runtime_error("xrGetOpenGLESGraphicsRequirementsKHR is unavailable");
+		XrGraphicsRequirementsOpenGLESKHR requirements{XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_ES_KHR};
+		CheckXr(getRequirements(instance_, systemId_, &requirements), "xrGetOpenGLESGraphicsRequirementsKHR", instance_);
+
+		display_ = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+		if (display_ == EGL_NO_DISPLAY) throw std::runtime_error("eglGetDisplay failed");
+		EGLint eglMajor = 0;
+		EGLint eglMinor = 0;
+		if (eglInitialize(display_, &eglMajor, &eglMinor) != EGL_TRUE) throw std::runtime_error("eglInitialize failed");
+		if (eglBindAPI(EGL_OPENGL_ES_API) != EGL_TRUE) throw std::runtime_error("eglBindAPI(EGL_OPENGL_ES_API) failed");
+		const EGLint configAttributes[]{EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+			EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 24, EGL_NONE};
+		EGLint configCount = 0;
+		if (eglChooseConfig(display_, configAttributes, &config_, 1, &configCount) != EGL_TRUE || configCount < 1) throw std::runtime_error("eglChooseConfig failed");
+		const EGLint contextAttributes[]{EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
+		context_ = eglCreateContext(display_, config_, EGL_NO_CONTEXT, contextAttributes);
+		if (context_ == EGL_NO_CONTEXT) throw std::runtime_error("eglCreateContext GLES3 failed");
+		const EGLint pbufferAttributes[]{EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE};
+		surface_ = eglCreatePbufferSurface(display_, config_, pbufferAttributes);
+		if (surface_ == EGL_NO_SURFACE || eglMakeCurrent(display_, surface_, surface_, context_) != EGL_TRUE) throw std::runtime_error("EGL pbuffer context activation failed");
+		GLint major = 0;
+		GLint minor = 0;
+		glGetIntegerv(GL_MAJOR_VERSION, &major);
+		glGetIntegerv(GL_MINOR_VERSION, &minor);
+		const XrVersion glVersion = XR_MAKE_VERSION(static_cast<uint32_t>(major), static_cast<uint32_t>(minor), 0);
+		if (glVersion < requirements.minApiVersionSupported || glVersion > requirements.maxApiVersionSupported) throw std::runtime_error("GLES context is outside the runtime graphics requirements");
+		__android_log_print(ANDROID_LOG_INFO, kLogTag, "EGL/GLES context ready: EGL %d.%d, GLES %d.%d", eglMajor, eglMinor, major, minor);
+	}
+
+	void CreateSession()
+	{
+		XrGraphicsBindingOpenGLESAndroidKHR binding{XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR};
+		binding.display = display_;
+		binding.config = config_;
+		binding.context = context_;
+		XrSessionCreateInfo sessionInfo{XR_TYPE_SESSION_CREATE_INFO};
+		sessionInfo.next = &binding;
+		sessionInfo.systemId = systemId_;
+		CheckXr(xrCreateSession(instance_, &sessionInfo, &session_), "xrCreateSession", instance_);
+		Log(ANDROID_LOG_INFO, "OpenXR GLES session created");
+	}
+
+	void CreateControllerPoseActions()
+	{
+		XrActionSetCreateInfo setInfo{XR_TYPE_ACTION_SET_CREATE_INFO};
+		std::strncpy(setInfo.actionSetName, "gameplay", XR_MAX_ACTION_SET_NAME_SIZE - 1);
+		std::strncpy(setInfo.localizedActionSetName, "Gameplay", XR_MAX_LOCALIZED_ACTION_SET_NAME_SIZE - 1);
+		setInfo.priority = 0;
+		CheckXr(xrCreateActionSet(instance_, &setInfo, &controllerActionSet_), "xrCreateActionSet", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/left", &leftHandPath_), "xrStringToPath(left hand)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/right", &rightHandPath_), "xrStringToPath(right hand)", instance_);
+		XrPath touchProfile = XR_NULL_PATH;
+		XrPath leftGripPose = XR_NULL_PATH;
+		XrPath rightGripPose = XR_NULL_PATH;
+		CheckXr(xrStringToPath(instance_, "/interaction_profiles/oculus/touch_controller", &touchProfile), "xrStringToPath(Touch profile)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/grip/pose", &leftGripPose), "xrStringToPath(left grip pose)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/grip/pose", &rightGripPose), "xrStringToPath(right grip pose)", instance_);
+
+		XrActionCreateInfo actionInfo{XR_TYPE_ACTION_CREATE_INFO};
+		actionInfo.actionType = XR_ACTION_TYPE_POSE_INPUT;
+		actionInfo.countSubactionPaths = 1;
+		actionInfo.subactionPaths = &leftHandPath_;
+		std::strncpy(actionInfo.actionName, "left_controller_pose", XR_MAX_ACTION_NAME_SIZE - 1);
+		std::strncpy(actionInfo.localizedActionName, "Left controller pose", XR_MAX_LOCALIZED_ACTION_NAME_SIZE - 1);
+		CheckXr(xrCreateAction(controllerActionSet_, &actionInfo, &leftControllerPoseAction_), "xrCreateAction(left controller pose)", instance_);
+		actionInfo.subactionPaths = &rightHandPath_;
+		std::strncpy(actionInfo.actionName, "right_controller_pose", XR_MAX_ACTION_NAME_SIZE - 1);
+		std::strncpy(actionInfo.localizedActionName, "Right controller pose", XR_MAX_LOCALIZED_ACTION_NAME_SIZE - 1);
+		CheckXr(xrCreateAction(controllerActionSet_, &actionInfo, &rightControllerPoseAction_), "xrCreateAction(right controller pose)", instance_);
+
+		const XrActionSuggestedBinding bindings[]{
+			{leftControllerPoseAction_, leftGripPose},
+			{rightControllerPoseAction_, rightGripPose}
+		};
+		XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
+		suggested.interactionProfile = touchProfile;
+		suggested.countSuggestedBindings = static_cast<uint32_t>(std::size(bindings));
+		suggested.suggestedBindings = bindings;
+		const XrResult suggestResult = xrSuggestInteractionProfileBindings(instance_, &suggested);
+		if (XR_FAILED(suggestResult)) {
+			LogXrFailure("xrSuggestInteractionProfileBindings(Touch pose)", suggestResult, instance_);
+			Log(ANDROID_LOG_WARN, "Touch controller profile bindings unavailable; continuing with head-only rendering");
+		} else {
+			controllerBindingsAvailable_ = true;
+		}
+		XrSessionActionSetsAttachInfo attachInfo{XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO};
+		attachInfo.countActionSets = 1;
+		attachInfo.actionSets = &controllerActionSet_;
+		CheckXr(xrAttachSessionActionSets(session_, &attachInfo), "xrAttachSessionActionSets", instance_);
+
+		XrActionSpaceCreateInfo spaceInfo{XR_TYPE_ACTION_SPACE_CREATE_INFO};
+		spaceInfo.action = leftControllerPoseAction_;
+		spaceInfo.subactionPath = leftHandPath_;
+		spaceInfo.poseInActionSpace.orientation.w = 1.0f;
+		CheckXr(xrCreateActionSpace(session_, &spaceInfo, &leftControllerSpace_), "xrCreateActionSpace(left controller)", instance_);
+		spaceInfo.action = rightControllerPoseAction_;
+		spaceInfo.subactionPath = rightHandPath_;
+		CheckXr(xrCreateActionSpace(session_, &spaceInfo, &rightControllerSpace_), "xrCreateActionSpace(right controller)", instance_);
+		Log(ANDROID_LOG_INFO, "OpenXR Touch controller pose actions attached");
+	}
+
+	void PollControllerPoses(XrTime displayTime)
+	{
+		if (!controllerBindingsAvailable_) return;
+		XrActiveActionSet activeSet{controllerActionSet_, XR_NULL_PATH};
+		XrActionsSyncInfo syncInfo{XR_TYPE_ACTIONS_SYNC_INFO};
+		syncInfo.countActiveActionSets = 1;
+		syncInfo.activeActionSets = &activeSet;
+		const XrResult syncResult = xrSyncActions(session_, &syncInfo);
+		if (XR_FAILED(syncResult)) {
+			if (!loggedActionSyncFailure_) {
+				LogXrFailure("xrSyncActions", syncResult, instance_);
+				loggedActionSyncFailure_ = true;
+			}
+			return;
+		}
+		PollControllerPose(leftControllerPoseAction_, leftHandPath_, leftControllerSpace_, displayTime, "left");
+		PollControllerPose(rightControllerPoseAction_, rightHandPath_, rightControllerSpace_, displayTime, "right");
+	}
+
+	void PollControllerPose(XrAction action, XrPath handPath, XrSpace handSpace, XrTime displayTime, const char* hand)
+	{
+		XrActionStateGetInfo getInfo{XR_TYPE_ACTION_STATE_GET_INFO};
+		getInfo.action = action;
+		getInfo.subactionPath = handPath;
+		XrActionStatePose poseState{XR_TYPE_ACTION_STATE_POSE};
+		if (XR_FAILED(xrGetActionStatePose(session_, &getInfo, &poseState)) || poseState.isActive != XR_TRUE) return;
+		XrSpaceLocation location{XR_TYPE_SPACE_LOCATION};
+		if (XR_FAILED(xrLocateSpace(handSpace, appSpace_, displayTime, &location))) return;
+		const XrSpaceLocationFlags requiredFlags = XR_SPACE_LOCATION_ORIENTATION_VALID_BIT | XR_SPACE_LOCATION_POSITION_VALID_BIT;
+		if ((location.locationFlags & requiredFlags) != requiredFlags) return;
+		bool* logged = std::strcmp(hand, "left") == 0 ? &loggedLeftControllerPose_ : &loggedRightControllerPose_;
+		if (!*logged) {
+			__android_log_print(ANDROID_LOG_INFO, kLogTag, "OpenXR %s Touch controller pose is tracked", hand);
+			*logged = true;
+		}
+	}
+
+	void CreateViewsAndSwapchain()
+	{
+		uint32_t viewCount = 0;
+		CheckXr(xrEnumerateViewConfigurationViews(instance_, systemId_, kViewConfiguration, 0, &viewCount, nullptr), "xrEnumerateViewConfigurationViews", instance_);
+		if (viewCount != 2) throw std::runtime_error("Quest primary stereo view count is not two");
+		std::vector<XrViewConfigurationView> configViews(viewCount, {XR_TYPE_VIEW_CONFIGURATION_VIEW});
+		CheckXr(xrEnumerateViewConfigurationViews(instance_, systemId_, kViewConfiguration, viewCount, &viewCount, configViews.data()), "xrEnumerateViewConfigurationViews", instance_);
+		width_ = configViews[0].recommendedImageRectWidth;
+		height_ = configViews[0].recommendedImageRectHeight;
+		for (const auto& view : configViews) {
+			width_ = std::max(width_, view.recommendedImageRectWidth);
+			height_ = std::max(height_, view.recommendedImageRectHeight);
+		}
+
+		uint32_t formatCount = 0;
+		CheckXr(xrEnumerateSwapchainFormats(session_, 0, &formatCount, nullptr), "xrEnumerateSwapchainFormats", instance_);
+		std::vector<int64_t> formats(formatCount);
+		CheckXr(xrEnumerateSwapchainFormats(session_, formatCount, &formatCount, formats.data()), "xrEnumerateSwapchainFormats", instance_);
+		const auto chooseFormat = [&formats](int64_t candidate) { return std::find(formats.begin(), formats.end(), candidate) != formats.end(); };
+		if (chooseFormat(GL_SRGB8_ALPHA8)) format_ = GL_SRGB8_ALPHA8;
+		else if (chooseFormat(GL_RGBA8)) format_ = GL_RGBA8;
+		else throw std::runtime_error("OpenXR runtime exposes no supported GLES color format");
+
+		XrSwapchainCreateInfo swapchainInfo{XR_TYPE_SWAPCHAIN_CREATE_INFO};
+		swapchainInfo.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT;
+		swapchainInfo.format = format_;
+		swapchainInfo.sampleCount = 1;
+		swapchainInfo.width = width_;
+		swapchainInfo.height = height_;
+		swapchainInfo.faceCount = 1;
+		swapchainInfo.arraySize = viewCount;
+		swapchainInfo.mipCount = 1;
+		CheckXr(xrCreateSwapchain(session_, &swapchainInfo, &swapchain_), "xrCreateSwapchain", instance_);
+		uint32_t imageCount = 0;
+		CheckXr(xrEnumerateSwapchainImages(swapchain_, 0, &imageCount, nullptr), "xrEnumerateSwapchainImages", instance_);
+		swapchainImages_.resize(imageCount, {XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_ES_KHR});
+		CheckXr(xrEnumerateSwapchainImages(swapchain_, imageCount, &imageCount, reinterpret_cast<XrSwapchainImageBaseHeader*>(swapchainImages_.data())), "xrEnumerateSwapchainImages", instance_);
+		__android_log_print(ANDROID_LOG_INFO, kLogTag, "OpenXR stereo swapchain ready: %u views, %u images, %u x %u",
+			viewCount, imageCount, width_, height_);
+	}
+
+	void CreateReferenceSpace()
+	{
+		XrReferenceSpaceCreateInfo spaceInfo{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
+		spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
+		spaceInfo.poseInReferenceSpace.orientation.w = 1.0f;
+		XrResult result = xrCreateReferenceSpace(session_, &spaceInfo, &appSpace_);
+		if (XR_FAILED(result)) {
+			spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_STAGE;
+			CheckXr(xrCreateReferenceSpace(session_, &spaceInfo, &appSpace_), "xrCreateReferenceSpace(LOCAL/STAGE)", instance_);
+		}
+		Log(ANDROID_LOG_INFO, "OpenXR local tracking space created");
+	}
+
+	void CreateCubeResources()
+	{
+		const GLuint vertex = CompileShader(GL_VERTEX_SHADER, kVertexShader);
+		const GLuint fragment = CompileShader(GL_FRAGMENT_SHADER, kFragmentShader);
+		if (!vertex || !fragment) throw std::runtime_error("XR cube shader compilation failed");
+		program_ = glCreateProgram();
+		glAttachShader(program_, vertex);
+		glAttachShader(program_, fragment);
+		glLinkProgram(program_);
 		glDeleteShader(vertex);
 		glDeleteShader(fragment);
 		GLint linked = GL_FALSE;
-		glGetProgramiv(program, GL_LINK_STATUS, &linked);
-		if (linked != GL_TRUE) return false;
-		angleLocation = glGetUniformLocation(program, "uAngle");
-		glGenVertexArrays(1, &vertexArray);
-		glBindVertexArray(vertexArray);
-		glGenBuffers(1, &vertexBuffer);
-		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
+		glGetProgramiv(program_, GL_LINK_STATUS, &linked);
+		if (linked != GL_TRUE) throw std::runtime_error("XR cube shader link failed");
+		mvpLocation_ = glGetUniformLocation(program_, "uMvp");
+		glGenVertexArrays(1, &vertexArray_);
+		glBindVertexArray(vertexArray_);
+		glGenBuffers(1, &vertexBuffer_);
+		glBindBuffer(GL_ARRAY_BUFFER, vertexBuffer_);
 		glBufferData(GL_ARRAY_BUFFER, sizeof(kCubeVertices), kCubeVertices.data(), GL_STATIC_DRAW);
 		glEnableVertexAttribArray(0);
 		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), nullptr);
+		glGenFramebuffers(1, &framebuffer_);
+		glGenRenderbuffers(1, &depthBuffer_);
+		glBindRenderbuffer(GL_RENDERBUFFER, depthBuffer_);
+		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	}
+
+	void RenderViews(XrTime displayTime, const std::array<XrView, 2>& views,
+		std::array<XrCompositionLayerProjectionView, 2>& projectionViews)
+	{
+		XrSwapchainImageAcquireInfo acquireInfo{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
+		uint32_t imageIndex = 0;
+		CheckXr(xrAcquireSwapchainImage(swapchain_, &acquireInfo, &imageIndex), "xrAcquireSwapchainImage", instance_);
+		XrSwapchainImageWaitInfo waitInfo{XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
+		waitInfo.timeout = XR_INFINITE_DURATION;
+		const XrResult waitResult = xrWaitSwapchainImage(swapchain_, &waitInfo);
+		if (XR_FAILED(waitResult)) {
+			XrSwapchainImageReleaseInfo failedWaitRelease{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
+			xrReleaseSwapchainImage(swapchain_, &failedWaitRelease);
+			CheckXr(waitResult, "xrWaitSwapchainImage", instance_);
+		}
+
+		glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
+		glBindRenderbuffer(GL_RENDERBUFFER, depthBuffer_);
 		glEnable(GL_DEPTH_TEST);
-		__android_log_print(ANDROID_LOG_INFO, kLogTag, "GLES3 stub renderer initialized (%d x %d)", width, height);
-		return true;
+		glDisable(GL_CULL_FACE);
+		glUseProgram(program_);
+		glBindVertexArray(vertexArray_);
+		const XrTime rotationPeriod = 1'000'000'000;
+		const float angle = static_cast<float>(displayTime % rotationPeriod) / static_cast<float>(rotationPeriod);
+		Mat4 model = Identity();
+		model.at(2, 3) = -2.0f;
+		const float radians = angle * 2.0f * 3.14159265f;
+		Mat4 rotate = Identity();
+		rotate.at(0, 0) = std::cos(radians);
+		rotate.at(0, 2) = std::sin(radians);
+		rotate.at(2, 0) = -std::sin(radians);
+		rotate.at(2, 2) = std::cos(radians);
+		model = Multiply(model, rotate);
+
+		for (uint32_t eye = 0; eye < views.size(); ++eye) {
+			glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, swapchainImages_[imageIndex].image, 0, static_cast<GLint>(eye));
+			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer_);
+			if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+				glBindFramebuffer(GL_FRAMEBUFFER, 0);
+				XrSwapchainImageReleaseInfo failedFramebufferRelease{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
+				xrReleaseSwapchainImage(swapchain_, &failedFramebufferRelease);
+				throw std::runtime_error("OpenXR eye framebuffer is incomplete");
+			}
+			glViewport(0, 0, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
+			glClearColor(0.035f, 0.045f, 0.075f, 1.0f);
+			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+			if (sceneRenderer_.IsLoaded()) {
+				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(views[eye].pose));
+				sceneRenderer_.Draw(viewProjection);
+			} else {
+				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(views[eye].pose), model));
+				glUseProgram(program_);
+				glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, mvp.data());
+				glDrawArrays(GL_TRIANGLES, 0, 36);
+			}
+
+			projectionViews[eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
+			projectionViews[eye].pose = views[eye].pose;
+			projectionViews[eye].fov = views[eye].fov;
+			projectionViews[eye].subImage.swapchain = swapchain_;
+			projectionViews[eye].subImage.imageRect.offset = {0, 0};
+			projectionViews[eye].subImage.imageRect.extent = {static_cast<int32_t>(width_), static_cast<int32_t>(height_)};
+			projectionViews[eye].subImage.imageArrayIndex = eye;
+		}
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		glFlush();
+		XrSwapchainImageReleaseInfo releaseInfo{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
+		CheckXr(xrReleaseSwapchainImage(swapchain_, &releaseInfo), "xrReleaseSwapchainImage", instance_);
 	}
 
-	void Draw()
-	{
-		if (paused || eglGetCurrentContext() != context || width <= 0 || height <= 0) return;
-		glViewport(0, 0, width, height);
-		glClearColor(0.035f, 0.045f, 0.075f, 1.0f);
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		glUseProgram(program);
-		glUniform1f(angleLocation, angle);
-		glBindVertexArray(vertexArray);
-		glDrawArrays(GL_TRIANGLES, 0, 36);
-		angle += 0.015f;
-		eglSwapBuffers(display, surface);
-	}
-
-	void Destroy()
-	{
-		if (display != EGL_NO_DISPLAY) eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
-		if (context != EGL_NO_CONTEXT) eglDestroyContext(display, context);
-		if (surface != EGL_NO_SURFACE) eglDestroySurface(display, surface);
-		if (display != EGL_NO_DISPLAY) eglTerminate(display);
-		display = EGL_NO_DISPLAY;
-		surface = EGL_NO_SURFACE;
-		context = EGL_NO_CONTEXT;
-		program = vertexBuffer = vertexArray = 0;
-		width = height = 0;
-		__android_log_print(ANDROID_LOG_INFO, kLogTag, "EGL renderer released");
-	}
+	XrInstance instance_{XR_NULL_HANDLE};
+	XrSystemId systemId_{XR_NULL_SYSTEM_ID};
+	XrSession session_{XR_NULL_HANDLE};
+	XrSessionState sessionState_{XR_SESSION_STATE_UNKNOWN};
+	XrSpace appSpace_{XR_NULL_HANDLE};
+	XrSwapchain swapchain_{XR_NULL_HANDLE};
+	XrActionSet controllerActionSet_{XR_NULL_HANDLE};
+	XrAction leftControllerPoseAction_{XR_NULL_HANDLE};
+	XrAction rightControllerPoseAction_{XR_NULL_HANDLE};
+	XrPath leftHandPath_{XR_NULL_PATH};
+	XrPath rightHandPath_{XR_NULL_PATH};
+	XrSpace leftControllerSpace_{XR_NULL_HANDLE};
+	XrSpace rightControllerSpace_{XR_NULL_HANDLE};
+	std::vector<XrSwapchainImageOpenGLESKHR> swapchainImages_;
+	XrEnvironmentBlendMode blendMode_{XR_ENVIRONMENT_BLEND_MODE_OPAQUE};
+	bool sessionRunning_{};
+	bool loggedStereo_{};
+	bool controllerBindingsAvailable_{};
+	bool loggedActionSyncFailure_{};
+	bool loggedLeftControllerPose_{};
+	bool loggedRightControllerPose_{};
+	EGLDisplay display_{EGL_NO_DISPLAY};
+	EGLConfig config_{};
+	EGLSurface surface_{EGL_NO_SURFACE};
+	EGLContext context_{EGL_NO_CONTEXT};
+	uint32_t width_{};
+	uint32_t height_{};
+	int64_t format_{};
+	GLuint program_{};
+	GLuint vertexArray_{};
+	GLuint vertexBuffer_{};
+	GLuint framebuffer_{};
+	GLuint depthBuffer_{};
+	GLint mvpLocation_{-1};
+	XrTime lastDisplayTime_{};
+	entornvgi::platform::android::QuestSceneRenderer sceneRenderer_;
 };
 
 void HandleCommand(android_app* app, int32_t command)
 {
-	auto* renderer = static_cast<Renderer*>(app->userData);
 	switch (command) {
-	case APP_CMD_INIT_WINDOW:
-		if (app->window && renderer && !renderer->Initialize(app->window))
-			__android_log_write(ANDROID_LOG_ERROR, kLogTag, "EGL/GLES3 initialization failed");
-		break;
-	case APP_CMD_TERM_WINDOW:
-		if (renderer) renderer->Destroy();
+	case APP_CMD_RESUME:
+		Log(ANDROID_LOG_INFO, "Android activity resumed; OpenXR session lifecycle remains event driven");
 		break;
 	case APP_CMD_PAUSE:
 	case APP_CMD_STOP:
-		if (renderer) renderer->paused = true;
+		Log(ANDROID_LOG_INFO, "Android activity paused/stopped; polling OpenXR lifecycle events");
 		break;
-	case APP_CMD_RESUME:
-		if (renderer) renderer->paused = false;
-		__android_log_write(ANDROID_LOG_INFO, kLogTag, "Activity resumed; waiting for a native window");
+	case APP_CMD_GAINED_FOCUS:
+		Log(ANDROID_LOG_INFO, "Android NativeActivity gained input focus");
+		break;
+	case APP_CMD_LOST_FOCUS:
+		Log(ANDROID_LOG_INFO, "Android NativeActivity lost input focus");
+		break;
+	case APP_CMD_INIT_WINDOW:
+	case APP_CMD_TERM_WINDOW:
+		// Immersive frames use OpenXR swapchains and EGL, not the Android window surface.
 		break;
 	default:
 		break;
 	}
+	(void)app;
 }
 
 } // namespace
 
 extern "C" void android_main(android_app* app)
 {
+	JNIEnv* environment = nullptr;
+	const bool attached = app->activity->vm->AttachCurrentThread(&environment, nullptr) == JNI_OK;
 	const bool enetInitialized = enet_initialize() == 0;
 	__android_log_write(enetInitialized ? ANDROID_LOG_INFO : ANDROID_LOG_ERROR,
 		kLogTag, enetInitialized ? "ENet initialized" : "ENet initialization failed");
-	Renderer renderer;
-	app->userData = &renderer;
+	QuestOpenXr xr;
+	entornvgi::platform::android::QuestAssetBundle assetBundle;
+	std::string assetError;
+	std::atomic<bool> assetStagingFinished{false};
+	std::thread assetStagingThread;
 	app->onAppCmd = HandleCommand;
 	__android_log_write(ANDROID_LOG_INFO, kLogTag, "NativeActivity entry started");
-	while (!app->destroyRequested) {
-		int events{};
-		android_poll_source* source{};
-		const int timeoutMs = renderer.context != EGL_NO_CONTEXT ? 0 : -1;
-		while (ALooper_pollOnce(timeoutMs, nullptr, &events, reinterpret_cast<void**>(&source)) >= 0) {
-			if (source) source->process(app, source);
-			if (app->destroyRequested) break;
-			if (timeoutMs == 0) break;
+	try {
+		if (!attached) throw std::runtime_error("Could not attach native activity thread to the Java VM");
+		xr.Initialize(app);
+		assetStagingThread = std::thread([&] {
+			bool staged = false;
+			try {
+				staged = entornvgi::platform::android::StageQuestAssets(*app, assetBundle, assetError);
+			} catch (const std::exception& exception) {
+				assetError = exception.what();
+			}
+			if (!staged) {
+				Log(ANDROID_LOG_ERROR, "Quest scene assets could not be staged; retaining XR cube fallback");
+			} else {
+				__android_log_print(ANDROID_LOG_INFO, kLogTag,
+					"Quest asset bundle staged and SHA-256 verified: %zu files, %.12s",
+					assetBundle.assetCount, assetBundle.sha256.c_str());
+			}
+			assetStagingFinished.store(true, std::memory_order_release);
+		});
+		bool shouldExit = false;
+		bool assetBundleHandled = false;
+		while (!app->destroyRequested && !shouldExit) {
+			int events = 0;
+			android_poll_source* source = nullptr;
+			const int timeoutMs = xr.IsSessionRunning() ? 0 : 50;
+			while (ALooper_pollOnce(timeoutMs, nullptr, &events, reinterpret_cast<void**>(&source)) >= 0) {
+				if (source) source->process(app, source);
+				if (app->destroyRequested) break;
+				if (timeoutMs == 0) continue;
+			}
+			xr.PollEvents(shouldExit);
+			if (!assetBundleHandled && assetStagingFinished.load(std::memory_order_acquire)) {
+				assetBundleHandled = true;
+				if (assetStagingThread.joinable()) assetStagingThread.join();
+				if (assetError.empty()) {
+					std::string sceneError;
+					if (xr.LoadSceneBundle(assetBundle.scenePath, sceneError)) {
+						__android_log_print(ANDROID_LOG_INFO, kLogTag, "Quest scene loaded: %zu objects (OBJ and animated GLB)",
+							xr.SceneObjectCount());
+					} else {
+						__android_log_print(ANDROID_LOG_ERROR, kLogTag, "Quest scene load failed; retaining XR cube fallback: %s", sceneError.c_str());
+					}
+				}
+			}
+			if (xr.IsSessionRunning()) xr.RenderFrame();
 		}
-		if (!app->destroyRequested) renderer.Draw();
+		if (assetStagingThread.joinable()) assetStagingThread.join();
+		if (assetStagingFinished.load(std::memory_order_acquire) && !assetError.empty())
+			__android_log_print(ANDROID_LOG_ERROR, kLogTag, "Quest asset staging failed: %s", assetError.c_str());
+	} catch (const std::exception& exception) {
+		__android_log_print(ANDROID_LOG_ERROR, kLogTag, "Quest OpenXR startup/runtime failure: %s", exception.what());
+		ANativeActivity_finish(app->activity);
+	} catch (...) {
+		Log(ANDROID_LOG_ERROR, "Quest OpenXR startup/runtime failure: unknown exception");
+		ANativeActivity_finish(app->activity);
 	}
-	renderer.Destroy();
+	if (assetStagingThread.joinable()) assetStagingThread.join();
+	xr.Shutdown();
 	if (enetInitialized) enet_deinitialize();
 	app->userData = nullptr;
-	__android_log_write(ANDROID_LOG_INFO, kLogTag, "NativeActivity entry stopped");
+	if (attached) app->activity->vm->DetachCurrentThread();
+	Log(ANDROID_LOG_INFO, "NativeActivity entry stopped");
 }

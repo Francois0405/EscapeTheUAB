@@ -1,0 +1,499 @@
+#include "QuestSceneRenderer.h"
+
+#include <GLES3/gl3.h>
+#define STBI_NO_PKM
+#define STB_IMAGE_IMPLEMENTATION
+#include "third_party/SOIL2/src/stb_image.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <fstream>
+#include <map>
+#include <sstream>
+#include <string_view>
+#include <unordered_map>
+
+#include <android/log.h>
+
+namespace entornvgi::platform::android {
+namespace {
+
+constexpr char kTag[] = "EntornVGI_quest";
+constexpr int kMaxLights = 17;
+
+struct Vertex { glm::vec3 position; glm::vec3 normal; glm::vec2 uv; };
+struct MaterialData { glm::vec3 diffuse{0.72f}; std::filesystem::path texture; };
+struct Batch {
+	std::string materialName;
+	std::vector<Vertex> vertices;
+	glm::vec3 diffuse{0.72f};
+	std::filesystem::path texture;
+	GLuint vao{};
+	GLuint vbo{};
+	GLsizei vertexCount{};
+};
+struct ObjModel { std::vector<Batch> batches; };
+struct GpuLight { glm::vec3 position{}; glm::vec3 color{}; };
+struct GpuGlbPrimitive { GLuint vao{}, vbo{}, ebo{}; GLsizei indexCount{}; glm::vec4 color{1.0f}; };
+
+GLuint Compile(GLenum type, const char* source, std::string& error)
+{
+	GLuint shader = glCreateShader(type);
+	glShaderSource(shader, 1, &source, nullptr);
+	glCompileShader(shader);
+	GLint compiled = GL_FALSE;
+	glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+	if (compiled == GL_TRUE) return shader;
+	std::array<char, 2048> log{};
+	glGetShaderInfoLog(shader, static_cast<GLsizei>(log.size()), nullptr, log.data());
+	error = log.data();
+	glDeleteShader(shader);
+	return 0;
+}
+
+constexpr char kVertexShader[] = R"(
+#version 300 es
+layout(location=0) in vec3 aPosition;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec2 aUv;
+uniform mat4 uViewProjection;
+uniform mat4 uModel;
+out vec3 vWorldPosition;
+out vec3 vWorldNormal;
+out vec2 vUv;
+void main() {
+    vec4 world = uModel * vec4(aPosition, 1.0);
+    vWorldPosition = world.xyz;
+    vWorldNormal = normalize(transpose(inverse(mat3(uModel))) * aNormal);
+    vUv = aUv;
+    gl_Position = uViewProjection * world;
+})";
+
+constexpr char kFragmentShader[] = R"(
+#version 300 es
+precision highp float;
+const int MAX_LIGHTS = 17;
+in vec3 vWorldPosition;
+in vec3 vWorldNormal;
+in vec2 vUv;
+uniform vec4 uBaseColor;
+uniform sampler2D uTexture;
+uniform bool uHasTexture;
+uniform bool uWorldTiling;
+uniform vec2 uTileSize;
+uniform int uLightCount;
+uniform vec4 uLightPosition[MAX_LIGHTS];
+uniform vec4 uLightColor[MAX_LIGHTS];
+out vec4 outColor;
+void main() {
+    vec3 normal = normalize(vWorldNormal);
+    vec2 uv = vUv;
+    if (uWorldTiling) {
+        vec3 n = abs(normal);
+        vec2 tile = max(uTileSize, vec2(0.1));
+        if (n.z >= n.x && n.z >= n.y) uv = vWorldPosition.xy / tile;
+        else if (n.x >= n.y) uv = vWorldPosition.yz / tile;
+        else uv = vWorldPosition.xz / tile;
+    }
+    vec4 base = uBaseColor;
+    if (uHasTexture) base *= texture(uTexture, uv);
+    vec3 illumination = vec3(0.26);
+    for (int i = 0; i < MAX_LIGHTS; ++i) {
+        if (i >= uLightCount) break;
+        vec3 delta = uLightPosition[i].xyz - vWorldPosition;
+        float distanceToLight = max(length(delta), 0.01);
+        float diffuse = max(dot(normal, delta / distanceToLight), 0.0);
+        float attenuation = 1.0 / (1.0 + 0.035 * distanceToLight + 0.012 * distanceToLight * distanceToLight);
+        illumination += uLightColor[i].rgb * diffuse * attenuation;
+    }
+    // Keep the SDR scene from clipping textured albedo to white when several lamps overlap.
+    illumination = clamp(illumination, vec3(0.35), vec3(1.0));
+    outColor = vec4(base.rgb * illumination, base.a);
+})";
+
+bool ParseIndex(std::string_view token, std::size_t count, std::size_t& result)
+{
+	if (token.empty()) return false;
+	int index = 0;
+	try { index = std::stoi(std::string(token)); } catch (...) { return false; }
+	if (index == 0) return false;
+	const long long resolved = index > 0 ? static_cast<long long>(index - 1) : static_cast<long long>(count) + index;
+	if (resolved < 0 || static_cast<std::size_t>(resolved) >= count) return false;
+	result = static_cast<std::size_t>(resolved);
+	return true;
+}
+
+bool ParseFaceVertex(const std::string& token, std::size_t positionCount, std::size_t uvCount,
+	std::size_t normalCount, std::size_t& position, std::size_t& uv, std::size_t& normal)
+{
+	const auto first = token.find('/');
+	const auto second = first == std::string::npos ? std::string::npos : token.find('/', first + 1);
+	if (!ParseIndex(token.substr(0, first), positionCount, position)) return false;
+	uv = normal = 0;
+	if (first != std::string::npos && second != first + 1 &&
+		!ParseIndex(token.substr(first + 1, second == std::string::npos ? std::string::npos : second - first - 1), uvCount, uv)) return false;
+	if (second != std::string::npos && second + 1 < token.size() &&
+		!ParseIndex(token.substr(second + 1), normalCount, normal)) return false;
+	return true;
+}
+
+std::map<std::string, MaterialData> LoadMtl(const std::filesystem::path& path)
+{
+	std::map<std::string, MaterialData> materials;
+	std::ifstream input(path);
+	if (!input) return materials;
+	std::string line, current;
+	while (std::getline(input, line)) {
+		std::istringstream stream(line);
+		std::string command;
+		if (!(stream >> command) || command.starts_with('#')) continue;
+		if (command == "newmtl") { std::getline(stream >> std::ws, current); materials.try_emplace(current); }
+		else if (command == "Kd" && !current.empty()) {
+			auto& color = materials[current].diffuse;
+			stream >> color.r >> color.g >> color.b;
+		}
+		else if (command == "map_Kd" && !current.empty()) {
+			std::string filename;
+			std::getline(stream >> std::ws, filename);
+			if (!filename.empty() && !filename.starts_with('-')) materials[current].texture = (path.parent_path() / filename).lexically_normal();
+		}
+	}
+	return materials;
+}
+
+bool LoadObj(const std::filesystem::path& path, ObjModel& model, std::string& error)
+{
+	std::ifstream input(path);
+	if (!input) { error = "OBJ cannot be opened: " + path.filename().string(); return false; }
+	std::vector<glm::vec3> positions, normals;
+	std::vector<glm::vec2> uvs;
+	std::vector<std::filesystem::path> materialLibraries;
+	std::unordered_map<std::string, std::size_t> batchForMaterial;
+	auto getBatch = [&](const std::string& material) -> Batch& {
+		auto found = batchForMaterial.find(material);
+		if (found != batchForMaterial.end()) return model.batches[found->second];
+		const std::size_t index = model.batches.size();
+		batchForMaterial.emplace(material, index);
+		model.batches.push_back(Batch{});
+		model.batches.back().materialName = material;
+		return model.batches.back();
+	};
+	std::string currentMaterial, line;
+	while (std::getline(input, line)) {
+		std::istringstream stream(line);
+		std::string command;
+		if (!(stream >> command) || command.starts_with('#')) continue;
+		if (command == "v") { glm::vec3 value{}; if (stream >> value.x >> value.y >> value.z) positions.push_back(value); }
+		else if (command == "vn") { glm::vec3 value{}; if (stream >> value.x >> value.y >> value.z) normals.push_back(value); }
+		else if (command == "vt") { glm::vec2 value{}; if (stream >> value.x >> value.y) uvs.push_back(value); }
+		else if (command == "mtllib") { std::string library; std::getline(stream >> std::ws, library); if (!library.empty()) materialLibraries.push_back((path.parent_path() / library).lexically_normal()); }
+		else if (command == "usemtl") std::getline(stream >> std::ws, currentMaterial);
+		else if (command == "f") {
+			std::vector<Vertex> face;
+			std::string token;
+			while (stream >> token) {
+				std::size_t pi = 0, ti = 0, ni = 0;
+				if (!ParseFaceVertex(token, positions.size(), uvs.size(), normals.size(), pi, ti, ni)) {
+					error = "OBJ has an invalid face index: " + path.filename().string(); return false;
+				}
+				face.push_back({positions[pi], ni < normals.size() ? normals[ni] : glm::vec3(0.0f), ti < uvs.size() ? uvs[ti] : glm::vec2(0.0f)});
+			}
+			if (face.size() < 3) { error = "OBJ contains a face with fewer than three vertices"; return false; }
+			const glm::vec3 faceNormal = glm::normalize(glm::cross(face[1].position - face[0].position, face[2].position - face[0].position));
+			Batch& batch = getBatch(currentMaterial);
+			for (std::size_t i = 1; i + 1 < face.size(); ++i) {
+				for (const Vertex& source : {face[0], face[i], face[i + 1]}) {
+					Vertex vertex = source;
+					if (glm::length(vertex.normal) < 1.0e-5f) vertex.normal = faceNormal;
+					batch.vertices.push_back(vertex);
+				}
+			}
+		}
+	}
+	if (input.bad()) { error = "OBJ read failed: " + path.filename().string(); return false; }
+	std::map<std::string, MaterialData> materials;
+	for (const auto& library : materialLibraries) {
+		auto loaded = LoadMtl(library);
+		materials.insert(loaded.begin(), loaded.end());
+	}
+	for (Batch& batch : model.batches) {
+		const auto material = materials.find(batch.materialName);
+		if (material != materials.end()) { batch.diffuse = material->second.diffuse; batch.texture = material->second.texture; }
+		if (batch.vertices.empty()) continue;
+		glGenVertexArrays(1, &batch.vao);
+		glGenBuffers(1, &batch.vbo);
+		glBindVertexArray(batch.vao);
+		glBindBuffer(GL_ARRAY_BUFFER, batch.vbo);
+		glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(batch.vertices.size() * sizeof(Vertex)), batch.vertices.data(), GL_STATIC_DRAW);
+		glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, position)));
+		glEnableVertexAttribArray(1); glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, normal)));
+		glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, uv)));
+		glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, 0);
+		batch.vertexCount = static_cast<GLsizei>(batch.vertices.size());
+	}
+	return !model.batches.empty();
+}
+
+glm::mat4 ObjectMatrix(const SceneObject& object)
+{
+	glm::mat4 model = glm::translate(glm::mat4(1.0f), object.position);
+	model = glm::rotate(model, glm::radians(object.eulerRotation.z), glm::vec3(0, 0, 1));
+	model = glm::rotate(model, glm::radians(object.eulerRotation.y), glm::vec3(0, 1, 0));
+	model = glm::rotate(model, glm::radians(object.eulerRotation.x), glm::vec3(1, 0, 0));
+	return glm::scale(model, object.escala);
+}
+
+} // namespace
+
+struct QuestSceneRenderer::Impl {
+	GLuint program{};
+	GLint viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
+	std::array<GLint, kMaxLights> lightPositions{}, lightColors{};
+	std::unordered_map<std::string, ObjModel> models;
+	std::unordered_map<std::string, GLuint> textures;
+	std::unordered_map<const glb::GlbPrimitive*, GpuGlbPrimitive> glbPrimitives;
+	std::filesystem::path sceneDirectory;
+	std::vector<GpuLight> lights;
+
+	GLuint LoadTexture(const std::filesystem::path& path)
+	{
+		const std::string key = path.string();
+		if (auto found = textures.find(key); found != textures.end()) return found->second;
+		int width = 0, height = 0, channels = 0;
+		stbi_uc* pixels = stbi_load(key.c_str(), &width, &height, &channels, STBI_rgb_alpha);
+		if (!pixels) {
+			__android_log_print(ANDROID_LOG_WARN, kTag, "Quest GLES texture decode failed: %s", path.filename().string().c_str());
+			return 0;
+		}
+		GLuint name = 0;
+		glGenTextures(1, &name);
+		glBindTexture(GL_TEXTURE_2D, name);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+		glGenerateMipmap(GL_TEXTURE_2D);
+		const GLenum uploadError = glGetError();
+		if (uploadError != GL_NO_ERROR) {
+			__android_log_print(ANDROID_LOG_ERROR, kTag, "Quest GLES texture upload failed: %s (%dx%d), GL error 0x%x",
+				path.filename().string().c_str(), width, height, uploadError);
+			glDeleteTextures(1, &name);
+			stbi_image_free(pixels);
+			return 0;
+		}
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES texture ready: %s (%dx%d, %d channels)",
+			path.filename().string().c_str(), width, height, channels);
+		stbi_image_free(pixels);
+		textures.emplace(key, name);
+		return name;
+	}
+
+
+	void DestroyGpu()
+	{
+		for (auto& [key, obj] : models) {
+			(void)key;
+			for (Batch& batch : obj.batches) {
+				if (batch.vao) glDeleteVertexArrays(1, &batch.vao);
+				if (batch.vbo) glDeleteBuffers(1, &batch.vbo);
+			}
+		}
+		for (auto& [key, name] : textures) { (void)key; if (name) glDeleteTextures(1, &name); }
+		for (auto& [primitive, gpu] : glbPrimitives) {
+			(void)primitive;
+			if (gpu.vao) glDeleteVertexArrays(1, &gpu.vao);
+			if (gpu.vbo) glDeleteBuffers(1, &gpu.vbo);
+			if (gpu.ebo) glDeleteBuffers(1, &gpu.ebo);
+		}
+		if (program) glDeleteProgram(program);
+		models.clear(); textures.clear(); glbPrimitives.clear(); program = 0;
+	}
+
+	glm::mat4 gameToXr_{1.0f};
+};
+
+QuestSceneRenderer::QuestSceneRenderer() = default;
+QuestSceneRenderer::~QuestSceneRenderer() { Release(); }
+
+bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::string& error)
+{
+	if (loaded_) { error = "Quest scene renderer is already loaded"; return false; }
+	auto impl = std::make_unique<Impl>();
+	std::string shaderError;
+	const GLuint vertex = Compile(GL_VERTEX_SHADER, kVertexShader, shaderError);
+	if (!vertex) { error = "Quest scene vertex shader: " + shaderError; return false; }
+	const GLuint fragment = Compile(GL_FRAGMENT_SHADER, kFragmentShader, shaderError);
+	if (!fragment) { glDeleteShader(vertex); error = "Quest scene fragment shader: " + shaderError; return false; }
+	impl->program = glCreateProgram();
+	glAttachShader(impl->program, vertex); glAttachShader(impl->program, fragment); glLinkProgram(impl->program);
+	glDeleteShader(vertex); glDeleteShader(fragment);
+	GLint linked = GL_FALSE;
+	glGetProgramiv(impl->program, GL_LINK_STATUS, &linked);
+	if (linked != GL_TRUE) {
+		std::array<char, 2048> log{}; glGetProgramInfoLog(impl->program, static_cast<GLsizei>(log.size()), nullptr, log.data());
+		error = std::string("Quest scene shader link: ") + log.data(); glDeleteProgram(impl->program); return false;
+	}
+	impl->viewProjection = glGetUniformLocation(impl->program, "uViewProjection");
+	impl->model = glGetUniformLocation(impl->program, "uModel");
+	impl->color = glGetUniformLocation(impl->program, "uBaseColor");
+	impl->texture = glGetUniformLocation(impl->program, "uTexture");
+	impl->hasTexture = glGetUniformLocation(impl->program, "uHasTexture");
+	impl->worldTiling = glGetUniformLocation(impl->program, "uWorldTiling");
+	impl->tileSize = glGetUniformLocation(impl->program, "uTileSize");
+	impl->lightCount = glGetUniformLocation(impl->program, "uLightCount");
+	for (int i = 0; i < kMaxLights; ++i) {
+		const std::string positionName = "uLightPosition[" + std::to_string(i) + "]";
+		const std::string colorName = "uLightColor[" + std::to_string(i) + "]";
+		impl->lightPositions[static_cast<std::size_t>(i)] = glGetUniformLocation(impl->program, positionName.c_str());
+		impl->lightColors[static_cast<std::size_t>(i)] = glGetUniformLocation(impl->program, colorName.c_str());
+	}
+
+	SceneData loadedScene;
+	if (!LoadSceneDataJson(scenePath, loadedScene, error)) { impl->DestroyGpu(); return false; }
+	impl->sceneDirectory = scenePath.parent_path();
+	for (const SceneObject& object : loadedScene.objetos) {
+		const auto modelPath = (impl->sceneDirectory / object.modelo).lexically_normal();
+		const std::string key = modelPath.string();
+		if (!impl->models.contains(key)) {
+			ObjModel model;
+			if (!LoadObj(modelPath, model, error)) { impl->DestroyGpu(); return false; }
+			impl->models.emplace(key, std::move(model));
+		}
+		if (object.luz.presente && object.luz.encendida && impl->lights.size() < kMaxLights) {
+			glm::mat4 rotation = ObjectMatrix(object);
+			const glm::vec3 position = glm::vec3(rotation * glm::vec4(object.luz.desplazamiento, 0.0f)) + object.position;
+			impl->lights.push_back({position, object.luz.color * object.luz.intensidad});
+		}
+	}
+	for (const SceneAnimatedObject& object : loadedScene.animados) {
+		const auto modelPath = (impl->sceneDirectory / object.modelo).lexically_normal();
+		if (!glb::AddAnimatedObject(animated_, object.id, modelPath.string(), object.position, object.yawDegrees, error)) {
+			impl->DestroyGpu(); glb::ClearAnimatedScene(animated_); return false;
+		}
+		if (!object.animation.empty()) {
+			auto* instance = glb::FindAnimatedObject(animated_, object.id);
+			if (!instance || !glb::SelectAnimation(*instance, object.animation, error)) {
+				impl->DestroyGpu(); glb::ClearAnimatedScene(animated_); return false;
+			}
+		}
+	}
+	for (auto& [path, model] : animated_.modelos) {
+		(void)path;
+		for (glb::GlbMesh& mesh : model.mallas) for (glb::GlbPrimitive& primitive : mesh.primitivas) {
+			if (primitive.posiciones.empty() || primitive.indices.empty()) continue;
+			std::vector<float> vertices;
+			vertices.reserve(primitive.posiciones.size() * 6);
+			for (std::size_t i = 0; i < primitive.posiciones.size(); ++i) {
+				const auto& p = primitive.posiciones[i]; const auto& n = primitive.normales[i];
+				vertices.insert(vertices.end(), {p.x,p.y,p.z,n.x,n.y,n.z});
+			}
+			GpuGlbPrimitive gpu;
+			gpu.indexCount = static_cast<GLsizei>(primitive.indices.size());
+			gpu.color = primitive.colorBase;
+			glGenVertexArrays(1, &gpu.vao); glGenBuffers(1, &gpu.vbo); glGenBuffers(1, &gpu.ebo);
+			glBindVertexArray(gpu.vao); glBindBuffer(GL_ARRAY_BUFFER, gpu.vbo);
+			glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)), vertices.data(), GL_STATIC_DRAW);
+			glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gpu.ebo);
+			glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(primitive.indices.size() * sizeof(unsigned int)), primitive.indices.data(), GL_STATIC_DRAW);
+			glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), nullptr);
+			glEnableVertexAttribArray(1); glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
+			glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, 0);
+			impl->glbPrimitives.emplace(&primitive, gpu);
+		}
+	}
+
+	const glm::vec3 look = loadedScene.spawn.direccion;
+	const float yaw = glm::atan(look.y, look.x);
+	glm::mat4 sceneFromGame = glm::rotate(glm::mat4(1.0f), -glm::half_pi<float>() - yaw, glm::vec3(0, 0, 1));
+	const glm::vec3 spawnEye = loadedScene.spawn.pies + glm::vec3(0, 0, 1.7f);
+	sceneFromGame = glm::translate(sceneFromGame, -spawnEye);
+	gameToXr_ = glm::rotate(glm::mat4(1.0f), glm::radians(-90.0f), glm::vec3(1, 0, 0)) * sceneFromGame;
+	impl->gameToXr_ = gameToXr_;
+	scene_ = std::move(loadedScene);
+	scenePath_ = scenePath;
+	impl_ = std::move(impl);
+	loaded_ = true;
+	return true;
+}
+
+void QuestSceneRenderer::Update(float deltaSeconds)
+{
+	if (loaded_) glb::UpdateAnimatedObjects(animated_, std::max(0.0f, deltaSeconds));
+}
+
+void QuestSceneRenderer::Draw(const glm::mat4& viewProjection)
+{
+	if (!loaded_ || !impl_) return;
+	glUseProgram(impl_->program);
+	glUniform1i(impl_->lightCount, static_cast<GLint>(impl_->lights.size()));
+	for (std::size_t i = 0; i < impl_->lights.size(); ++i) {
+		const glm::vec3 worldPosition = glm::vec3(gameToXr_ * glm::vec4(impl_->lights[i].position, 1.0f));
+		const GLint positionLocation = impl_->lightPositions[i], colorLocation = impl_->lightColors[i];
+		if (positionLocation >= 0) glUniform4f(positionLocation, worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
+		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r, impl_->lights[i].color.g, impl_->lights[i].color.b, 1.0f);
+	}
+	for (const SceneObject& object : scene_.objetos) {
+		const std::string key = ((scenePath_.parent_path() / object.modelo).lexically_normal()).string();
+		const auto found = impl_->models.find(key);
+		if (found == impl_->models.end()) continue;
+		const glm::mat4 worldModel = gameToXr_ * ObjectMatrix(object);
+		glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(worldModel));
+		glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
+		const bool overrideTexture = object.material.presente && !object.material.textura.empty();
+		for (const Batch& batch : found->second.batches) {
+			GLuint textureName = 0;
+			if (overrideTexture) textureName = impl_->LoadTexture((impl_->sceneDirectory / object.material.textura).lexically_normal());
+			else if (!batch.texture.empty()) textureName = impl_->LoadTexture(batch.texture);
+			glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
+			glUniform1i(impl_->worldTiling, overrideTexture ? GL_TRUE : GL_FALSE);
+			const glm::vec2 tile = overrideTexture ? object.material.tileSize : glm::vec2(1.0f);
+			glUniform2f(impl_->tileSize, tile.x, tile.y);
+			glUniform4f(impl_->color, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, textureName);
+			glUniform1i(impl_->texture, 0);
+			glBindVertexArray(batch.vao);
+			glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
+		}
+	}
+	for (const glb::AnimatedObject& object : animated_.objetos) {
+		const glm::mat4 base = gameToXr_ * glb::ObjectBaseMatrix(object) * glb::YUpToZUpMatrix();
+		for (std::size_t node = 0; node < object.modelo->nodos.size(); ++node) {
+			const int mesh = object.modelo->nodos[node].meshIndex;
+			if (mesh < 0) continue;
+			const glm::mat4 model = base * glb::NodeWorldMatrix(*object.modelo, object.pose, static_cast<int>(node));
+			glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(model));
+			glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
+			for (const glb::GlbPrimitive& primitive : object.modelo->mallas[mesh].primitivas) {
+				const auto gpuIt = impl_->glbPrimitives.find(&primitive);
+				if (gpuIt == impl_->glbPrimitives.end()) continue;
+				const GpuGlbPrimitive& gpu = gpuIt->second;
+				glUniform1i(impl_->hasTexture, GL_FALSE); glUniform1i(impl_->worldTiling, GL_FALSE);
+				const auto& c = gpu.color;
+				glUniform4f(impl_->color, c.r, c.g, c.b, c.a);
+				glBindVertexArray(gpu.vao);
+				glDrawElements(GL_TRIANGLES, gpu.indexCount, GL_UNSIGNED_INT, nullptr);
+			}
+		}
+	}
+	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);
+}
+
+void QuestSceneRenderer::Release()
+{
+	if (impl_) {
+		impl_->DestroyGpu();
+		impl_.reset();
+	}
+	glb::ClearAnimatedScene(animated_);
+	scene_ = {};
+	loaded_ = false;
+}
+
+} // namespace entornvgi::platform::android

@@ -20,6 +20,20 @@ if(ANDROID)
 	if(NOT TARGET OpenXR::openxr_loader)
 		message(FATAL_ERROR "The Khronos OpenXR Prefab package did not provide OpenXR::openxr_loader.")
 	endif()
+	find_package(glm CONFIG REQUIRED)
+
+	add_library(EntornVGI_scene_loader STATIC "${PROJECT_SOURCE_DIR}/src/scene/SceneLoader.cpp")
+	target_include_directories(EntornVGI_scene_loader PUBLIC "${PROJECT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/third_party")
+	target_link_libraries(EntornVGI_scene_loader PUBLIC glm::glm)
+	target_compile_features(EntornVGI_scene_loader PUBLIC cxx_std_20)
+	add_library(EntornVGI_glb_model STATIC "${PROJECT_SOURCE_DIR}/src/rendering/GlbModel.cpp")
+	target_include_directories(EntornVGI_glb_model PUBLIC "${PROJECT_SOURCE_DIR}" PRIVATE "${PROJECT_SOURCE_DIR}/third_party/cgltf")
+	target_link_libraries(EntornVGI_glb_model PUBLIC glm::glm)
+	target_compile_features(EntornVGI_glb_model PUBLIC cxx_std_20)
+	add_library(EntornVGI_animated_glb STATIC "${PROJECT_SOURCE_DIR}/src/animation/GlbAnimatedObjects.cpp")
+	target_include_directories(EntornVGI_animated_glb PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_link_libraries(EntornVGI_animated_glb PUBLIC EntornVGI_glb_model glm::glm)
+	target_compile_features(EntornVGI_animated_glb PUBLIC cxx_std_20)
 
 	set(ANDROID_NATIVE_APP_GLUE_DIR "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
 	if(NOT EXISTS "${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c")
@@ -27,14 +41,24 @@ if(ANDROID)
 	endif()
 	add_library(EntornVGI_quest SHARED
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestEntry.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestAssets.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestSceneRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/PlatformPaths.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/android/Sha256.cpp"
 		"${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c"
 	)
-	target_include_directories(EntornVGI_quest PRIVATE "${ANDROID_NATIVE_APP_GLUE_DIR}")
+	target_include_directories(EntornVGI_quest PRIVATE
+		"${PROJECT_SOURCE_DIR}"
+		"${PROJECT_SOURCE_DIR}/third_party"
+		"${ANDROID_NATIVE_APP_GLUE_DIR}"
+	)
 	target_compile_features(EntornVGI_quest PRIVATE cxx_std_20)
 	target_link_libraries(EntornVGI_quest PRIVATE
 		OpenXR::openxr_loader
 		unofficial::enet::enet
+		EntornVGI_scene_loader
+		EntornVGI_animated_glb
+		glm::glm
 		GLESv3
 		EGL
 		android

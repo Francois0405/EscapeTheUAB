@@ -5,7 +5,7 @@
   "dependencies": [
     { "name": "glfw3", "platform": "!android" },
     { "name": "glew", "platform": "!android" },
-    { "name": "glm", "platform": "!android" },
+    { "name": "glm" },
     { "name": "meshoptimizer", "platform": "!android" },
     { "name": "bullet3", "platform": "!android" },
     { "name": "stb", "platform": "!android" },

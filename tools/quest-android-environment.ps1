@@ -47,10 +47,12 @@ if (-not (Test-Path -LiteralPath $cmdlineTools)) {
 $env:JAVA_HOME = $jdk
 $env:ANDROID_HOME = $sdk
 $env:ANDROID_SDK_ROOT = $sdk
+$env:ANDROID_NDK_HOME = Join-Path $sdk 'ndk\27.3.13750724'
 $env:PATH = "$(Join-Path $jdk 'bin');$(Join-Path $sdk 'platform-tools');$env:PATH"
 
 Write-Output "JAVA_HOME=$env:JAVA_HOME"
 Write-Output "ANDROID_HOME=$env:ANDROID_HOME"
+Write-Output "ANDROID_NDK_HOME=$env:ANDROID_NDK_HOME"
 & (Join-Path $jdk 'bin\java.exe') -version
 $installedOutput = & $cmdlineTools --list_installed 2>&1
 if ($LASTEXITCODE -ne 0) { throw "sdkmanager --list_installed failed ($LASTEXITCODE)." }

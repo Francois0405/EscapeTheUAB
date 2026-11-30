@@ -587,6 +587,15 @@
     <ClInclude Include="..\src\platform\android\PlatformPaths.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestAssets.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestSceneRenderer.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\Sha256.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\platform\file_dialog_compat.h">
       <Filter>src\platform</Filter>
     </ClInclude>
