@@ -6,6 +6,7 @@
 struct GLFWwindow;
 
 bool retroCaptureEnabled();
+bool retroCaptureFreezesWorld();
 // Antes de construir la interfaz del fotograma.
 void retroCaptureBeforeUi(GLFWwindow* window);
 // Despues de dibujar ImGui y antes de intercambiar buffers.

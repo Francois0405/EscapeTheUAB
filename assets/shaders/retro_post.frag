@@ -19,6 +19,7 @@ uniform float uExposureEV;
 uniform float uGrain;
 uniform float uVignette;
 uniform float uGrading;
+uniform bool uLampBloom;
 
 const int bayer4[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 const int bayer2[4] = int[4](0, 2, 3, 1);
@@ -50,6 +51,21 @@ void main()
 {
 	ivec2 p = clamp(ivec2(floor(vUv * vec2(uInternalSize))), ivec2(0), uInternalSize - 1);
 	vec3 c = texelFetch(uScene, p, 0).rgb;
+	if (uLampBloom)
+	{
+		// Halo de umbral alto con ocho lecturas sobre la imagen interna. No lava medios tonos.
+		const ivec2 taps[8] = ivec2[8](ivec2(-2,0), ivec2(2,0), ivec2(0,-2), ivec2(0,2),
+			ivec2(-1,-1), ivec2(1,-1), ivec2(-1,1), ivec2(1,1));
+		vec3 halo = vec3(0.0);
+		for (int i = 0; i < 8; ++i)
+		{
+			ivec2 q = clamp(p + taps[i], ivec2(0), uInternalSize - 1);
+			vec3 sampleColor = texelFetch(uScene, q, 0).rgb;
+			float brightness = dot(sampleColor, vec3(0.2126, 0.7152, 0.0722));
+			halo += max(sampleColor - vec3(0.72), vec3(0.0)) * smoothstep(0.72, 0.96, brightness);
+		}
+		c += halo * 0.11;
+	}
 	c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, uSaturation);
 	c = (c - 0.5) * uContrast + 0.5;
 	c *= exp2(uExposureEV);

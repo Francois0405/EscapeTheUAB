@@ -150,7 +150,9 @@ bool renderizarPreviewCuadro(GLuint programa, const fs::path& rutaModelo)
 	glUniform1i(loc("fixedLight"), GL_FALSE);
 	glUniform4i(loc("sw_intensity"), GL_FALSE, GL_TRUE, GL_FALSE, GL_FALSE);
 	glUniform4f(loc("LightModelAmbient"), 0.80f, 0.80f, 0.80f, 1.0f);
-	glUniform1i(loc("uLightingDebugMode"), 0);
+	// Este test mide la visibilidad geométrica de ambas caras; aislar el albedo
+	// evita que el nuevo sombreado ambiental de techos altere el umbral del fixture.
+	glUniform1i(loc("uLightingDebugMode"), 5);
 	glUniform1f(loc("uIndirectIntensity"), 0.0f);
 	glUniform1f(loc("uIndirectAmbientBase"), 0.0f);
 	glUniform1f(loc("uDirtStrength"), 0.0f);
@@ -621,6 +623,117 @@ int main()
                         << static_cast<int>(ambienteRojo[2]) << ", GL=" << ambienteError << ".\n";
                     ++failures;
                 }
+
+                // El relleno ambiental distingue suelo, pared y cara inferior del techo.
+                // La iluminación directa se deja fuera de esta comparación.
+                glUniform4i(loc("sw_intensity"), GL_FALSE, GL_TRUE, GL_FALSE, GL_FALSE);
+                glUniform4f(loc("LightModelAmbient"), 0.40f, 0.40f, 0.40f, 1.0f);
+                glUniform4f(loc("material.ambient"), 1.0f, 1.0f, 1.0f, 1.0f);
+                glUniform1f(loc("uIndirectAmbientBase"), 0.0f);
+                glUniform1f(loc("uIndirectIntensity"), 0.0f);
+                glUniform1i(loc("uLightingDebugMode"), 1);
+                const glm::mat4 sueloModelo = glm::translate(glm::mat4(1.0f), glm::vec3(-0.7f, 0, 0));
+                const glm::mat4 paredModelo = glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, 0));
+                const glm::mat4 techoModelo = glm::translate(glm::mat4(1.0f), glm::vec3(0.7f, 0, 0));
+                glUniformMatrix4fv(loc("viewMatrix"), 1, GL_FALSE, glm::value_ptr(identidad));
+                glClear(GL_COLOR_BUFFER_BIT);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(sueloModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char sueloCamaraInicial[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, sueloCamaraInicial);
+                const glm::mat4 camaraRotada = glm::rotate(glm::mat4(1.0f), glm::radians(35.0f), glm::vec3(1, 0, 0));
+                glUniformMatrix4fv(loc("viewMatrix"), 1, GL_FALSE, glm::value_ptr(camaraRotada));
+                glClear(GL_COLOR_BUFFER_BIT);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(sueloModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char sueloCamaraRotada[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, sueloCamaraRotada);
+                if (glGetError() != GL_NO_ERROR ||
+                    std::abs(static_cast<int>(sueloCamaraInicial[0]) - static_cast<int>(sueloCamaraRotada[0])) > 1)
+                {
+                    std::cerr << "FALLO: la luz ambiental del suelo depende de la rotacion de camara: "
+                        << static_cast<int>(sueloCamaraInicial[0]) << " vs "
+                        << static_cast<int>(sueloCamaraRotada[0]) << ".\n";
+                    ++failures;
+                }
+                glUniformMatrix4fv(loc("viewMatrix"), 1, GL_FALSE, glm::value_ptr(identidad));
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(identidad));
+                glVertexAttrib3f(2, std::sqrt(1.0f - 0.01f * 0.01f), 0.0f, -0.01f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char normalInclinadaAbajo[4] = {};
+                glReadPixels(32, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, normalInclinadaAbajo);
+                glVertexAttrib3f(2, std::sqrt(1.0f - 0.01f * 0.01f), 0.0f, 0.01f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char normalInclinadaArriba[4] = {};
+                glReadPixels(32, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, normalInclinadaArriba);
+                if (glGetError() != GL_NO_ERROR ||
+                    std::abs(static_cast<int>(normalInclinadaAbajo[0]) - static_cast<int>(normalInclinadaArriba[0])) > 1)
+                {
+                    std::cerr << "FALLO: el relleno tiene una discontinuidad en la normal vertical: "
+                        << static_cast<int>(normalInclinadaAbajo[0]) << " vs "
+                        << static_cast<int>(normalInclinadaArriba[0]) << ".\n";
+                    ++failures;
+                }
+                glVertexAttrib3f(2, 0.0f, 0.0f, 1.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDisableVertexAttribArray(2);
+                glVertexAttrib3f(2, 0.0f, 0.0f, 1.0f);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(sueloModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                glVertexAttrib3f(2, 1.0f, 0.0f, 0.0f);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(paredModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                glVertexAttrib3f(2, 0.0f, 0.0f, -1.0f);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(techoModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char sueloAmbiental[4] = {}, paredAmbiental[4] = {}, techoAmbiental[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, sueloAmbiental);
+                glReadPixels(32, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, paredAmbiental);
+                glReadPixels(54, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, techoAmbiental);
+                if (glGetError() != GL_NO_ERROR || sueloAmbiental[0] <= paredAmbiental[0] * 2 ||
+                    paredAmbiental[0] <= techoAmbiental[0] * 2)
+                {
+                    std::cerr << "FALLO: el relleno ambiental debe caer de suelo a pared y techo: "
+                        << static_cast<int>(sueloAmbiental[0]) << ',' << static_cast<int>(paredAmbiental[0]) << ','
+                        << static_cast<int>(techoAmbiental[0]) << ".\n";
+                    ++failures;
+                }
+                // La linterna/luz puntual debe seguir alcanzando la cara inferior del techo.
+                glUniform4i(loc("sw_intensity"), GL_FALSE, GL_FALSE, GL_TRUE, GL_FALSE);
+                glUniform1i(loc("uLightingDebugMode"), 2);
+                glUniform1i(loc("uOccluderCount"), 0);
+                glUniform1i(loc("LightSource[4].sw_light"), GL_TRUE);
+                glUniform4f(loc("LightSource[4].position"), 0.7f, 0.0f, -2.0f, 1.0f);
+                glUniform4f(loc("LightSource[4].diffuse"), 1.0f, 1.0f, 1.0f, 1.0f);
+                glUniform3f(loc("LightSource[4].attenuation"), 0.0f, 0.0f, 1.0f);
+                glUniform1i(loc("LightSource[4].restricted"), GL_FALSE);
+                glUniform1i(loc("LightSource[4].areaSource"), GL_FALSE);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(techoModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char techoConLuzDirecta[4] = {};
+                glReadPixels(54, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, techoConLuzDirecta);
+                if (glGetError() != GL_NO_ERROR || techoConLuzDirecta[0] < 128)
+                {
+                    std::cerr << "FALLO: la luz directa debe iluminar la cara inferior del techo: rojo="
+                        << static_cast<int>(techoConLuzDirecta[0]) << ".\n";
+                    ++failures;
+                }
+                glUniform1i(loc("LightSource[4].sw_light"), GL_FALSE);
+                glEnableVertexAttribArray(2);
+                glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride,
+                    reinterpret_cast<void*>(7 * sizeof(float)));
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(identidad));
+                glUniform4i(loc("sw_intensity"), GL_FALSE, GL_TRUE, GL_FALSE, GL_FALSE);
+                glUniform4f(loc("LightModelAmbient"), 0.26f, 0.27f, 0.30f, 1.0f);
+                glUniform4f(loc("material.ambient"), 0.18f * 0.9433962f,
+                    0.18f * 0.367176f, 0.18f * 0.3426486f, 1.0f);
+                glUniform4f(loc("LightSource[4].position"), 0.0f, 0.0f, 2.0f, 1.0f);
+                glUniform3f(loc("LightSource[4].attenuation"), 0.0f, 0.08f, 1.0f);
+                glUniform1i(loc("uOccluderCount"), 1);
+                glUniform1i(loc("uLightingDebugMode"), 0);
                 glUniform1i(loc("uLightingDebugMode"), 5);
                 glClear(GL_COLOR_BUFFER_BIT);
                 glDrawArrays(GL_TRIANGLES, 0, 6);

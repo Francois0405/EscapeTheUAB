@@ -4,3 +4,7 @@
 
 void beginGpuQuery();
 void endGpuQuery();
+void beginGpuPostQuery();
+void endGpuPostQuery();
+void beginGpuDustQuery();
+void endGpuDustQuery();
