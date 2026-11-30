@@ -47,6 +47,7 @@ namespace runtimeui
 		std::function<const char*()> interactionPrompt;   // nullptr when nothing is targeted
 		const unsigned int& handTexture;
 		const bool& showPickupNotice;
+		const bool& retroHudEnabled;
 	};
 
 	struct MenuContext

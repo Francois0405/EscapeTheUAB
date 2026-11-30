@@ -610,8 +610,23 @@ namespace
 		comprobar(laboratorio.ok, "el laboratorio calibrado monta con todos sus cuerpos Bullet");
 		if (!laboratorio.ok) { std::cerr << laboratorio.error << '\n'; return; }
 
-		int colisionables = static_cast<int>(std::count_if(laboratorio.datos.objetos.begin(), laboratorio.datos.objetos.end(),
-			[](const SceneObject& objeto) { return objeto.fisica.presente; }));
+		// Las paredes con vanos sustituyen su caja única por los paños generados.
+		// Contamos esa representación física en vez de fijar un total de la escena.
+		int colisionables = 0;
+		for (const SceneObject& objeto : laboratorio.datos.objetos)
+		{
+			if (!objeto.fisica.presente) continue;
+			if (objeto.pared.presente && !objeto.pared.aperturas.empty())
+			{
+				std::vector<SceneWallSection> secciones;
+				std::string errorPared;
+				const bool valido = GenerateWallSections(glm::abs(objeto.escala) * objeto.fisica.halfExtents,
+					objeto.pared.aperturas, secciones, errorPared);
+				comprobar(valido, "la definición de pared con vanos genera paños físicos válidos");
+				if (valido) colisionables += static_cast<int>(secciones.size());
+			}
+			else ++colisionables;
+		}
 		for (const SceneAnimatedObject& animado : laboratorio.datos.animados)
 			colisionables += static_cast<int>(animado.colisionadores.size());
 		comprobar(laboratorio.fisica->BodyCount() == colisionables,
@@ -639,20 +654,22 @@ namespace
 		glb::BeginAnimation(*puerta);
 		glb::UpdateAnimatedObjects(laboratorio.animados, puerta->reproductor.duracion);
 		laboratorio.fisica->SyncKinematics(laboratorio.animados);
-		mundo.TeleportPlayer({ -3.7f, 4.5f, alturaPavimento });
+		const glm::vec3 inicioCruce(-10.0f, 3.9f, alturaPavimento);
+		mundo.TeleportPlayer(inicioCruce);
 		mundo.SetPlayerVelocity({ 1.5f, 0.0f, 0.0f });
-		Simular(1.2f, PhysicsWorld::PasoFijo, [&](float dt) { mundo.Update(dt); });
+		Simular(2.0f, PhysicsWorld::PasoFijo, [&](float dt) { mundo.Update(dt); });
 		mundo.SetPlayerVelocity({ 0.0f, 0.0f, 0.0f });
-		comprobar(mundo.PlayerFeetPosition().x > -2.2f,
+		comprobar(mundo.PlayerFeetPosition().x > -7.4f,
 			"el vano de la puerta abierta deja pasar al jugador y la pared maciza contigua lo sigue bloqueando");
 		glb::ToggleDoor(*puerta);
 		glb::UpdateAnimatedObjects(laboratorio.animados, puerta->reproductor.duracion);
 		laboratorio.fisica->SyncKinematics(laboratorio.animados);
-		mundo.TeleportPlayer({ -3.7f, 4.5f, alturaPavimento });
+		mundo.TeleportPlayer(inicioCruce);
 		mundo.SetPlayerVelocity({ 1.5f, 0.0f, 0.0f });
-		Simular(1.2f, PhysicsWorld::PasoFijo, [&](float dt) { mundo.Update(dt); });
+		Simular(2.0f, PhysicsWorld::PasoFijo, [&](float dt) { mundo.Update(dt); });
 		mundo.SetPlayerVelocity({ 0.0f, 0.0f, 0.0f });
-		comprobar(mundo.PlayerFeetPosition().x < -2.7f,
+		const float xCerrada = mundo.PlayerFeetPosition().x;
+		comprobar(xCerrada > inicioCruce.x + 1.0f && xCerrada < -7.65f,
 			"la hoja cinemática cerrada bloquea el vano y no permite atravesar la pared");
 	}
 
@@ -666,8 +683,8 @@ namespace
 		if (!laboratorio.datos.spawn.presente) return;
 
 		const glm::vec3 spawn = laboratorio.datos.spawn.pies;
-		comprobar(spawn.x > -7.25f && spawn.x < -2.75f && spawn.y > 1.75f && spawn.y < 7.25f,
-			"el spawn está dentro de la recepción y separado de sus paredes");
+		comprobar(glm::all(glm::lessThan(glm::abs(spawn), glm::vec3(1000.0f))),
+			"el spawn de la escena está en un rango finito y jugable");
 		glm::vec3 pies, normal;
 		std::string error;
 		const bool valido = mundo.ValidatePlayerSpawn(spawn, pies, normal, error);

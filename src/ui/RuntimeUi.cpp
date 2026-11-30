@@ -30,6 +30,7 @@ float uiScale = 1.0f;
 // Aparece al correr o mientras no esta llena y se desvanece sola. Solo se ve en la ventana, nunca dentro del visor VR.
 void DrawStaminaBar(const HudContext& context)
 {
+	if (context.retroHudEnabled) return;
 	const auto& staminaBar = context.staminaBar;
 	const auto& playerMovement = context.movement;
 	if (!context.isFpsMode() || context.isEditorActive() || staminaBar.visible < 0.01f) return;
@@ -58,33 +59,73 @@ void DrawInteractionHud(const HudContext& context)
 	const ImGuiIO& io = ImGui::GetIO();
 	if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
 	const bool agarrado = context.playerHoldsObject && context.playerHoldsObject();
+	static bool agarradoAntes = false;
+	static double avisoHasta = 0.0;
+	const bool hudVisible = context.isDesktopHudVisible && context.isDesktopHudVisible();
+	if (ShouldShowPickupNotice(hudVisible, agarrado, agarradoAntes)) avisoHasta = ImGui::GetTime() + 1.6;
+	// Actualizar incluso con F1/editor/captura de ImGui para no inventar una recogida al volver.
+	agarradoAntes = agarrado;
 	const ReticleState estado = EvaluateReticle(context.isDesktopHudVisible && context.isDesktopHudVisible(),
 		io.WantTextInput || io.WantCaptureKeyboard || io.WantCaptureMouse,
-		agarrado, context.throwCharging, context.throwChargeSeconds);
+		agarrado, context.throwCharging, context.throwChargeSeconds, context.retroHudEnabled,
+		context.staminaBar.visible >= 0.01f, context.staminaBar.mostrada);
 	if (!estado.reticle) return;
 
 	const float escala = uiScale;
 	ImDrawList* dl = ImGui::GetForegroundDrawList();
-	const ImVec2 centro(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f);
-	// Cuadrado de 5 unidades con contorno oscuro de 1: sigue visible sobre fondos claros.
-	const float medio = 2.5f * escala;
-	dl->AddRectFilled(ImVec2(centro.x - medio - escala, centro.y - medio - escala),
-		ImVec2(centro.x + medio + escala, centro.y + medio + escala), IM_COL32(0, 0, 0, 170));
-	dl->AddRectFilled(ImVec2(centro.x - medio, centro.y - medio),
-		ImVec2(centro.x + medio, centro.y + medio), IM_COL32(255, 250, 235, 245));
-	if (estado.arc)
+	const float densidad = io.DisplayFramebufferScale.x > 0.0f ? io.DisplayFramebufferScale.x : 1.0f;
+	const float cx = std::round(io.DisplaySize.x * 0.5f * densidad) / densidad;
+	const float cy = std::round(io.DisplaySize.y * 0.5f * densidad) / densidad;
+	const ImVec2 centro(cx, cy);
+	// Cuadrado central en píxeles físicos enteros y con contorno oscuro de un píxel.
+	int ladoMira = std::max(3, static_cast<int>(std::lround(5.0f * escala * densidad)));
+	if ((ladoMira & 1) == 0) ++ladoMira;
+	const int medioPx = ladoMira / 2;
+	const int cpx = static_cast<int>(std::lround(cx * densidad)), cpy = static_cast<int>(std::lround(cy * densidad));
+	dl->AddRectFilled(ImVec2((cpx - medioPx - 1) / densidad, (cpy - medioPx - 1) / densidad),
+		ImVec2((cpx + medioPx + 2) / densidad, (cpy + medioPx + 2) / densidad), IM_COL32(0, 0, 0, 170));
+	dl->AddRectFilled(ImVec2((cpx - medioPx) / densidad, (cpy - medioPx) / densidad),
+		ImVec2((cpx + medioPx + 1) / densidad, (cpy + medioPx + 1) / densidad), IM_COL32(255, 250, 235, 245));
+	if (estado.throwScale)
 	{
-		// Bloques alineados a pixeles fisicos, sin antialiasing; empieza arriba y avanza en horario.
+		// Escala angular independiente de la estamina: izquierda -> diagonal -> arriba.
+		const float radio = kThrowScaleRadiusUnits * escala;
+		const auto pixel = [densidad](float x) { return std::round(x * densidad) / densidad; };
+		const ThrowScalePoint marcas[] = { ThrowScalePosition(0.0f, radio), ThrowScalePosition(0.5f, radio), ThrowScalePosition(1.0f, radio) };
+		for (int i = 0; i < 3; ++i)
+		{
+			const int px = static_cast<int>(std::lround((centro.x + marcas[i].x) * densidad));
+			const int py = static_cast<int>(std::lround((centro.y + marcas[i].y) * densidad));
+			const int lado = std::max(1, static_cast<int>(std::lround(escala * densidad)));
+			for (int n = -2; n <= 2; ++n)
+			{
+				const int sx = i == 0 ? n : (i == 1 ? n : 0);
+				const int sy = i == 0 ? 0 : (i == 1 ? n : n);
+				const int x = px + sx * lado, y = py + sy * lado;
+				dl->AddRectFilled(ImVec2((x - 1) / densidad, (y - 1) / densidad), ImVec2((x + lado + 1) / densidad, (y + lado + 1) / densidad), IM_COL32(0, 0, 0, 210));
+				dl->AddRectFilled(ImVec2(x / densidad, y / densidad), ImVec2((x + lado) / densidad, (y + lado) / densidad), IM_COL32(230, 225, 210, 230));
+			}
+		}
+		const ThrowScalePoint marker = ThrowScalePosition(estado.throwFraction, radio);
+		const float half = std::max(2.0f / densidad, 2.0f * escala);
+		const float mx = pixel(centro.x + marker.x), my = pixel(centro.y + marker.y);
+		dl->AddRectFilled(ImVec2(mx - half - 1.0f / densidad, my - half - 1.0f / densidad),
+			ImVec2(mx + half + 1.0f / densidad, my + half + 1.0f / densidad), IM_COL32(0, 0, 0, 220));
+		dl->AddRectFilled(ImVec2(mx - half, my - half), ImVec2(mx + half, my + half), IM_COL32(0xF0, 0xCA, 0x65, 255));
+	}
+	if (estado.classicCharge)
+	{
+		// Presentación clásica temporal: anillo de bloques de potencia alrededor de la mira.
 		const float densidad = io.DisplayFramebufferScale.x > 0.0f ? io.DisplayFramebufferScale.x : 1.0f;
 		const int celda = ChargeCellPixels(escala, densidad);
 		const int borde = std::max(1, static_cast<int>(std::lround(escala * densidad)));
 		const int origenX = static_cast<int>(std::floor(centro.x * densidad)) - celda / 2;
 		const int origenY = static_cast<int>(std::floor(centro.y * densidad)) - celda / 2;
-		const ImU32 color = estado.full ? IM_COL32(0xF0, 0xCA, 0x65, 255) : IM_COL32(255, 248, 230, 255);
-		const int encendidos = LitChargeSegments(estado.fraction, estado.full);
-		// Primero todos los contornos y despues los rellenos, para que un contorno no tape un vecino.
+		const bool completa = estado.throwFraction >= 1.0f;
+		const int encendidas = LitChargeSegments(estado.throwFraction, completa);
+		const ImU32 color = completa ? IM_COL32(0xF0, 0xCA, 0x65, 255) : IM_COL32(255, 248, 230, 255);
 		for (int pasada = 0; pasada < 2; ++pasada)
-			for (int i = 0; i < encendidos; ++i)
+			for (int i = 0; i < encendidas; ++i)
 			{
 				const Cell c = ChargeSegmentCell(i);
 				const int margen = pasada == 0 ? borde : 0;
@@ -94,27 +135,53 @@ void DrawInteractionHud(const HudContext& context)
 					pasada == 0 ? IM_COL32(0, 0, 0, 170) : color);
 			}
 	}
+	if (estado.stamina)
+	{
+		const int celda = std::max(1, static_cast<int>(std::lround(escala * densidad)));
+		const int cx = static_cast<int>(std::lround(centro.x * densidad));
+		const int cy = static_cast<int>(std::lround(centro.y * densidad));
+		const float alpha = std::clamp(context.staminaBar.visible, 0.0f, 1.0f);
+		const auto& celdas = StaminaArcCells();
+		const int encendidas = StaminaLitCells(context.staminaBar.mostrada);
+		for (int i = 0; i < static_cast<int>(celdas.size()); ++i)
+		{
+			const Cell c = celdas[static_cast<std::size_t>(i)];
+			const int x = cx + c.x * celda, y = cy + c.y * celda;
+			const ImU32 tono = i < encendidas
+				? (context.movement.IsExhausted() ? IM_COL32(0xB7, 0x67, 0x5D, static_cast<int>(235 * alpha)) : IM_COL32(0xE8, 0xE4, 0xD6, static_cast<int>(235 * alpha)))
+				: IM_COL32(20, 21, 23, static_cast<int>(35 * alpha));
+			dl->AddRectFilled(ImVec2((x - 1) / densidad, (y - 1) / densidad), ImVec2((x + celda + 1) / densidad, (y + celda + 1) / densidad), IM_COL32(0, 0, 0, static_cast<int>(150 * alpha)));
+			dl->AddRectFilled(ImVec2(x / densidad, y / densidad), ImVec2((x + celda) / densidad, (y + celda) / densidad), tono);
+		}
+		if (context.showStaminaPercent)
+		{
+			char texto[16];
+			std::snprintf(texto, sizeof(texto), "%d%%", static_cast<int>(context.movement.StaminaFraction() * 100.0f + 0.5f));
+			const ImVec2 medida = ImGui::CalcTextSize(texto);
+			dl->AddText(ImVec2(centro.x - medida.x * 0.5f, centro.y + 14.0f * escala), IM_COL32(235, 232, 220, static_cast<int>(190 * alpha)), texto);
+		}
+	}
 
-	// Aviso breve al pasar a sostener un objeto, abajo a la izquierda.
-	static bool agarradoAntes = false;
-	static double avisoHasta = 0.0;
-	if (agarrado && !agarradoAntes) avisoHasta = ImGui::GetTime() + 1.6;
-	agarradoAntes = agarrado;
 	if (context.showPickupNotice && agarrado && ImGui::GetTime() < avisoHasta)
 	{
-		const ImVec2 pos(18.0f * escala, io.DisplaySize.y - 92.0f * escala);
-		dl->AddText(ImVec2(pos.x + escala, pos.y + escala), IM_COL32(0, 0, 0, 230), "Objeto agarrado");
-		dl->AddText(pos, IM_COL32(0xF0, 0xCA, 0x65, 255), "Objeto agarrado");
+		const char* texto = "Objeto recogido";
+		const ImVec2 medida = ImGui::CalcTextSize(texto);
+		const ImVec2 pos(io.DisplaySize.x - medida.x - 18.0f * escala, io.DisplaySize.y - 68.0f * escala);
+		dl->AddText(ImVec2(pos.x + escala, pos.y + escala), IM_COL32(0, 0, 0, 230), texto);
+		dl->AddText(pos, IM_COL32(0xF0, 0xCA, 0x65, 255), texto);
 	}
 
 	if (agarrado)
 	{
 		// Abajo a la derecha, lejos de la mira y de los subtitulos.
-		const char* ayuda = "Mantener E carga el lanzamiento; soltar E lanza";
-		const ImVec2 medida = ImGui::CalcTextSize(ayuda);
-		const ImVec2 pos(io.DisplaySize.x - medida.x - 18.0f * escala, io.DisplaySize.y - medida.y - 14.0f * escala);
+		const char* ayuda = "Mantén E: cargar | Suelta E: lanzar";
+		const float anchoMax = std::max(80.0f * escala, io.DisplaySize.x * 0.42f);
+		const ImVec2 medida = ImGui::CalcTextSize(ayuda, nullptr, false, anchoMax);
+		const ImVec2 pos(io.DisplaySize.x - std::min(medida.x, anchoMax) - 18.0f * escala, io.DisplaySize.y - medida.y - 14.0f * escala);
+		dl->PushClipRect(ImVec2(io.DisplaySize.x - anchoMax - 20.0f * escala, 0), io.DisplaySize, true);
 		dl->AddText(ImVec2(pos.x + escala, pos.y + escala), IM_COL32(0, 0, 0, 230), ayuda);
-		dl->AddText(pos, IM_COL32(245, 248, 240, 255), ayuda);
+		dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), pos, IM_COL32(245, 248, 240, 255), ayuda, nullptr, anchoMax);
+		dl->PopClipRect();
 		return;
 	}
 	const char* prompt = context.interactionPrompt();
@@ -289,7 +356,7 @@ void DrawMenus(const MenuContext& context)
 }
 
 // Franja inferior central: amarillo calido sobre negro al 72 %, con la fuente pixelada de ImGui.
-static void DrawSubtitles(const SubtitleContext& context)
+static void DrawSubtitles(const SubtitleContext& context, bool heldObjectHud)
 {
 	// Se consulta siempre para olvidar lo que ya no suena aunque esten desactivados.
 	subtitles::Visible linea;
@@ -303,12 +370,12 @@ static void DrawSubtitles(const SubtitleContext& context)
 	if (!linea.verified) texto += "  (sin verificar)";
 	ImFont* fuente = ImGui::GetFont();
 	// 26 px a 1080p; ProggyClean mide 13 px, asi que el doble mantiene los pixeles nitidos.
-	const float tamano = std::max(13.0f, 26.0f * io.DisplaySize.y / 1080.0f);
+	const float tamano = std::max(13.0f, (context.settings.largeSubtitles ? 32.0f : 26.0f) * io.DisplaySize.y / 1080.0f);
 	const float ajuste = io.DisplaySize.x * 0.72f;
 	const ImVec2 medida = fuente->CalcTextSizeA(tamano, FLT_MAX, ajuste, texto.c_str());
 	const float margen = tamano * 0.35f;
 	const ImVec2 pos(std::floor((io.DisplaySize.x - medida.x) * 0.5f),
-		std::floor(io.DisplaySize.y * 0.92f - medida.y - margen * 0.5f));
+		std::floor(io.DisplaySize.y * SubtitleBottomRatio(heldObjectHud) - medida.y - margen * 0.5f));
 	ImDrawList* dl = ImGui::GetForegroundDrawList();
 	dl->AddRectFilled(ImVec2(pos.x - margen, pos.y - margen * 0.5f),
 		ImVec2(pos.x + medida.x + margen, pos.y + medida.y + margen * 0.5f), IM_COL32(0, 0, 0, 184));
@@ -348,7 +415,12 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	}
 
 	// El audio sigue sonando en pausa y en el menu; el menu principal no muestra subtitulos.
-	if (context.menu.state != GAME_STATE_MAIN_MENU) DrawSubtitles(context.subtitle);
+	if (context.menu.state != GAME_STATE_MAIN_MENU)
+	{
+		const bool heldObjectHud = context.menu.state == GAME_STATE_PLAYING && context.hud.playerHoldsObject &&
+			context.hud.playerHoldsObject();
+		DrawSubtitles(context.subtitle, heldObjectHud);
+	}
 
 	DrawMenus(context.menu);
 

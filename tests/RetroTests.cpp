@@ -29,7 +29,7 @@ namespace
 			s.bitsPerChannel == 4 && s.dither == retro::DitherMode::Chromatic && s.pattern == retro::Pattern::Bayer8 &&
 			Near(s.ditherStrength, 1.0f) && Near(s.saturation, 0.90f) && Near(s.contrast, 1.12f) &&
 			s.exposureEV == 0.0f && s.grain == 0.0f && Near(s.vignette, 0.10f) && s.grading == 0.0f &&
-			Near(s.fogDensity, 0.040f) && s.nearestTextures && !s.heldViewModel, "official defaults");
+			Near(s.fogDensity, 0.040f) && s.nearestTextures && s.heldViewModel && s.retroHudEnabled, "official graphics and visual defaults");
 		retro::Settings oficial;
 		retro::ApplyPreset(oficial, retro::Preset::PsxClassic);
 		Check(retro::Serialize(oficial) == retro::Serialize(retro::Settings{}), "PSX Classic is the official look");
@@ -85,14 +85,44 @@ namespace
 			"untouched old PSX file adopts the official look and keeps other choices");
 		const retro::Settings psxRetocado = retro::Parse("preset=2\nmodified=1\nvignette=0\nfogDensity=0\n");
 		Check(psxRetocado.vignette == 0.0f && psxRetocado.fogDensity == 0.0f, "tweaked old file is preserved");
-		const retro::Settings vigente = retro::Parse("version=2\npreset=2\nmodified=0\nvignette=0\n");
+		const retro::Settings vigente = retro::Parse("version=3\npreset=2\nmodified=0\nvignette=0\n");
 		Check(vigente.vignette == 0.0f, "current files are read as written");
+		Check(vigente.heldViewModel && vigente.retroHudEnabled,
+			"missing HUD keys in v3 use the enabled defaults");
 		const retro::Settings parcial = retro::Parse("preset=1\n");
 		Check(parcial.internalHeight == 540 && parcial.pattern == retro::Pattern::Bayer4 &&
 			parcial.fogDensity == 0.0f, "missing keys come from the saved preset");
 		Check(retro::Serialize(retro::Parse("")) == retro::Serialize(retro::Settings{}),
 			"new install gets the official look");
-		Check(retro::Serialize(retro::Settings{}).rfind("version=2\n", 0) == 0, "file is versioned");
+		Check(retro::Settings{}.heldViewModel && retro::Settings{}.retroHudEnabled,
+			"viewmodel and retro HUD are enabled for new settings");
+		const retro::Settings legadoV2 = retro::Parse(
+			"version=2\npreset=1\nmodified=1\ninternalHeight=720\nbitsPerChannel=6\nsaturation=0.73\n"
+			"subtitles=0\nheldViewModel=0\nretroHudEnabled=0\n");
+		Check(legadoV2.heldViewModel && legadoV2.retroHudEnabled && legadoV2.preset == retro::Preset::Cinematic &&
+			legadoV2.modified && legadoV2.internalHeight == 720 && legadoV2.bitsPerChannel == 6 &&
+			Near(legadoV2.saturation, 0.73f) && !legadoV2.subtitles,
+			"v2 migrates only HUD defaults and preserves graphics and subtitle choices");
+		const retro::Settings legadoActivado = retro::Parse(
+			"version=2\nheldViewModel=1\nretroHudEnabled=1\npreset=2\nmodified=0\nvignette=0.02\n");
+		Check(legadoActivado.heldViewModel && legadoActivado.retroHudEnabled &&
+			Near(legadoActivado.vignette, 0.02f), "v2 opt-ins and customized graphics remain intact");
+		retro::Settings retroHud = retro::Settings{};
+		retroHud.retroHudEnabled = false; // Elección explícita: HUD clásico.
+		retroHud.heldViewModel = false;
+		const retro::Settings retroHudLeido = retro::Parse(retro::Serialize(retroHud));
+		Check(!retroHudLeido.retroHudEnabled && !retroHudLeido.heldViewModel,
+			"v3 preserves explicit classic HUD and viewmodel choices");
+		retro::Settings subtitulos = retro::Settings{};
+		subtitulos.largeSubtitles = true;
+		Check(retro::Parse(retro::Serialize(subtitulos)).largeSubtitles &&
+			!retro::Parse("version=3\npreset=2\nmodified=0\n").largeSubtitles,
+			"large subtitle preference round trips and defaults to existing size");
+		const std::string defaultsSerialized = retro::Serialize(retro::Settings{});
+		Check(defaultsSerialized.rfind("version=3\n", 0) == 0 &&
+			defaultsSerialized.find("heldViewModel=1\n") != std::string::npos &&
+			defaultsSerialized.find("retroHudEnabled=1\n") != std::string::npos,
+			"new settings persist enabled visual defaults");
 
 		const retro::Settings roto = retro::Parse(
 			"version=2\npreset=99\nbitsPerChannel=0\ninternalHeight=-5\ncontrast=nan\ngrain=7\nexposureEV=9\nbasura\n=3\n");
@@ -192,18 +222,21 @@ namespace
 		Check(!manager.LoadJson(R"({"lines":[{"audio":"a","text":"b","segments":[{"start":2,"end":1,"text":"c"}]}]})", error),
 			"inverted segment rejected");
 
-		std::set<unsigned int> sonando = { 1, 2 };
+		std::set<unsigned int> sonando = { 1 };
 		float cursor = 0.0f;
 		const auto suena = [&](unsigned int id) { return sonando.count(id) != 0; };
 		const auto posicion = [&](unsigned int) { return cursor; };
 		subtitles::Visible linea;
 		const auto actual = [&](subtitles::Filter f = {}) { return manager.Current(suena, posicion, f, linea); };
 
-		manager.OnPlay("assets\\audio\\hirity\\story\\agarrame.ogg", 1);
+		manager.OnPlay("assets\\audio\\hirity\\story\\holahiritygallego.ogg", 1);
+		cursor = 1.0f; // El primer segmento dura entre 0 y 3 s.
+		Check(actual() && linea.speaker == "Hirity" && !linea.verified, "unverified dialogue can be displayed");
+		Check(!actual({ true, false }), "unverified lines can be hidden");
+		sonando.insert(2);
 		manager.OnPlay("assets/audio/hirity/ambient/cough.ogg", 2);
 		manager.OnPlay("assets/audio/desconocido.ogg", 3);
 		Check(actual() && linea.speaker == "Hirity" && !linea.verified, "dialogue outranks ambient caption");
-		Check(!actual({ true, false }), "unverified lines can be hidden");
 		sonando.erase(1);
 		Check(actual() && linea.text == "[Tos]", "caption shows once dialogue ends");
 		Check(!actual({ false, true }), "captions can be disabled");

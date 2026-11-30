@@ -1,5 +1,5 @@
 {
-  "note": "Borradores obtenidos con Whisper (small) o descritos a partir del recurso. Nadie los ha comparado todavia con el audio: el juego los marca como 'sin verificar'. Poner verified=true solo despues de escucharlos.",
+  "note": "Doce entradas están verificadas tras escucha humana; story.hello_gl, el saludo en gallego, sigue pendiente. No marcar verified=true sin escuchar el audio.",
   "lines": [
     { "id": "story.hello", "speaker": "Hirity", "audio": "assets/audio/hirity/story/holahirity.ogg", "text": "Hola, soy Hirity, tu asistente personal.", "language": "es", "priority": 30, "category": "dialogue", "verified": true },
     { "id": "story.hello_gl", "speaker": "Hirity", "audio": "assets/audio/hirity/story/holahiritygallego.ogg", "text": "Ola, carallo, son... digo, o asistente persoal. Carallo, que che pasa?", "language": "gl", "priority": 30, "category": "dialogue", "verified": false,

@@ -20,7 +20,8 @@ namespace
 
 	// width/height 0: la ventana no se toca. fog < 0: la del preset. charge < 0: sin agarrar.
 	struct Phase { const char* name; retro::Preset preset; bool viewModel; bool stereo; float fog;
-		GameState state; int width; int height; float charge; };
+		GameState state; int width; int height; float charge;
+		bool retroHud = false; float stamina = -1.0f; bool sprinting = false; };
 	constexpr retro::Preset kOriginal = retro::Preset::Original;
 	constexpr retro::Preset kCinematic = retro::Preset::Cinematic;
 	constexpr retro::Preset kOfficial = retro::Preset::PsxClassic;
@@ -37,10 +38,32 @@ namespace
 		{ "held_viewmodel_subtitle", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 0, 0, 0.70f * kFull },
 		{ "f2_stereo", kOfficial, false, true, -1.0f, GAME_STATE_PLAYING, 0, 0, -1.0f },
 		{ "resize_1280x720", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1280, 720, 0.50f * kFull },
-		{ "resize_2560x1080", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 2560, 1080, -1.0f },
+		{ "resize_1920x1080", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f },
 		{ "resize_800x900", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 800, 900, -1.0f },
 		{ "pause", kOfficial, false, false, -1.0f, GAME_STATE_PAUSED, 1280, 720, -1.0f },
 		{ "main_menu", kOfficial, false, false, -1.0f, GAME_STATE_MAIN_MENU, 0, 0, -1.0f },
+		{ "classic_same_state", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, 0.50f * kFull, false, 0.75f, false },
+		{ "retro_charge_050", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, 0.50f * kFull, true, 0.75f, false },
+		{ "retro_stamina_full_idle", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f, true, 1.0f, false },
+		{ "retro_sprint_full", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f, true, 1.0f, true },
+		{ "retro_sprint_075", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f, true, 0.75f, true },
+		{ "retro_sprint_050", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f, true, 0.50f, true },
+		{ "retro_sprint_025", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f, true, 0.25f, true },
+		{ "retro_exhausted", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f, true, 0.0f, false },
+		{ "retro_recovery_partial", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f, true, 0.50f, false },
+		{ "retro_recovery_full", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f, true, 1.0f, false },
+		{ "retro_charge_000", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, 0.00f * kFull, true, 0.75f, false },
+		{ "retro_charge_025", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, 0.25f * kFull, true, 0.75f, false },
+		{ "retro_charge_075", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, 0.75f * kFull, true, 0.75f, false },
+		{ "retro_charge_100", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, 1.00f * kFull, true, 0.75f, false },
+		{ "retro_sprint_charge_simultaneous", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, 0.50f * kFull, true, 0.75f, true },
+		{ "retro_no_object_cancel_or_release", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, -1.0f, true, 0.75f, false },
+		{ "retro_held_subtitle", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 1920, 1080, 0.50f * kFull, true, 0.50f, false },
+		{ "retro_held_subtitle_720p", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 1280, 720, 0.50f * kFull, true, 0.75f, true },
+		{ "retro_held_subtitle_4k", kOfficial, true, false, -1.0f, GAME_STATE_PLAYING, 3840, 2160, 0.50f * kFull, true, 0.75f, true },
+		{ "resize_3840x2160", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 3840, 2160, -1.0f },
+		{ "resize_ultrawide_3440x1440", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 3440, 1440, -1.0f, true, 0.75f, false },
+		{ "resize_narrow_600x900", kOfficial, false, false, -1.0f, GAME_STATE_PLAYING, 600, 900, -1.0f, true, 0.75f, false },
 	};
 	constexpr int kPhaseCount = static_cast<int>(sizeof(kPhases) / sizeof(kPhases[0]));
 
@@ -93,7 +116,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 			std::error_code error;
 			std::filesystem::create_directories(captureDirectory(), error);
 			csv.open(captureDirectory() / "metricas.csv", std::ios::trunc);
-			csv << "fase,ancho_ventana,alto_ventana,ancho_interno,alto_interno,frametime_ms,fps,gpu_escena_ms,gl_error,agarrado,renderer\n";
+			csv << "fase,ancho_ventana,alto_ventana,ancho_interno,alto_interno,frametime_ms,fps,gpu_escena_ms,gl_error,agarrado,hud_retro,estamina_fixture,renderer\n";
 			audioManager.setMasterVolume(0.0f);
 			glfwSwapInterval(0);   // con vsync todos los presets medirian lo mismo
 			renderMetrics::enabled = true;
@@ -106,11 +129,32 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 			glfwSetWindowSize(window, actual.width, actual.height);
 		}
 		retro::ApplyPreset(retroSettings, actual.preset);
+		retroSettings.retroHudEnabled = actual.retroHud;
 		if (actual.fog >= 0.0f) retroSettings.fogDensity = actual.fog;
 		retroSettings.heldViewModel = actual.viewModel;
 		stereoTestMode = actual.stereo;
 		if (actual.charge >= 0.0f) grabSomething();
 		else if (physicsScene->HasGrab()) physicsScene->ReleaseGrab();
+	}
+	// Presentational fixture only: it sets the already-smoothed HUD state after gameplay update.
+	// It does not alter sprint/throw mechanics or provide gameplay QA.
+	if (actual.stamina >= 0.0f)
+	{
+		fps::MovementInput input;
+		input.activo = true;
+		input.wantsToMove = true;
+		input.sprintRequested = true;
+		const int drainSteps = static_cast<int>(std::lround((1.0f - actual.stamina) * 100.0f));
+		playerMovement.Reset();
+		for (int i = 0; i < drainSteps; ++i) playerMovement.Update(0.05f, input);
+		if (!actual.sprinting)
+		{
+			input.sprintRequested = false;
+			playerMovement.Update(0.05f, input);
+		}
+		else if (drainSteps == 0) playerMovement.Update(0.0f, input);
+		staminaBar.mostrada = actual.stamina;
+		staminaBar.visible = (actual.stamina < 0.999f || actual.sprinting) ? 1.0f : 0.0f;
 	}
 	if (actual.charge >= 0.0f)
 	{
@@ -146,6 +190,7 @@ void retroCaptureAfterUi(GLFWwindow* window)
 	csv << actual.name << ',' << ancho << ',' << alto << ',' << interna.width << ',' << interna.height << ','
 		<< media << ',' << (media > 0.0 ? 1000.0 / media : 0.0) << ',' << gpuSum / kMeasured << ','
 		<< glGetError() << ',' << (physicsScene->HasGrab() ? sceneObjects[physicsScene->GrabbedObject()].id : "")
+		<< ',' << (actual.retroHud ? 1 : 0) << ',' << actual.stamina
 		<< ',' << reinterpret_cast<const char*>(glGetString(GL_RENDERER)) << '\n' << std::flush;
 
 	frame = 0;
