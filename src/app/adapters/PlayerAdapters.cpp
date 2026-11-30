@@ -86,7 +86,12 @@ void gazeOriginAndDirection(glm::vec3& origen, glm::vec3& direccion)
 
 // Crea la cápsula bajo la cámara actual. Se llama tras cargar la primera habitación, para que
 // el suelo ya exista y el jugador no caiga al vacío.
-bool spawnPhysicsPlayer() { return gameplay::player::createPhysicsPlayer(playerBindings()); }
+bool spawnPhysicsPlayer()
+{
+	const bool spawned = gameplay::player::createPhysicsPlayer(playerBindings());
+	playerSpawnCrouchPending = spawned;
+	return spawned;
+}
 
 // Convierte las teclas WASD en una velocidad horizontal DEL MUNDO (sin tocar la posición).
 void moveFirstPersonPlayer(GLFWwindow* window, double velocidadJugador,double stickX = 0.0, double stickY = 0.0){gameplay::player::moveFpsPlayer(playerBindings(), window, velocidadJugador, stickX, stickY);}
