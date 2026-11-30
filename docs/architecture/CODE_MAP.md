@@ -6,6 +6,7 @@ Documento de referencia sobre el código **actual**. Si discrepa del código, ma
 |---|---|
 | Dónde está cada cosa y cómo funciona | este |
 | Paneles ImGui | [UI_PANELS.md](UI_PANELS.md) |
+| Pulido de experiencia de escritorio | [../desktop-ux-polish/PLAN.md](../desktop-ux-polish/PLAN.md), [TASKS.md](../desktop-ux-polish/TASKS.md), [VALIDATION.md](../desktop-ux-polish/VALIDATION.md) |
 | Estado y validación del trabajo visual retro | [../midnight-hoops/TASKS.md](../midnight-hoops/TASKS.md), [VALIDATION.md](../midnight-hoops/VALIDATION.md) |
 | Reglas de trabajo del equipo | [../TEAM_GUIDE.md](../TEAM_GUIDE.md) |
 | Historia del refactor (no describe el código actual) | [../ARCHITECTURE.md](../ARCHITECTURE.md), [../REFACTOR_MIGRATION_MAP.md](../REFACTOR_MIGRATION_MAP.md), [../PORTING_MAP.md](../PORTING_MAP.md) |
@@ -264,7 +265,7 @@ compatibilidad. Los cambios visuales no pasan por la red. Más en
 | Posición de ventanas ImGui | `imgui.ini` en el directorio de trabajo | Automático |
 | Registro de agarre | Carpeta de estado del usuario | Con las variables de depuración |
 
-`retro_settings.ini` es `clave=valor`, con `version=2`. El preset elegido y los ajustes retocados
+`retro_settings.ini` es `clave=valor`, con versión vigente 4. Guarda gráficos, subtítulos, viewmodel, sensibilidad de ratón y política de escala de interfaz. El preset elegido y los ajustes retocados
 (`modified=1`) **se respetan**; un fichero anterior a la versión 2 y sin retocar adopta la definición actual de
 su preset. Las claves que falten salen del preset guardado y los valores inválidos se corrigen. Para
 adoptar el aspecto oficial en una instalación anterior: elegir `PSX Classic (oficial)` en F1, o borrar el

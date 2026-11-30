@@ -124,6 +124,13 @@ namespace
 			defaultsSerialized.find("retroHudEnabled=1\n") != std::string::npos &&
 			defaultsSerialized.find("mouseSensitivity=1\n") != std::string::npos,
 			"new settings persist enabled visual defaults");
+		retro::Settings inputPreferences;
+		inputPreferences.mouseSensitivity = 2.25f;
+		inputPreferences.automaticUiScale = false;
+		inputPreferences.manualUiScale = 1.4f;
+		const auto inputRoundTrip = retro::Parse(retro::Serialize(inputPreferences));
+		Check(Near(inputRoundTrip.mouseSensitivity, 2.25f) && !inputRoundTrip.automaticUiScale &&
+			Near(inputRoundTrip.manualUiScale, 1.4f), "mouse sensitivity and manual interface scale persist");
 
 		const retro::Settings roto = retro::Parse(
 			"version=2\npreset=99\nbitsPerChannel=0\ninternalHeight=-5\ncontrast=nan\ngrain=7\nexposureEV=9\nbasura\n=3\n");
@@ -203,7 +210,7 @@ namespace
 		viewmodel::Object objeto{ "hiriti", {}, glm::vec3(1), glm::vec3(-0.1f), glm::vec3(0.1f) };
 		Check(!viewmodel::Build(objeto, view, projection, 1.0f, model), "Hiriti keeps the physical view");
 		objeto.id = "caja";
-		objeto.scale = glm::vec3(5.0f);
+		objeto.scale = glm::vec3(7.0f);
 		Check(!viewmodel::Build(objeto, view, projection, 1.0f, model), "large object keeps the physical view");
 		objeto.scale = glm::vec3(1.0f);
 		objeto.boundsMin = objeto.boundsMax = glm::vec3(0.0f);

@@ -116,44 +116,42 @@ void DrawInteractionHud(const HudContext& context)
 	}
 	if (estado.classicCharge)
 	{
-		// Presentación clásica temporal: anillo de bloques de potencia alrededor de la mira.
-		const float densidad = io.DisplayFramebufferScale.x > 0.0f ? io.DisplayFramebufferScale.x : 1.0f;
-		const int celda = ChargeCellPixels(escala, densidad);
-		const int borde = std::max(1, static_cast<int>(std::lround(escala * densidad)));
-		const int origenX = static_cast<int>(std::floor(centro.x * densidad)) - celda / 2;
-		const int origenY = static_cast<int>(std::floor(centro.y * densidad)) - celda / 2;
-		const bool completa = estado.throwFraction >= 1.0f;
-		const int encendidas = LitChargeSegments(estado.throwFraction, completa);
-		const ImU32 color = completa ? IM_COL32(0xF0, 0xCA, 0x65, 255) : IM_COL32(255, 248, 230, 255);
-		for (int pasada = 0; pasada < 2; ++pasada)
-			for (int i = 0; i < encendidas; ++i)
-			{
-				const Cell c = ChargeSegmentCell(i);
-				const int margen = pasada == 0 ? borde : 0;
-				const int x = origenX + c.x * celda, y = origenY + c.y * celda;
-				dl->AddRectFilled(ImVec2((x - margen) / densidad, (y - margen) / densidad),
-					ImVec2((x + celda + margen) / densidad, (y + celda + margen) / densidad),
-					pasada == 0 ? IM_COL32(0, 0, 0, 170) : color);
-			}
+		// Anillo conectado en geometría; el antialias de líneas se desactiva en el sistema
+		// de dibujo retro para conservar bordes nítidos a resolución física.
+		const float radio = 18.0f * escala;
+		const float grosor = std::max(1.0f / densidad, 2.0f * escala);
+		const ImVec2 centroPixel(std::round(centro.x * densidad) / densidad,
+			std::round(centro.y * densidad) / densidad);
+		const ImDrawListFlags flagsAntes = dl->Flags;
+		dl->Flags &= ~ImDrawListFlags_AntiAliasedLines;
+		dl->PathArcTo(centroPixel, radio, -3.14159265358979323846f * 0.5f, 3.14159265358979323846f * 1.5f, 64);
+		dl->PathStroke(IM_COL32(0, 0, 0, 190), 0, grosor + 2.0f / densidad);
+		dl->PathArcTo(centroPixel, radio, -3.14159265358979323846f * 0.5f,
+			-3.14159265358979323846f * 0.5f + 3.14159265358979323846f * 2.0f * std::clamp(estado.throwFraction, 0.0f, 1.0f), 64);
+		dl->PathStroke(estado.throwFraction >= 1.0f ? IM_COL32(0xF0, 0xCA, 0x65, 255)
+			: IM_COL32(255, 248, 230, 255), 0, grosor);
+		dl->Flags = flagsAntes;
 	}
 	if (estado.stamina)
 	{
-		const int celda = std::max(1, static_cast<int>(std::lround(escala * densidad)));
-		const int cx = static_cast<int>(std::lround(centro.x * densidad));
-		const int cy = static_cast<int>(std::lround(centro.y * densidad));
+		const float radio = 12.0f * escala;
+		const float grosor = std::max(1.0f / densidad, 2.0f * escala);
+		const ImVec2 c(std::round(centro.x * densidad) / densidad,
+			std::round(centro.y * densidad) / densidad);
 		const float alpha = std::clamp(context.staminaBar.visible, 0.0f, 1.0f);
-		const auto& celdas = StaminaArcCells();
-		const int encendidas = StaminaLitCells(context.staminaBar.mostrada);
-		for (int i = 0; i < static_cast<int>(celdas.size()); ++i)
+		const ImDrawListFlags flagsAntes = dl->Flags;
+		dl->Flags &= ~ImDrawListFlags_AntiAliasedLines;
+		const auto arc = [&](float fraction, ImU32 color, int segments)
 		{
-			const Cell c = celdas[static_cast<std::size_t>(i)];
-			const int x = cx + c.x * celda, y = cy + c.y * celda;
-			const ImU32 tono = i < encendidas
-				? (context.movement.IsExhausted() ? IM_COL32(0xB7, 0x67, 0x5D, static_cast<int>(235 * alpha)) : IM_COL32(0xE8, 0xE4, 0xD6, static_cast<int>(235 * alpha)))
-				: IM_COL32(20, 21, 23, static_cast<int>(35 * alpha));
-			dl->AddRectFilled(ImVec2((x - 1) / densidad, (y - 1) / densidad), ImVec2((x + celda + 1) / densidad, (y + celda + 1) / densidad), IM_COL32(0, 0, 0, static_cast<int>(150 * alpha)));
-			dl->AddRectFilled(ImVec2(x / densidad, y / densidad), ImVec2((x + celda) / densidad, (y + celda) / densidad), tono);
-		}
+			if (fraction <= 0.0f) return;
+			dl->PathArcTo(c, radio, -3.14159265358979323846f * 0.5f, -3.14159265358979323846f * 0.5f + 3.14159265358979323846f * 2.0f * fraction, segments);
+			dl->PathStroke(color, 0, grosor);
+		};
+		arc(1.0f, IM_COL32(0, 0, 0, static_cast<int>(170 * alpha)), 48);
+		arc(context.staminaBar.mostrada, context.movement.IsExhausted()
+			? IM_COL32(0xB7, 0x67, 0x5D, static_cast<int>(245 * alpha))
+			: IM_COL32(0xE8, 0xE4, 0xD6, static_cast<int>(245 * alpha)), 48);
+		dl->Flags = flagsAntes;
 		if (context.showStaminaPercent)
 		{
 			char texto[16];
@@ -204,7 +202,7 @@ void DrawInteractionHud(const HudContext& context)
 
 // Escala UI en unidades lógicas de GLFW. La resolución lógica y el DPI determinan el diseño;
 // el framebuffer nativo solo aporta densidad de píxel a ImGui y el FBO PS1 solo dibuja la escena.
-float UpdateUiScale(GLFWwindow* ventana)
+float UpdateUiScale(GLFWwindow* ventana, const retro::Settings& settings)
 {
 	int anchoLogico = 0, altoLogico = 0;
 	float escalaDpiX = 1.0f, escalaDpiY = 1.0f;
@@ -214,6 +212,7 @@ float UpdateUiScale(GLFWwindow* ventana)
 	// Media geométrica: combina densidad y espacio lógico sin duplicar el factor de framebuffer.
 	uiScale = uiscale::ComputeUiScale(
 		static_cast<float>(anchoLogico), static_cast<float>(altoLogico), escalaDpiX, escalaDpiY);
+	if (!settings.automaticUiScale) uiScale = settings.manualUiScale;
 
 	// ImGui GLFW conserva DisplaySize en unidades lógicas y calcula DisplayFramebufferScale
 	// desde el framebuffer nativo; ninguno de esos valores se sustituye por el FBO PS1 de la escena.
@@ -254,7 +253,7 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	static ImGuiStyle estiloUIBase;
 	static bool estiloUIBaseCapturado = false;
 
-	UpdateUiScale(context.menu.window);
+	UpdateUiScale(context.menu.window, context.menu.retroSettings);
 	if (!estiloUIBaseCapturado)
 	{
 		estiloUIBase = ImGui::GetStyle();
@@ -332,3 +331,4 @@ bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible)
 	return HandleCinematicMenuEscape(state, multiplayerPanelVisible);
 }
 }
+

@@ -59,6 +59,8 @@ namespace retro
 		bool pickupNotice = true;
 		bool retroHudEnabled = true;       // HUD retro activado por defecto; HUD clásico disponible en F1
 		float mouseSensitivity = 1.0f;     // factor relativo, independiente del tiempo y resolución
+		bool automaticUiScale = true;
+		float manualUiScale = 1.0f;
 	};
 
 	// Restaura los parametros de imagen del preset; subtitulos y viewmodel se conservan.
@@ -123,6 +125,7 @@ namespace retro
 		s.grading = SafeValue(s.grading, 0.0f, 0.15f, d.grading);
 		s.fogDensity = SafeValue(s.fogDensity, 0.0f, 0.08f, d.fogDensity);
 		s.mouseSensitivity = SafeValue(s.mouseSensitivity, 0.1f, 4.0f, d.mouseSensitivity);
+		s.manualUiScale = SafeValue(s.manualUiScale, 0.75f, 1.75f, d.manualUiScale);
 	}
 
 	// Los efectos retro solo se aplican a la vista de escritorio jugable. El editor, la vista
@@ -217,7 +220,9 @@ namespace retro
 			<< "heldViewModel=" << s.heldViewModel << '\n'
 			<< "pickupNotice=" << s.pickupNotice << '\n'
 			<< "retroHudEnabled=" << s.retroHudEnabled << '\n'
-			<< "mouseSensitivity=" << s.mouseSensitivity << '\n';
+			<< "mouseSensitivity=" << s.mouseSensitivity << '\n'
+			<< "automaticUiScale=" << s.automaticUiScale << '\n'
+			<< "manualUiScale=" << s.manualUiScale << '\n';
 		return out.str();
 	}
 
@@ -280,6 +285,8 @@ namespace retro
 			else if (clave == "pickupNotice") s.pickupNotice = entero != 0;
 			else if (clave == "retroHudEnabled") s.retroHudEnabled = entero != 0;
 			else if (clave == "mouseSensitivity") s.mouseSensitivity = real;
+			else if (clave == "automaticUiScale") s.automaticUiScale = entero != 0;
+			else if (clave == "manualUiScale") s.manualUiScale = real;
 		}
 		Sanitize(s);
 		if (version < 2 && !s.modified) ApplyPreset(s, s.preset);

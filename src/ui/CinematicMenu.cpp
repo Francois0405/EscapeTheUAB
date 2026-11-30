@@ -309,6 +309,13 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 72.0f * scale)); ImGui::Checkbox("Describir sonidos", &settings.soundCaptions);
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 110.0f * scale)); ImGui::Checkbox("Mostrar textos sin verificar", &settings.unverifiedSubtitles);
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 148.0f * scale)); ImGui::Checkbox("Aviso al agarrar objetos", &settings.pickupNotice);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 194.0f * scale)); ImGui::Checkbox("Escala automatica", &settings.automaticUiScale);
+		if (!settings.automaticUiScale) {
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 228.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
+			ImGui::SliderFloat("Escala de interfaz", &settings.manualUiScale, 0.75f, 1.75f, "%.2fx");
+		}
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 270.0f * scale));
+		if (ImGui::Button("Restaurar configuracion")) { settings.automaticUiScale = true; settings.manualUiScale = 1.0f; }
 	}
 
 	if (BackLink(ImVec2(x, p.y + (panelHeight - 48.0f) * scale), scale)) PopPage();
