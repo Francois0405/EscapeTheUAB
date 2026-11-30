@@ -51,7 +51,6 @@ int main(int argc, char** argv)
 	ps1.Create();
 	RetroPostFX postFx;
 	postFx.Create("assets/shaders/retro_post.vert", "assets/shaders/retro_post.frag");
-	LoadMenuBackground();
 
 	RunMainLoop(ps1, previous, postFx);
 	// El diagnostico de capturas cambia los ajustes: no se guardan.

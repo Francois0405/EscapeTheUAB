@@ -75,6 +75,7 @@ struct RuntimeRenderer
 	std::function<glm::dvec3()> cameraVisualOffset;
 	std::function<glm::vec3()> piesJugador;
 	std::function<float()> alturaOjosJugador;
+	std::function<bool()> cinematicMenuCameraActive;
 
 	void OnSize(GLFWwindow* window, int width, int height);
 	void OnFramebufferSize(GLFWwindow* window, int width, int height);

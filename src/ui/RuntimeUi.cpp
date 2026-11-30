@@ -1,4 +1,5 @@
 #include "src/ui/RuntimeUi.h"
+#include "src/ui/CinematicMenu.h"
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
@@ -219,140 +220,6 @@ float UpdateUiScale(GLFWwindow* ventana)
 	return uiScale;
 }
 
-void DrawVolumeControl(const MenuContext& context)
-{
-	ImGui::SetNextItemWidth(240.0f * uiScale);
-	if (ImGui::SliderFloat("Volumen", &context.masterVolumePercent, 0.0f, 100.0f, "%.0f%%"))
-		context.audio.setMasterVolume(context.masterVolumePercent / 100.0f);
-}
-
-void DrawMenus(const MenuContext& context)
-{
-	// =========================================================================
-	// MENÚ PRINCIPAL
-	// =========================================================================
-	if (context.state == GAME_STATE_MAIN_MENU)
-	{
-		ImGuiViewport* viewport = ImGui::GetMainViewport();
-
-		// 1. Ocupar el 100% de la ventana desde la esquina superior izquierda
-		ImGui::SetNextWindowPos(viewport->Pos, ImGuiCond_Always);
-		ImGui::SetNextWindowSize(viewport->Size, ImGuiCond_Always);
-
-		ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar |
-		                         ImGuiWindowFlags_NoResize |
-		                         ImGuiWindowFlags_NoMove |
-		                         ImGuiWindowFlags_NoCollapse |
-		                         ImGuiWindowFlags_NoScrollbar |
-		                         ImGuiWindowFlags_NoScrollWithMouse;
-
-		// 2. Quitar márgenes interiores (WindowPadding) y bordes para que no quede un marco alrededor de la foto
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-		ImGui::PushStyleColor(ImGuiCol_WindowBg,      ImVec4(0.05f, 0.05f, 0.08f, 1.00f));
-		ImGui::PushStyleColor(ImGuiCol_Button,        ImVec4(0.12f, 0.14f, 0.20f, 0.85f));
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.25f, 0.30f, 0.42f, 0.95f));
-		ImGui::PushStyleColor(ImGuiCol_Text,          ImVec4(0.96f, 0.97f, 1.00f, 1.00f));
-
-		ImGui::Begin("MenuPrincipal", nullptr, flags);
-
-		// 3. Dibujar tu foto ocupando toda la pantalla
-		if (context.backgroundTexture != 0)
-		{
-			ImGui::Image((ImTextureID)(intptr_t)context.backgroundTexture, viewport->Size);
-		}
-
-		// 4. Posicionar título y botones ENCIMA de la foto
-		float anchoBoton = 220.0f * uiScale;
-		float altoBoton  = 45.0f * uiScale;
-		float centroX    = viewport->Size.x * 0.5f;
-		float inicioY    = viewport->Size.y * 0.50f; // 0.50f = mitad vertical de la pantalla
-
-		const char* titulo = "ESCAPE THE UAB";
-		ImGui::SetCursorPos(ImVec2(centroX - ImGui::CalcTextSize(titulo).x * 0.5f, inicioY - 60.0f * uiScale));
-		ImGui::Text("%s", titulo);
-
-		ImGui::SetCursorPos(ImVec2(centroX - anchoBoton * 0.5f, inicioY));
-		if (ImGui::Button("JUGAR", ImVec2(anchoBoton, altoBoton)))
-		{
-			context.state = GAME_STATE_PLAYING;
-			context.resetMouseLook();
-		}
-
-		ImGui::SetCursorPos(ImVec2(centroX - anchoBoton * 0.5f, inicioY + altoBoton + 15.0f * uiScale));
-		if (ImGui::Button("SALIR", ImVec2(anchoBoton, altoBoton)))
-		{
-			glfwSetWindowShouldClose(context.window, true);
-		}
-
-		ImGui::SetCursorPos(ImVec2(centroX - 120.0f * uiScale, inicioY + altoBoton * 2.0f + 45.0f * uiScale));
-		DrawVolumeControl(context);
-
-		ImGui::End();
-		ImGui::PopStyleColor(4);
-		ImGui::PopStyleVar(4);
-	}
-	// =========================================================================
-	// MENÚ DE PAUSA
-	// =========================================================================
-	else if (context.state == GAME_STATE_PAUSED)
-	{
-		ImVec2 centro = ImGui::GetMainViewport()->GetCenter();
-		float ancho = 300.0f * uiScale;
-		float alto  = 275.0f * uiScale;
-
-		ImGui::SetNextWindowPos(centro, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-		ImGui::SetNextWindowSize(ImVec2(ancho, alto));
-
-		ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar |
-		                         ImGuiWindowFlags_NoResize |
-		                         ImGuiWindowFlags_NoMove |
-		                         ImGuiWindowFlags_NoCollapse;
-
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
-		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.05f, 0.05f, 0.08f, 0.88f));
-		ImGui::PushStyleColor(ImGuiCol_Button,   ImVec4(0.20f, 0.24f, 0.32f, 1.00f));
-		ImGui::PushStyleColor(ImGuiCol_Text,     ImVec4(0.96f, 0.97f, 1.00f, 1.00f));
-
-		ImGui::Begin("MenuPausa", nullptr, flags);
-
-		const char* titulo = "PAUSA";
-		ImGui::SetCursorPosX((ancho - ImGui::CalcTextSize(titulo).x) * 0.5f);
-		ImGui::Text("%s", titulo);
-
-		ImGui::Dummy(ImVec2(0.0f, 25.0f * uiScale));
-
-		float anchoBoton = 200.0f * uiScale;
-		float altoBoton  = 40.0f * uiScale;
-
-		ImGui::SetCursorPosX((ancho - anchoBoton) * 0.5f);
-		// ---> AQUÍ VA EL AJUSTE DEL BOTÓN REANUDAR <---
-		if (ImGui::Button("REANUDAR", ImVec2(anchoBoton, altoBoton)))
-		{
-			context.state = GAME_STATE_PLAYING;
-			context.resetMouseLook();
-		}
-
-		ImGui::Dummy(ImVec2(0.0f, 12.0f * uiScale));
-
-		ImGui::SetCursorPosX((ancho - anchoBoton) * 0.5f);
-		if (ImGui::Button("MENU PRINCIPAL", ImVec2(anchoBoton, altoBoton)))
-		{
-			context.state = GAME_STATE_MAIN_MENU;
-		}
-
-		ImGui::Dummy(ImVec2(0.0f, 12.0f * uiScale));
-		ImGui::SetCursorPosX((ancho - 240.0f * uiScale) * 0.5f);
-		DrawVolumeControl(context);
-
-		ImGui::End();
-		ImGui::PopStyleColor(3);
-		ImGui::PopStyleVar(2);
-	}
-}
 }
 
 // Franja inferior central: amarillo calido sobre negro al 72 %, con la fuente pixelada de ImGui.
@@ -406,6 +273,9 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	ImGui_ImplOpenGL3_NewFrame();
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
+	const float altoLogico = ImGui::GetIO().DisplaySize.y;
+	const float menuScale = std::min(uiScale * std::max(1.0f, altoLogico / 720.0f),
+		std::max(0.65f, (altoLogico - 36.0f * uiScale) / 440.0f));
 
 	// 1. La barra de estamina solo se dibuja mientras juegas
 	if (context.menu.state == GAME_STATE_PLAYING)
@@ -422,16 +292,19 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 		DrawSubtitles(context.subtitle, heldObjectHud);
 	}
 
-	DrawMenus(context.menu);
+	DrawCinematicMenu(context.menu, context.network, menuScale);
 
-	if (context.network.panelVisible)
+	if (context.network.panelVisible &&
+		(context.menu.state == GAME_STATE_PLAYING || IsMultiplayerPageOpen()))
 	{
-		DrawMultiplayerPanel(context.network, uiScale);
-		if (context.hud.isFpsMode()) DrawDynamicObjectsPanel(context.dynamicObjects);
+		DrawMultiplayerPanel(context.network, menuScale);
+		if (context.menu.state == GAME_STATE_PLAYING && context.hud.isFpsMode() && context.network.panelVisible)
+			DrawDynamicObjectsPanel(context.dynamicObjects);
 	}
 
-	context.drawLegacyWindows();
-	if (context.hud.isFpsMode() && context.showDebugPanels) DrawDebugPanels(context.debug);
+	if (context.menu.state == GAME_STATE_PLAYING) context.drawLegacyWindows();
+	if (context.menu.state == GAME_STATE_PLAYING && context.hud.isFpsMode() && context.showDebugPanels)
+		DrawDebugPanels(context.debug);
 
 	context.drawEditor(static_cast<int>(ImGui::GetIO().DisplaySize.x), static_cast<int>(ImGui::GetIO().DisplaySize.y));
 
@@ -452,5 +325,10 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 
 	// Rendering ImGui Menus (src/app submits the draw data after the PS1 scene pass).
 	ImGui::Render();
+}
+
+bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible)
+{
+	return HandleCinematicMenuEscape(state, multiplayerPanelVisible);
 }
 }

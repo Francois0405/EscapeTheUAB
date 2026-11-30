@@ -20,12 +20,6 @@ void ShutdownApplication(Ps1Framebuffer& ps1)
 
 // RESET RECURSOS PS1
 	ps1.Destroy();
-	if (menuBackgroundTexture != 0)
-	{
-		glDeleteTextures(1, &menuBackgroundTexture);
-		menuBackgroundTexture = 0;
-	}
-
 // Entorn VGI.ImGui: Cleanup ImGui
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplGlfw_Shutdown();

@@ -151,6 +151,7 @@
     <ClCompile Include="..\src\scene\objLoader.cpp" />
     <ClCompile Include="..\src\scene\SceneLoader.cpp" />
     <ClCompile Include="..\src\scene\SceneRuntime.cpp" />
+    <ClCompile Include="..\src\ui\CinematicMenu.cpp" />
     <ClCompile Include="..\src\ui\DebugPanels.cpp" />
     <ClCompile Include="..\src\ui\NetworkPanels.cpp" />
     <ClCompile Include="..\src\ui\RuntimeUi.cpp" />
@@ -281,6 +282,7 @@
     <ClInclude Include="..\src\scene\objLoader.h" />
     <ClInclude Include="..\src\scene\SceneLoader.h" />
     <ClInclude Include="..\src\scene\SceneRuntime.h" />
+    <ClInclude Include="..\src\ui\CinematicMenu.h" />
     <ClInclude Include="..\src\ui\RuntimeUi.h" />
     <ClInclude Include="..\src\ui\RuntimeUiLogic.h" />
     <ClInclude Include="..\src\ui\StatusBar.h" />

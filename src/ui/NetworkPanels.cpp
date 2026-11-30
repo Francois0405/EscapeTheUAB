@@ -26,10 +26,33 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 	auto& pendingNetworkConfig = context.pendingConfig;
 	using netgame::NetworkPhase;
 	const netgame::NetworkDiagnostics d = networkGame.GetDiagnosticInfo();
-	ImGui::SetNextWindowPos(ImVec2(12.0f * uiScale, 12.0f * uiScale), ImGuiCond_FirstUseEver);
-	ImGui::SetNextWindowSize(ImVec2(360.0f * uiScale, 0.0f), ImGuiCond_FirstUseEver);
-	ImGui::Begin("Multijugador", &context.panelVisible);
-	ImGui::Text("Modo: %s | Estado: %s", d.modo.c_str(), d.estado.c_str());
+	const ImVec2 display = ImGui::GetIO().DisplaySize;
+	ImGui::SetNextWindowPos(ImVec2(std::max(12.0f * uiScale, display.x - 510.0f * uiScale),
+		std::max(12.0f * uiScale, (display.y - 500.0f * uiScale) * 0.5f)), ImGuiCond_Always);
+	ImGui::SetNextWindowSize(ImVec2(480.0f * uiScale, 0.0f), ImGuiCond_Always);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f * uiScale, 18.0f * uiScale));
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(7, 16, 18, 0));
+	ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(233, 193, 110, 0));
+	ImGui::PushStyleColor(ImGuiCol_TitleBg, IM_COL32(7, 16, 18, 255));
+	ImGui::PushStyleColor(ImGuiCol_TitleBgActive, IM_COL32(13, 27, 29, 255));
+	ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(21, 31, 31, 255));
+	ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(34, 45, 41, 255));
+	ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(7, 16, 18, 30));
+	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(7, 16, 18, 100));
+	ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(7, 16, 18, 145));
+	ImGui::PushStyleColor(ImGuiCol_CheckMark, IM_COL32(233, 193, 110, 255));
+	ImGui::PushStyleColor(ImGuiCol_SliderGrab, IM_COL32(233, 193, 110, 230));
+	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(230, 227, 216, 255));
+	ImGui::Begin("##multiplayer-menu", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground);
+	const float globalFontScale = ImGui::GetIO().FontGlobalScale;
+	ImGui::SetWindowFontScale(globalFontScale > 0.0f ? uiScale / globalFontScale : uiScale);
+	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(233, 193, 110, 255));
+	ImGui::TextUnformatted("ESTADO DE LA SESION");
+	ImGui::PopStyleColor();
+	ImGui::Text("%s   /   %s", d.modo.c_str(), d.estado.c_str());
 	if (d.fase != NetworkPhase::Offline)
 	{
 		if (d.modo == "Host") ImGui::Text("Escucha UDP: %s:%u (todas las interfaces)", d.endpoint.c_str(), static_cast<unsigned>(d.puerto));
@@ -52,9 +75,15 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 	}
 	if (libre)
 	{
-		ImGui::RadioButton("Offline", &modo, 0); ImGui::SameLine();
-		ImGui::RadioButton("Host", &modo, 1); ImGui::SameLine();
-		ImGui::RadioButton("Cliente", &modo, 2);
+		const auto modoTexto = [&](const char* label, int valor)
+		{
+			ImGui::PushStyleColor(ImGuiCol_Text, modo == valor ? IM_COL32(233, 193, 110, 255) : IM_COL32(170, 178, 166, 255));
+			if (ImGui::Selectable(label, modo == valor, ImGuiSelectableFlags_None, ImVec2(90.0f * uiScale, 28.0f * uiScale))) modo = valor;
+			ImGui::PopStyleColor();
+		};
+		modoTexto("SIN RED", 0); ImGui::SameLine();
+		modoTexto("CREAR SALA", 1); ImGui::SameLine();
+		modoTexto("CONECTAR", 2);
 		if (modo == 2) ImGui::InputText("IP del host", ip, sizeof ip);
 		if (modo != 0)
 		{
@@ -64,7 +93,8 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 			if (enet < 0) enet = netgame::NetworkGame::IsEnetAvailable() ? 1 : 0;   // solo al elegir red; no inicializa ENet
 			if (!enet) ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "ENet no incluido en esta compilacion.");
 			if (!errorEntrada.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", errorEntrada.c_str());
-			if (ImGui::Button("Iniciar"))
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(233, 193, 110, 255));
+			if (ImGui::Button("INICIAR PARTIDA"))
 			{
 				errorEntrada.clear();
 				netgame::NetworkConfig cfg;
@@ -79,9 +109,15 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 					pendingNetworkConfig = cfg; context.startNetwork(cfg);
 				}
 			}
+			ImGui::PopStyleColor();
 		}
 	}
-	else if (ImGui::Button(d.fase == NetworkPhase::Starting ? "Cancelar" : "Desconectar")) context.stopNetwork();
+	else
+	{
+		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(233, 193, 110, 255));
+		if (ImGui::Button(d.fase == NetworkPhase::Starting ? "CANCELAR" : "DESCONECTAR")) context.stopNetwork();
+		ImGui::PopStyleColor();
+	}
 	if (d.fase == NetworkPhase::Active)
 	{
 		ImGui::Separator();
@@ -94,7 +130,15 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 				: (networkGame.OwnsObject() ? "lo tengo yo" : "en manos de otro jugador"));
 		ImGui::TextUnformatted("E / gatillo apuntando al cubo amarillo: coger o soltar.");
 	}
+	ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 12.0f * uiScale);
+	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(170, 178, 166, 255));
+	if (ImGui::Selectable("<  VOLVER AL MENU", false, ImGuiSelectableFlags_None, ImVec2(210.0f * uiScale, 28.0f * uiScale)))
+		context.panelVisible = false;
+	ImGui::PopStyleColor();
+	ImGui::SetWindowFontScale(1.0f);
 	ImGui::End();
+	ImGui::PopStyleColor(12);
+	ImGui::PopStyleVar(3);
 }
 
 // Snapshot solo de lectura para el panel F4. Bullet se consulta en una captura

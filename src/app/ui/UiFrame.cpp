@@ -135,7 +135,7 @@ void draw_Menu_ImGui()
 				? nullptr : currentInteractionTarget.texto; },
 			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled },
 		// Menus
-		{ window, currentGameState, menuBackgroundTexture, masterVolumePercent, audioManager,
+		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; } },
 		// Multijugador
 		{ networkGame, pendingNetworkConfig, showNetworkPanel,
