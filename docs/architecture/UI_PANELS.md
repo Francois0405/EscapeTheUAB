@@ -59,6 +59,7 @@ académica que ningún código llama.
 | Elemento | Archivo |
 |---|---|
 | `MenuPrincipal`, `MenuPausa` | `src/ui/RuntimeUi.cpp` (`DrawMenus`) |
+| Opciones cinematográficas | `src/ui/CinematicMenu.cpp`: audio, gráficos, sensibilidad de ratón en Controles, accesibilidad y escala automática/manual de interfaz |
 | `FPS Overlay` (solo con `showFpsCounter`) | `src/ui/RuntimeUi.cpp` |
 | Retícula, arco de carga, estamina, subtítulos, avisos | `src/ui/RuntimeUi.cpp`; son listas de dibujo, no ventanas |
 | `Editor Toolbar`, `Hierarchy`, `Inspector`, `Asset Browser`, `Editor Camera`, `Editor input debug`, diálogos | `src/editor/SceneEditor.cpp` |

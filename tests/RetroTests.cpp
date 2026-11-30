@@ -119,10 +119,18 @@ namespace
 			!retro::Parse("version=3\npreset=2\nmodified=0\n").largeSubtitles,
 			"large subtitle preference round trips and defaults to existing size");
 		const std::string defaultsSerialized = retro::Serialize(retro::Settings{});
-		Check(defaultsSerialized.rfind("version=3\n", 0) == 0 &&
+		Check(defaultsSerialized.rfind("version=4\n", 0) == 0 &&
 			defaultsSerialized.find("heldViewModel=1\n") != std::string::npos &&
-			defaultsSerialized.find("retroHudEnabled=1\n") != std::string::npos,
+			defaultsSerialized.find("retroHudEnabled=1\n") != std::string::npos &&
+			defaultsSerialized.find("mouseSensitivity=1\n") != std::string::npos,
 			"new settings persist enabled visual defaults");
+		retro::Settings inputPreferences;
+		inputPreferences.mouseSensitivity = 2.25f;
+		inputPreferences.automaticUiScale = false;
+		inputPreferences.manualUiScale = 1.4f;
+		const auto inputRoundTrip = retro::Parse(retro::Serialize(inputPreferences));
+		Check(Near(inputRoundTrip.mouseSensitivity, 2.25f) && !inputRoundTrip.automaticUiScale &&
+			Near(inputRoundTrip.manualUiScale, 1.4f), "mouse sensitivity and manual interface scale persist");
 
 		const retro::Settings roto = retro::Parse(
 			"version=2\npreset=99\nbitsPerChannel=0\ninternalHeight=-5\ncontrast=nan\ngrain=7\nexposureEV=9\nbasura\n=3\n");
@@ -202,7 +210,7 @@ namespace
 		viewmodel::Object objeto{ "hiriti", {}, glm::vec3(1), glm::vec3(-0.1f), glm::vec3(0.1f) };
 		Check(!viewmodel::Build(objeto, view, projection, 1.0f, model), "Hiriti keeps the physical view");
 		objeto.id = "caja";
-		objeto.scale = glm::vec3(5.0f);
+		objeto.scale = glm::vec3(7.0f);
 		Check(!viewmodel::Build(objeto, view, projection, 1.0f, model), "large object keeps the physical view");
 		objeto.scale = glm::vec3(1.0f);
 		objeto.boundsMin = objeto.boundsMax = glm::vec3(0.0f);

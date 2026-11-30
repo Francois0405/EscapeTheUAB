@@ -12,7 +12,10 @@ void setCursorCapture(GLFWwindow* window, bool capturar)
 	if (fpsCursorCaptured == capturar) return;
 	fpsCursorCaptured = capturar;
 	fpsHasPreviousPosition = false;
+	mouseDeltaX = mouseDeltaY = 0.0;
 	glfwSetInputMode(window, GLFW_CURSOR, capturar ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+	if (glfwRawMouseMotionSupported())
+		glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, capturar ? GLFW_TRUE : GLFW_FALSE);
 	// Al cambiar GLFW_CURSOR se reinicia el delta antes de aplicar giro FPS.
 }
 

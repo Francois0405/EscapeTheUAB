@@ -284,17 +284,20 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 	{
 		ImGui::SetCursorScreenPos(ImVec2(x, y));
 		ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "TECLADO Y RATON");
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 32.0f * scale));
+		ImGui::SetNextItemWidth(300.0f * scale);
+		ImGui::SliderFloat("Sensibilidad del raton", &menu.retroSettings.mouseSensitivity, 0.1f, 4.0f, "%.2fx");
 		const std::array<std::pair<const char*, const char*>, 5> controls{{
 			{"W  A  S  D", "Moverse"}, {"RATON", "Mirar alrededor"},
 			{"E", "Interactuar / coger"}, {"F", "Linterna"}, {"ESC", "Pausa"}
 		}};
 		for (int i = 0; i < static_cast<int>(controls.size()); ++i)
 		{
-			const float lineY = y + (34.0f + i * 34.0f) * scale;
+			const float lineY = y + (78.0f + i * 34.0f) * scale;
 			ImGui::SetCursorScreenPos(ImVec2(x, lineY)); ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "%s", controls[i].first);
 			ImGui::SameLine(x + 150.0f * scale); ImGui::TextUnformatted(controls[i].second);
 		}
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 220.0f * scale));
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 260.0f * scale));
 		ImGui::TextWrapped("Los controles de movimiento se muestran aqui; las opciones de remapeo no estan disponibles.");
 	}
 	else if (activePage == Page::Accessibility)
@@ -306,6 +309,13 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 72.0f * scale)); ImGui::Checkbox("Describir sonidos", &settings.soundCaptions);
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 110.0f * scale)); ImGui::Checkbox("Mostrar textos sin verificar", &settings.unverifiedSubtitles);
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 148.0f * scale)); ImGui::Checkbox("Aviso al agarrar objetos", &settings.pickupNotice);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 194.0f * scale)); ImGui::Checkbox("Escala automatica", &settings.automaticUiScale);
+		if (!settings.automaticUiScale) {
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 228.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
+			ImGui::SliderFloat("Escala de interfaz", &settings.manualUiScale, 0.75f, 1.75f, "%.2fx");
+		}
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 270.0f * scale));
+		if (ImGui::Button("Restaurar configuracion")) { settings.automaticUiScale = true; settings.manualUiScale = 1.0f; }
 	}
 
 	if (BackLink(ImVec2(x, p.y + (panelHeight - 48.0f) * scale), scale)) PopPage();
