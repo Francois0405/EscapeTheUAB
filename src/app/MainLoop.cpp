@@ -85,9 +85,13 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		{
 			const bool ctrlPulsado = glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
 				glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS;
+			const bool controlPosturaActivo = fpsModeActive() && fpsInputActive();
 			const float deltaPostura = (sceneEditor.IsEnabled() || (fpsModeActive() && !fpsInputActive()))
 				? 0.0f : fps::ClampDelta(static_cast<float>(delta));
-			physicsWorld.UpdatePlayerCrouch(fpsModeActive() && ctrlPulsado, deltaPostura);
+			if (playerSpawnCrouchPending && controlPosturaActivo && ctrlPulsado)
+				playerSpawnCrouchPending = false;
+			physicsWorld.UpdatePlayerCrouch(
+				playerSpawnCrouchPending || (controlPosturaActivo && ctrlPulsado), deltaPostura);
 
 			// Movimiento WASD
 			// Movimiento WASD + OpenXR Thumbstick

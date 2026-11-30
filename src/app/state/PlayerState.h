@@ -32,4 +32,5 @@ extern bool fpsHasPreviousPosition;
 extern bool windowFocused;
 extern bool showDebugPanels;
 extern bool showFpsCounter;
+extern bool playerSpawnCrouchPending;
 extern GameState currentGameState;

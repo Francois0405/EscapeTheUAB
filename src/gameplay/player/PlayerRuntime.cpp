@@ -92,6 +92,11 @@ namespace gameplay::player
 			std::cerr << "No se pudo crear la capsula Bullet del jugador." << std::endl;
 			return false;
 		}
+		if (!context.physics.UpdatePlayerCrouch(true, 1.0f))
+		{
+			std::cerr << "No se pudo iniciar al jugador agachado." << std::endl;
+			return false;
+		}
 		fixCameraAtSpawn(context, context.activeSpawn);
 		std::cout << "Spawn validado: pies (" << feet.x << ", " << feet.y << ", " << feet.z
 			<< "), ojos Z=" << feet.z + context.physics.PlayerEyeHeight() << ", normal suelo ("

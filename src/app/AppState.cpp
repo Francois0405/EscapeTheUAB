@@ -37,6 +37,8 @@ int glMajorVersion = 0, glMinorVersion = 0;
 
 bool fpsPaused = false;
 
+bool playerSpawnCrouchPending = false;
+
 bool fpsCaptureRequested = true;
 
 bool fpsCursorCaptured = false;
@@ -154,7 +156,7 @@ float throwChargeTime = 0.0f;
 // dirección del mundo. Todo el sistema de interacción (puertas y agarre) solo recibe esos dos
 // vectores; con VR se llamaría igual, pero con los de la mano o el mando.
 
-bool phoneFlashlightEnabled = true;
+bool phoneFlashlightEnabled = false;
 
 bool labLampsEnabled = true;
 
