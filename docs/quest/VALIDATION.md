@@ -2,6 +2,10 @@
 
 Actualizado: 2026-11-29. Ninguna celda se marca PASS sin artefacto, salida o reporte humano verificable. La preparación del APK, la compilación y la ejecución física son estados separados.
 
+## Estado de la rama recuperada (2026-11-30)
+
+El commit `11cc589` conserva cambios de implementación que estaban sin commit en este worktree: cargador/hash de bundle, renderer de escena GLES y ajustes de ciclo de vida/Gradle. Este HEAD no tiene aún una compilación Android ni verificación física nueva asociada; los resultados G1/G2 de las tablas siguientes describen los APK y SHA indicados en cada fila, no validan automáticamente el código de `11cc589`. Quest sigue fuera de `master` hasta que ese SHA supere build Android, inspección de APK, arranque/runtime y la revisión visual pendiente.
+
 | Gate | Capa | Comprobación | Estado | Evidencia / siguiente paso |
 |---|---|---|---|---|
 | G0 | Git | Rama, HEAD, árbol y worktrees | PASS | Q commit `bc41e93`, merge local `3ee2264`; rama feature, sin push. Ver [PLAN.md](PLAN.md). |
