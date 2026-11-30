@@ -22,7 +22,7 @@ namespace retro
 	constexpr int kMaxWidth = 4096;
 
 	// Version del formato de retro_settings.ini. 3: viewmodel y HUD retro pasan a estar activos por defecto.
-	constexpr int kSettingsVersion = 3;
+	constexpr int kSettingsVersion = 4;
 
 	// Los valores iniciales son el aspecto oficial aprobado por el equipo (PSX Classic).
 	// ApplyPreset define TODOS los parametros de imagen de cada preset: cambiar estos
@@ -58,6 +58,7 @@ namespace retro
 		bool heldViewModel = true;         // posición aprobada; solo afecta a objetos locales sostenidos
 		bool pickupNotice = true;
 		bool retroHudEnabled = true;       // HUD retro activado por defecto; HUD clásico disponible en F1
+		float mouseSensitivity = 1.0f;     // factor relativo, independiente del tiempo y resolución
 	};
 
 	// Restaura los parametros de imagen del preset; subtitulos y viewmodel se conservan.
@@ -121,6 +122,7 @@ namespace retro
 		s.vignette = SafeValue(s.vignette, 0.0f, 0.10f, d.vignette);
 		s.grading = SafeValue(s.grading, 0.0f, 0.15f, d.grading);
 		s.fogDensity = SafeValue(s.fogDensity, 0.0f, 0.08f, d.fogDensity);
+		s.mouseSensitivity = SafeValue(s.mouseSensitivity, 0.1f, 4.0f, d.mouseSensitivity);
 	}
 
 	// Los efectos retro solo se aplican a la vista de escritorio jugable. El editor, la vista
@@ -214,7 +216,8 @@ namespace retro
 			<< "unverifiedSubtitles=" << s.unverifiedSubtitles << '\n'
 			<< "heldViewModel=" << s.heldViewModel << '\n'
 			<< "pickupNotice=" << s.pickupNotice << '\n'
-			<< "retroHudEnabled=" << s.retroHudEnabled << '\n';
+			<< "retroHudEnabled=" << s.retroHudEnabled << '\n'
+			<< "mouseSensitivity=" << s.mouseSensitivity << '\n';
 		return out.str();
 	}
 
@@ -276,6 +279,7 @@ namespace retro
 			else if (clave == "heldViewModel") s.heldViewModel = entero != 0;
 			else if (clave == "pickupNotice") s.pickupNotice = entero != 0;
 			else if (clave == "retroHudEnabled") s.retroHudEnabled = entero != 0;
+			else if (clave == "mouseSensitivity") s.mouseSensitivity = real;
 		}
 		Sanitize(s);
 		if (version < 2 && !s.modified) ApplyPreset(s, s.preset);

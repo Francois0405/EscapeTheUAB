@@ -119,9 +119,10 @@ namespace
 			!retro::Parse("version=3\npreset=2\nmodified=0\n").largeSubtitles,
 			"large subtitle preference round trips and defaults to existing size");
 		const std::string defaultsSerialized = retro::Serialize(retro::Settings{});
-		Check(defaultsSerialized.rfind("version=3\n", 0) == 0 &&
+		Check(defaultsSerialized.rfind("version=4\n", 0) == 0 &&
 			defaultsSerialized.find("heldViewModel=1\n") != std::string::npos &&
-			defaultsSerialized.find("retroHudEnabled=1\n") != std::string::npos,
+			defaultsSerialized.find("retroHudEnabled=1\n") != std::string::npos &&
+			defaultsSerialized.find("mouseSensitivity=1\n") != std::string::npos,
 			"new settings persist enabled visual defaults");
 
 		const retro::Settings roto = retro::Parse(

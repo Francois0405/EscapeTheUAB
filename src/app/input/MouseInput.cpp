@@ -1,6 +1,7 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/state/PlayerState.h"
+#include "src/app/state/RenderState.h"
 #include "src/app/input/MouseInput.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/input/CursorCapture.h"
@@ -113,12 +114,13 @@ void OnMouseMove(GLFWwindow* window, double xpos, double ypos)
 
 		if (Vis_Polar == POLARZ)
 		{
-			const double angulo = -deltaX * 0.12 * PI / 180.0;
+			const double deltaSensibilitat = retroSettings.mouseSensitivity;
+			const double angulo = -deltaX * 0.12 * deltaSensibilitat * PI / 180.0;
 			const double dx = n[0] - opvN.x;
 			const double dy = n[1] - opvN.y;
 			n[0] = opvN.x + dx * cos(angulo) - dy * sin(angulo);
 			n[1] = opvN.y + dx * sin(angulo) + dy * cos(angulo);
-			pitchFpsPlayer(deltaY);
+			pitchFpsPlayer(deltaY * deltaSensibilitat);
 		}
 		return;
 	}
