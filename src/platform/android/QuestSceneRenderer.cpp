@@ -342,7 +342,9 @@ struct QuestSceneRenderer::Impl {
 	std::unordered_map<const glb::GlbPrimitive*, GpuGlbPrimitive> glbPrimitives;
 	std::filesystem::path sceneDirectory;
 	std::vector<GpuLight> lights;
-	struct DrawItem { const ObjModel* model; std::size_t objectIndex; GLuint overrideTexture; bool hasOverride; };
+	struct DrawItem { const ObjModel* model; std::size_t objectIndex; GLuint overrideTexture; bool hasOverride;
+		// Parametric walls with doors/windows are drawn as generated sections (same as desktop and physics).
+		std::vector<glm::mat4> sectionMatrices; };
 	std::vector<DrawItem> drawItems;
 	uint64_t textureBytes{};
 	double textureDecodeMs{}, textureUploadMs{};
@@ -711,7 +713,24 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		const bool hasOverride = object.material.presente && !object.material.textura.empty();
 		const GLuint overrideTexture = hasOverride
 			? impl->LoadTexture((impl->sceneDirectory / object.material.textura).lexically_normal()) : 0;
-		impl->drawItems.push_back({&found->second, i, overrideTexture, hasOverride});
+		Impl::DrawItem item{&found->second, i, overrideTexture, hasOverride, {}};
+		if (object.pared.presente && !object.pared.aperturas.empty()) {
+			std::vector<SceneWallSection> sections;
+			std::string wallError;
+			if (GenerateWallSections(glm::abs(object.escala), object.pared.aperturas, sections, wallError)) {
+				const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), glm::radians(object.eulerRotation.z), glm::vec3(0, 0, 1));
+				for (const SceneWallSection& section : sections) {
+					glm::mat4 m = glm::translate(glm::mat4(1.0f), object.position + glm::vec3(turn * glm::vec4(section.centroLocal, 0.0f)));
+					m = glm::rotate(m, glm::radians(object.eulerRotation.z), glm::vec3(0, 0, 1));
+					item.sectionMatrices.push_back(glm::scale(m, section.mitad));
+				}
+				__android_log_print(ANDROID_LOG_INFO, kTag, "Quest wall '%s': %zu apertures -> %zu sections",
+					object.id.c_str(), object.pared.aperturas.size(), sections.size());
+			} else {
+				__android_log_print(ANDROID_LOG_WARN, kTag, "Quest wall '%s' invalid, drawn solid: %s", object.id.c_str(), wallError.c_str());
+			}
+		}
+		impl->drawItems.push_back(std::move(item));
 	}
 
 	const glm::vec3 look = loadedScene.spawn.direccion;
@@ -769,24 +788,27 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		const glm::mat4 gameModel = physicsScene
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
 			: ObjectMatrix(object);
-		const glm::mat4 worldModel = gameToXr_ * gameModel;
-		glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(worldModel));
 		++counters_.objectsDrawn;
 		const glm::vec2 tile = item.hasOverride ? object.material.tileSize : glm::vec2(1.0f);
 		glUniform1i(impl_->worldTiling, item.hasOverride ? GL_TRUE : GL_FALSE);
 		glUniform2f(impl_->tileSize, tile.x, tile.y);
-		for (const Batch& batch : item.model->batches) {
-			const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
-			glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
-			glUniform4f(impl_->color, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
-			if (textureName != boundTexture) {
-				glBindTexture(GL_TEXTURE_2D, textureName);
-				boundTexture = textureName;
-				++counters_.textureBinds;
+		const std::size_t instances = item.sectionMatrices.empty() ? 1 : item.sectionMatrices.size();
+		for (std::size_t instance = 0; instance < instances; ++instance) {
+			const glm::mat4 worldModel = gameToXr_ * (item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance]);
+			glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(worldModel));
+			for (const Batch& batch : item.model->batches) {
+				const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
+				glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
+				glUniform4f(impl_->color, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
+				if (textureName != boundTexture) {
+					glBindTexture(GL_TEXTURE_2D, textureName);
+					boundTexture = textureName;
+					++counters_.textureBinds;
+				}
+				glBindVertexArray(batch.vao);
+				glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
+				++counters_.drawCalls; counters_.triangles += static_cast<uint32_t>(batch.vertexCount / 3);
 			}
-			glBindVertexArray(batch.vao);
-			glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
-			++counters_.drawCalls; counters_.triangles += static_cast<uint32_t>(batch.vertexCount / 3);
 		}
 	}
 	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
