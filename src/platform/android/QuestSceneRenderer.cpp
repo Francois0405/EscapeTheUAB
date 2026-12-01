@@ -1,4 +1,5 @@
 #include "QuestSceneRenderer.h"
+#include "src/physics/PhysicsScene.h"
 
 #include <GLES3/gl3.h>
 #define STBI_NO_PKM
@@ -498,7 +499,12 @@ glm::vec3 QuestSceneRenderer::XrDirectionToGame(const glm::vec3& direction) cons
 	return glm::transpose(glm::mat3(gameToXr_)) * direction;
 }
 
-void QuestSceneRenderer::Draw(const glm::mat4& viewProjection)
+glm::vec3 QuestSceneRenderer::XrPositionToGame(const glm::vec3& position) const
+{
+	return glm::transpose(glm::mat3(gameToXr_)) * (position - glm::vec3(gameToXr_[3]));
+}
+
+void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::PhysicsScene* physicsScene)
 {
 	if (!loaded_ || !impl_) return;
 	glUseProgram(impl_->program);
@@ -509,11 +515,15 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection)
 		if (positionLocation >= 0) glUniform4f(positionLocation, worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
 		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r, impl_->lights[i].color.g, impl_->lights[i].color.b, 1.0f);
 	}
-	for (const SceneObject& object : scene_.objetos) {
+	for (std::size_t objectIndex = 0; objectIndex < scene_.objetos.size(); ++objectIndex) {
+		const SceneObject& object = scene_.objetos[objectIndex];
 		const std::string key = ((scenePath_.parent_path() / object.modelo).lexically_normal()).string();
 		const auto found = impl_->models.find(key);
 		if (found == impl_->models.end()) continue;
-		const glm::mat4 worldModel = gameToXr_ * ObjectMatrix(object);
+		const glm::mat4 gameModel = physicsScene
+			? physicsScene->VisualMatrixOf(static_cast<int>(objectIndex), object)
+			: ObjectMatrix(object);
+		const glm::mat4 worldModel = gameToXr_ * gameModel;
 		glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(worldModel));
 		glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
 		const bool overrideTexture = object.material.presente && !object.material.textura.empty();

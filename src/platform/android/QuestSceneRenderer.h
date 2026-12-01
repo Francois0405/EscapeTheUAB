@@ -9,6 +9,8 @@
 #include <unordered_map>
 #include <vector>
 
+namespace physics { class PhysicsScene; }
+
 namespace entornvgi::platform::android {
 
 class QuestSceneRenderer {
@@ -20,15 +22,17 @@ public:
 
 	[[nodiscard]] bool Load(const std::filesystem::path& scenePath, std::string& error);
 	void Update(float deltaSeconds);
-	void Draw(const glm::mat4& viewProjection);
+	void Draw(const glm::mat4& viewProjection, const ::physics::PhysicsScene* physicsScene = nullptr);
 	void Release();
 	[[nodiscard]] bool IsLoaded() const { return loaded_; }
 	[[nodiscard]] std::size_t ObjectCount() const { return scene_.objetos.size() + animated_.objetos.size(); }
 	[[nodiscard]] const SceneSpawn& Spawn() const { return scene_.spawn; }
 	[[nodiscard]] const SceneData& Scene() const { return scene_; }
 	[[nodiscard]] const glb::AnimatedScene& AnimatedScene() const { return animated_; }
+	[[nodiscard]] glb::AnimatedScene& AnimatedSceneForGameplay() { return animated_; }
 	[[nodiscard]] glm::vec3 GameDirectionToXr(const glm::vec3& direction) const;
 	[[nodiscard]] glm::vec3 XrDirectionToGame(const glm::vec3& direction) const;
+	[[nodiscard]] glm::vec3 XrPositionToGame(const glm::vec3& position) const;
 
 private:
 	struct Impl;
