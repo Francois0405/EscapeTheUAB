@@ -13,6 +13,7 @@
 #include "src/vr/VrInputState.h"
 #include "src/vr/VrSpaceTransforms.h"
 #include "src/gameplay/player/VrMovement.h"
+#include "src/gameplay/interaction/InteractionRuntime.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
@@ -834,13 +835,30 @@ private:
 		if (gameplayReady_ && physicsScene_ && physicsScene_->HasGrab()) physicsScene_->ReleaseGrab();
 	}
 
+	void ReleaseHeldObject()
+	{
+		if (networkGame_.IsActive() && networkGame_.IsClient()) {
+			const uint32_t id = networkGame_.DynamicObjectOfPeer(networkGame_.LocalPeerId());
+			if (id != 0) networkGame_.RequestDynamicRelease(id, glm::vec3(0.0f));
+			return;
+		}
+		if (!physicsScene_ || !physicsScene_->HasGrab()) return;
+		const auto& objects = sceneRenderer_.Scene().objetos;
+		const int index = physicsScene_->GrabbedObject();
+		physicsScene_->ReleaseGrab();
+		if (networkGame_.IsActive() && networkGame_.IsHosting() && index >= 0 && index < static_cast<int>(objects.size()))
+			networkGame_.SetDynamicOwner(netgame::HashId(objects[index].id), netgame::kSinDueno);
+	}
+
+	// Controller input is translated to the same shared InteractionRuntime calls the desktop
+	// build uses (pick-up, door toggle, sliding puzzle, charged throw, host-authoritative grab).
 	void UpdateControllerInteraction(float deltaSeconds)
 	{
 		if (!gameplayReady_ || !physicsScene_) return;
 		if (!headOrientationValid_ || !input_.aimTracked[1]) {
-			throwChargeActive_ = false;
-			throwChargeSeconds_ = 0.0f;
-			if (physicsScene_->HasGrab()) physicsScene_->ReleaseGrab();
+			game::interaction::InteractionContext idle = MakeInteractionContext();
+			game::interaction::CancelThrowCharge(idle);
+			ReleaseHeldObject();
 			return;
 		}
 
@@ -853,62 +871,59 @@ private:
 		const float directionLength = glm::length(direction);
 		if (!std::isfinite(directionLength) || directionLength < 1.0e-5f) return;
 		direction /= directionLength;
+		interactionRayOrigin_ = origin;
+		interactionRayDirection_ = direction;
 
-		if (input_.rightGrip.pressed && !physicsScene_->HasGrab()) {
-			const auto target = game::interaction::FindWorldTarget(sceneRenderer_.Scene().objetos,
-				*physicsScene_, physicsWorld_, sceneRenderer_.AnimatedSceneForGameplay(), origin, direction);
-			if (target.kind == game::interaction::WorldTargetKind::DynamicObject &&
-				!IsSlidingPuzzlePiece(target.objectIndex))
-				physicsScene_->HoldDynamicObject(target.objectIndex, origin, direction);
-		}
-
-		if (input_.rightTrigger.pressed) {
-			if (!physicsScene_->HasGrab()) {
-				const auto target = game::interaction::FindWorldTarget(sceneRenderer_.Scene().objetos,
-					*physicsScene_, physicsWorld_, sceneRenderer_.AnimatedSceneForGameplay(), origin, direction);
-				if (target.kind == game::interaction::WorldTargetKind::DynamicObject &&
-					IsSlidingPuzzlePiece(target.objectIndex)) {
-					if (slidingPuzzle_) slidingPuzzle_->intentarMoverObjeto(target.objectIndex);
-				} else if (target.kind == game::interaction::WorldTargetKind::DynamicObject &&
-					physicsScene_->HoldDynamicObject(target.objectIndex, origin, direction)) {
-					throwChargeActive_ = true;
-					throwChargeSeconds_ = 0.0f;
-				} else if (target.kind == game::interaction::WorldTargetKind::AnimatedObject && target.animatedObject) {
-					if (networkGame_.IsOnline() && networkGame_.IsClient()) {
-						size_t doorIndex = 0;
-						if (networkDoors_ && networkDoors_->IndexOf(target.animatedObject, doorIndex))
-							networkGame_.InterceptDoor(doorIndex);
-						else
-							Log(ANDROID_LOG_WARN, "Quest network door was not in the host-synchronized scene; local toggle suppressed");
-					} else {
-						glb::ToggleDoor(*target.animatedObject);
-					}
-				}
+		const game::interaction::InteractionContext ctx = MakeInteractionContext();
+		namespace gi = game::interaction;
+		const bool gripPressed = input_.rightGrip.pressed;
+		const bool triggerPressed = input_.rightTrigger.pressed;
+		if (gripPressed || triggerPressed) {
+			if (gi::PlayerHasGrab(ctx)) {
+				if (triggerPressed) gi::StartThrowCharge(ctx);
 			} else {
-				throwChargeActive_ = true;
-				throwChargeSeconds_ = 0.0f;
+				interactionTarget_ = gi::FindInteractionTarget(ctx);
+				const bool pickUp = interactionTarget_.accion == gi::InteractionAction::PickUp;
+				const bool puzzlePiece = interactionTarget_.indiceDinamico >= 0 &&
+					IsSlidingPuzzlePiece(interactionTarget_.indiceDinamico);
+				// Grip only grabs loose objects; the trigger also toggles doors and moves puzzle pieces.
+				if (triggerPressed || (pickUp && !puzzlePiece)) {
+					gi::Interact(ctx);
+					if (triggerPressed && gi::PlayerHasGrab(ctx)) gi::StartThrowCharge(ctx);
+				}
+				interactionTarget_ = {};
 			}
 		}
 
-		if (throwChargeActive_ && input_.rightTriggerActive && input_.rightTrigger.down)
-			throwChargeSeconds_ = game::interaction::AdvanceThrowCharge(throwChargeSeconds_, deltaSeconds);
-		if (throwChargeActive_ && input_.rightTrigger.released) {
-			const float charge = game::interaction::ThrowChargeFraction(throwChargeSeconds_);
-			const glm::vec3 speed = direction * game::interaction::ThrowSpeed(charge);
-			if (physicsScene_->HasGrab()) physicsScene_->ThrowGrab(speed);
-			throwChargeActive_ = false;
-			throwChargeSeconds_ = 0.0f;
-		}
+		gi::UpdateThrowCharge(ctx, deltaSeconds,
+			[this] { return input_.rightTriggerActive && input_.rightTrigger.down; });
+		if (throwChargeActive_ && input_.rightTrigger.released) gi::ThrowChargedObject(ctx);
+		if (!input_.rightTriggerActive && throwChargeActive_) gi::CancelThrowCharge(ctx);
 
-		if (!input_.rightTriggerActive && throwChargeActive_) {
-			throwChargeActive_ = false;
-			throwChargeSeconds_ = 0.0f;
-		}
-		if (input_.rightGrip.released && physicsScene_->HasGrab()) physicsScene_->ReleaseGrab();
-		if (!input_.rightGripActive && !input_.rightTriggerActive && physicsScene_->HasGrab())
-			physicsScene_->ReleaseGrab();
+		if (input_.rightGrip.released && !throwChargeActive_) ReleaseHeldObject();
+		else if (!input_.rightGripActive && !input_.rightTriggerActive) ReleaseHeldObject();
 		else if (physicsScene_->HasGrab() && (input_.rightGrip.down || throwChargeActive_))
-			physicsScene_->UpdateGrab(origin, direction);
+			gi::UpdatePlayerGrab(ctx, true);
+	}
+
+	game::interaction::InteractionContext MakeInteractionContext()
+	{
+		return game::interaction::InteractionContext{
+			sceneRenderer_.SceneForGameplay().objetos, slidingPuzzle_.get(), physicsScene_, physicsWorld_,
+			networkGame_, sceneRenderer_.AnimatedSceneForGameplay(), networkDoors_, interactionTarget_,
+			throwChargeActive_, throwChargeSeconds_, interactionDebugPanels_,
+			[] { return true; },
+			[] { return false; },
+			[] { return true; },
+			[this](glm::vec3& origin, glm::vec3& direction) {
+				origin = interactionRayOrigin_;
+				direction = interactionRayDirection_;
+			},
+			[this] { return networkTimeSeconds_; },
+			[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
+			[] {},
+			[](float) {}
+		};
 	}
 
 	void UpdateGameplay(float deltaSeconds, const XrQuaternionf& headOrientation)
@@ -1191,6 +1206,10 @@ private:
 	vr::input::SnapTurnState snapTurnState_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
 	bool throwChargeActive_{};
+	bool interactionDebugPanels_{};
+	game::interaction::InteractionTarget interactionTarget_{};
+	glm::vec3 interactionRayOrigin_{0.0f};
+	glm::vec3 interactionRayDirection_{0.0f, 1.0f, 0.0f};
 	float throwChargeSeconds_{};
 	XrPosef controllerPoses_[2]{};
 	bool controllerPoseValid_[2]{};

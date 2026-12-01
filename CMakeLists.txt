@@ -81,6 +81,15 @@ if(ANDROID)
 	target_link_libraries(EntornVGI_sliding_puzzle PUBLIC EntornVGI_physics)
 	target_compile_features(EntornVGI_sliding_puzzle PUBLIC cxx_std_20)
 
+	add_library(EntornVGI_interaction_runtime STATIC
+		"${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp"
+	)
+	target_include_directories(EntornVGI_interaction_runtime PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_link_libraries(EntornVGI_interaction_runtime PUBLIC
+		EntornVGI_interaction_queries EntornVGI_sliding_puzzle EntornVGI_network_game EntornVGI_animated_glb)
+	target_compile_features(EntornVGI_interaction_runtime PUBLIC cxx_std_20)
+	target_compile_definitions(EntornVGI_interaction_runtime PRIVATE GLM_ENABLE_EXPERIMENTAL)
+
 	set(ANDROID_NATIVE_APP_GLUE_DIR "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
 	if(NOT EXISTS "${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c")
 		message(FATAL_ERROR "Android NDK native_app_glue is missing: ${ANDROID_NATIVE_APP_GLUE_DIR}")
@@ -107,6 +116,7 @@ if(ANDROID)
 		EntornVGI_animated_glb
 		EntornVGI_physics
 		EntornVGI_interaction_queries
+		EntornVGI_interaction_runtime
 		EntornVGI_sliding_puzzle
 		EntornVGI_network_session
 		glm::glm

@@ -1,0 +1,106 @@
+// Drives the exact InteractionRuntime.cpp compiled into both the desktop game and the Quest APK:
+// an aimed ray + Interact must move a sliding-puzzle piece, and must not start a physics grab.
+// The ray is supplied through the same lookRay callback the desktop gaze and Quest controller use.
+#include "src/gameplay/interaction/InteractionRuntime.h"
+
+#include <iostream>
+#include <string>
+
+namespace
+{
+	int failures = 0;
+	void check(bool condition, const char* message)
+	{
+		if (condition) return;
+		std::cerr << "FAIL: " << message << '\n';
+		++failures;
+	}
+	bool near(const glm::vec3& a, const glm::vec3& b) { return glm::length(a - b) < 0.02f; }
+}
+
+int main()
+{
+	physics::PhysicsWorld world;
+	auto scene = std::make_unique<physics::PhysicsScene>(world);
+	std::vector<SceneObject> objects;
+	SceneObject board;
+	board.id = "obj_tauler";
+	board.position = { 0.0f, 3.0f, 1.0f };
+	board.eulerRotation = glm::vec3(0.0f);
+	board.escala = glm::vec3(1.0f);
+	objects.push_back(board);
+	for (int piece = 1; piece <= 15; ++piece) {
+		SceneObject object;
+		object.id = "obj_pieza" + std::to_string(piece);
+		object.position = { 5.0f + piece, 0.0f, 1.0f };
+		object.eulerRotation = glm::vec3(0.0f);
+		object.escala = glm::vec3(1.0f);
+		object.fisica.presente = true;
+		object.fisica.tipo = physics::BodyType::Dynamic;
+		object.fisica.forma = physics::BodyShape::Box;
+		object.fisica.halfExtents = glm::vec3(0.05f);
+		object.fisica.masa = 1.0f;
+		objects.push_back(object);
+	}
+	glb::AnimatedScene animated;
+	std::string error;
+	check(scene->Create(objects, animated, {}, error), "create the puzzle physics scene");
+	if (failures != 0) return failures;
+
+	SlidingPuzzleObj puzzle(objects, *scene);
+	check(puzzle.iniciar(), "initialise the shared sliding puzzle");
+
+	netgame::NetworkGame network;
+	std::unique_ptr<netgame::GlbDoors> doors;
+	game::interaction::InteractionTarget target;
+	bool charging = false;
+	float chargeSeconds = 0.0f;
+	const bool debugPanels = false;
+	glm::vec3 rayOrigin(0.0f), rayDirection(0.0f, 1.0f, 0.0f);
+	const game::interaction::InteractionContext context{
+		objects, &puzzle, scene, world, network, animated, doors, target, charging, chargeSeconds, debugPanels,
+		[] { return true; }, [] { return false; }, [] { return true; },
+		[&](glm::vec3& origin, glm::vec3& direction) { origin = rayOrigin; direction = rayDirection; },
+		[] { return 0.0; },
+		[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
+		[] {}, [](float) {}
+	};
+
+	auto pieceIndex = [&](int piece) {
+		for (size_t i = 0; i < objects.size(); ++i)
+			if (objects[i].id == "obj_pieza" + std::to_string(piece)) return static_cast<int>(i);
+		return -1;
+	};
+	auto aimAt = [&](int piece) {
+		glm::vec3 position(0.0f);
+		check(scene->DynamicObjectPosition(pieceIndex(piece), position), "read a puzzle piece position");
+		rayOrigin = position - glm::vec3(0.0f, 2.0f, 0.0f);
+		rayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
+		return position;
+	};
+	auto interact = [&]() {
+		target = game::interaction::FindInteractionTarget(context);
+		game::interaction::Interact(context);
+	};
+
+	// Initial board: piece 11 is orthogonally adjacent to the hole at row 3, column 2; piece 1 is not.
+	const glm::vec3 hole = puzzle.posicionCasilla(3, 2);
+	const glm::vec3 farBefore = aimAt(1);
+	interact();
+	glm::vec3 farAfter(0.0f);
+	scene->DynamicObjectPosition(pieceIndex(1), farAfter);
+	check(near(farBefore, farAfter), "a piece that cannot slide does not move");
+	check(!scene->HasGrab(), "puzzle interaction never starts a physics grab");
+
+	const glm::vec3 before = aimAt(11);
+	interact();
+	glm::vec3 after(0.0f);
+	scene->DynamicObjectPosition(pieceIndex(11), after);
+	check(!near(before, after), "the aimed adjacent piece slides");
+	check(near(after, hole), "the piece lands on the former hole cell");
+	check(!scene->HasGrab(), "sliding a piece does not grab it");
+	check(!puzzle.estaResuelto(), "the puzzle is not solved after one move");
+
+	if (failures == 0) std::cout << "SharedInteractionRuntimeTests: PASS\n";
+	return failures;
+}
