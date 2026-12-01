@@ -47,7 +47,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63` (44,213,130 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Fuentes Android iguales al commit `c7e1dcbbe2f13e256d9e5b64527769108632a566`; vuelve a calcular hash y verificar firma justo antes de instalar.
+   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63` (44,213,130 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Fuentes Android iguales al commit `c7e1dcbbe2f13e256d9e5b64527769108632a566`; vuelve a calcular hash y verificar firma justo antes de instalar. Hay copia local preservada en `build/quest-artifacts/app-local-debug-c7e1dcb.apk` con el mismo hash por si se sobrescribe la salida Gradle.
 
    ```bash
    APK=app/build/outputs/apk/local/debug/app-local-debug.apk
@@ -80,6 +80,8 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 - [ ] Confirmar que trigger y grip responden gradualmente a su umbral, y que perder foco/reanudar no produce liberaciones o lanzamientos falsos.
 - [ ] Jugar 10 minutos: anotar cuelgues, pérdida de tracking, errores visuales, calor o caída de rendimiento.
 - [ ] Al terminar, recoger logcat `EntornVGI_quest`, `OpenXR` y `AndroidRuntime`; registrar SHA del APK instalado y resultado de cada casilla.
+
+El APK actual todavía no implementa cliente ENet Quest. No se puede realizar la prueba Mac–Quest/Windows–Quest con este artefacto; no se debe confundir conexión ADB USB con conectividad de juego.
 
 **Evidencia histórica del spike inicial:** el APK `bffde80c...` se compiló, pero en ese intento ADB no encontró dispositivo y una segunda sesión quedó `unauthorized`; esa fila describe únicamente aquel APK. El código evolucionó después: la sesión del 2026-11-30 registró OpenXR, dos vistas y la escena cargada en Quest, y se documenta en [VALIDATION.md](VALIDATION.md). Ninguno de esos resultados valida el HEAD/merge actual; para la comprobación de hoy, manda el estado de sesión al inicio de este documento. No se guarda serial ni se restablecen claves/configuración del visor.
 

@@ -24,17 +24,17 @@ flowchart LR
     Scene[Scene and resources]
     Game[Gameplay, interactions, doors, puzzles]
     Physics[Bullet physics]
-    Net[ENet client / host transport]
     Scene --> Game
     Game --> Physics
-    Game --> Net
   end
   Shared --> DRender[Desktop renderer]
   Shared --> QRender[Quest GLES renderer]
-  Net <-->|UDP 7777, protocol v2| Host[Desktop host: authority]
+  DAdapter --> DNet[NetworkGame + ENet]
+  DNet <-->|UDP 7777, protocol v2| Host[Desktop host: authority]
+  QAdapter -. ENet linked, client integration pending .-> QNet[Quest multiplayer client]
 ```
 
-Las plataformas comparten lógica y datos de juego donde los módulos existentes lo permiten. Cada adaptador aporta ventana/ciclo de vida, entrada y renderer. El host desktop conserva la autoridad multijugador; iniciar ENet en Quest por sí solo no constituye una sesión cliente validada.
+Las plataformas comparten lógica y datos de juego donde los módulos existentes lo permiten. Cada adaptador aporta ventana/ciclo de vida, entrada y renderer. El host desktop conserva la autoridad multijugador. En el HEAD actual, Android compila y enlaza ENet pero `QuestEntry.cpp` solo llama `enet_initialize()`/`enet_deinitialize()`: no instancia `NetworkGame`, no conecta con el host y no replica poses, puertas ni objetos. La conexión Quest del diagrama es una integración pendiente, no una capacidad implementada.
 
 ## Bibliotecas y referencias externas
 
@@ -60,7 +60,7 @@ Las versiones son evidencia de la configuración/build local de esta revisión, 
 - `src/rendering/GlbModel.*`: adaptación de datos GLB que requiere el renderer compartido, incluyendo materiales, UV y bytes de imágenes embebidas.
 - `tools/package_quest_assets.py`, Gradle y CMake Android: empaquetado y construcción del APK local.
 
-El APK actual contiene GLES/GLB y los cambios de bindings, locomoción e interacciones compilados. Sin dispositivo conectado, no se puede afirmar que la iluminación, input, colisiones o puertas se vean y respondan correctamente en la Quest.
+El APK actual contiene GLES/GLB y los cambios de bindings, locomoción e interacciones compilados. Sin dispositivo conectado, no se puede afirmar que la iluminación, input, colisiones o puertas se vean y respondan correctamente en la Quest. ENet está presente como dependencia nativa; el cliente multijugador Quest sigue pendiente.
 
 ## Alternativas evaluadas
 
@@ -76,4 +76,5 @@ El APK actual contiene GLES/GLB y los cambios de bindings, locomoción e interac
 - APK local Debug con firma de desarrollo; no es distribución.
 - `assets/licenses/README.md` conserva recursos con derechos unresolved. No publicar APK/paquete con esos recursos hasta completar revisión.
 - El renderer de manos compila, pero el runtime del Quest debe anunciar las extensiones y aún falta validar su escala, orientación, animación y coste en el visor. No se ha incorporado código/modelos de Meta.
+- Multijugador Android no implementado: el transporte ENet está enlazado, pero falta crear la sesión compartida, UI VR de endpoint/estado, pose local/remota y aplicar replicación autoritativa de puertas/objetos. No se ha probado LAN Quest–Mac ni Quest–Windows.
 - Cualquier reutilización futura de Meta OpenXR SDK debe fijar tag/commit y documentar el acuerdo de licencia aplicable.
