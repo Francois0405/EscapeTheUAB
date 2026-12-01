@@ -13,3 +13,6 @@ void updateHeldObject(bool puedeJugar);
 void cancelThrowChargeInput();
 void throwHeldObject();
 void updateThrowChargeInput(GLFWwindow* window, float delta);
+void updateGameplayTutorial(bool active);
+const char* gameplayTutorialPrompt();
+void resetGameplayTutorial();

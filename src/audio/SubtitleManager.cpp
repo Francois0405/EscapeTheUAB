@@ -144,6 +144,15 @@ namespace subtitles
 			{ return !a.playback || (previous && a.playback == previous); }), active.end());
 	}
 
+	void Manager::ResetDialoguePrefix(const std::string& prefix)
+	{
+		for (auto it = lastPlayed.begin(); it != lastPlayed.end();)
+			if (it->first.rfind(prefix, 0) == 0) it = lastPlayed.erase(it); else ++it;
+		for (auto it = playedOnce.begin(); it != playedOnce.end();)
+			if (it->rfind(prefix, 0) == 0) it = playedOnce.erase(it); else ++it;
+		if (lastId.rfind(prefix, 0) == 0) lastId.clear();
+	}
+
 	bool Manager::Trigger(const std::string& id, const std::function<unsigned int(const std::string&)>& play,
 		const std::function<bool(unsigned int)>& isPlaying, const std::function<void(unsigned int)>& stop, bool force,
 		const std::function<bool(const std::string&)>& recordingExists)

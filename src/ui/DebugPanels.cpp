@@ -74,6 +74,7 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 	ImGui::Checkbox("Sonidos ambientales de Hirity", &context.hirityAmbientEnabled);
 	ImGui::SliderFloat("Volumen de Hirity", &context.hirityVoiceVolume, 0.0f, 1.0f, "%.2f");
 	ImGui::SliderFloat("Intervalo ambiental (s)", &context.hirityAmbientInterval, 90.0f, 180.0f, "%.0f");
+	if (ImGui::Button("Reiniciar tutorial")) context.resetTutorial();
 	const auto dialogues = context.hirityDialogues.DialogueLines();
 	static int selected = 0;
 	if (!dialogues.empty())

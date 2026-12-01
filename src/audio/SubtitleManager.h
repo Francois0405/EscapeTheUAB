@@ -78,6 +78,7 @@ namespace subtitles
 		bool DialogueFace(const std::function<bool(unsigned int)>& isPlaying,
 			const std::function<float(unsigned int)>& cursorSeconds, int& face);
 		void ResetDialogue(const std::function<void(unsigned int)>& stop = {});
+		void ResetDialoguePrefix(const std::string& prefix);
 
 		// Olvida lo que ya no suena y devuelve la linea de mayor prioridad (a igualdad, la mas
 		// reciente) que tenga texto en la posicion actual de su audio.

@@ -49,6 +49,7 @@ namespace runtimeui
 		const unsigned int& handTexture;
 		const bool& showPickupNotice;
 		const bool& retroHudEnabled;
+		std::function<const char*()> tutorialPrompt;
 	};
 
 	struct MenuContext
@@ -129,6 +130,7 @@ namespace runtimeui
 		bool& hirityAmbientEnabled;
 		float& hirityVoiceVolume;
 		float& hirityAmbientInterval;
+		std::function<void()> resetTutorial;
 	};
 
 	struct FrameContext

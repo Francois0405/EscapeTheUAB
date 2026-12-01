@@ -2,7 +2,9 @@
 
 Carpeta base: `assets/audio/hirity/dialogue/`. Todas las frases nuevas están pendientes de grabación y escucha. Las secuencias indican variantes visuales locales; 10 es normal.
 
-Descubrimiento, agarre, lanzamiento y recuperación del seguimiento están conectados actualmente; el resto de eventos necesita integración antes de activarse automáticamente.
+Descubrimiento, agarre, lanzamiento y recuperación del seguimiento están conectados. Las indicaciones de puerta, agarre y puzle se activan al mirar el objetivo correspondiente; la finalización del tutorial y el puzle resuelto se activan con acciones confirmadas. Los demás eventos necesitan integración antes de activarse automáticamente.
+
+Copiar cada archivo Ogg Vorbis a su carpeta bajo `assets/audio/hirity/dialogue/`. La aplicación Windows ejecutada desde un directorio de compilación usa la copia de `bin/assets`; al compilar de nuevo, CMake sincroniza los archivos añadidos. No es necesario modificar C++. La previsualización por ID en F1 usa el catálogo y activa audio, subtítulo y secuencia facial; para ello los recursos faciales locales deben estar habilitados según `docs/HIRITY_INTEGRACION.md`.
 
 | ID | Frase exacta | Archivo de destino | Interpretación | Secuencia facial | Evento | Prioridad |
 |---|---|---|---|---|---|---|

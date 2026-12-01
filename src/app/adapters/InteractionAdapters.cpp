@@ -10,6 +10,33 @@
 #include "src/app/input/CursorCapture.h"
 #include "src/app/adapters/GrabTrace.h"
 
+namespace
+{
+	game::tutorial::State tutorialState;
+	bool movementOriginSet = false;
+	glm::vec3 movementOrigin(0.0f);
+	void observeTutorial(game::tutorial::Event event)
+	{
+		const bool wasComplete = tutorialState.Prompt(game::tutorial::Platform::Desktop) == nullptr;
+		tutorialState.Observe(event);
+		if (!wasComplete && tutorialState.Prompt(game::tutorial::Platform::Desktop) == nullptr && hiritiAnimator.IsDiscovered())
+			triggerHirityDialogue("tutorial.complete");
+	}
+}
+
+void resetGameplayTutorial() { tutorialState.Reset(); movementOriginSet = false; subtitleManager.ResetDialoguePrefix("tutorial."); }
+const char* gameplayTutorialPrompt() { return tutorialState.Prompt(game::tutorial::Platform::Desktop); }
+void updateGameplayTutorial(bool active)
+{
+	if (!active || !physicsWorld.HasPlayerBody()) return;
+	const glm::vec3 feet = physicsWorld.PlayerFeetPosition();
+	if (!movementOriginSet) { movementOrigin = feet; movementOriginSet = true; }
+	if (mainWindow && movementKeyPressed(mainWindow) &&
+		glm::length(glm::vec2(feet.x - movementOrigin.x, feet.y - movementOrigin.y)) >= 1.5f)
+		observeTutorial(game::tutorial::Event::Move);
+	if (networkGame.IsClient() && playerHoldsObject()) observeTutorial(game::tutorial::Event::Grab);
+}
+
 // Contexto prestado a src/gameplay/interaction: el estado sigue siendo de src/app.
 const game::interaction::InteractionContext& interactionBindings()
 {
@@ -30,7 +57,13 @@ const game::interaction::InteractionContext& interactionBindings()
 			hiritiAnimator.MarkGrabbed();
 			triggerHirityDialogue("interaction.grab");
 		},
-		[](float carga) { hiritiAnimator.MarkThrownByPlayer(carga); triggerHirityDialogue("interaction.throw"); }
+		[](float carga) { hiritiAnimator.MarkThrownByPlayer(carga); triggerHirityDialogue("interaction.throw"); },
+		[](game::tutorial::Event event)
+		{
+			observeTutorial(event);
+			if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle && slidingPuzzle->estaResuelto() && hiritiAnimator.IsDiscovered())
+				triggerHirityDialogue("progress.puzzle_complete");
+		}
 	};
 	return contexto;
 }
@@ -48,6 +81,19 @@ InteractionTarget findCurrentInteractionTarget()
 void updateCurrentInteractionTarget(bool permitido)
 {
 	game::interaction::UpdateInteractionTarget(interactionBindings(), permitido);
+	if (!permitido || !fpsInputActive() || sceneEditor.IsEnabled() || openXrManager.IsSessionRunning() ||
+		!hiritiAnimator.IsDiscovered() || showDebugPanels) return;
+	if (currentInteractionTarget.accion == InteractionAction::Open && !tutorialState.Has(game::tutorial::Event::OpenDoor))
+		triggerHirityDialogue("tutorial.door");
+	else if (currentInteractionTarget.accion == InteractionAction::PickUp && currentInteractionTarget.indiceDinamico >= 0 &&
+		currentInteractionTarget.indiceDinamico < static_cast<int>(sceneObjects.size()))
+	{
+		const auto& id = sceneObjects[currentInteractionTarget.indiceDinamico].id;
+		if (id.rfind("obj_pieza", 0) == 0 && !tutorialState.Has(game::tutorial::Event::PuzzleMove))
+			triggerHirityDialogue("tutorial.puzzle");
+		else if (id.rfind("obj_pieza", 0) != 0 && !tutorialState.Has(game::tutorial::Event::Grab))
+			triggerHirityDialogue("tutorial.grab");
+	}
 }
 
 void beginThrowCharge()

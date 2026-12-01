@@ -1,6 +1,7 @@
 // Identificacion de reproducciones, cursor, parada y fin de AudioManager con un motor sin
 // dispositivo: el tiempo avanza a mano y no suena nada.
 #include "src/audio/AudioManager.h"
+#include "src/audio/SubtitleManager.h"
 
 #include <cmath>
 #include <iostream>
@@ -54,6 +55,31 @@ int main()
 	manager.playOneShot(audio + "ambient/cough.ogg");   // libera las reproducciones terminadas
 	Check(!manager.isPlaying(tos) && manager.playbackCursorSeconds(tos) == 0.0f, "released ids stay safe");
 	Check(!manager.isPlaying(12345), "unknown id");
+
+	// Real decoder and scheduler together: a real OGG uses its cursor; a missing
+	// recording still has a timed subtitle without attempting playback.
+	subtitles::Manager subtitles;
+	std::string error;
+	const std::string catalog = "{\"lines\":[{\"id\":\"recorded\",\"audio\":\"" + audio +
+		"ambient/cough.ogg\",\"text\":\"Hola\",\"priority\":10,\"verified\":false,"
+		"\"face_sequence\":{\"stages\":[{\"at\":0,\"variants\":[10,12],\"interval\":0.7}]}},"
+		"{\"id\":\"missing\",\"audio\":\"absent.ogg\",\"text\":\"Sin grabar\",\"priority\":20,"
+		"\"subtitle_duration_seconds\":3,\"face_sequence\":{\"stages\":[{\"at\":0,\"variants\":[10,12],\"interval\":0.7}]}}]}";
+	Check(subtitles.LoadJson(catalog, error), "test dialogue catalogue loads");
+	manager.setPlaybackListener([&](const std::string& path, unsigned int id, float) { subtitles.OnPlay(path, id); });
+	const auto playing = [&](unsigned int id) { return manager.isPlaying(id); };
+	const auto cursor = [&](unsigned int id) { return manager.playbackCursorSeconds(id); };
+	const auto play = [&](const std::string& path) { return manager.playOneShot(path); };
+	const auto stop = [&](unsigned int id) { manager.stopOneShot(id); };
+	const auto exists = [&](const std::string& path) { return path != "absent.ogg"; };
+	Check(subtitles.Trigger("recorded", play, playing, stop, false, exists), "recorded dialogue starts");
+	manager.advanceWithoutDevice(48000);
+	int face = -1;
+	Check(subtitles.DialogueFace(playing, cursor, face) && face == 12, "real OGG cursor advances expression");
+	Check(subtitles.Trigger("missing", play, playing, stop, false, exists), "missing dialogue interrupts recording");
+	subtitles::Visible visible;
+	Check(subtitles.Current(playing, cursor, {true, false}, visible) && visible.recordingPending && visible.text == "Sin grabar",
+		"unrecorded dialogue remains visible without unverified transcripts");
 
 	manager.shutdown();
 	if (failures == 0) std::cout << "AudioPlaybackTests OK\n";

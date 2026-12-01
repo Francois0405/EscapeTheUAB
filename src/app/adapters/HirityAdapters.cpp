@@ -15,6 +15,8 @@ namespace
 	float voiceVolume = 1.0f;
 	float ambientInterval = 135.0f;
 	bool faceSequenceActive = false;
+	float lostSeconds = 0.0f;
+	bool wasLost = false;
 }
 
 bool& hirityAmbientEnabled() { return ambientEnabled; }
@@ -61,11 +63,35 @@ void playHiritiSoundCue(const std::string& ruta, float volumenBase)
 void updateHiritiBehaviour(bool puedeDescubrir, bool puedeProcesarColisiones, float delta)
 {
 	const bool descubierto = hiritiAnimator.IsDiscovered();
+	if (!descubierto) { lostSeconds = 0.0f; wasLost = false; }
 	const bool seguimientoSuspendido = hiritiAnimator.IsFollowSuspended();
 	game::hiriti::UpdateHiriti(hiritiBindings(), puedeDescubrir, puedeProcesarColisiones, delta);
 	if (!descubierto && hiritiAnimator.IsDiscovered()) triggerHirityDialogue("intro.wakeup");
 	if (seguimientoSuspendido && !hiritiAnimator.IsFollowSuspended() && hiritiAnimator.IsDiscovered())
 		triggerHirityDialogue("interaction.recovery");
+	if (puedeProcesarColisiones && hiritiAnimator.IsDiscovered() && physicsWorld.HasPlayerBody() && delta > 0.0f)
+	{
+		const auto it = std::find_if(sceneObjects.begin(), sceneObjects.end(), [](const SceneObject& obj) { return obj.id == "hiriti"; });
+		if (it != sceneObjects.end())
+		{
+			const int index = static_cast<int>(std::distance(sceneObjects.begin(), it));
+			glm::vec3 pos = it->position;
+			physicsScene->DynamicObjectPosition(index, pos);
+			const glm::vec3 feet = physicsWorld.PlayerFeetPosition();
+			const float distance = glm::length(glm::vec2(pos.x - feet.x, pos.y - feet.y));
+			if (distance > 8.0f && !hiritiAnimator.IsFollowSuspended())
+			{
+				lostSeconds += delta;
+				if (lostSeconds >= 60.0f && !wasLost) { wasLost = true; triggerHirityDialogue("search.lost"); }
+			}
+			else if (distance < 4.0f)
+			{
+				if (wasLost) triggerHirityDialogue("search.follow");
+				wasLost = false; lostSeconds = 0.0f;
+			}
+			else if (!wasLost) lostSeconds = 0.0f;
+		}
+	}
 }
 
 bool triggerHirityDialogue(const std::string& id, bool force)

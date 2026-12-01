@@ -295,6 +295,8 @@ namespace
 		manager.Advance(30.0f);
 		Check(!actual(), "silent subtitle expires");
 		Check(!manager.Trigger("tutorial.door", noAudio, suena, stop), "once dialogue cannot repeat");
+		manager.ResetDialoguePrefix("tutorial.");
+		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "tutorial reset permits replay without resetting other dialogue history");
 		manager.ResetDialogue();
 		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "reset permits dialogue again");
 		manager.ResetDialogue();
