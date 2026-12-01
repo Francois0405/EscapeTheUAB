@@ -107,6 +107,9 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	const int sostenido = ctx.showHeldViewModel && ctx.fpsModeActive() && !ctx.sceneEditor.IsEnabled()
 		? LocalHeldObject(ctx) : -1;
 	const float entradaMano = HeldSlide(sostenido);
+	COBJModel* modeloEnMano = nullptr;
+	const SceneObject* objetoEnMano = nullptr;
+	glm::mat4 matrizEnMano(1.0f);
 
 	// Dibuja cada objeto de la habitacion con su transformacion.
 	if (!ctx.sceneObjects.empty())
@@ -174,6 +177,15 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			}
 			else if (renderMetrics::enabled) ++renderMetrics::visibles;
 			if (matrices.empty()) continue;
+			if (enMano)
+			{
+				// Se sustituye la geometria del mundo y se guarda para el pase local posterior.
+				// Asi el resultado ya no depende del orden de objetos ni de paredes cercanas.
+				modeloEnMano = it->second.get();
+				objetoEnMano = &obj;
+				matrizEnMano = matrices.front();
+				continue;
+			}
 			const GLuint texturaOverride = ctx.materialTexture(obj.material);
 			const float rugosidad = std::clamp(obj.material.roughness, 0.0f, 1.0f);
 			const float brilloPhong = 4.0f + std::pow(1.0f - rugosidad, 4.0f) * 124.0f;
@@ -190,7 +202,6 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 				? (obj.luz.encendida && ctx.labLampsEnabled ? 1.0f : 0.0f) : 1.0f;
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), emisionLuminaria);
 
-			if (enMano) glDepthRange(0.0, 0.05);   // delante de las paredes cercanas, sin perder auto-oclusion
 			for (const glm::mat4& matriz : matrices)
 				dibuixa_EscenaGL(
 					ctx.shader_programID, ctx.eixos, ctx.eixos_Id, ctx.grid, ctx.hgrid,
@@ -199,7 +210,6 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 					ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control, ctx.dibuixa_TriedreFrenet,
 					it->second.get(), matriz
 				);
-			if (enMano) glDepthRange(0.0, 1.0);
 			it->second->SetInstanceMaterialOverride(0, -1.0f);
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), 1.0f);
 			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uWorldTiling"), GL_FALSE);
@@ -308,6 +318,82 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			ctx.networkGame.RemotePlayersToDraw(glfwGetTime()),
 			ctx.networkGame.Objeto().conocido, ctx.networkGame.ObjectVisualPosition(), ctx.networkGame.OwnsObject(),
 			ctx.networkGame.Objeto().dueno != netgame::kSinDueno);
+	}
+
+	// Pase local de primera persona. El mundo ya no necesita su profundidad para dibujar
+	// mas geometria: se conserva el color, se limpia solo depth y el modelo mantiene su
+	// auto-oclusion. Evita el depth range estrecho aplicado durante el recorrido mundial.
+	if (modeloEnMano && objetoEnMano)
+	{
+		GLdouble depthRangeAnterior[2]{};
+		GLdouble clearDepthAnterior = 1.0;
+		GLint depthFuncAnterior = GL_LESS;
+		GLint programaAnterior = 0;
+		GLboolean depthMaskAnterior = GL_TRUE;
+		const GLint uWorldTiling = glcache::UniformLocation(ctx.shader_programID, "uWorldTiling");
+		const GLint uWorldTileSize = glcache::UniformLocation(ctx.shader_programID, "uWorldTileSize");
+		const GLint uDirtStrength = glcache::UniformLocation(ctx.shader_programID, "uDirtStrength");
+		const GLint uDirtScale = glcache::UniformLocation(ctx.shader_programID, "uDirtScale");
+		const GLint uDirtSeed = glcache::UniformLocation(ctx.shader_programID, "uDirtSeed");
+		const GLint uLampEmissionScale = glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale");
+		GLint worldTilingAnterior = GL_FALSE;
+		GLfloat worldTileSizeAnterior[2]{};
+		GLfloat dirtStrengthAnterior = 0.0f, dirtScaleAnterior = 1.0f, dirtSeedAnterior = 0.0f, lampEmissionAnterior = 1.0f;
+		if (uWorldTiling >= 0) glGetUniformiv(ctx.shader_programID, uWorldTiling, &worldTilingAnterior);
+		if (uWorldTileSize >= 0) glGetUniformfv(ctx.shader_programID, uWorldTileSize, worldTileSizeAnterior);
+		if (uDirtStrength >= 0) glGetUniformfv(ctx.shader_programID, uDirtStrength, &dirtStrengthAnterior);
+		if (uDirtScale >= 0) glGetUniformfv(ctx.shader_programID, uDirtScale, &dirtScaleAnterior);
+		if (uDirtSeed >= 0) glGetUniformfv(ctx.shader_programID, uDirtSeed, &dirtSeedAnterior);
+		if (uLampEmissionScale >= 0) glGetUniformfv(ctx.shader_programID, uLampEmissionScale, &lampEmissionAnterior);
+		glGetDoublev(GL_DEPTH_RANGE, depthRangeAnterior);
+		glGetDoublev(GL_DEPTH_CLEAR_VALUE, &clearDepthAnterior);
+		glGetIntegerv(GL_DEPTH_FUNC, &depthFuncAnterior);
+		glGetIntegerv(GL_CURRENT_PROGRAM, &programaAnterior);
+		glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMaskAnterior);
+		const GLboolean depthTestAnterior = glIsEnabled(GL_DEPTH_TEST);
+		const GLboolean scissorAnterior = glIsEnabled(GL_SCISSOR_TEST);
+
+		glDisable(GL_SCISSOR_TEST);
+		glDepthMask(GL_TRUE);
+		glDepthRange(0.0, 1.0);
+		glClearDepth(1.0);
+		glClear(GL_DEPTH_BUFFER_BIT);
+		glEnable(GL_DEPTH_TEST);
+		glDepthFunc(GL_LESS);
+
+		const GLuint texturaOverride = ctx.materialTexture(objetoEnMano->material);
+		const float rugosidad = std::clamp(objetoEnMano->material.roughness, 0.0f, 1.0f);
+		const float brilloPhong = 4.0f + std::pow(1.0f - rugosidad, 4.0f) * 124.0f;
+		modeloEnMano->SetInstanceMaterialOverride(texturaOverride,
+			objetoEnMano->material.presente ? brilloPhong : -1.0f);
+		glUseProgram(ctx.shader_programID);
+		glUniform1i(uWorldTiling, objetoEnMano->material.presente ? GL_TRUE : GL_FALSE);
+		glUniform2f(uWorldTileSize,
+			objetoEnMano->material.tileSize.x, objetoEnMano->material.tileSize.y);
+		glUniform1f(uDirtStrength, objetoEnMano->material.dirtStrength);
+		glUniform1f(uDirtScale, objetoEnMano->material.dirtScale);
+		glUniform1f(uDirtSeed, objetoEnMano->material.dirtSeed);
+		glUniform1f(uLampEmissionScale, 1.0f);
+		dibuixa_EscenaGL(ctx.shader_programID, ctx.eixos, ctx.eixos_Id, ctx.grid, ctx.hgrid,
+			OBJOBJ, ctx.col_obj, ctx.sw_material,
+			true, ctx.texturesID, ctx.textura_map, ctx.tFlag_invert_Y,
+			ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control, ctx.dibuixa_TriedreFrenet,
+			modeloEnMano, matrizEnMano);
+		modeloEnMano->SetInstanceMaterialOverride(0, -1.0f);
+		if (uWorldTiling >= 0) glUniform1i(uWorldTiling, worldTilingAnterior);
+		if (uWorldTileSize >= 0) glUniform2fv(uWorldTileSize, 1, worldTileSizeAnterior);
+		if (uDirtStrength >= 0) glUniform1f(uDirtStrength, dirtStrengthAnterior);
+		if (uDirtScale >= 0) glUniform1f(uDirtScale, dirtScaleAnterior);
+		if (uDirtSeed >= 0) glUniform1f(uDirtSeed, dirtSeedAnterior);
+		if (uLampEmissionScale >= 0) glUniform1f(uLampEmissionScale, lampEmissionAnterior);
+
+		glDepthRange(depthRangeAnterior[0], depthRangeAnterior[1]);
+		glClearDepth(clearDepthAnterior);
+		glDepthFunc(static_cast<GLenum>(depthFuncAnterior));
+		glDepthMask(depthMaskAnterior);
+		if (!depthTestAnterior) glDisable(GL_DEPTH_TEST);
+		if (scissorAnterior) glEnable(GL_SCISSOR_TEST);
+		glUseProgram(static_cast<GLuint>(programaAnterior));
 	}
 
 	// Dibujar el rayo láser del mando derecho en VR.

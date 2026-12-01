@@ -203,6 +203,7 @@ void InitializeImGui()
 // Entorn VGI.ImGui: Setup Dear ImGui context
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
+	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 	ImGuiIO& io = ImGui::GetIO(); (void)io;
 
 // Entorn VGI.ImGui: Setup Dear ImGui style
@@ -237,31 +238,13 @@ bool StartGame()
 	}
 	// Red solo si se pidio por linea de comandos (--host / --connect); por defecto sigue OFFLINE.
 	if (pendingNetworkConfig.rol != net::Role::Offline) startNetwork(pendingNetworkConfig);
+	slidingPuzzle = std::make_unique<SlidingPuzzleObj>(sceneObjects,*physicsScene);
+	if (!slidingPuzzle->iniciar()) {
+		std::cerr << "Error al iniciar el sliding puzzle\n";
+	}
 	glfwSetWindowTitle(window, "EscapeTheUAB");
 	glfwGetFramebufferSize(window, &w, &h);
 	OnFramebufferSize(window, w, h);
 
 	return true;
-}
-
-void LoadMenuBackground()
-{
-	menuBackgroundTexture = SOIL_load_OGL_texture(
-		"assets/textures/fonde-menu.png",
-    	SOIL_LOAD_AUTO,
-    	SOIL_CREATE_NEW_ID,
-    	0
-	);
-
-	if (menuBackgroundTexture == 0)
-	{
-    	std::cerr << "Error cargando fondo_menu.png: " << SOIL_last_result() << "\n";
-	}
-	else
-	{
-    	// Opcional: GL_NEAREST mantiene los píxeles nítidos (estilo PS1) al estirarse
-    	glBindTexture(GL_TEXTURE_2D, menuBackgroundTexture);
-   		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
- 	   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	}
 }

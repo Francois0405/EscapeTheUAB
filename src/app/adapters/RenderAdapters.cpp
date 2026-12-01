@@ -1,5 +1,7 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/SceneState.h"
+#include "src/app/state/GameplayState.h"
+#include "src/app/state/PlayerState.h"
 #include "src/app/state/RenderState.h"
 #include "src/app/state/NetworkState.h"
 #include "src/app/state/VrState.h"
@@ -72,7 +74,8 @@ RuntimeRenderer& runtimeRenderer()
 		.Barra_Estat = [] { Barra_Estat(); },
 		.cameraVisualOffset = [] { return cameraVisualOffset(); },
 		.piesJugador = [] { return physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : feetPositionFromCamera(); },
-		.alturaOjosJugador = [] { return physicsWorld.PlayerEyeHeight(); }
+		.alturaOjosJugador = [] { return physicsWorld.PlayerEyeHeight(); },
+		.cinematicMenuCameraActive = [] { return currentGameState == GAME_STATE_MAIN_MENU; }
 	};
 	return renderizador;
 }
@@ -131,10 +134,10 @@ void dibuixa_Escena()
 		.sceneSkyBounceColor = sceneSkyBounceColor,
 		.labLampsEnabled = labLampsEnabled,
 		.llumGL = llumGL,
-		.showHeldViewModel = retroSettings.heldViewModel && !stereoTestMode && !openXrManager.IsSessionRunning(),
+		.showHeldViewModel = retroSettings.heldViewModel && currentGameState != GAME_STATE_MAIN_MENU && !stereoTestMode && !openXrManager.IsSessionRunning(),
 		.fogDensity = retro::IsActive(retroSettings, sceneEditor.IsEnabled(), stereoTestMode,
 			openXrManager.IsSessionRunning()) ? retroSettings.fogDensity : 0.0f,
-		.showPhone = showPhone,
+		.showPhone = showPhone && currentGameState != GAME_STATE_MAIN_MENU,
 		.phoneOBJ = phoneOBJ,
 		.phoneScale = phoneScale,
 		.sceneObjects = sceneObjects,

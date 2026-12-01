@@ -133,9 +133,9 @@ void draw_Menu_ImGui()
 			throwChargeActive, throwChargeTime, kMaxThrowChargeDuration, physicsScene,
 			[]() -> const char* { return currentInteractionTarget.accion == InteractionAction::None
 				? nullptr : currentInteractionTarget.texto; },
-			interactionHandTexture, retroSettings.pickupNotice },
+			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled },
 		// Menus
-		{ window, currentGameState, menuBackgroundTexture, masterVolumePercent, audioManager,
+		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; } },
 		// Multijugador
 		{ networkGame, pendingNetworkConfig, showNetworkPanel,

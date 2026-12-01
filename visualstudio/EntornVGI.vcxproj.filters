@@ -16,6 +16,7 @@
     <Filter Include="src\gameplay\hirity" />
     <Filter Include="src\gameplay\interaction" />
     <Filter Include="src\gameplay\player" />
+    <Filter Include="src\gameplay\slidingPuzzle" />
     <Filter Include="src\legacy_vgi" />
     <Filter Include="src\networking" />
     <Filter Include="src\networking\preferences" />
@@ -161,6 +162,12 @@
     <ClCompile Include="..\src\gameplay\player\PlayerRuntime.cpp">
       <Filter>src\gameplay\player</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\gameplay\slidingPuzzle\slidingPuzzle.cpp">
+      <Filter>src\gameplay\slidingPuzzle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.cpp">
+      <Filter>src\gameplay\slidingPuzzle</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\legacy_vgi\LegacyVgiState.cpp">
       <Filter>src\legacy_vgi</Filter>
     </ClCompile>
@@ -280,6 +287,9 @@
     </ClCompile>
     <ClCompile Include="..\src\scene\SceneRuntime.cpp">
       <Filter>src\scene</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\ui\CinematicMenu.cpp">
+      <Filter>src\ui</Filter>
     </ClCompile>
     <ClCompile Include="..\src\ui\DebugPanels.cpp">
       <Filter>src\ui</Filter>
@@ -497,6 +507,12 @@
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h">
       <Filter>src\gameplay\player</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h">
+      <Filter>src\gameplay\slidingPuzzle</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.h">
+      <Filter>src\gameplay\slidingPuzzle</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\legacy_vgi\constants.h">
       <Filter>src\legacy_vgi</Filter>
     </ClInclude>
@@ -676,6 +692,9 @@
     </ClInclude>
     <ClInclude Include="..\src\scene\SceneRuntime.h">
       <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\CinematicMenu.h">
+      <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\RuntimeUi.h">
       <Filter>src\ui</Filter>

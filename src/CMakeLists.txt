@@ -69,6 +69,8 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/gameplay/hirity/HiritiRuntime.cpp
 	${REPO_ROOT}/src/gameplay/interaction/InteractionRuntime.cpp
 	${REPO_ROOT}/src/gameplay/player/PlayerRuntime.cpp
+	${REPO_ROOT}/src/gameplay/slidingPuzzle/SlidingPuzzle.cpp
+	${REPO_ROOT}/src/gameplay/slidingPuzzle/SlidingPuzzleObj.cpp
 	${REPO_ROOT}/src/networking/session/NetworkSessionRuntime.cpp
 	${REPO_ROOT}/src/scene/escena.cpp
 	${REPO_ROOT}/src/rendering/glut_geometry.cpp
@@ -128,6 +130,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/rendering/RuntimeRenderer.cpp
 	${REPO_ROOT}/src/rendering/shader.cpp
 	${REPO_ROOT}/src/ui/DebugPanels.cpp
+	${REPO_ROOT}/src/ui/CinematicMenu.cpp
 	${REPO_ROOT}/src/ui/NetworkPanels.cpp
 	${REPO_ROOT}/src/ui/RuntimeUi.cpp
 	${REPO_ROOT}/src/ui/StatusBar.cpp

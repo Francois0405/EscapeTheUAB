@@ -111,6 +111,8 @@
     <ClCompile Include="..\src\gameplay\hirity\HiritiRuntime.cpp" />
     <ClCompile Include="..\src\gameplay\interaction\InteractionRuntime.cpp" />
     <ClCompile Include="..\src\gameplay\player\PlayerRuntime.cpp" />
+    <ClCompile Include="..\src\gameplay\slidingPuzzle\slidingPuzzle.cpp" />
+    <ClCompile Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.cpp" />
     <ClCompile Include="..\src\legacy_vgi\LegacyVgiState.cpp" />
     <ClCompile Include="..\src\legacy_vgi\VgiFileActions.cpp" />
     <ClCompile Include="..\src\legacy_vgi\VgiKeyboard.cpp" />
@@ -151,6 +153,7 @@
     <ClCompile Include="..\src\scene\objLoader.cpp" />
     <ClCompile Include="..\src\scene\SceneLoader.cpp" />
     <ClCompile Include="..\src\scene\SceneRuntime.cpp" />
+    <ClCompile Include="..\src\ui\CinematicMenu.cpp" />
     <ClCompile Include="..\src\ui\DebugPanels.cpp" />
     <ClCompile Include="..\src\ui\NetworkPanels.cpp" />
     <ClCompile Include="..\src\ui\RuntimeUi.cpp" />
@@ -225,6 +228,8 @@
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h" />
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h" />
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h" />
+    <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h" />
+    <ClInclude Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.h" />
     <ClInclude Include="..\src\legacy_vgi\constants.h" />
     <ClInclude Include="..\src\legacy_vgi\framework.h" />
     <ClInclude Include="..\src\legacy_vgi\LegacyVgiState.h" />
@@ -285,6 +290,7 @@
     <ClInclude Include="..\src\scene\objLoader.h" />
     <ClInclude Include="..\src\scene\SceneLoader.h" />
     <ClInclude Include="..\src\scene\SceneRuntime.h" />
+    <ClInclude Include="..\src\ui\CinematicMenu.h" />
     <ClInclude Include="..\src\ui\RuntimeUi.h" />
     <ClInclude Include="..\src\ui\RuntimeUiLogic.h" />
     <ClInclude Include="..\src\ui\StatusBar.h" />

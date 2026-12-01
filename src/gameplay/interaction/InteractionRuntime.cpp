@@ -72,6 +72,16 @@ namespace game::interaction
 			context.lookRay(origenRed, direccionRed);
 			if (networkGame.ToggleAnimatedObject(origenRed, direccionRed, context.clockSeconds())) return;
 		}
+
+		if (objetivo.indiceDinamico >= 0 && objetivo.indiceDinamico < static_cast<int>(sceneObjects.size())) {
+			const std::string& id = sceneObjects[objetivo.indiceDinamico].id;
+			if (id.rfind("obj_pieza", 0) == 0) {
+				if (context.slidingPuzzle) 
+					context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico);
+				return;
+			}
+		}
+
 		if (objetivo.accion == InteractionAction::PickUp)
 		{
 			if (objetivo.indiceDinamico < 0 || objetivo.indiceDinamico >= static_cast<int>(sceneObjects.size())) return;

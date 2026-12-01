@@ -13,7 +13,7 @@
 std::vector<SceneObject> sceneObjects;
 
 std::unordered_map<std::string, std::unique_ptr<COBJModel>> roomModels;
-
+std::unique_ptr<SlidingPuzzleObj> slidingPuzzle;
 editor::SceneEditor sceneEditor;
 
 editor::SceneSerializer sceneSerializer;
@@ -37,6 +37,8 @@ int glMajorVersion = 0, glMinorVersion = 0;
 
 bool fpsPaused = false;
 
+bool playerSpawnCrouchPending = false;
+
 bool fpsCaptureRequested = true;
 
 bool fpsCursorCaptured = false;
@@ -56,6 +58,11 @@ bool phongOccludersDirty = true;
 GLuint gpuQueries[3]{};
 
 double lastGpuMs = 0.0;
+double lastGpuPostMs = 0.0;
+double lastGpuDustMs = 0.0;
+bool gpuSceneSampleFresh = false;
+bool gpuPostSampleFresh = false;
+bool gpuDustSampleFresh = false;
 
 int lightingDiagnosticMode = 0;
 
@@ -149,7 +156,7 @@ float throwChargeTime = 0.0f;
 // dirección del mundo. Todo el sistema de interacción (puertas y agarre) solo recibe esos dos
 // vectores; con VR se llamaría igual, pero con los de la mano o el mando.
 
-bool phoneFlashlightEnabled = true;
+bool phoneFlashlightEnabled = false;
 
 bool labLampsEnabled = true;
 
@@ -157,7 +164,7 @@ bool labLampsEnabled = true;
 netgame::NetworkGame networkGame;
 
 // El panel puede cerrarse y recuperarse con F4, sin depender de los paneles F1.
-bool showNetworkPanel = true;
+bool showNetworkPanel = false;
 
 std::unique_ptr<netgame::GlbDoors> networkDoors;       // adaptador de las puertas GLB (IDs de escena)
 
@@ -194,7 +201,5 @@ GLuint rayVao = 0, rayVbo = 0;
 // Entorn VGI: Dibuixa el menú principal ImGui que controla colors i permet activar altres menús:
 //		- menú standard Imgui [show_demo_window()]
 //		- menú propi de l'aplicació EntornVGI [show_EntornVGI_window()]
-
-GLuint menuBackgroundTexture = 0;
 
 GameState currentGameState = GAME_STATE_MAIN_MENU;

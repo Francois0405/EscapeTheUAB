@@ -146,18 +146,60 @@ namespace
 void TestReticle()
 {
 	using runtimeui::EvaluateReticle;
-	Check(!EvaluateReticle(false, false, true, true, 1.0f).reticle, "hidden outside desktop gameplay");
-	Check(!EvaluateReticle(true, true, true, true, 1.0f).reticle, "hidden while ImGui captures input");
-	const auto libre = EvaluateReticle(true, false, false, false, 0.0f);
-	Check(libre.reticle && !libre.arc, "square without object");
-	Check(!EvaluateReticle(true, false, true, false, 0.0f).arc, "holding without charging has no ring");
-	const auto media = EvaluateReticle(true, false, true, true, 0.625f);
-	Check(media.arc && media.fraction == 0.5f && !media.full, "half charge");
-	const auto completa = EvaluateReticle(true, false, true, true, 5.0f);
-	Check(completa.arc && completa.fraction == 1.0f && completa.full, "full charge is clamped");
-	Check(!EvaluateReticle(true, false, false, true, 1.0f).arc, "losing the object removes the ring");
+	Check(!EvaluateReticle(false, false, true, true, 1.0f, true, true, 0.5f).reticle, "hidden outside desktop gameplay");
+	Check(!EvaluateReticle(true, true, true, true, 1.0f, true, true, 0.5f).reticle, "hidden while ImGui captures input");
+	const auto libre = EvaluateReticle(true, false, false, false, 0.0f, true, true, 1.0f);
+	Check(libre.reticle && libre.stamina && !libre.throwScale, "square and stamina arc without object");
+	const auto clasico = EvaluateReticle(true, false, true, true, 0.625f, false, true, 0.5f);
+	Check(clasico.reticle && !clasico.stamina && clasico.classicCharge && !clasico.throwScale,
+		"classic mode retains the old charge blocks without duplicating retro indicators");
+	const auto media = EvaluateReticle(true, false, true, true, 0.625f, true, true, 0.5f);
+	Check(media.stamina && media.staminaFraction == 0.5f && media.throwScale && media.throwFraction == 0.5f,
+		"stamina and throw progress are independent and each half full");
+	const auto cargaInicial = EvaluateReticle(true, false, true, true, 0.0f, true, false, 1.0f);
+	Check(cargaInicial.throwScale && cargaInicial.throwFraction == 0.0f && !cargaInicial.stamina, "valid charge is visible at zero and independent of stamina");
+	const auto cargaCancelada = EvaluateReticle(true, false, true, false, 0.5f, true, true, 0.75f);
+	Check(!cargaCancelada.throwScale && cargaCancelada.stamina,
+		"cancelled charge hides its scale immediately without changing stamina");
+	const auto completa = EvaluateReticle(true, false, true, true, 5.0f, true, true, 0.0f);
+	Check(completa.throwScale && completa.throwFraction == 1.0f && completa.stamina, "full throw is clamped while empty stamina stays visible");
+	Check(!EvaluateReticle(true, false, false, true, 1.0f, true, true, 1.0f).throwScale, "losing the object removes the scale");
+	Check(!EvaluateReticle(false, false, true, true, 0.5f, true, true, 1.0f).reticle, "gameplay visibility gate remains active");
 	Check(game::interaction::kMaxThrowChargeSeconds == 1.25f && game::interaction::ThrowSpeed(0.0f) == 3.0f &&
 		game::interaction::ThrowSpeed(1.0f) == 15.0f, "throw timing and speeds are unchanged");
+}
+
+void TestStaminaArcAndThrowScale()
+{
+	using namespace runtimeui;
+	const auto& cells = StaminaArcCells();
+	Check(cells.size() > 100 && cells.size() < 180, "23-cell stamina arc has expected compact geometry");
+	Check(StaminaLitCells(0.0f) == 0 && StaminaLitCells(0.25f) <= StaminaLitCells(0.5f) &&
+		StaminaLitCells(0.5f) <= StaminaLitCells(0.75f) && StaminaLitCells(0.75f) <= StaminaLitCells(1.0f) &&
+		StaminaLitCells(1.0f) == static_cast<int>(cells.size()), "stamina arc fill is monotonic and full at max");
+	bool ordered = true;
+	float previous = -1.0f;
+	for (const Cell c : cells)
+	{
+		const float angle = CellAngle(c);
+		ordered = ordered && angle >= previous;
+		previous = angle;
+	}
+	Check(ordered, "stamina arc cells follow one stable clockwise angular order");
+	const ThrowScalePoint start = ThrowScalePosition(0.0f, 10.0f);
+	const ThrowScalePoint middle = ThrowScalePosition(0.5f, 10.0f);
+	const ThrowScalePoint end = ThrowScalePosition(1.0f, 10.0f);
+	Check(std::abs(start.x + 10.0f) < 0.001f && std::abs(start.y) < 0.001f &&
+		std::abs(middle.x + 7.071f) < 0.01f && std::abs(middle.y + 7.071f) < 0.01f &&
+		std::abs(end.x) < 0.001f && std::abs(end.y + 10.0f) < 0.001f, "throw indicator moves smoothly from horizontal through diagonal to vertical");
+	const auto p25 = ThrowScalePosition(0.25f, 10.0f), p75 = ThrowScalePosition(0.75f, 10.0f);
+	Check(p25.x < p75.x && p25.y > p75.y, "throw marker advances monotonically along the angular scale");
+	Check(kThrowScaleRadiusUnits > kStaminaArcOuterRadius + 4.0f,
+		"angular scale remains outside the stamina arc and its marker bounds");
+	Check(ShouldShowPickupNotice(true, true, false) && !ShouldShowPickupNotice(false, true, false) &&
+		!ShouldShowPickupNotice(true, true, true) && !ShouldShowPickupNotice(true, false, false),
+		"pickup notice only arms on a newly recognized held state during visible gameplay HUD");
+	Check(SubtitleBottomRatio(true) < SubtitleBottomRatio(false), "subtitles move up when object HUD needs lower-right space");
 }
 
 // Anillo de bloques: geometria en rejilla, sentido horario y progreso por cuartos.
@@ -199,6 +241,7 @@ int main()
 	TestNetworkStartRequest();
 	TestDynamicRows();
 	TestReticle();
+	TestStaminaArcAndThrowScale();
 	TestChargeBlocks();
 	if (failures != 0) return 1;
 	std::cout << "RuntimeUiTests OK\n";

@@ -1458,6 +1458,18 @@ namespace editor
 					}
 					ImGui::TextDisabled("Colliders are rebuilt when you press Play.");
 				}
+				ImGui::Separator();
+				ImGui::TextUnformatted("Puzzle");
+				int TipoPuzzle = objeto.puzzle.tipo == physics::PuzzleType::SlidingPuzzle ? 1 : 0;
+
+				const char* tiposPuzzle[] = {"None", "Sliding Puzzle"};
+
+				if (ImGui::Combo("Interactable type", &TipoPuzzle, tiposPuzzle, 
+					IM_ARRAYSIZE(tiposPuzzle))) {
+					objeto.puzzle.tipo = TipoPuzzle == 1 ? physics::PuzzleType::SlidingPuzzle : 
+					physics::PuzzleType::None;
+					MarkModified();
+				}
 			}
 			else
 			{

@@ -16,6 +16,7 @@ void OnWindowFocus(GLFWwindow* window, int focused)
 	else
 	{
 		fpsHasPreviousPosition = false;
+		mouseDeltaX = mouseDeltaY = 0.0;
 	}
 }
 

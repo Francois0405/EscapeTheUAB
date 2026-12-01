@@ -20,6 +20,7 @@
 #include "src/rendering/Ps1Framebuffer.h"
 #include "src/rendering/RetroPostFX.h"
 #include "src/app/render/RetroCapture.h"
+#include "src/app/render/GpuFrameTimer.h"
 
 namespace
 {
@@ -84,9 +85,13 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		{
 			const bool ctrlPulsado = glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
 				glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS;
+			const bool controlPosturaActivo = fpsModeActive() && fpsInputActive();
 			const float deltaPostura = (sceneEditor.IsEnabled() || (fpsModeActive() && !fpsInputActive()))
 				? 0.0f : fps::ClampDelta(static_cast<float>(delta));
-			physicsWorld.UpdatePlayerCrouch(fpsModeActive() && ctrlPulsado, deltaPostura);
+			if (playerSpawnCrouchPending && controlPosturaActivo && ctrlPulsado)
+				playerSpawnCrouchPending = false;
+			physicsWorld.UpdatePlayerCrouch(
+				playerSpawnCrouchPending || (controlPosturaActivo && ctrlPulsado), deltaPostura);
 
 			// Movimiento WASD
 			// Movimiento WASD + OpenXR Thumbstick
@@ -112,9 +117,9 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				staminaBar.Update(static_cast<float>(delta), playerMovement.StaminaFraction(), playerMovement.IsSprinting());
 			}
 
-			updatePhoneMotion(window, static_cast<float>(delta));
+			updatePhoneMotion(window, retroCaptureFreezesWorld() ? 0.0f : static_cast<float>(delta));
 
-			const bool animacionPausada = netgame::ShouldPauseGameWorld(
+			const bool animacionPausada = retroCaptureFreezesWorld() || netgame::ShouldPauseGameWorld(
 				currentGameState == GAME_STATE_PLAYING, sceneEditor.IsEnabled(), fpsPaused,
 				windowFocused, openXrManager.IsSessionRunning(), networkGame.IsHosting());
 			updateDemoDoor(animacionPausada ? 0.0f : static_cast<float>(delta));
@@ -152,10 +157,10 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		updateNetwork(glfwGetTime(), currentGameState == GAME_STATE_PLAYING);
 
 		// Una sola consulta de Bullet por fotograma; el HUD y E consumen el mismo objetivo.
-		updateHiritiBehaviour(currentGameState == GAME_STATE_PLAYING &&
+		updateHiritiBehaviour(!retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING &&
 			fpsInputActive() && !openXrManager.IsSessionRunning(),
-			currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !networkGame.IsClient(),
-			static_cast<float>(delta));
+			!retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !networkGame.IsClient(),
+			retroCaptureFreezesWorld() ? 0.0f : static_cast<float>(delta));
 		updateAmbientSound(currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled(),
 			static_cast<float>(delta));
 		updateCurrentInteractionTarget(currentGameState == GAME_STATE_PLAYING);
@@ -259,12 +264,25 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 
 				glViewport(0, 0, w, h);
 				OnPaint(window);
+				if (!modoEditor && currentGameState == GAME_STATE_PLAYING && retroSettings.dustParticles &&
+					!stereoTestMode && !vrEnMarcha)
+				{
+					beginGpuDustQuery();
+					drawAmbientDust(retroSettings.dustBudget, retroCaptureEnabled() ? 2.0f : static_cast<float>(glfwGetTime()));
+					endGpuDustQuery();
+				}
 
 				// Solo escalar durante PLAY. Sin efectos (o sin shader) se usa el blit de siempre.
 				if (!modoEditor)
 				{
 					if (retroActivo && postFx.Ready())
+					{
+						const auto inicioPostFx = std::chrono::steady_clock::now();
+						beginGpuPostQuery();
 						postFx.Draw(ps1.color, { ps1.width, ps1.height }, winW, winH, retroSettings);
+						endGpuPostQuery();
+						if (renderMetrics::enabled) renderMetrics::retroPostMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicioPostFx).count();
+					}
 					else
 					{
 						glBindFramebuffer(GL_READ_FRAMEBUFFER, ps1.fbo);

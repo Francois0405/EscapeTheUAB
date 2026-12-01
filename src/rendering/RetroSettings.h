@@ -21,8 +21,8 @@ namespace retro
 	constexpr int kMaxHeight = 1080;
 	constexpr int kMaxWidth = 4096;
 
-	// Version del formato de retro_settings.ini. 2: PSX Classic pasa a ser el aspecto oficial.
-	constexpr int kSettingsVersion = 2;
+	// Version del formato de retro_settings.ini. 3: viewmodel y HUD retro pasan a estar activos por defecto.
+	constexpr int kSettingsVersion = 4;
 
 	// Los valores iniciales son el aspecto oficial aprobado por el equipo (PSX Classic).
 	// ApplyPreset define TODOS los parametros de imagen de cada preset: cambiar estos
@@ -46,13 +46,21 @@ namespace retro
 		float grading = 0.0f;         // sombras frias, luces calidas
 		float fogDensity = 0.040f;    // 0..0.08 por metro a partir de 3 m
 		bool nearestTextures = true;
+		bool lampBloom = false;           // bloom selectivo experimental; independiente del preset
+		bool dustParticles = false;        // particulas locales, desactivadas por defecto
+		int dustBudget = 96;               // maximo de particulas simultaneas
 
 		// Independientes del preset.
 		bool subtitles = true;
+		bool largeSubtitles = false;       // escala accesible optativa; 26 px a 1080p por defecto
 		bool soundCaptions = true;
 		bool unverifiedSubtitles = true;   // marcados en pantalla como "sin verificar"
-		bool heldViewModel = false;        // experimental hasta validarlo jugando
+		bool heldViewModel = true;         // posición aprobada; solo afecta a objetos locales sostenidos
 		bool pickupNotice = true;
+		bool retroHudEnabled = true;       // HUD retro activado por defecto; HUD clásico disponible en F1
+		float mouseSensitivity = 1.0f;     // factor relativo, independiente del tiempo y resolución
+		bool automaticUiScale = true;
+		float manualUiScale = 1.0f;
 	};
 
 	// Restaura los parametros de imagen del preset; subtitulos y viewmodel se conservan.
@@ -106,6 +114,7 @@ namespace retro
 		if (static_cast<int>(s.pattern) < 0 || static_cast<int>(s.pattern) > static_cast<int>(Pattern::Hash))
 			s.pattern = d.pattern;
 		s.internalHeight = std::clamp(s.internalHeight, kMinHeight, kMaxHeight);
+		s.dustBudget = std::clamp(s.dustBudget, 0, 256);
 		s.bitsPerChannel = std::clamp(s.bitsPerChannel, 3, 8);
 		s.ditherStrength = SafeValue(s.ditherStrength, 0.0f, 1.5f, d.ditherStrength);
 		s.saturation = SafeValue(s.saturation, 0.5f, 1.5f, d.saturation);
@@ -115,6 +124,8 @@ namespace retro
 		s.vignette = SafeValue(s.vignette, 0.0f, 0.10f, d.vignette);
 		s.grading = SafeValue(s.grading, 0.0f, 0.15f, d.grading);
 		s.fogDensity = SafeValue(s.fogDensity, 0.0f, 0.08f, d.fogDensity);
+		s.mouseSensitivity = SafeValue(s.mouseSensitivity, 0.1f, 4.0f, d.mouseSensitivity);
+		s.manualUiScale = SafeValue(s.manualUiScale, 0.75f, 1.75f, d.manualUiScale);
 	}
 
 	// Los efectos retro solo se aplican a la vista de escritorio jugable. El editor, la vista
@@ -199,18 +210,27 @@ namespace retro
 			<< "grading=" << s.grading << '\n'
 			<< "fogDensity=" << s.fogDensity << '\n'
 			<< "nearestTextures=" << s.nearestTextures << '\n'
+			<< "lampBloom=" << s.lampBloom << '\n'
+			<< "dustParticles=" << s.dustParticles << '\n'
+			<< "dustBudget=" << s.dustBudget << '\n'
 			<< "subtitles=" << s.subtitles << '\n'
+			<< "largeSubtitles=" << s.largeSubtitles << '\n'
 			<< "soundCaptions=" << s.soundCaptions << '\n'
 			<< "unverifiedSubtitles=" << s.unverifiedSubtitles << '\n'
 			<< "heldViewModel=" << s.heldViewModel << '\n'
-			<< "pickupNotice=" << s.pickupNotice << '\n';
+			<< "pickupNotice=" << s.pickupNotice << '\n'
+			<< "retroHudEnabled=" << s.retroHudEnabled << '\n'
+			<< "mouseSensitivity=" << s.mouseSensitivity << '\n'
+			<< "automaticUiScale=" << s.automaticUiScale << '\n'
+			<< "manualUiScale=" << s.manualUiScale << '\n';
 		return out.str();
 	}
 
 	// Las claves desconocidas o los valores ilegibles se ignoran. Lo que falte se completa con el
 	// preset guardado en el propio fichero, no con el oficial, para no mezclar dos aspectos.
-	// Los ajustes retocados (modified=1) y el preset elegido se respetan siempre. Un fichero anterior a
-	// la version 2 que no se hubiera retocado adopta la definicion actual de su preset.
+	// Los ajustes de imagen y el preset elegido se conservan. Solo un fichero anterior a la version 2,
+	// sin retoques, adopta la definicion actual de su preset. En v2 las dos opciones nuevas se escribían a 0
+	// aunque no se hubieran cambiado; al migrar solo esos flags se adopta el valor activado de v3.
 	inline Settings Parse(const std::string& text)
 	{
 		Settings s;
@@ -254,14 +274,27 @@ namespace retro
 			else if (clave == "grading") s.grading = real;
 			else if (clave == "fogDensity") s.fogDensity = real;
 			else if (clave == "nearestTextures") s.nearestTextures = entero != 0;
+			else if (clave == "lampBloom") s.lampBloom = entero != 0;
+			else if (clave == "dustParticles") s.dustParticles = entero != 0;
+			else if (clave == "dustBudget") s.dustBudget = entero;
 			else if (clave == "subtitles") s.subtitles = entero != 0;
+			else if (clave == "largeSubtitles") s.largeSubtitles = entero != 0;
 			else if (clave == "soundCaptions") s.soundCaptions = entero != 0;
 			else if (clave == "unverifiedSubtitles") s.unverifiedSubtitles = entero != 0;
 			else if (clave == "heldViewModel") s.heldViewModel = entero != 0;
 			else if (clave == "pickupNotice") s.pickupNotice = entero != 0;
+			else if (clave == "retroHudEnabled") s.retroHudEnabled = entero != 0;
+			else if (clave == "mouseSensitivity") s.mouseSensitivity = real;
+			else if (clave == "automaticUiScale") s.automaticUiScale = entero != 0;
+			else if (clave == "manualUiScale") s.manualUiScale = real;
 		}
 		Sanitize(s);
-		if (version < kSettingsVersion && !s.modified) ApplyPreset(s, s.preset);
+		if (version < 2 && !s.modified) ApplyPreset(s, s.preset);
+		if (version < 3)
+		{
+			s.heldViewModel = true;
+			s.retroHudEnabled = true;
+		}
 		return s;
 	}
 }

@@ -47,15 +47,16 @@ namespace runtimeui
 		std::function<const char*()> interactionPrompt;   // nullptr when nothing is targeted
 		const unsigned int& handTexture;
 		const bool& showPickupNotice;
+		const bool& retroHudEnabled;
 	};
 
 	struct MenuContext
 	{
 		GLFWwindow* window;
 		GameState& state;
-		const unsigned int& backgroundTexture;
 		float& masterVolumePercent;
 		AudioManager& audio;
+		retro::Settings& retroSettings;
 		std::function<void()> resetMouseLook;
 	};
 
@@ -139,6 +140,8 @@ namespace runtimeui
 
 	// Starts the ImGui frame, builds every window and calls ImGui::Render().
 	void DrawRuntimeUiFrame(const FrameContext& context);
+	// Returns true when Escape closed a menu subpage instead of changing game state.
+	bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible);
 
 	void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale);
 	void DrawDynamicObjectsPanel(const DynamicObjectsContext& context);

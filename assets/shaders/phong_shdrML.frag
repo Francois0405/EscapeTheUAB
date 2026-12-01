@@ -215,10 +215,17 @@ vec3 phongModel(inout int numMat, inout float aValue)
 		         }
 
 // ---- Luz directa con oclusión de cajas OBB y muestras rectangulares.
-    mat4 inverseView = fixedLight ? mat4(1.0) : inverse(viewMatrix);
+    // La normal de entrada ya está en espacio de cámara. La orientación ambiental
+    // siempre se evalúa en mundo, aunque las posiciones de las luces usen otro espacio.
+    mat4 inverseView = inverse(viewMatrix);
     vec3 normalWorld = normalize(mat3(inverseView) * N);
     float hemisphereUp = clamp(normalWorld.z * 0.5 + 0.5, 0.0, 1.0);
-    float hemisphere = 0.30 + 0.70 * max(normalWorld.z, 0.0);
+    // Relleno indirecto por orientación: suelo 1.0, paredes 0.35, techo 0.10.
+    // Las dos curvas smoothstep se encuentran con la misma pendiente en vertical,
+    // evitando un corte visible en normales inclinadas. La luz directa queda intacta.
+    float hemisphere = normalWorld.z >= 0.0
+        ? mix(0.35, 1.0, smoothstep(0.0, 1.0, normalWorld.z))
+        : mix(0.10, 0.35, smoothstep(-1.0, 0.0, normalWorld.z));
     vec3 baseDiffuse = sw_material ? material.diffuse.rgb : vertexColor.rgb;
     const vec2 areaPattern[4] = vec2[4](vec2(-0.5,-0.5), vec2(0.5,-0.5), vec2(-0.5,0.5), vec2(0.5,0.5));
     for (int i = 0; i < MaxLights; ++i)
@@ -326,11 +333,11 @@ vec3 phongModel(inout int numMat, inout float aValue)
     vec3 ambientBase = baseDiffuse * ambientHemisphereColor * clamp(uIndirectAmbientBase, 0.0, 0.15);
     vec3 indirect = baseDiffuse * uIndirectFloorColor * clamp(uIndirectIntensity, 0.0, 0.5) *
         clamp(indirectLampAvailability * 2.0, 0.0, 1.0) * hemisphere;
-    if (uLightingDebugMode == 1) return Iambient + ambientBase;
+    if (uLightingDebugMode == 1) return Iambient * hemisphere + ambientBase * hemisphere;
     if (uLightingDebugMode == 2) return ILlums;
     if (uLightingDebugMode == 3) return indirect;
     if (uLightingDebugMode == 4) return normalWorld * 0.5 + 0.5;
-   return Iemissive + emisionMTL + Iambient + ILlums + indirect + ambientBase;
+   return Iemissive + emisionMTL + Iambient * hemisphere + ILlums + indirect + ambientBase * hemisphere;
 }
 
 float hash21(vec2 p)
