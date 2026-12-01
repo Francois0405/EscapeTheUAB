@@ -7,6 +7,7 @@
 #include <GLES3/gl3.h>
 #include "src/platform/android/QuestAssets.h"
 #include "src/platform/android/QuestSceneRenderer.h"
+#include "src/vr/VrInputState.h"
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
 #include <enet/enet.h>
@@ -30,6 +31,13 @@ constexpr char kLogTag[] = "EntornVGI_quest";
 constexpr XrViewConfigurationType kViewConfiguration = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
 constexpr float kNearPlane = 0.05f;
 constexpr float kFarPlane = 100.0f;
+
+struct QuestInputFrame {
+	vr::input::Stick move;
+	bool moveActive{}, turnActive{};
+	float snapTurnRadians{};
+	vr::input::ButtonEdges leftTrigger, rightTrigger, leftGrip, rightGrip;
+};
 
 void Log(int priority, const char* message)
 {
@@ -104,6 +112,16 @@ Mat4 ViewFromPose(const XrPosef& pose)
 		for (int k = 0; k < 3; ++k) view.at(row, 3) -= view.at(row, k) * position[k];
 	}
 	return view;
+}
+
+XrPosef WithYawOffset(XrPosef pose, float yaw)
+{
+	if (!std::isfinite(yaw)) return pose;
+	const float c = std::cos(yaw * 0.5f), s = std::sin(yaw * 0.5f);
+	const XrQuaternionf q = pose.orientation;
+	pose.orientation = {c * q.x + s * q.z, c * q.y + s * q.w,
+		c * q.z - s * q.x, c * q.w - s * q.y};
+	return pose;
 }
 
 Mat4 ProjectionFromFov(const XrFovf& fov)
@@ -199,6 +217,7 @@ public:
 			if (event.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) {
 				const auto* changed = reinterpret_cast<const XrEventDataSessionStateChanged*>(&event);
 				sessionState_ = changed->state;
+				if (sessionState_ != XR_SESSION_STATE_FOCUSED) NeutralizeInput();
 				__android_log_print(ANDROID_LOG_INFO, kLogTag, "OpenXR session state: %d", sessionState_);
 				if (sessionState_ == XR_SESSION_STATE_READY && !sessionRunning_) {
 					XrSessionBeginInfo beginInfo{XR_TYPE_SESSION_BEGIN_INFO};
@@ -219,6 +238,13 @@ public:
 	}
 
 	bool IsSessionRunning() const { return sessionRunning_; }
+	const QuestInputFrame& Input() const { return input_; }
+	float ConsumeSnapTurnRadians()
+	{
+		const float turn = input_.snapTurnRadians;
+		input_.snapTurnRadians = 0.0f;
+		return turn;
+	}
 
 	bool LoadSceneBundle(const std::string& scenePath, std::string& error)
 	{
@@ -235,6 +261,7 @@ public:
 		XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
 		CheckXr(xrBeginFrame(session_, &beginInfo), "xrBeginFrame", instance_);
 		PollControllerPoses(frameState.predictedDisplayTime);
+		virtualYawRadians_ += ConsumeSnapTurnRadians();
 		float deltaSeconds = 0.0f;
 		if (lastDisplayTime_ != 0 && frameState.predictedDisplayTime > lastDisplayTime_)
 			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
@@ -255,7 +282,9 @@ public:
 			uint32_t viewCount = 0;
 			CheckXr(xrLocateViews(session_, &locateInfo, &viewState, static_cast<uint32_t>(views.size()), &viewCount, views.data()), "xrLocateViews", instance_);
 			if (viewCount == views.size() && (viewState.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT) != 0) {
-				RenderViews(frameState.predictedDisplayTime, views, projectionViews);
+				auto gameViews = views;
+				for (auto& view : gameViews) view.pose = WithYawOffset(view.pose, virtualYawRadians_);
+				RenderViews(frameState.predictedDisplayTime, gameViews, projectionViews);
 				projectionLayer.space = appSpace_;
 				projectionLayer.viewCount = static_cast<uint32_t>(projectionViews.size());
 				projectionLayer.views = projectionViews.data();
@@ -292,6 +321,14 @@ public:
 		if (appSpace_ != XR_NULL_HANDLE) xrDestroySpace(appSpace_);
 		if (leftControllerSpace_ != XR_NULL_HANDLE) xrDestroySpace(leftControllerSpace_);
 		if (rightControllerSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightControllerSpace_);
+		if (leftGripAction_ != XR_NULL_HANDLE) xrDestroyAction(leftGripAction_);
+		if (rightGripAction_ != XR_NULL_HANDLE) xrDestroyAction(rightGripAction_);
+		if (leftTriggerAction_ != XR_NULL_HANDLE) xrDestroyAction(leftTriggerAction_);
+		if (rightTriggerAction_ != XR_NULL_HANDLE) xrDestroyAction(rightTriggerAction_);
+		if (leftMoveAction_ != XR_NULL_HANDLE) xrDestroyAction(leftMoveAction_);
+		if (rightTurnAction_ != XR_NULL_HANDLE) xrDestroyAction(rightTurnAction_);
+		if (leftControllerPoseAction_ != XR_NULL_HANDLE) xrDestroyAction(leftControllerPoseAction_);
+		if (rightControllerPoseAction_ != XR_NULL_HANDLE) xrDestroyAction(rightControllerPoseAction_);
 		if (session_ != XR_NULL_HANDLE) {
 			if (sessionRunning_) xrEndSession(session_);
 			xrDestroySession(session_);
@@ -434,9 +471,18 @@ private:
 		XrPath touchProfile = XR_NULL_PATH;
 		XrPath leftGripPose = XR_NULL_PATH;
 		XrPath rightGripPose = XR_NULL_PATH;
+		XrPath leftThumbstick = XR_NULL_PATH, rightThumbstick = XR_NULL_PATH;
+		XrPath leftTriggerClick = XR_NULL_PATH, rightTriggerClick = XR_NULL_PATH;
+		XrPath leftSqueezeClick = XR_NULL_PATH, rightSqueezeClick = XR_NULL_PATH;
 		CheckXr(xrStringToPath(instance_, "/interaction_profiles/oculus/touch_controller", &touchProfile), "xrStringToPath(Touch profile)", instance_);
 		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/grip/pose", &leftGripPose), "xrStringToPath(left grip pose)", instance_);
 		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/grip/pose", &rightGripPose), "xrStringToPath(right grip pose)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/thumbstick", &leftThumbstick), "xrStringToPath(left thumbstick)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/thumbstick", &rightThumbstick), "xrStringToPath(right thumbstick)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/trigger/click", &leftTriggerClick), "xrStringToPath(left trigger)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/trigger/click", &rightTriggerClick), "xrStringToPath(right trigger)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/squeeze/click", &leftSqueezeClick), "xrStringToPath(left squeeze)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/squeeze/click", &rightSqueezeClick), "xrStringToPath(right squeeze)", instance_);
 
 		XrActionCreateInfo actionInfo{XR_TYPE_ACTION_CREATE_INFO};
 		actionInfo.actionType = XR_ACTION_TYPE_POSE_INPUT;
@@ -450,9 +496,28 @@ private:
 		std::strncpy(actionInfo.localizedActionName, "Right controller pose", XR_MAX_LOCALIZED_ACTION_NAME_SIZE - 1);
 		CheckXr(xrCreateAction(controllerActionSet_, &actionInfo, &rightControllerPoseAction_), "xrCreateAction(right controller pose)", instance_);
 
+		auto createAction = [&](XrActionType type, XrPath hand, const char* name, const char* label, XrAction& output) {
+			XrActionCreateInfo info{XR_TYPE_ACTION_CREATE_INFO};
+			info.actionType = type;
+			info.countSubactionPaths = 1;
+			info.subactionPaths = &hand;
+			std::strncpy(info.actionName, name, XR_MAX_ACTION_NAME_SIZE - 1);
+			std::strncpy(info.localizedActionName, label, XR_MAX_LOCALIZED_ACTION_NAME_SIZE - 1);
+			CheckXr(xrCreateAction(controllerActionSet_, &info, &output), name, instance_);
+		};
+		createAction(XR_ACTION_TYPE_VECTOR2F_INPUT, leftHandPath_, "move_stick", "Move stick", leftMoveAction_);
+		createAction(XR_ACTION_TYPE_VECTOR2F_INPUT, rightHandPath_, "turn_stick", "Turn stick", rightTurnAction_);
+		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_trigger", "Left trigger", leftTriggerAction_);
+		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_trigger", "Right trigger", rightTriggerAction_);
+		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_grip", "Left grip", leftGripAction_);
+		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_grip", "Right grip", rightGripAction_);
+
 		const XrActionSuggestedBinding bindings[]{
 			{leftControllerPoseAction_, leftGripPose},
-			{rightControllerPoseAction_, rightGripPose}
+			{rightControllerPoseAction_, rightGripPose},
+			{leftMoveAction_, leftThumbstick}, {rightTurnAction_, rightThumbstick},
+			{leftTriggerAction_, leftTriggerClick}, {rightTriggerAction_, rightTriggerClick},
+			{leftGripAction_, leftSqueezeClick}, {rightGripAction_, rightSqueezeClick}
 		};
 		XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
 		suggested.interactionProfile = touchProfile;
@@ -483,21 +548,65 @@ private:
 
 	void PollControllerPoses(XrTime displayTime)
 	{
-		if (!controllerBindingsAvailable_) return;
+		if (!controllerBindingsAvailable_ || sessionState_ != XR_SESSION_STATE_FOCUSED) { NeutralizeInput(); return; }
 		XrActiveActionSet activeSet{controllerActionSet_, XR_NULL_PATH};
 		XrActionsSyncInfo syncInfo{XR_TYPE_ACTIONS_SYNC_INFO};
 		syncInfo.countActiveActionSets = 1;
 		syncInfo.activeActionSets = &activeSet;
 		const XrResult syncResult = xrSyncActions(session_, &syncInfo);
 		if (XR_FAILED(syncResult)) {
+			NeutralizeInput();
 			if (!loggedActionSyncFailure_) {
 				LogXrFailure("xrSyncActions", syncResult, instance_);
 				loggedActionSyncFailure_ = true;
 			}
 			return;
 		}
+		input_.move = {};
+		controllerPoseValid_[0] = controllerPoseValid_[1] = false;
+		input_.moveActive = PollStick(leftMoveAction_, leftHandPath_, input_.move);
+		vr::input::Stick rightStick;
+		input_.turnActive = PollStick(rightTurnAction_, rightHandPath_, rightStick);
+		input_.snapTurnRadians = vr::input::UpdateSnapTurn(snapTurnState_, input_.turnActive, rightStick.x);
+		PollButton(leftTriggerAction_, leftHandPath_, leftTriggerDown_, input_.leftTrigger);
+		PollButton(rightTriggerAction_, rightHandPath_, rightTriggerDown_, input_.rightTrigger);
+		PollButton(leftGripAction_, leftHandPath_, leftGripDown_, input_.leftGrip);
+		PollButton(rightGripAction_, rightHandPath_, rightGripDown_, input_.rightGrip);
 		PollControllerPose(leftControllerPoseAction_, leftHandPath_, leftControllerSpace_, displayTime, "left");
 		PollControllerPose(rightControllerPoseAction_, rightHandPath_, rightControllerSpace_, displayTime, "right");
+	}
+
+	void NeutralizeInput()
+	{
+		input_ = {};
+		leftTriggerDown_ = rightTriggerDown_ = leftGripDown_ = rightGripDown_ = false;
+		vr::input::UpdateSnapTurn(snapTurnState_, false, 0.0f);
+		controllerPoseValid_[0] = controllerPoseValid_[1] = false;
+	}
+
+	bool PollStick(XrAction action, XrPath hand, vr::input::Stick& output)
+	{
+		XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
+		info.action = action;
+		info.subactionPath = hand;
+		XrActionStateVector2f state{XR_TYPE_ACTION_STATE_VECTOR2F};
+		if (XR_FAILED(xrGetActionStateVector2f(session_, &info, &state)) || state.isActive != XR_TRUE) {
+			output = {};
+			return false;
+		}
+		output = vr::input::ApplyRadialDeadzone(state.currentState.x, state.currentState.y, 0.15f);
+		return true;
+	}
+
+	void PollButton(XrAction action, XrPath hand, bool& previous, vr::input::ButtonEdges& output)
+	{
+		XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
+		info.action = action;
+		info.subactionPath = hand;
+		XrActionStateBoolean state{XR_TYPE_ACTION_STATE_BOOLEAN};
+		const XrResult result = xrGetActionStateBoolean(session_, &info, &state);
+		output = vr::input::UpdateButton(XR_SUCCEEDED(result) && state.isActive == XR_TRUE,
+			state.currentState == XR_TRUE, previous);
 	}
 
 	void PollControllerPose(XrAction action, XrPath handPath, XrSpace handSpace, XrTime displayTime, const char* hand)
@@ -506,11 +615,17 @@ private:
 		getInfo.action = action;
 		getInfo.subactionPath = handPath;
 		XrActionStatePose poseState{XR_TYPE_ACTION_STATE_POSE};
-		if (XR_FAILED(xrGetActionStatePose(session_, &getInfo, &poseState)) || poseState.isActive != XR_TRUE) return;
+		const int index = hand[0] == 'l' ? 0 : 1;
+		if (XR_FAILED(xrGetActionStatePose(session_, &getInfo, &poseState)) || poseState.isActive != XR_TRUE) {
+			controllerPoseValid_[index] = false;
+			return;
+		}
 		XrSpaceLocation location{XR_TYPE_SPACE_LOCATION};
-		if (XR_FAILED(xrLocateSpace(handSpace, appSpace_, displayTime, &location))) return;
+		if (XR_FAILED(xrLocateSpace(handSpace, appSpace_, displayTime, &location))) { controllerPoseValid_[index] = false; return; }
 		const XrSpaceLocationFlags requiredFlags = XR_SPACE_LOCATION_ORIENTATION_VALID_BIT | XR_SPACE_LOCATION_POSITION_VALID_BIT;
-		if ((location.locationFlags & requiredFlags) != requiredFlags) return;
+		controllerPoseValid_[index] = (location.locationFlags & requiredFlags) == requiredFlags;
+		if (!controllerPoseValid_[index]) return;
+		controllerPoses_[index] = location.pose;
 		bool* logged = std::strcmp(hand, "left") == 0 ? &loggedLeftControllerPose_ : &loggedRightControllerPose_;
 		if (!*logged) {
 			__android_log_print(ANDROID_LOG_INFO, kLogTag, "OpenXR %s Touch controller pose is tracked", hand);
@@ -679,6 +794,9 @@ private:
 	XrActionSet controllerActionSet_{XR_NULL_HANDLE};
 	XrAction leftControllerPoseAction_{XR_NULL_HANDLE};
 	XrAction rightControllerPoseAction_{XR_NULL_HANDLE};
+	XrAction leftMoveAction_{XR_NULL_HANDLE}, rightTurnAction_{XR_NULL_HANDLE};
+	XrAction leftTriggerAction_{XR_NULL_HANDLE}, rightTriggerAction_{XR_NULL_HANDLE};
+	XrAction leftGripAction_{XR_NULL_HANDLE}, rightGripAction_{XR_NULL_HANDLE};
 	XrPath leftHandPath_{XR_NULL_PATH};
 	XrPath rightHandPath_{XR_NULL_PATH};
 	XrSpace leftControllerSpace_{XR_NULL_HANDLE};
@@ -691,6 +809,11 @@ private:
 	bool loggedActionSyncFailure_{};
 	bool loggedLeftControllerPose_{};
 	bool loggedRightControllerPose_{};
+	QuestInputFrame input_{};
+	vr::input::SnapTurnState snapTurnState_{};
+	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
+	XrPosef controllerPoses_[2]{};
+	bool controllerPoseValid_[2]{};
 	EGLDisplay display_{EGL_NO_DISPLAY};
 	EGLConfig config_{};
 	EGLSurface surface_{EGL_NO_SURFACE};
@@ -705,6 +828,7 @@ private:
 	GLuint depthBuffer_{};
 	GLint mvpLocation_{-1};
 	XrTime lastDisplayTime_{};
+	float virtualYawRadians_{};
 	entornvgi::platform::android::QuestSceneRenderer sceneRenderer_;
 };
 
