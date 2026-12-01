@@ -2,7 +2,7 @@
 
 Actualizado: 2026-12-01. Objetivo de entrega: 2026-12-18. Coordinación local, sin push, PR, publicación ni cambios a `master`.
 
-Estado de prueba del APK candidato `3e76c5074c41d967e851d66a1614108fcdf143f4`: artefacto preservado y sus hashes de fuentes clave coinciden con el checkout. Windows Debug/Release y CTest 26/26 por configuración ya pasaron. ADB 37.0.3 está en el SDK persistente, pero ahora no detecta ninguna Quest; por tanto instalación, ejecución autónoma, visual, mandos, manos, colisiones y puertas siguen pendientes de prueba física. No reemplazar este APK con un artefacto histórico al preparar esa prueba.
+APK candidato actual del código `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d`: Gradle compiló arm64-v8a tras corregir la interpretación sRGB de texturas de color; firma, manifest, ABI y bundle se verificaron. El APK previo sigue conservado. Windows Debug/Release y CTest 26/26 por configuración pasaron para los módulos compartidos; el cambio nuevo es Android-only y no se recompilaron esas configuraciones en este paso. ADB 37.0.3 no enumera ahora una Quest, así que instalación, visual, mandos, manos, colisiones y puertas siguen pendientes de prueba física. Instalar el artefacto actual, no un candidato histórico.
 
 ## Alcance
 

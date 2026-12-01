@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado actualizado (2026-12-01), checkout `3e76c5074c41d967e851d66a1614108fcdf143f4`: APK ARM64 `0.1.0-dev`/versionCode 1, 45,631,562 bytes, SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f`; firma v2/manifest/ABI y permiso Meta de hand tracking verificados. El JSON del artefacto registra ese commit y los SHA-256 de `QuestEntry.cpp`, `VrSpaceTransforms.h` y el renderer de manos; los cuatro hashes se comprobaron de nuevo contra el checkout y coinciden. Artefacto: `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk`. ADB 37.0.3 está en el SDK persistente `U:\Android\EscapeTheUAB\QuestNative`, pero `adb devices -l` lista cero dispositivos; no se instaló ni arrancó. Windows Debug/Release y CTest 26/26 cada uno; ver [VALIDATION.md](VALIDATION.md). Cachés persistentes Android/vcpkg externas al worktree; builds específicos en `build/` local.
+Estado actualizado (2026-12-01), código fuente `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d`: APK ARM64 `0.1.0-dev`/versionCode 1, 45,631,562 bytes, SHA-256 `95f90158b9e07d36a82234ac6491140151f52de896afe3dc8d5cd4049bb054b3`; firma v2/manifest/ABI y permiso Meta de hand tracking verificados. El artefacto `build/quest-artifacts/app-local-debug-ed0ead3-srgb-color-textures.apk` añade carga sRGB para PNG/OBJ diffuse y GLB base color. ADB 37.0.3 está en el SDK persistente `U:\Android\EscapeTheUAB\QuestNative`, pero `adb devices -l` no enumera dispositivos; no se instaló ni arrancó. Prueba física pendiente; ver [VALIDATION.md](VALIDATION.md). Cachés persistentes Android/vcpkg externas al worktree; builds específicos en `build/` local.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
@@ -47,10 +47,10 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde la raíz del repositorio, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   APK preservado para esta sesión: `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f` (45,631,562 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. El sidecar registra el commit `3e76c5074c41d967e851d66a1614108fcdf143f4` y los hashes de los fuentes Android clave coinciden con el checkout. Confirma hash y firma justo antes de instalar.
+   APK preservado para esta sesión: `build/quest-artifacts/app-local-debug-ed0ead3-srgb-color-textures.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `95f90158b9e07d36a82234ac6491140151f52de896afe3dc8d5cd4049bb054b3` (45,631,562 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. El sidecar registra el commit `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d` y los hashes de fuentes Android clave. Confirma hash y firma justo antes de instalar.
 
    ```bash
-   APK=build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk
+   APK=build/quest-artifacts/app-local-debug-ed0ead3-srgb-color-textures.apk
    test -f "$APK" && sha256sum "$APK"
    adb -s <serial> install -r "$APK"
    ```

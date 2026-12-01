@@ -2,15 +2,17 @@
 
 Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o reporte humano verificable. La preparación del APK, la compilación y la ejecución física son estados separados.
 
-## Comprobación del candidato actual `3e76c5074c41d967e851d66a1614108fcdf143f4` (2026-12-01)
+## Comprobación del candidato actual `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d` (2026-12-01)
 
 | Capa | Resultado | Evidencia y límite |
 |---|---|---|
-| Árbol | PASS | Rama `feature/quest-native-multiplatform`, HEAD `3e76c5074c41d967e851d66a1614108fcdf143f4`; checkout limpio antes de esta actualización documental. No se modificó master ni otros worktrees. |
-| APK preservado | PASS — identidad de artefacto | `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk`, 45,631,562 bytes, SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f`; sidecar reporta source commit igual al HEAD y `sourceWorkingTreeDirty=false`. Los cuatro hashes de fuentes registrados (QuestEntry, transformaciones de espacio y renderer/header de manos) se recalcularon y coincidieron. Metadatos: `localDebug`, version `0.1.0-dev`/code 1, package local, ABI arm64-v8a, firma v2 verificada. |
-| Windows Debug/Release | PASS — compilación | Ambos builds se completaron para este HEAD. No se lanzó el juego. |
-| CTest | PASS — automático | 26/26 en Debug y 26/26 en Release, incluidas `OpenXRTests`, `VistaVRTests`, `PhysicsTests` y `NetJuegoTests`. |
-| ADB / Quest | PENDIENTE — dispositivo ausente | ADB 37.0.3 `devices -l` no enumeró dispositivos. No se instaló ni arrancó este APK; iluminación, tracking, controles, manos, colisiones, puertas, puzles y estabilidad no tienen resultado físico para este candidato. |
+| Árbol | PASS | Rama `feature/quest-native-multiplatform`, commit de código `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d`; cambio GLES local a `QuestSceneRenderer.cpp`. Sin modificación a master ni otros worktrees. |
+| Android build | PASS | `tools/quest-android-environment.ps1 -ToolchainRoot U:\Android\EscapeTheUAB\QuestNative -BuildApk`; Gradle `:app:assembleLocalDebug` `BUILD SUCCESSFUL`, 35 tareas, 6 ejecutadas y 29 up-to-date. CMake compiló el renderer para `arm64-v8a`. |
+| APK preservado | PASS — identidad de artefacto | `build/quest-artifacts/app-local-debug-ed0ead3-srgb-color-textures.apk`, 45,631,562 bytes, SHA-256 `95f90158b9e07d36a82234ac6491140151f52de896afe3dc8d5cd4049bb054b3`. Sidecar registra source commit igual al commit de código, `sourceWorkingTreeDirty=false` al construir y hashes de QuestEntry, transforms, manos y QuestSceneRenderer. `apksigner` verifica v2; `aapt` confirma package local, NativeActivity, SDK 32/34, ABI `arm64-v8a` y hand tracking opcional. |
+| Recursos | PASS — paquete | `packageQuestAssets` incluyó 146 archivos (36,476,389 bytes), bundle SHA-256 `159c1f82b94ea7a4c81be6614131ffda5b5bb1c75916d2e7191be0274b20e971`. Tests `test_package_quest_assets.py`: 2/2; VS project `--check`: 103 fuentes. |
+| Corrección sRGB | COMPILED; VISUAL PENDING | PNG/OBJ diffuse y GLB base color usan `GL_SRGB8_ALPHA8`; OpenXR selecciona sRGB swapchain cuando está disponible. Este ajuste es una corrección basada en las reglas GLES/OpenXR; falta comparar el resultado dentro del visor. |
+| Windows Debug/Release y CTest | PASS PREVIO AL CAMBIO GLES | Debug/Release y CTest 26/26 por configuración pasaron en el código compartido previo (`3e76c50`). El único cambio de código posterior está en el renderer Android excluido de Windows; no se repitieron builds/tests desktop en este paso. No se lanzó el juego. |
+| ADB / Quest | PENDIENTE — dispositivo ausente | ADB 37.0.3 `devices -l` no enumeró dispositivos. Este APK no se instaló ni arrancó; imagen, controles, tracking, manos, colisiones, puertas, puzles y estabilidad siguen sin resultado físico. |
 
 ## Sesión actual (2026-12-01) — APK de fuentes Quest Native `5382d5a45a9a38bb432f9d4f335a05e6531e2d73`
 

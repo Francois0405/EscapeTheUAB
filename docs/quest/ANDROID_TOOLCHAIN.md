@@ -2,14 +2,15 @@
 
 ## Último APK candidato conservado (2026-12-01)
 
-- Checkout fuente: `3e76c5074c41d967e851d66a1614108fcdf143f4`. Artefacto `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk`, version `0.1.0-dev`/code 1, ABI `arm64-v8a`, 45,631,562 bytes, SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f`.
-- El sidecar declara `sourceWorkingTreeDirty=false`; los hashes registrados de `QuestEntry.cpp`, `VrSpaceTransforms.h` y el renderer de manos fueron recalculados y coinciden con el checkout. Firma v2 verificada y manifest/package confirmados.
-- Platform Tools 37.0.3 existe en `U:\Android\EscapeTheUAB\QuestNative\android-sdk\platform-tools`; `adb devices -l` mostró cero dispositivos en esta comprobación. El artefacto está preservado, pero no se instaló ni ejecutó en Quest.
-- Windows Debug/Release y CTest 26/26 por configuración ya habían terminado correctamente en esta revisión; ver el registro por SHA en [VALIDATION.md](VALIDATION.md).
+- Código fuente: commit `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d`. Artefacto `build/quest-artifacts/app-local-debug-ed0ead3-srgb-color-textures.apk`, version `0.1.0-dev`/code 1, ABI `arm64-v8a`, 45,631,562 bytes, SHA-256 `95f90158b9e07d36a82234ac6491140151f52de896afe3dc8d5cd4049bb054b3`.
+- Gradle `:app:assembleLocalDebug` compiló C++ ARM64; el empaquetador incluyó 146 archivos (36,476,389 bytes), bundle SHA-256 `159c1f82b94ea7a4c81be6614131ffda5b5bb1c75916d2e7191be0274b20e971`. PNG/OBJ diffuse y GLB base color ahora se suben como `GL_SRGB8_ALPHA8`.
+- Sidecar `app-local-debug-ed0ead3-srgb-color-textures.apk.json`: `sourceWorkingTreeDirty=false` al empaquetar y hashes de entrada, transforms, manos y `QuestSceneRenderer.cpp`. Firma v2 verificada; manifest/package confirman NativeActivity, `org.escapetheuab.game.local`, hand tracking opcional y ABI arm64-v8a.
+- Platform Tools 37.0.3 existe en `U:\Android\EscapeTheUAB\QuestNative\android-sdk\platform-tools`; la última comprobación ADB mostró cero dispositivos. Este artefacto no se instaló ni ejecutó físicamente.
+- Los dos tests del empaquetador Quest pasan y el proyecto VS tiene 103 fuentes sincronizadas. Windows Debug/Release y CTest 26/26 pasaron para el código desktop sin cambios; no se repitieron después de esta modificación Android-only. Ver [VALIDATION.md](VALIDATION.md).
 
 ## Registro de compilación en commit `c7e1dcbbe2f13e256d9e5b64527769108632a566`
 
-Este registro conserva la evidencia de esa compilación. El candidato posterior de `3e76c5074c41d967e851d66a1614108fcdf143f4` está descrito al inicio y tiene artefacto/hash distintos.
+Este registro conserva la evidencia de esa compilación. Los candidatos posteriores de `3e76c5074c41d967e851d66a1614108fcdf143f4` y `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d` están descritos arriba y tienen artefactos/hashes distintos.
 
 - Toolchain persistente instalado fuera de cualquier worktree, en una raíz local elegida al invocar `-ToolchainRoot`. SDK, NDK, CMake, Platform Tools y Command-line Tools viven bajo `android-sdk/`; cachés compartidas en `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries`. `android/app/build` y `android/app/.cxx` siguen siendo específicos del worktree.
 - JDK 17.0.20+8 reutilizado desde la caché existente de Gradle. Sin cambios globales a PATH, JAVA_HOME ni configuración del sistema.
