@@ -27,10 +27,10 @@ const game::interaction::InteractionContext& interactionBindings()
 		[]
 		{
 			hiritiAnimator.DiscoverByInteraction();
-			if (hiritiAnimator.MarkGrabbed())
-				playHiritiSoundCue("assets/audio/hirity/story/lohashechobien.ogg");
+			hiritiAnimator.MarkGrabbed();
+			triggerHirityDialogue("interaction.grab");
 		},
-		[](float carga) { hiritiAnimator.MarkThrownByPlayer(carga); }
+		[](float carga) { hiritiAnimator.MarkThrownByPlayer(carga); triggerHirityDialogue("interaction.throw"); }
 	};
 	return contexto;
 }

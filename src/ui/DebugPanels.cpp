@@ -4,11 +4,13 @@
 #include "imgui.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <string>
 #include <vector>
 
 #include "src/animation/DoorAnimation.h"
 #include "src/animation/GlbAnimatedObjects.h"
+#include "src/audio/SubtitleManager.h"
 #include "src/gameplay/player/FpsMovement.h"
 #include "src/networking/replication/Game/SceneNetworkState.h"
 #include "src/networking/replication/NetGame.h"
@@ -62,6 +64,27 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 	ImGui::SliderFloat("Intensidad walking", &walkSwayIntensity, 0.0f, 0.08f, "%.3f");
 	ImGui::SliderFloat("Intensidad mouse", &mouseSwayIntensity, 0.0f, 0.003f, "%.4f");
 	ImGui::Text("deltaTime: %.4f s", deltaFPS);
+	ImGui::End();
+
+	ImGui::Begin("Hirity");
+	ImGui::TextUnformatted("Modelo actual: expresiones visuales pendientes de integracion.");
+	const auto dialogues = context.hirityDialogues.DialogueLines();
+	static int selected = 0;
+	if (!dialogues.empty())
+	{
+		selected = std::clamp(selected, 0, static_cast<int>(dialogues.size()) - 1);
+		if (ImGui::BeginCombo("Frase", dialogues[selected].id.c_str()))
+		{
+			for (int i = 0; i < static_cast<int>(dialogues.size()); ++i)
+				if (ImGui::Selectable(dialogues[i].id.c_str(), selected == i)) selected = i;
+			ImGui::EndCombo();
+		}
+		ImGui::TextWrapped("%s", dialogues[selected].text.c_str());
+		std::error_code error;
+		ImGui::Text("Grabacion: %s", std::filesystem::is_regular_file(dialogues[selected].audio, error) ? "disponible" : "pendiente");
+		if (ImGui::Button("Previsualizar frase")) context.triggerHirityDialogue(dialogues[selected].id, true);
+	}
+	if (ImGui::Button("Reiniciar historial de dialogos")) context.resetHirityDialogue();
 	ImGui::End();
 
 	ImGui::Begin("Movimiento FPS");

@@ -10,6 +10,7 @@
 #include "src/app/VrToggle.h"
 #include "src/app/adapters/SessionAdapters.h"
 #include "src/app/adapters/InteractionAdapters.h"
+#include "src/app/adapters/HirityAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/legacy_vgi/VgiMainWindow.h"
 
@@ -148,7 +149,9 @@ void draw_Menu_ImGui()
 			demoDoorPlayback, demoDoorAngle, showColliders, hiritiFollowPlayerEnabled, hiritiFollowStopDistance, hiritiFollowMaxSpeed,
 			stereoTestMode, openXrManager,
 			physicsWorld, physicsScene, fallingCubeDemo, networkGame, sceneObjects, animatedObjects,
-			[] { startDemoDoor(); }, [] { toggleOpenXr(); }, retroSettings },
+			[] { startDemoDoor(); }, [] { toggleOpenXr(); }, retroSettings, subtitleManager,
+			[](const std::string& id, bool force) { return triggerHirityDialogue(id, force); },
+			[] { subtitleManager.ResetDialogue([](unsigned int id) { audioManager.stopOneShot(id); }); } },
 		// Subtitulos
 		{ subtitleManager, retroSettings, [](unsigned int id) { return audioManager.isPlaying(id); },
 			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); } },

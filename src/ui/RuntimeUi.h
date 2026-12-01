@@ -5,6 +5,7 @@
 // All drawing is ImGui-native and happens after the PS1 scene pass.
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 #include <glm/glm.hpp>
 
@@ -121,6 +122,9 @@ namespace runtimeui
 		std::function<void()> startDoorDemo;
 		std::function<void()> toggleOpenXR;
 		retro::Settings& retroSettings;
+		subtitles::Manager& hirityDialogues;
+		std::function<bool(const std::string&, bool)> triggerHirityDialogue;
+		std::function<void()> resetHirityDialogue;
 	};
 
 	struct FrameContext

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <cmath>
 
 namespace subtitles
 {
@@ -36,6 +37,13 @@ namespace subtitles
 				l.priority = e.value("priority", 0);
 				l.caption = e.value("category", std::string("dialogue")) == "caption";
 				l.verified = e.value("verified", false);
+				l.event = e.value("event", std::string());
+				l.expression = e.value("expression", std::string("normal"));
+				l.cooldown = e.value("cooldown_seconds", 0.0f);
+				l.silentDuration = e.value("subtitle_duration_seconds", 4.0f);
+				l.once = e.value("once", false);
+				if (!std::isfinite(l.cooldown) || l.cooldown < 0 || !std::isfinite(l.silentDuration) || l.silentDuration <= 0)
+				{ error = "duracion o cooldown no valido en " + l.id; return false; }
 				if (e.contains("segments"))
 					for (const auto& s : e.at("segments"))
 					{
@@ -56,6 +64,7 @@ namespace subtitles
 			}
 			lines = std::move(nuevas);
 			active.clear();
+			ResetDialogue();
 			return true;
 		}
 		catch (const nlohmann::json::exception& e)
@@ -83,11 +92,56 @@ namespace subtitles
 		active.push_back({ clave, playback });
 	}
 
+	std::vector<Line> Manager::DialogueLines() const
+	{
+		std::vector<Line> result;
+		for (const auto& entry : lines) if (!entry.second.event.empty()) result.push_back(entry.second);
+		std::sort(result.begin(), result.end(), [](const Line& a, const Line& b) { return a.id < b.id; });
+		return result;
+	}
+
+	void Manager::Advance(float delta)
+	{
+		if (!std::isfinite(delta) || delta <= 0) return;
+		elapsed += delta;
+		for (auto& a : active) if (!a.playback) a.remaining -= delta;
+	}
+
+	void Manager::ResetDialogue(const std::function<void(unsigned int)>& stop)
+	{
+		const unsigned int previous = dialoguePlayback;
+		if (previous && stop) stop(previous);
+		elapsed = 0; lastPlayed.clear(); playedOnce.clear(); lastId.clear(); dialoguePlayback = 0; dialoguePriority = 0;
+		active.erase(std::remove_if(active.begin(), active.end(), [previous](const Active& a)
+			{ return !a.playback || (previous && a.playback == previous); }), active.end());
+	}
+
+	bool Manager::Trigger(const std::string& id, const std::function<unsigned int(const std::string&)>& play,
+		const std::function<bool(unsigned int)>& isPlaying, const std::function<void(unsigned int)>& stop, bool force)
+	{
+		const Line* line = nullptr;
+		for (const auto& entry : lines) if (entry.second.id == id && !entry.second.event.empty()) { line = &entry.second; break; }
+		if (!line) return false;
+		const auto last = lastPlayed.find(id);
+		if (!force && ((line->once && playedOnce.count(id)) || id == lastId ||
+			(last != lastPlayed.end() && elapsed - last->second < line->cooldown))) return false;
+		const bool busy = (dialoguePlayback && isPlaying(dialoguePlayback)) ||
+			std::any_of(active.begin(), active.end(), [](const Active& a) { return !a.playback && a.remaining > 0; });
+		if (!force && busy && line->priority <= dialoguePriority) return false;
+		if (dialoguePlayback && isPlaying(dialoguePlayback)) stop(dialoguePlayback);
+		active.erase(std::remove_if(active.begin(), active.end(), [](const Active& a) { return !a.playback; }), active.end());
+		dialoguePlayback = play(line->audio);
+		if (!dialoguePlayback) active.push_back({line->audio, 0, line->silentDuration});
+		dialoguePriority = line->priority;
+		lastPlayed[id] = elapsed; playedOnce.insert(id); lastId = id;
+		return true;
+	}
+
 	bool Manager::Current(const std::function<bool(unsigned int)>& isPlaying,
 		const std::function<float(unsigned int)>& cursorSeconds, Filter filter, Visible& out)
 	{
 		active.erase(std::remove_if(active.begin(), active.end(),
-			[&](const Active& a) { return !isPlaying(a.playback); }), active.end());
+			[&](const Active& a) { return a.playback ? !isPlaying(a.playback) : a.remaining <= 0; }), active.end());
 		const Line* mejor = nullptr;
 		const std::string* texto = nullptr;
 		for (const Active& a : active)
@@ -98,7 +152,7 @@ namespace subtitles
 			if ((linea.caption && !filter.captions) || (!linea.verified && !filter.unverified)) continue;
 			if (mejor && linea.priority < mejor->priority) continue;
 			const std::string* candidato = &linea.text;
-			if (!linea.segments.empty())
+			if (a.playback && !linea.segments.empty())
 			{
 				candidato = nullptr;
 				const float t = cursorSeconds(a.playback);

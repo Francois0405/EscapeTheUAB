@@ -5,6 +5,7 @@
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/GrabTrace.h"
+#include <filesystem>
 
 // State used only by this file.
 namespace
@@ -37,10 +38,22 @@ void playHiritiSoundCue(const std::string& ruta, float volumenBase)
 
 void updateHiritiBehaviour(bool puedeDescubrir, bool puedeProcesarColisiones, float delta)
 {
+	const bool descubierto = hiritiAnimator.IsDiscovered();
 	game::hiriti::UpdateHiriti(hiritiBindings(), puedeDescubrir, puedeProcesarColisiones, delta);
+	if (!descubierto && hiritiAnimator.IsDiscovered()) triggerHirityDialogue("intro.wakeup");
+}
+
+bool triggerHirityDialogue(const std::string& id, bool force)
+{
+	return subtitleManager.Trigger(id, [](const std::string& path) {
+		std::error_code error;
+		return std::filesystem::is_regular_file(path, error) ? audioManager.playOneShot(path) : 0u;
+	}, [](unsigned int playback) { return audioManager.isPlaying(playback); },
+		[](unsigned int playback) { audioManager.stopOneShot(playback); }, force);
 }
 
 void updateAmbientSound(bool activo, float delta)
 {
+	if (activo) subtitleManager.Advance(delta);
 	game::hiriti::UpdateAmbientAudio(hiritiBindings(), activo, delta);
 }

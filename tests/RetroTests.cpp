@@ -265,6 +265,20 @@ namespace
 		Check(!actual(), "clear drops active lines");
 		manager.OnPlay("assets/audio/hirity/story/holahirity.ogg", 0);
 		Check(!actual(), "failed playback adds nothing");
+
+		const auto noAudio = [](const std::string&) { return 0u; };
+		const auto stop = [](unsigned int) {};
+		Check(manager.Trigger("interaction.grab", noAudio, suena, stop), "missing recording triggers dialogue");
+		Check(actual() && linea.text == "¡Hola! ¿Me llevas de excursión?" && !linea.verified,
+			"missing recording displays its unverified subtitle");
+		Check(!manager.Trigger("ambient.academic_01", noAudio, suena, stop), "lower priority waits for active dialogue");
+		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "tutorial interrupts lower priority dialogue");
+		Check(actual() && linea.text == "Prueba a abrir esa puerta. A ver si tenemos suerte.", "new subtitle replaces old subtitle");
+		manager.Advance(30.0f);
+		Check(!actual(), "silent subtitle expires");
+		Check(!manager.Trigger("tutorial.door", noAudio, suena, stop), "once dialogue cannot repeat");
+		manager.ResetDialogue();
+		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "reset permits dialogue again");
 	}
 }
 

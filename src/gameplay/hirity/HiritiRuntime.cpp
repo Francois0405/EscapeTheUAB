@@ -242,14 +242,7 @@ namespace game::hiriti
 		if (hiritiAnimator.Update(puedeDescubrir, origen, direccion, centro, radioHiriti(*hiriti)))
 		{
 			hiritiFollowPlayerEnabled = true;
-			static std::mt19937 generador(std::random_device{}());
-			static std::uniform_int_distribution<int> probabilidadGallego(1, 5);
-			const char* saludo = probabilidadGallego(generador) == 1
-				? "assets/audio/hirity/story/holahiritygallego.ogg"
-				: "assets/audio/hirity/story/holahirity.ogg";
-			PlayHiritiSound(context, saludo);
-
-			// La primera mirada y su sonido pueden ser locales, pero solo el host/offline impulsa el cuerpo.
+			// Solo el host/offline impulsa el cuerpo; el adaptador activa el dialogo local.
 			if (puedeProcesarColisiones &&
 				!physicsScene->PushDynamicObject(indice, glm::vec3(0.0f, 0.0f, 0.75f)))
 				std::cerr << "No se pudo dar el impulso inicial a Hiriti.\n";

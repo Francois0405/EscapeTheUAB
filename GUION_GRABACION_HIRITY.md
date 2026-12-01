@@ -2,7 +2,7 @@
 
 Carpeta base: `assets/audio/hirity/dialogue/`. Copiar cada OGG a la ruta indicada. Todas las frases están pendientes de grabación y escucha. La asignación facial es provisional.
 
-El catálogo está preparado, pero los eventos y la reproducción automática todavía no están conectados al juego. Copiar los archivos no los activará hasta completar esa integración.
+El catálogo está preparado; descubrimiento, agarre y lanzamiento están conectados. Las demás frases requieren conectar sus eventos al juego antes de poder activarse automáticamente. Copiar los OGG de las frases conectadas permite reproducirlos sin cambiar código.
 
 | ID | Frase exacta | Archivo de destino | Interpretación | Expresión | Prioridad |
 |---|---|---|---|---|---|
