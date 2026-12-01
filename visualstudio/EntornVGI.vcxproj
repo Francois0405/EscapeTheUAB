@@ -109,6 +109,7 @@
     <ClCompile Include="..\src\editor\SceneEditor.cpp" />
     <ClCompile Include="..\src\editor\SceneSerializer.cpp" />
     <ClCompile Include="..\src\gameplay\hirity\HiritiRuntime.cpp" />
+    <ClCompile Include="..\src\gameplay\interaction\InteractionQueries.cpp" />
     <ClCompile Include="..\src\gameplay\interaction\InteractionRuntime.cpp" />
     <ClCompile Include="..\src\gameplay\player\PlayerRuntime.cpp" />
     <ClCompile Include="..\src\gameplay\slidingPuzzle\slidingPuzzle.cpp" />
@@ -224,10 +225,12 @@
     <ClInclude Include="..\src\gameplay\hirity\HiritiAudioTimer.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiRuntime.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiSoundVolume.h" />
+    <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionRuntime.h" />
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h" />
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h" />
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h" />
+    <ClInclude Include="..\src\gameplay\player\VrMovement.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.h" />
     <ClInclude Include="..\src\legacy_vgi\constants.h" />
@@ -297,6 +300,7 @@
     <ClInclude Include="..\src\ui\UiScale.h" />
     <ClInclude Include="..\src\vr\OpenXRManager.h" />
     <ClInclude Include="..\src\vr\StereoView.h" />
+    <ClInclude Include="..\src\vr\VrInputState.h" />
     <ClInclude Include="..\src\vr\VrView.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

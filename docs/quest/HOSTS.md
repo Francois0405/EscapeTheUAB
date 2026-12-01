@@ -1,12 +1,12 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01): SDK persistente recuperado y APK ARM64 actual compilado. ADB 37.0.3 del SDK recuperado lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores. Windows Debug y Release siguen bloqueados al compilar Bullet con MSVC 14.51.36231 (`C1083: Cannot open compiler generated file: '': Invalid argument`). CTest no encontró pruebas porque CMake no configuró.
+Estado de esta sesión (2026-12-01): SDK persistente recuperado y APK ARM64 actual compilado. ADB 37.0.3 del SDK recuperado lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores. Windows Debug y Release compilaron desde directorios cortos exclusivos del worktree; CTest pasó 26/26 en ambos. El launcher admite BuildDirectory externo para conservar el arreglo de rutas cortas.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
 ## Windows local disponible
 
-Registro histórico del 2026-11-29: Windows Debug y Release compilaron con el launcher; CTest dio 21/25 en ambas, con fallos `SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests` y `RetroTests`. El generador VS `--check` pasó. Esto no valida el merge actual. El entorno de vcpkg ahora descarga en caché persistente; la build actual llega a compilar Bullet pero falla con C1083; ver [VALIDATION.md](VALIDATION.md).
+Registro histórico del 2026-11-29: Windows Debug y Release compilaron con el launcher; CTest dio 21/25 en ambas, con fallos `SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests` y `RetroTests`. En esta base, Debug y Release compilaron desde directorios cortos exclusivos del worktree; CTest pasó 26/26 en ambos y el generador VS quedó sincronizado. El C1083 se evitó acortando el árbol completo de build de vcpkg, no cambiando el código ni sus tests. Para no volver al directorio profundo predeterminado, el launcher admite `-BuildDirectory <ruta>` o `ESCAPETHEUAB_WINDOWS_BUILD_DIR` como raíz común (añade `windows-debug`/`windows-release`). Ver [VALIDATION.md](VALIDATION.md).
 
 ## MacBook M1 Pro — ejecutar por una persona con acceso
 
