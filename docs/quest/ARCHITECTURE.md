@@ -113,7 +113,7 @@ Perfil `/interaction_profiles/oculus/touch_controller`. "Validado" solo cuando C
 
 | Entrada | Acción OpenXR | Efecto en el juego (código compartido) | Estado |
 |---|---|---|---|
-| Joystick izquierdo | `move_stick` (vector2) | `VrMovementVector` + `HorizontalHeadForward`, física Bullet | Validado (movimiento) |
+| Joystick izquierdo | `move_stick` (vector2) | Continuo: `VrMovementVector` + `HorizontalHeadForward` a la velocidad elegida (1,4 m/s equilibrado). Teletransporte: adelante apunta el arco, soltar salta | Validado (continuo); teletransporte pendiente |
 | Joystick derecho (horizontal) | `turn_stick` (vector2) | `vr::input::UpdateTurn`: giro suave (defecto) o 30° por saltos | Validado (suave) |
 | Clics de los joysticks | — | Sin función (el clic accidental bajó el giro a 45 °/s; las preferencias están en el menú) | Retirado |
 | Gatillo derecho | `right_trigger` (float, umbral 0,55) | `InteractionRuntime::Interact`: abrir/cerrar puerta, mover pieza del puzle, agarrar; mantenido con objeto = carga de lanzamiento | Código (puertas sin confirmar por Carlos) |
