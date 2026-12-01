@@ -2,6 +2,8 @@
 
 Actualizado: 2026-12-01. Objetivo de entrega: 2026-12-18. Coordinación local, sin push, PR, publicación ni cambios a `master`.
 
+Estado de prueba del APK candidato `3e76c5074c41d967e851d66a1614108fcdf143f4`: artefacto preservado y sus hashes de fuentes clave coinciden con el checkout. Windows Debug/Release y CTest 26/26 por configuración ya pasaron. ADB 37.0.3 está en el SDK persistente, pero ahora no detecta ninguna Quest; por tanto instalación, ejecución autónoma, visual, mandos, manos, colisiones y puertas siguen pendientes de prueba física. No reemplazar este APK con un artefacto histórico al preparar esa prueba.
+
 ## Alcance
 
 Un repositorio C++20 que conserva el juego Windows, añade un host FPS macOS ARM64 y un cliente Meta Quest 3 Android ARM64 autónomo con OpenXR/GLES3 y ENet. La prioridad inmediata es una partida local VR con spawn, movimiento, colisiones, manos, puertas y puzles compartidos; después se valida la pareja LAN con host autoritativo. El actualizador completo no es requisito de la primera partida.

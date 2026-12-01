@@ -1,6 +1,15 @@
 # Entorno Android local para Quest
 
-## Estado actual (2026-12-01, fuente Quest `c7e1dcbbe2f13e256d9e5b64527769108632a566`)
+## Último APK candidato conservado (2026-12-01)
+
+- Checkout fuente: `3e76c5074c41d967e851d66a1614108fcdf143f4`. Artefacto `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk`, version `0.1.0-dev`/code 1, ABI `arm64-v8a`, 45,631,562 bytes, SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f`.
+- El sidecar declara `sourceWorkingTreeDirty=false`; los hashes registrados de `QuestEntry.cpp`, `VrSpaceTransforms.h` y el renderer de manos fueron recalculados y coinciden con el checkout. Firma v2 verificada y manifest/package confirmados.
+- Platform Tools 37.0.3 existe en `U:\Android\EscapeTheUAB\QuestNative\android-sdk\platform-tools`; `adb devices -l` mostró cero dispositivos en esta comprobación. El artefacto está preservado, pero no se instaló ni ejecutó en Quest.
+- Windows Debug/Release y CTest 26/26 por configuración ya habían terminado correctamente en esta revisión; ver el registro por SHA en [VALIDATION.md](VALIDATION.md).
+
+## Registro de compilación en commit `c7e1dcbbe2f13e256d9e5b64527769108632a566`
+
+Este registro conserva la evidencia de esa compilación. El candidato posterior de `3e76c5074c41d967e851d66a1614108fcdf143f4` está descrito al inicio y tiene artefacto/hash distintos.
 
 - Toolchain persistente instalado fuera de cualquier worktree, en una raíz local elegida al invocar `-ToolchainRoot`. SDK, NDK, CMake, Platform Tools y Command-line Tools viven bajo `android-sdk/`; cachés compartidas en `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries`. `android/app/build` y `android/app/.cxx` siguen siendo específicos del worktree.
 - JDK 17.0.20+8 reutilizado desde la caché existente de Gradle. Sin cambios globales a PATH, JAVA_HOME ni configuración del sistema.

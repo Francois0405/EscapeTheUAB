@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01): candidato APK ARM64 `0.1.0-dev`/versionCode 1, 45,631,562 bytes, SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f`; firma v2/manifest/ABI y permiso Meta de hand tracking verificados. Incluye yaw compartido para manos, aim/raycast y poses replicadas. Artefacto y JSON: `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.*`. ADB 37.0.3 lista cero dispositivos, así que no se instaló ni arrancó. Windows Debug/Release y CTest 26/26 cada uno; OpenXRTests añade cobertura del giro de posición y orientación; detalles en [VALIDATION.md](VALIDATION.md). Cachés persistentes Android/vcpkg externas al worktree; builds específicos en `build/` local.
+Estado actualizado (2026-12-01), checkout `3e76c5074c41d967e851d66a1614108fcdf143f4`: APK ARM64 `0.1.0-dev`/versionCode 1, 45,631,562 bytes, SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f`; firma v2/manifest/ABI y permiso Meta de hand tracking verificados. El JSON del artefacto registra ese commit y los SHA-256 de `QuestEntry.cpp`, `VrSpaceTransforms.h` y el renderer de manos; los cuatro hashes se comprobaron de nuevo contra el checkout y coinciden. Artefacto: `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk`. ADB 37.0.3 está en el SDK persistente `U:\Android\EscapeTheUAB\QuestNative`, pero `adb devices -l` lista cero dispositivos; no se instaló ni arrancó. Windows Debug/Release y CTest 26/26 cada uno; ver [VALIDATION.md](VALIDATION.md). Cachés persistentes Android/vcpkg externas al worktree; builds específicos en `build/` local.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
@@ -45,12 +45,12 @@ Para control desktop temporal en el segundo equipo se puede probar `--connect <I
 Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en el visor prestado. Nunca uses una cuenta/token GitHub personal en el dispositivo. No uses `adb -d`, `uninstall`, root ni comandos de reconfiguración del sistema.
 
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
-2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
+2. Desde la raíz del repositorio, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63` (44,213,130 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Fuentes Android iguales al commit `c7e1dcbbe2f13e256d9e5b64527769108632a566`; vuelve a calcular hash y verificar firma justo antes de instalar. Hay copia local preservada en `build/quest-artifacts/app-local-debug-c7e1dcb.apk` con el mismo hash por si se sobrescribe la salida Gradle.
+   APK preservado para esta sesión: `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f` (45,631,562 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. El sidecar registra el commit `3e76c5074c41d967e851d66a1614108fcdf143f4` y los hashes de los fuentes Android clave coinciden con el checkout. Confirma hash y firma justo antes de instalar.
 
    ```bash
-   APK=app/build/outputs/apk/local/debug/app-local-debug.apk
+   APK=build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk
    test -f "$APK" && sha256sum "$APK"
    adb -s <serial> install -r "$APK"
    ```

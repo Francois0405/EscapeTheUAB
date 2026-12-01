@@ -2,6 +2,16 @@
 
 Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o reporte humano verificable. La preparación del APK, la compilación y la ejecución física son estados separados.
 
+## Comprobación del candidato actual `3e76c5074c41d967e851d66a1614108fcdf143f4` (2026-12-01)
+
+| Capa | Resultado | Evidencia y límite |
+|---|---|---|
+| Árbol | PASS | Rama `feature/quest-native-multiplatform`, HEAD `3e76c5074c41d967e851d66a1614108fcdf143f4`; checkout limpio antes de esta actualización documental. No se modificó master ni otros worktrees. |
+| APK preservado | PASS — identidad de artefacto | `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk`, 45,631,562 bytes, SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f`; sidecar reporta source commit igual al HEAD y `sourceWorkingTreeDirty=false`. Los cuatro hashes de fuentes registrados (QuestEntry, transformaciones de espacio y renderer/header de manos) se recalcularon y coincidieron. Metadatos: `localDebug`, version `0.1.0-dev`/code 1, package local, ABI arm64-v8a, firma v2 verificada. |
+| Windows Debug/Release | PASS — compilación | Ambos builds se completaron para este HEAD. No se lanzó el juego. |
+| CTest | PASS — automático | 26/26 en Debug y 26/26 en Release, incluidas `OpenXRTests`, `VistaVRTests`, `PhysicsTests` y `NetJuegoTests`. |
+| ADB / Quest | PENDIENTE — dispositivo ausente | ADB 37.0.3 `devices -l` no enumeró dispositivos. No se instaló ni arrancó este APK; iluminación, tracking, controles, manos, colisiones, puertas, puzles y estabilidad no tienen resultado físico para este candidato. |
+
 ## Sesión actual (2026-12-01) — APK de fuentes Quest Native `5382d5a45a9a38bb432f9d4f335a05e6531e2d73`
 
 | Capa | Resultado | Evidencia y límite |
