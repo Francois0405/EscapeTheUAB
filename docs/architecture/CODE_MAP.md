@@ -75,7 +75,7 @@ Resto de `app/`: `input/` (`KeyboardInput`, `MouseInput`, `CursorCapture`), `ren
 |---|---|
 | `gameplay/player/` | `FpsMovement.h` (velocidad, estamina, balanceo; puro), `PlayerRuntime.*` (cámara y cápsula) |
 | `gameplay/interaction/` | `InteractionRuntime.*` (objetivo, coger, soltar, lanzar, puertas), `ThrowCharge.h` (tiempos y velocidades) |
-| `gameplay/hirity/` | `HiritiRuntime.*`, `HiritiAnimation.h` (mirada, seguimiento, reaparición), `HiritiAudioTimer.h`, `HiritiSoundVolume.h` |
+| `gameplay/hirity/` | `HiritiRuntime.*`, `HiritiDirector.*` (diálogos, caras, tutorial; compartido con Quest), `HiritiAnimation.h` (mirada, seguimiento, reaparición), `HiritiAudioTimer.h`, `HiritiSoundVolume.h` |
 | `scene/` | `SceneLoader.*` (JSON → datos), `SceneRuntime.*` (carga transaccional), `escena.*` (dibujo VGI), `objLoader.*` |
 | `physics/` | `PhysicsWorld.*` (Bullet, pimpl), `PhysicsScene.*` (puente escena ↔ cuerpos), `ColliderDrawing.*` |
 | `animation/` | `GlbAnimatedObjects.*`, `GlbAnimation.h`, `DoorAnimation.h` |

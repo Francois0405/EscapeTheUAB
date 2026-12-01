@@ -31,3 +31,16 @@ Estado: **preparada, sin ejecutar**. Ninguna prueba automática (ENet en bucle l
 - Quest como host no se ha ejercitado nunca; la autoridad física es de código compartido pero el rendimiento de Bullet + red en la Quest está sin medir.
 - Si el anfitrión y la Quest tienen versiones de protocolo distintas, la conexión debe rechazarse con mensaje claro (protocolo v2 compartido).
 - El teclado del menú solo permite dígitos, `.` y `:`; los nombres de host no están soportados (IPv4 literal).
+
+## Añadido 2026-12-02 — laberinto nuevo y Hirity compartido (`integration/quest-hirity`)
+
+Antes de la secuencia: instalar `app-local-debug-integration-quest-hirity.apk` (SHA-256 `10fde7f3…7b660d3`) y anotar en logcat `Quest asset bundle staged and SHA-256 verified` y el fingerprint `ET2-…` de la sesión; el host de escritorio escribe el suyo al aceptar la conexión. Deben coincidir; si el cliente es rechazado por escena, es un fallo de paridad de assets.
+
+Pruebas físicas concretas (requieren a una persona; ninguna está automatizada):
+1. Windows host + Quest cliente en LAN directa: conectan sin rechazo de escena; cada uno ve al otro, su cabeza y sus manos.
+2. Recorrer el laberinto nuevo en Quest: sin atravesar paredes, sin texturas ausentes, fluidez a 72 Hz (`quest_perf_capture.py`).
+3. Abrir/cerrar una puerta desde cada lado; agarrar, lanzar y soltar un objeto; el host decide la propiedad.
+4. Puzle y llaves: mover una pieza desde la Quest y verla en el PC.
+5. Hirity: seguimiento sin teletransportes, subtítulos al descubrirlo, agarrarlo y lanzarlo desde la Quest, frases `tutorial.*`.
+6. Pausa local con red activa, teletransporte y desconexión/reconexión desde la Quest.
+7. Repetir 1–6 con macOS host (requiere Mac) y después con Tailscale.
