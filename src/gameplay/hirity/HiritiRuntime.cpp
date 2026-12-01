@@ -107,7 +107,7 @@ namespace game::hiriti
 
 	void PlayHiritiSound(const HiritiContext& context, const std::string& ruta, float volumenBase)
 	{
-		context.audioManager.playOneShot(ruta, volumenSonidoHiriti(context, volumenBase));
+		if (context.playVoice) context.playVoice(ruta, volumenSonidoHiriti(context, volumenBase));
 	}
 
 	void UpdateHiriti(const HiritiContext& context, bool puedeDescubrir, bool puedeProcesarColisiones, float delta)

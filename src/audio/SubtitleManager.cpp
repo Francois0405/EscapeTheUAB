@@ -95,9 +95,14 @@ namespace subtitles
 	std::vector<Line> Manager::DialogueLines() const
 	{
 		std::vector<Line> result;
-		for (const auto& entry : lines) if (!entry.second.event.empty()) result.push_back(entry.second);
+		for (const auto& entry : lines) result.push_back(entry.second);
 		std::sort(result.begin(), result.end(), [](const Line& a, const Line& b) { return a.id < b.id; });
 		return result;
+	}
+	std::string Manager::IdForAudio(const std::string& path) const
+	{
+		const auto found = lines.find(Normalize(path));
+		return found == lines.end() ? std::string() : found->second.id;
 	}
 
 	void Manager::Advance(float delta)
@@ -117,10 +122,11 @@ namespace subtitles
 	}
 
 	bool Manager::Trigger(const std::string& id, const std::function<unsigned int(const std::string&)>& play,
-		const std::function<bool(unsigned int)>& isPlaying, const std::function<void(unsigned int)>& stop, bool force)
+		const std::function<bool(unsigned int)>& isPlaying, const std::function<void(unsigned int)>& stop, bool force,
+		const std::function<bool(const std::string&)>& recordingExists)
 	{
 		const Line* line = nullptr;
-		for (const auto& entry : lines) if (entry.second.id == id && !entry.second.event.empty()) { line = &entry.second; break; }
+		for (const auto& entry : lines) if (entry.second.id == id) { line = &entry.second; break; }
 		if (!line) return false;
 		const auto last = lastPlayed.find(id);
 		if (!force && ((line->once && playedOnce.count(id)) || id == lastId ||
@@ -130,8 +136,9 @@ namespace subtitles
 		if (!force && busy && line->priority <= dialoguePriority) return false;
 		if (dialoguePlayback && isPlaying(dialoguePlayback)) stop(dialoguePlayback);
 		active.erase(std::remove_if(active.begin(), active.end(), [](const Active& a) { return !a.playback; }), active.end());
-		dialoguePlayback = play(line->audio);
-		if (!dialoguePlayback) active.push_back({line->audio, 0, line->silentDuration});
+		const bool missing = recordingExists && !recordingExists(line->audio);
+		dialoguePlayback = missing ? 0u : play(line->audio);
+		if (!dialoguePlayback) active.push_back({line->audio, 0, line->silentDuration, missing});
 		dialoguePriority = line->priority;
 		lastPlayed[id] = elapsed; playedOnce.insert(id); lastId = id;
 		return true;
@@ -144,12 +151,13 @@ namespace subtitles
 			[&](const Active& a) { return a.playback ? !isPlaying(a.playback) : a.remaining <= 0; }), active.end());
 		const Line* mejor = nullptr;
 		const std::string* texto = nullptr;
+		bool pending = false;
 		for (const Active& a : active)
 		{
 			const auto it = lines.find(a.key);
 			if (it == lines.end()) continue;
 			const Line& linea = it->second;
-			if ((linea.caption && !filter.captions) || (!linea.verified && !filter.unverified)) continue;
+			if ((linea.caption && !filter.captions) || (!linea.verified && !filter.unverified && !a.recordingPending)) continue;
 			if (mejor && linea.priority < mejor->priority) continue;
 			const std::string* candidato = &linea.text;
 			if (a.playback && !linea.segments.empty())
@@ -162,9 +170,10 @@ namespace subtitles
 			if (!candidato || candidato->empty()) continue;
 			mejor = &linea;
 			texto = candidato;
+			pending = a.recordingPending;
 		}
 		if (!mejor) return false;
-		out = { mejor->speaker, *texto, mejor->verified };
+		out = { mejor->speaker, *texto, mejor->verified, pending };
 		return true;
 	}
 }

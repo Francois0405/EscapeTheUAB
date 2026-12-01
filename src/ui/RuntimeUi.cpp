@@ -233,7 +233,8 @@ static void DrawSubtitles(const SubtitleContext& context, bool heldObjectHud)
 	if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
 
 	std::string texto = linea.speaker.empty() ? linea.text : linea.speaker + ": " + linea.text;
-	if (!linea.verified) texto += "  (sin verificar)";
+	if (linea.recordingPending) texto += "  (grabacion pendiente)";
+	else if (!linea.verified) texto += "  (sin verificar)";
 	ImFont* fuente = ImGui::GetFont();
 	// 26 px a 1080p; ProggyClean mide 13 px, asi que el doble mantiene los pixeles nitidos.
 	const float tamano = std::max(13.0f, (context.settings.largeSubtitles ? 32.0f : 26.0f) * io.DisplaySize.y / 1080.0f);

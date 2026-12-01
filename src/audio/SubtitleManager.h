@@ -40,6 +40,7 @@ namespace subtitles
 		std::string speaker;
 		std::string text;
 		bool verified = false;
+		bool recordingPending = false;
 	};
 
 	struct Filter
@@ -60,9 +61,11 @@ namespace subtitles
 		// Dispara una entrada del catalogo. La reproduccion fallida se presenta sin audio.
 		bool Trigger(const std::string& id, const std::function<unsigned int(const std::string&)>& play,
 			const std::function<bool(unsigned int)>& isPlaying,
-			const std::function<void(unsigned int)>& stop, bool force = false);
+			const std::function<void(unsigned int)>& stop, bool force = false,
+			const std::function<bool(const std::string&)>& recordingExists = {});
 		void Advance(float delta);
 		std::vector<Line> DialogueLines() const;
+		std::string IdForAudio(const std::string& path) const;
 		void ResetDialogue(const std::function<void(unsigned int)>& stop = {});
 
 		// Olvida lo que ya no suena y devuelve la linea de mayor prioridad (a igualdad, la mas
@@ -74,7 +77,7 @@ namespace subtitles
 		std::size_t LineCount() const { return lines.size(); }
 
 	private:
-		struct Active { std::string key; unsigned int playback; float remaining = 0.0f; };
+		struct Active { std::string key; unsigned int playback; float remaining = 0.0f; bool recordingPending = false; };
 		std::unordered_map<std::string, Line> lines;   // por ruta de audio normalizada
 		std::vector<Active> active;
 		float elapsed = 0.0f;
