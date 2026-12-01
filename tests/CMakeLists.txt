@@ -186,6 +186,13 @@ target_include_directories(UpdateCheckTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(UpdateCheckTests PRIVATE cxx_std_20)
 add_test(NAME UpdateCheckTests COMMAND UpdateCheckTests)
 
+add_executable(SharedRenderingTests SharedRenderingTests.cpp)
+target_include_directories(SharedRenderingTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(SharedRenderingTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(SharedRenderingTests PRIVATE cxx_std_20)
+target_link_libraries(SharedRenderingTests PRIVATE EntornVGI_physics)
+add_test(NAME SharedRenderingTests COMMAND SharedRenderingTests)
+
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(GLEW REQUIRED)

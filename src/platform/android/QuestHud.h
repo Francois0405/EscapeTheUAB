@@ -44,6 +44,9 @@ public:
 	void DrawVignette(float centerX, float centerY, float intensity);
 	// Teleport arc (render-world points) with a ground marker: valid = green-yellow plus, invalid = red cross.
 	void DrawArc(const glm::mat4& viewProjection, const glm::vec3& eye, const std::vector<glm::vec3>& points, bool hasMarker, bool valid);
+	// Draws a texture over the whole viewport with the sampler as configured (used to enlarge the low-resolution scene
+	// with NEAREST filtering; glBlitFramebuffer cannot target array-layer 1 of the OpenXR swapchain on this driver).
+	void DrawFullscreenTexture(unsigned int texture);
 	// Full-screen black fade (alpha 0..1), drawn last.
 	void DrawFade(float alpha);
 	void DrawPointer(const glm::mat4& viewProjection, const glm::vec3& eye, const glm::vec3& origin,

@@ -58,6 +58,19 @@ void main() {
     float alpha = smoothstep(inner, inner + 0.55, r) * 0.95;
     outColor = vec4(0.0, 0.0, 0.0, alpha);
 })";
+constexpr char kTextureVertex[] = R"(#version 300 es
+out vec2 vUv;
+void main() {
+    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    vUv = p;
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+})";
+constexpr char kTextureFragment[] = R"(#version 300 es
+precision mediump float;
+uniform sampler2D uTex;
+in vec2 vUv;
+out vec4 outColor;
+void main() { outColor = vec4(texture(uTex, vUv).rgb, 1.0); })";
 struct PointerVertex { glm::vec3 position; glm::vec4 color; };
 
 constexpr char kPointerVertex[] = R"(#version 300 es
@@ -98,7 +111,7 @@ struct QuestHud::Impl {
 	std::vector<HudVertex> canvas;
 	GLuint pointerProgram{}, pointerVao{}, pointerVbo{};
 	GLint pointerViewProjection{-1};
-	GLuint vignetteProgram{}, vignetteVao{};
+	GLuint vignetteProgram{}, vignetteVao{}, textureProgram{};
 	GLint vignetteCenter{-1}, vignetteIntensity{-1}, vignetteFlat{-1};
 	std::vector<HudVertex> vertices;
 };
@@ -191,6 +204,19 @@ bool QuestHud::Initialize()
 			glGenVertexArrays(1, &impl_->vignetteVao);
 		}
 	}
+	{
+		const GLuint tvs = Compile(GL_VERTEX_SHADER, kTextureVertex), tfs = Compile(GL_FRAGMENT_SHADER, kTextureFragment);
+		if (tvs && tfs) {
+			impl_->textureProgram = glCreateProgram();
+			glAttachShader(impl_->textureProgram, tvs); glAttachShader(impl_->textureProgram, tfs);
+			glLinkProgram(impl_->textureProgram);
+			GLint ok = GL_FALSE;
+			glGetProgramiv(impl_->textureProgram, GL_LINK_STATUS, &ok);
+			if (ok != GL_TRUE) { glDeleteProgram(impl_->textureProgram); impl_->textureProgram = 0; }
+		}
+		if (tvs) glDeleteShader(tvs);
+		if (tfs) glDeleteShader(tfs);
+	}
 	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest HUD ready (ImGui font atlas %dx%d)", width, height);
 	return true;
 }
@@ -198,6 +224,7 @@ bool QuestHud::Initialize()
 void QuestHud::Shutdown()
 {
 	if (!impl_) return;
+	if (impl_->textureProgram) glDeleteProgram(impl_->textureProgram);
 	if (impl_->vignetteVao) glDeleteVertexArrays(1, &impl_->vignetteVao);
 	if (impl_->vignetteProgram) glDeleteProgram(impl_->vignetteProgram);
 	if (impl_->pointerVbo) glDeleteBuffers(1, &impl_->pointerVbo);
@@ -353,6 +380,25 @@ void QuestHud::CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& pane
 	glUseProgram(0);
 	if (depth) glEnable(GL_DEPTH_TEST);
 	if (!blend) glDisable(GL_BLEND);
+}
+
+void QuestHud::DrawFullscreenTexture(unsigned int texture)
+{
+	if (!impl_ || !impl_->textureProgram || !impl_->vignetteVao) return;
+	const GLboolean depth = glIsEnabled(GL_DEPTH_TEST), blend = glIsEnabled(GL_BLEND);
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_BLEND);
+	glUseProgram(impl_->textureProgram);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, texture);
+	glUniform1i(glGetUniformLocation(impl_->textureProgram, "uTex"), 0);
+	glBindVertexArray(impl_->vignetteVao);
+	glDrawArrays(GL_TRIANGLES, 0, 3);
+	glBindVertexArray(0);
+	glBindTexture(GL_TEXTURE_2D, 0);
+	glUseProgram(0);
+	if (depth) glEnable(GL_DEPTH_TEST);
+	if (blend) glEnable(GL_BLEND);
 }
 
 void QuestHud::DrawFade(float alpha)

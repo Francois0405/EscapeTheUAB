@@ -1,5 +1,6 @@
 #include "QuestSceneRenderer.h"
 #include "src/physics/PhysicsScene.h"
+#include "src/rendering/PhongOccluders.h"
 #include "src/rendering/SceneLightUniforms.h"
 
 #include <GLES3/gl3.h>
@@ -29,12 +30,15 @@
 #include <utility>
 
 #include <android/log.h>
+#include <sys/system_properties.h>
 
 namespace entornvgi::platform::android {
 namespace {
 
 constexpr char kTag[] = "EntornVGI_quest";
 constexpr int kMaxLights = 17;
+constexpr int kDefaultIndirectOccluders = 8;    // Quest profile (desktop: 24); measured in VALIDATION.md
+constexpr int kDefaultAreaSamples = 1;       // Quest profile (desktop: 4); measured in VALIDATION.md
 constexpr int kMaxTextureSize = 2048;
 constexpr std::size_t kDecodeThreads = 4;
 
@@ -635,6 +639,11 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 				preamble += "vec4 gammaTexture(sampler2D s, vec2 uv) { vec4 c = texture(s, uv); return vec4(pow(c.rgb, vec3(0.4545)), c.a); }\n#define texture(s, uv) gammaTexture(s, uv)\n";
 				replaceOnce(body, "void main ()", "void mainPhong ()");
 				while (replaceOnce(body, "inverse(viewMatrix)", "uInverseView")) {}   // computed once per frame on the CPU
+				// Hardware profile: soft shadows of area lamps are sampled 4x on desktop; Quest can use fewer samples.
+				char samples[PROP_VALUE_MAX] = {};
+				const int areaSamples = __system_property_get("debug.escapetheuab.areasamples", samples) > 0 ? std::clamp(std::atoi(samples), 1, 4) : kDefaultAreaSamples;
+				replaceOnce(body, "LightSource[i].areaSource ? 4 : 1", "LightSource[i].areaSource ? " + std::to_string(areaSamples) + " : 1");
+				__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader profile: %d area-light sample(s) per lamp", areaSamples);
 				body += "\nvoid main() { mainPhong(); FragColor.rgb = pow(max(FragColor.rgb, vec3(0.0)), vec3(2.2)); }\n";
 			} else {
 				// Quest vertex layout: 0 position, 1 normal, 2 uv; colour is a constant generic attribute (3).
@@ -697,7 +706,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 						glBindBuffer(GL_UNIFORM_BUFFER, 0);
 					}
 					ph.ready = glGetError() == GL_NO_ERROR;
-					__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader: phong_shdrML %s on GLES (occluders not wired yet)", ph.ready ? "READY" : "linked with GL errors");
+					__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader: phong_shdrML %s on GLES", ph.ready ? "READY" : "linked with GL errors");
 				}
 			}
 		}
@@ -839,8 +848,21 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		glUniform3f(glGetUniformLocation(ph.program, "uIndirectSkyColor"), g.indirectSkyColor.r, g.indirectSkyColor.g, g.indirectSkyColor.b);
 		glUniform1i(glGetUniformLocation(ph.program, "uLightingDebugMode"), 0);
 		glUniform1i(glGetUniformLocation(ph.program, "uMobileSurface"), GL_FALSE);
-		glUniform1i(glGetUniformLocation(ph.program, "uOccluderCount"), 0);
-		glUniform1i(glGetUniformLocation(ph.program, "uIndirectOccluderCount"), 0);
+		const rendering::OccluderSet occluders = rendering::BuildOccluders(loadedScene.objetos);
+		glUniform1i(glGetUniformLocation(ph.program, "uOccluderCount"), occluders.direct);
+		{
+			char value[PROP_VALUE_MAX] = {};
+			const int cap = __system_property_get("debug.escapetheuab.indirectocc", value) > 0 ? std::clamp(std::atoi(value), 0, 24) : kDefaultIndirectOccluders;
+			glUniform1i(glGetUniformLocation(ph.program, "uIndirectOccluderCount"), std::min(occluders.indirect, cap));
+		}
+		if (ph.zeroBlock) {
+			glBindBuffer(GL_UNIFORM_BUFFER, ph.zeroBlock);
+			GLint size = 0;
+			glGetBufferParameteriv(GL_UNIFORM_BUFFER, GL_BUFFER_SIZE, &size);
+			glBufferSubData(GL_UNIFORM_BUFFER, 0, std::min<GLsizeiptr>(size, sizeof(occluders.block)), &occluders.block);
+			glBindBuffer(GL_UNIFORM_BUFFER, 0);
+		}
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader: %d direct and %d indirect occluders uploaded", occluders.direct, occluders.indirect);
 		std::vector<rendering::SceneLight> slots(rendering::kMaxLights);
 		slots[0] = rendering::FillLight();
 		for (std::size_t i = 0; i < impl->sceneLights.size(); ++i) slots[static_cast<std::size_t>(rendering::kFirstSceneLightSlot) + i] = impl->sceneLights[i];
