@@ -138,6 +138,23 @@ XrPosef WithYawOffset(XrPosef pose, float yaw)
 	return pose;
 }
 
+XrPosef WithVirtualYawAboutHead(XrPosef pose, float yaw, const XrPosef& rawHeadPose,
+	const glm::vec3& playerOffset)
+{
+	if (!std::isfinite(yaw)) return pose;
+	const float c = std::cos(yaw), s = std::sin(yaw);
+	const glm::vec3 pivot(rawHeadPose.position.x + playerOffset.x,
+		rawHeadPose.position.y + playerOffset.y, rawHeadPose.position.z + playerOffset.z);
+	const glm::vec3 position(pose.position.x + playerOffset.x,
+		pose.position.y + playerOffset.y, pose.position.z + playerOffset.z);
+	const glm::vec3 relative = position - pivot;
+	const glm::vec3 rotated(c * relative.x + s * relative.z, relative.y,
+		-s * relative.x + c * relative.z);
+	pose.position = {pivot.x + rotated.x, pivot.y + rotated.y, pivot.z + rotated.z};
+	pose = WithYawOffset(pose, yaw);
+	return pose;
+}
+
 Mat4 ProjectionFromFov(const XrFovf& fov)
 {
 	const float left = std::tan(fov.angleLeft);
@@ -356,16 +373,17 @@ public:
 			if (viewCount == views.size() && (viewState.viewStateFlags & headFlags) == headFlags) {
 				gameViews = views;
 				for (auto& view : gameViews) view.pose = WithYawOffset(view.pose, virtualYawRadians_);
-				lastGameHeadOrientation_ = gameViews[0].pose.orientation;
-				lastGameHeadPose_ = gameViews[0].pose;
+				lastGameHeadPose_ = views[0].pose;
 				lastGameHeadPose_.position = {
 					(gameViews[0].pose.position.x + gameViews[1].pose.position.x) * 0.5f,
 					(gameViews[0].pose.position.y + gameViews[1].pose.position.y) * 0.5f,
 					(gameViews[0].pose.position.z + gameViews[1].pose.position.z) * 0.5f};
+				const XrPosef virtualHeadPose = WithYawOffset(lastGameHeadPose_, virtualYawRadians_);
+				lastGameHeadOrientation_ = virtualHeadPose.orientation;
 				lastHeadGamePosition_ = sceneRenderer_.XrPositionToGame(
 					glm::vec3(lastGameHeadPose_.position.x, lastGameHeadPose_.position.y, lastGameHeadPose_.position.z) + PlayerOffsetXr());
-				const glm::quat headRotation(lastGameHeadPose_.orientation.w, lastGameHeadPose_.orientation.x,
-					lastGameHeadPose_.orientation.y, lastGameHeadPose_.orientation.z);
+				const glm::quat headRotation(virtualHeadPose.orientation.w, virtualHeadPose.orientation.x,
+					virtualHeadPose.orientation.y, virtualHeadPose.orientation.z);
 				lastHeadGameForward_ = sceneRenderer_.XrDirectionToGame(
 					glm::mat3_cast(headRotation) * glm::vec3(0, 0, -1));
 				lastHeadGameForward_.z = 0.0f;
@@ -499,9 +517,9 @@ private:
 
 	net::Transform7 NetworkTransformFromQuestPose(XrPosef pose) const
 	{
-		pose = WithYawOffset(pose, virtualYawRadians_);
+		pose = WithVirtualYawAboutHead(pose, virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
 		const glm::vec3 xrPosition(pose.position.x, pose.position.y, pose.position.z);
-		const glm::vec3 position = sceneRenderer_.XrPositionToGame(xrPosition + PlayerOffsetXr());
+		const glm::vec3 position = sceneRenderer_.XrPositionToGame(xrPosition);
 		const glm::quat xrOrientation(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z);
 		const glm::mat3 rotation = glm::mat3_cast(glm::normalize(xrOrientation));
 		const glm::vec3 right = glm::normalize(sceneRenderer_.XrDirectionToGame(rotation * glm::vec3(1, 0, 0)));
@@ -524,8 +542,8 @@ private:
 	void QuestLookRay(glm::vec3& origin, glm::vec3& direction) const
 	{
 		if (input_.aimTracked[1]) {
-			const XrPosef aim = WithYawOffset(input_.aimPose[1], virtualYawRadians_);
-			origin = sceneRenderer_.XrPositionToGame(glm::vec3(aim.position.x, aim.position.y, aim.position.z) + PlayerOffsetXr());
+			const XrPosef aim = WithVirtualYawAboutHead(input_.aimPose[1], virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+			origin = sceneRenderer_.XrPositionToGame(glm::vec3(aim.position.x, aim.position.y, aim.position.z));
 			const glm::quat orientation(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
 			direction = sceneRenderer_.XrDirectionToGame(glm::mat3_cast(orientation) * glm::vec3(0, 0, -1));
 		} else {
@@ -827,7 +845,7 @@ private:
 			return;
 		}
 
-		const XrPosef& aim = input_.aimPose[1];
+		const XrPosef aim = WithVirtualYawAboutHead(input_.aimPose[1], virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
 		const glm::vec3 origin = sceneRenderer_.XrPositionToGame(
 			glm::vec3(aim.position.x, aim.position.y, aim.position.z));
 		const glm::quat orientation(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
@@ -1097,6 +1115,8 @@ private:
 		rotate.at(2, 2) = std::cos(radians);
 		model = Multiply(model, rotate);
 		const glm::vec3 playerOffset = PlayerOffsetXr();
+		const glm::vec3 yawPivot(lastGameHeadPose_.position.x + playerOffset.x,
+			lastGameHeadPose_.position.y + playerOffset.y, lastGameHeadPose_.position.z + playerOffset.z);
 
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
 			XrPosef renderPose = views[eye].pose;
@@ -1117,14 +1137,14 @@ private:
 			if (sceneRenderer_.IsLoaded()) {
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
 				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr);
-				handRenderer_.Draw(viewProjection, playerOffset);
+				handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
 			} else {
 				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));
 				glUseProgram(program_);
 				glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, mvp.data());
 				glDrawArrays(GL_TRIANGLES, 0, 36);
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
-				handRenderer_.Draw(viewProjection, playerOffset);
+				handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
 			}
 
 			projectionViews[eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
