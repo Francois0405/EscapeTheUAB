@@ -85,6 +85,12 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
                     raise ValueError(f"MTL map has no filename: {asset}")
                 pending.append(_safe_asset(root, asset.parent, filename))
 
+    # Desktop GLSL shared with the Quest GLES renderer (compiled there through a GLES preamble).
+    for shader_name in ("phong_shdrML.vert", "phong_shdrML.frag"):
+        shader = root / "shaders" / shader_name
+        if shader.is_file():
+            seen.add(shader.resolve(strict=True))
+
     return PurePosixPath(*scene_rel.parts).as_posix(), sorted(seen, key=lambda path: path.relative_to(root).as_posix().casefold())
 
 

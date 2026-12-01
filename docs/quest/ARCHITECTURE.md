@@ -81,3 +81,28 @@ El APK candidato más reciente preservado es `build/quest-artifacts/app-local-de
 - El renderer de manos compila, pero el runtime del Quest debe anunciar las extensiones y aún falta validar su escala, orientación, animación y coste en el visor. No se ha incorporado código/modelos de Meta.
 - Multijugador Android parcial: se crea la sesión compartida, se envían poses rastreadas, corre `UpdateSession()` y las puertas consultan la autoridad. Falta UI VR de IP/rol/estado, iniciar y verificar una sesión desde la app, comprobar visualmente poses/objetos/puertas replicados y probar LAN Quest–Mac/Windows.
 - Cualquier reutilización futura de Meta OpenXR SDK debe fijar tag/commit y documentar el acuerdo de licencia aplicable.
+
+## Paridad visual PC–Quest: auditoría (2026-12-01)
+
+Mismo commit y escena en ambos clientes: `assets/scenes/aula_informatica_calibrada.json`. El paquete Android se regenera desde `assets/` en cada build y el visor verifica el SHA-256 de cada archivo (`Quest asset bundle staged and SHA-256 verified`), así que los assets no están obsoletos; geometría, spawn, puertas y puzles salen del mismo JSON y de las mismas librerías C++ (`SceneLoader`, física, `InteractionRuntime`).
+
+La diferencia está en el pipeline de imagen:
+
+| Elemento | Escritorio (`RuntimeRenderer` + `phong_shdrML` + `RetroPostFX`) | Quest (`QuestSceneRenderer`, shader propio de ~20 líneas) |
+|---|---|---|
+| Iluminación | Phong completo: ambiente, difusa, especular, 17 luces con atenuación/foco/área, oclusores (UBO), indirecta hemisférica, suciedad, emisión de lámparas | Ambiente 0,20 + difusa de 17 luces con atenuación fija, compresión tipo Reinhard |
+| Niebla | Exponencial desde 3 m (`fogDensity` 0,04) | No |
+| Texturas | `nearestTextures` (PSX), emisión de textura | Lineal + mipmaps, tope 2048 px |
+| Post-proceso PSX Classic | 360 p interna, 4 bits/canal, dither cromático Bayer 8, saturación 0,90, contraste 1,12, viñeta 0,10 | No (Quest no usa los efectos retro; las reglas de AGENTS.md exigen validarlos antes en XR/estéreo) |
+| Linterna, polvo, bloom de lámparas, skybox | Sí | No |
+| Objetos dinámicos y manos | Mismos datos físicos; viewmodel retro | Mismos datos; manos con malla del runtime |
+
+Hallazgo medido: el shader real de escritorio **compila en OpenGL ES 3.00 en la Quest** con un preámbulo mínimo (`#version 300 es` + precisión). Solo exigió corregir en la fuente compartida `phong_shdrML.frag` una división `float / int` (`aValor / float(numMaterials)`), válida también en GLSL 330. El vertex shader compiló sin cambios. `package_quest_assets.py` incluye ya `phong_shdrML.{vert,frag}` en el paquete y `QuestSceneRenderer::Load` registra `Desktop shader probe: ... COMPILES` (sondeo; el renderer aún usa su propio programa).
+
+Plan por hitos pequeños (sin segundo renderer ni migración del motor):
+
+1. **Shader compartido en Quest:** sustituir `kFragmentShader` por `phong_shdrML` + preámbulo GLES; alimentar los uniformes (`LightSource[]`, `material`, matrices, oclusores, niebla) desde una función común extraída de `RuntimeRenderer`. Medir con `Quest perf:` (hoy GPU 3,5 ms y CPU 2,4 ms de 13,89 ms: hay margen).
+2. **Configuración compartida:** usar `retro::Settings` (`RetroSettings.h`, cabecera pura) con un perfil Quest (texturas, niebla, `nearestTextures`) en lugar de constantes propias.
+3. **Post-proceso retro en VR:** dither/cuantización/viñeta como paso por ojo solo tras validarlo en estéreo (regla de AGENTS.md); resolución interna del perfil Quest.
+4. **Cargador común de materiales/texturas** (MTL, `material.cpp`) y caché de recursos GPU, sustituyendo el parser MTL/OBJ propio de Android.
+5. Evaluación de dependencias: ninguna es necesaria para el hito 1 (glslang/SPIRV-Cross solo si aparecen más incompatibilidades GLSL; bgfx/ANGLE/gl4es/SDL implican migrar el motor y no se justifican con el compilador GLES ya aceptando nuestro GLSL).

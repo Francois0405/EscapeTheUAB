@@ -581,6 +581,40 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		impl->lightColors[static_cast<std::size_t>(i)] = glGetUniformLocation(impl->program, colorName.c_str());
 	}
 
+	// Parity probe: does the shipped desktop Phong shader (shared source) compile as GLES 3.00?
+	// Only logged for now; the renderer keeps using its own program until uniforms are bridged.
+	{
+		const auto readShader = [&](const char* name) {
+			std::ifstream file(scenePath.parent_path().parent_path() / "shaders" / name, std::ios::binary);
+			std::ostringstream text; text << file.rdbuf(); return text.str();
+		};
+		const auto toGles = [](std::string source) {
+			// GLES requires #version first: drop the header comments and keep the body after the real directive.
+			std::size_t version = source.find("\n#version");
+			version = version != std::string::npos ? version + 1 : (source.rfind("#version", 0) == 0 ? 0 : std::string::npos);
+			if (version != std::string::npos) {
+				const std::size_t eol = source.find('\n', version);
+				source = std::string("#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n") +
+					(eol == std::string::npos ? std::string() : source.substr(eol + 1));
+			}
+			return source;
+		};
+		const std::string desktopVertex = readShader("phong_shdrML.vert"), desktopFragment = readShader("phong_shdrML.frag");
+		if (desktopVertex.empty() || desktopFragment.empty()) {
+			__android_log_print(ANDROID_LOG_INFO, kTag, "Desktop shader probe: phong_shdrML sources not in bundle");
+		} else {
+			std::string probeError;
+			const GLuint v = Compile(GL_VERTEX_SHADER, toGles(desktopVertex).c_str(), probeError);
+			const std::string vertexError = probeError; probeError.clear();
+			const GLuint f = Compile(GL_FRAGMENT_SHADER, toGles(desktopFragment).c_str(), probeError);
+			__android_log_print(ANDROID_LOG_INFO, kTag, "Desktop shader probe: vertex %s%s | fragment %s%s",
+				v ? "COMPILES" : "FAILS ", v ? "" : vertexError.substr(0, 600).c_str(),
+				f ? "COMPILES" : "FAILS ", f ? "" : probeError.substr(0, 900).c_str());
+			if (v) glDeleteShader(v);
+			if (f) glDeleteShader(f);
+		}
+	}
+
 	SceneData loadedScene;
 	if (!LoadSceneDataJson(scenePath, loadedScene, error)) { impl->DestroyGpu(); return false; }
 	impl->sceneDirectory = scenePath.parent_path();
