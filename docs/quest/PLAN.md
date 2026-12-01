@@ -2,7 +2,7 @@
 
 Actualizado: 2026-12-01. Objetivo de entrega: 2026-12-18. Coordinación local, sin push, PR, publicación ni cambios a `master`.
 
-APK candidato actual del código `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d`: Gradle compiló arm64-v8a tras corregir la interpretación sRGB de texturas de color; firma, manifest, ABI y bundle se verificaron. El APK previo sigue conservado. Windows Debug/Release y CTest 26/26 por configuración pasaron para los módulos compartidos; el cambio nuevo es Android-only y no se recompilaron esas configuraciones en este paso. ADB 37.0.3 no enumera ahora una Quest, así que instalación, visual, mandos, manos, colisiones y puertas siguen pendientes de prueba física. Instalar el artefacto actual, no un candidato histórico.
+APK candidato actual del código `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d`: Gradle compiló arm64-v8a tras corregir la interpretación sRGB de texturas de color; firma, manifest, ABI y bundle se verificaron. El APK sigue preservado en `build/quest-artifacts/`. Windows Debug/Release configuraron y compilaron sin trabajo pendiente; CTest terminó 26/26 en ambos. ADB 37.0.3 detecta una Quest pero informa `unauthorized`; no se instala ni arranca hasta que el propietario acepte la clave ADB. La inspección visual, mandos, manos, colisiones y puertas siguen pendientes de prueba física.
 
 ## Alcance
 
@@ -57,9 +57,9 @@ Los estados PASS se limitan a evidencia explícita; “implemented”, “compil
 
 ## Bloqueos activos
 
-- **B-001 hardware actual:** Mac y Quest no conectados. La ejecución física del 2026-11-30 corresponde a un APK previo, no al merge ni al HEAD actual.
+- **B-001 hardware actual:** Mac no disponible. Quest conectada por USB, pero ADB queda `unauthorized`; la ejecución física del 2026-11-30 corresponde a un APK previo, no al código actual.
 - **B-002 infraestructura Android (cerrada):** toolchain persistente y cachés reutilizados fuera del worktree; build ARM64 se repitió después de integrar el renderer de manos. Ver `ANDROID_TOOLCHAIN.md` y `VALIDATION.md`.
-- **B-008 Quest física:** ADB lista cero dispositivos. G1 requiere instalación USB, arranque, persistencia y logs en Quest; seguir [HOSTS.md](HOSTS.md).
+- **B-008 Quest física:** falta autorización ADB desde el visor. G1 requiere instalar el APK preservado, arrancarlo y recopilar logs; seguir [HOSTS.md](HOSTS.md).
 - **Q-130 manos — permiso corregido:** el APK ahora declara `com.oculus.permission.HAND_TRACKING` y `oculus.software.handtracking` opcional, conforme a la guía nativa Meta. El paquete contiene una nueva compilación firmada; todavía no está instalada, no demuestra que la malla aparezca en el visor y no valida poses/orientación/escala.
 - **Q-120 snap turn/poses — alineación compilada:** cámara, aim poses, rayos de interacción, manos skinned y pose local de red reciben el mismo yaw virtual alrededor de la cabeza. `lastGameHeadPose_` queda en espacio raw y la transformación se aplica una sola vez. APK ARM64 compilado y verificado; falta probar visualmente que manos/rayos permanezcan alineados al girar.
 - **Q-120 helper/test compartido:** `VrSpaceTransforms.h` proporciona rotación de posición y orientación; `QuestEntry` lo utiliza y `OpenXRTests` prueba pivote, mano y dirección aim. Windows Debug/Release y CTest 26/26 en ambos; helper recompilado en Android ARM64. Sigue pendiente inspección en Quest.
