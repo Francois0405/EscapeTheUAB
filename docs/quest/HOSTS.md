@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01, commit `10790f609ab2df2a33ca7bece760339e87b6292d`): SDK persistente recuperado; APK ARM64 compilado del mismo contenido fuente, SHA-256 `728548fc0f676bb7d0fda57af73a5fdee745af73e88eedd57f16a5c477269501`, 44,011,602 bytes, `0.1.0-dev`/versionCode 1. ADB 37.0.3 lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 corresponde a APKs anteriores. Windows Debug/Release y CTest 26/26 pasaron en cada configuración; suites GLB se repitieron después del parser compartido. El commit Q-110 se creó después del build, sin cambios de código entre ambos; un build adicional no llegó a Gradle porque Windows denegó el mapeo temporal `subst`. El launcher admite BuildDirectory externo para conservar el arreglo de rutas cortas.
+Estado de esta sesión (2026-12-01, árbol de trabajo sobre HEAD `0e7881957643a1ce0daa671e90f92e00e520986d`): APK ARM64 `0.1.0-dev`/versionCode 1, 44,213,130 bytes, SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63`; firma v2/manifest/ABI verificados. Incluye renderer de manos articuladas OpenXR opcional; hash corresponde al árbol de trabajo antes del commit. ADB 37.0.3 lista cero dispositivos, así que no se instaló ni arrancó. Windows Debug y Release compilaron; CTest 26/26 en ambos. El build usó las cachés persistentes vcpkg externas y directorios locales `build/q-debug` y `build/q-release`.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
@@ -47,7 +47,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `728548fc0f676bb7d0fda57af73a5fdee745af73e88eedd57f16a5c477269501` (44,011,602 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Corresponde al contenido fuente del commit `10790f609ab2df2a33ca7bece760339e87b6292d`. Comprueba hash y firma de nuevo antes de instalar.
+   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63` (44,213,130 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Se compiló desde el árbol de trabajo de esta revisión antes del commit; vuelve a calcular hash y verificar firma justo antes de instalar.
 
    ```bash
    APK=app/build/outputs/apk/local/debug/app-local-debug.apk
@@ -76,6 +76,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 - [ ] Girar a saltos de 30° con joystick derecho; anotar mareo, repetición involuntaria o pérdida de orientación.
 - [ ] Caminar contra una pared y confirmar que Bullet impide atravesarla.
 - [ ] Apuntar/usar trigger y grip: agarrar, soltar y lanzar un objeto; probar una puerta y el puzle disponible.
+- [ ] Si el runtime activa `XR_EXT_hand_tracking` y `XR_FB_hand_tracking_mesh`, verificar que se ven las dos manos, su escala/orientación, movimiento de dedos y que aparecen junto a los mandos Touch; si no están disponibles, anotar el mensaje de fallback.
 - [ ] Confirmar que trigger y grip responden gradualmente a su umbral, y que perder foco/reanudar no produce liberaciones o lanzamientos falsos.
 - [ ] Jugar 10 minutos: anotar cuelgues, pérdida de tracking, errores visuales, calor o caída de rendimiento.
 - [ ] Al terminar, recoger logcat `EntornVGI_quest`, `OpenXR` y `AndroidRuntime`; registrar SHA del APK instalado y resultado de cada casilla.

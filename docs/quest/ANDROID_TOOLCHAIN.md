@@ -1,15 +1,15 @@
 # Entorno Android local para Quest
 
-## Estado actual (2026-12-01, commit `10790f609ab2df2a33ca7bece760339e87b6292d`)
+## Estado actual (2026-12-01, build de la revisión local pendiente de commit)
 
 - Toolchain persistente instalado fuera de cualquier worktree, en una raíz local elegida al invocar `-ToolchainRoot`. SDK, NDK, CMake, Platform Tools y Command-line Tools viven bajo `android-sdk/`; cachés compartidas en `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries`. `android/app/build` y `android/app/.cxx` siguen siendo específicos del worktree.
 - JDK 17.0.20+8 reutilizado desde la caché existente de Gradle. Sin cambios globales a PATH, JAVA_HOME ni configuración del sistema.
 - Command-line Tools oficial, ZIP SHA-256 `90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a`; SDK Platform Tools 37.0.3, platform 34, Build Tools 34.0.0, NDK 27.3.13750724 y CMake 3.30.5 instalados. Carlos autorizó las licencias necesarias mostradas durante la instalación.
-- `:app:assembleLocalDebug` PASS; compiló `QuestEntry.cpp`, locomoción/interacciones y renderer GLES con parser GLB que maneja UV/baseColor e imágenes embebidas.
-- APK actual: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, versionCode `1`, versionName `0.1.0-dev`, 44,011,602 bytes; SHA-256 `728548fc0f676bb7d0fda57af73a5fdee745af73e88eedd57f16a5c477269501`.
+- `:app:assembleLocalDebug` PASS; compiló `QuestEntry.cpp`, locomoción/interacciones, renderer GLES, empaquetador de escena y el renderer GLES de manos articuladas por extensiones OpenXR.
+- APK actual: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, versionCode `1`, versionName `0.1.0-dev`, 44,213,130 bytes; SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63`.
 - Manifest `org.escapetheuab.game.local`, NativeActivity, minSdk 32, targetSdk 34, ABI `arm64-v8a`; `apksigner verify` PASS con esquema v2 y certificado Android Debug. Incluye `libEntornVGI_quest.so` y `libopenxr_loader.so`; el enlace Android usa Bullet ARM64, ENet estático y OpenXR loader; el empaquetador incluyó 146 archivos (36,476,389 bytes) de la escena calibrada actual.
-- La verificación de firma v2 correspondió a la build exitosa del APK actual. `Get-FileHash` volvió a confirmar el digest indicado. ADB Platform Tools 37.0.3 lista cero dispositivos. Este APK no se instaló ni ejecutó; evidencia física pendiente.
-- El commit Q-110 se creó inmediatamente después del build; no se modificó código entre build y commit, por lo que la fuente del APK coincide con su contenido. Un rebuild adicional solicitado luego no llegó a Gradle: Windows negó crear el mapeo `subst` temporal. Windows Debug/Release y CTest 26/26 por configuración se ejecutaron; las suites GLB se repitieron después del parser compartido.
+- `apksigner verify --verbose` PASS (firma v2, un firmante); `aapt dump badging` confirmó package `org.escapetheuab.game.local`, NativeActivity, minSdk 32, targetSdk 34 e `arm64-v8a`. El SHA corresponde al APK actual. ADB Platform Tools 37.0.3 lista cero dispositivos; no se instaló ni ejecutó este APK.
+- APK construido desde el árbol de trabajo con cambios Android Quest de esta revisión (incluye las fuentes nuevas `QuestHandRenderer.*`); el commit que fije exactamente ese contenido queda pendiente. Windows Debug/Release y CTest 26/26 en ambos se ejecutaron en esta sesión.
 
 ## Alcance de la evidencia histórica
 

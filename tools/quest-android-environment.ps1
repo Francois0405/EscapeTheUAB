@@ -106,20 +106,30 @@ if ($BuildApk) {
     $subst = Join-Path $env:SystemRoot 'System32\subst.exe'
     $usedDrives = @((Get-PSDrive -PSProvider FileSystem).Name)
     $drive = @('R','Q','P','O','N','M','L','K','J','I','H') | Where-Object { $_ -notin $usedDrives } | Select-Object -First 1
-    if (-not $drive) { throw 'No free temporary drive letter is available to shorten the Gradle cache path.' }
-    & $subst "$drive`:" $root
-    if ($LASTEXITCODE -ne 0) { throw "Could not create temporary $drive`: drive mapping." }
-    Write-Output "Gradle cache mapped temporarily to $drive`: to avoid the Windows MAX_PATH limit."
+    $mappedRoot = $root
+    $driveMapped = $false
+    if ($drive) {
+        & $subst "$drive`:" $root
+        if ($LASTEXITCODE -eq 0) {
+            $mappedRoot = "$drive`:\"
+            $driveMapped = $true
+            Write-Output "Persistent Android caches mapped temporarily to $drive`: to shorten Gradle and vcpkg paths."
+        } else {
+            Write-Warning "Could not map $root to $drive`:; continuing with the persistent cache path."
+        }
+    } else {
+        Write-Warning 'No free temporary drive letter; continuing with the persistent cache path.'
+    }
 
     $savedGradleHome = $env:GRADLE_USER_HOME
     $savedVcpkgDownloads = $env:VCPKG_DOWNLOADS
     $savedVcpkgBinaryCache = $env:VCPKG_DEFAULT_BINARY_CACHE
     try {
-        # Prefab AAR paths exceed MAX_PATH with the checkout path plus Gradle cache;
-        # use a temporary DOS drive only for the existing local cache.
-        $env:GRADLE_USER_HOME = Join-Path $root 'caches\gradle'
-        $env:VCPKG_DOWNLOADS = Join-Path $root 'caches\vcpkg-downloads'
-        $env:VCPKG_DEFAULT_BINARY_CACHE = Join-Path $root 'caches\vcpkg-binaries'
+        # Keep caches outside the worktree. A temporary drive shortens paths when
+        # Windows permits it; otherwise use the same persistent cache in place.
+        $env:GRADLE_USER_HOME = Join-Path $mappedRoot 'caches\gradle'
+        $env:VCPKG_DOWNLOADS = Join-Path $mappedRoot 'caches\vcpkg-downloads'
+        $env:VCPKG_DEFAULT_BINARY_CACHE = Join-Path $mappedRoot 'caches\vcpkg-binaries'
         New-Item -ItemType Directory -Force -Path $env:GRADLE_USER_HOME,$env:VCPKG_DOWNLOADS,$env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
         $python = Get-Command python.exe -ErrorAction SilentlyContinue
         if (-not $python) { throw 'python.exe was not found in PATH.' }
@@ -129,7 +139,7 @@ if ($BuildApk) {
         $env:GRADLE_USER_HOME = $savedGradleHome
         $env:VCPKG_DOWNLOADS = $savedVcpkgDownloads
         $env:VCPKG_DEFAULT_BINARY_CACHE = $savedVcpkgBinaryCache
-        & $subst "$drive`:" /d | Out-Null
+        if ($driveMapped) { & $subst "$drive`:" /d | Out-Null }
     }
 }
 

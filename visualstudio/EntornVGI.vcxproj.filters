@@ -615,6 +615,9 @@
     <ClInclude Include="..\src\platform\android\QuestAssets.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestHandRenderer.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\platform\android\QuestSceneRenderer.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>

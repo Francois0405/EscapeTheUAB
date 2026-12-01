@@ -8,6 +8,7 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/quaternion.hpp>
 #include "src/platform/android/QuestAssets.h"
+#include "src/platform/android/QuestHandRenderer.h"
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/vr/VrInputState.h"
 #include "src/gameplay/player/VrMovement.h"
@@ -239,8 +240,13 @@ public:
 					beginInfo.primaryViewConfigurationType = kViewConfiguration;
 					CheckXr(xrBeginSession(session_, &beginInfo), "xrBeginSession", instance_);
 					sessionRunning_ = true;
+					if (!handRenderer_.IsAvailable() && !handRenderer_.Initialize(instance_, systemId_, session_,
+						handTrackingExtensionsEnabled_, simultaneousHandsExtensionEnabled_))
+						Log(ANDROID_LOG_INFO, "Meta hand mesh tracking is unavailable; controller actions continue normally");
+					handRenderer_.ResumeSimultaneousTracking();
 					Log(ANDROID_LOG_INFO, "OpenXR session began");
 				} else if (sessionState_ == XR_SESSION_STATE_STOPPING && sessionRunning_) {
+					handRenderer_.PauseSimultaneousTracking();
 					CheckXr(xrEndSession(session_), "xrEndSession", instance_);
 					sessionRunning_ = false;
 					Log(ANDROID_LOG_INFO, "OpenXR session ended for lifecycle transition");
@@ -310,6 +316,7 @@ public:
 		XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
 		CheckXr(xrBeginFrame(session_, &beginInfo), "xrBeginFrame", instance_);
 		PollControllerPoses(frameState.predictedDisplayTime);
+		handRenderer_.Update(frameState.predictedDisplayTime, appSpace_);
 		virtualYawRadians_ += ConsumeSnapTurnRadians();
 		float deltaSeconds = 0.0f;
 		if (lastDisplayTime_ != 0 && frameState.predictedDisplayTime > lastDisplayTime_)
@@ -372,6 +379,7 @@ public:
 			eglMakeCurrent(display_, surface_, surface_, context_);
 			physicsWorld_.RemovePlayerBody();
 			physicsScene_.ClearBodies();
+			handRenderer_.Shutdown();
 			sceneRenderer_.Release();
 			if (vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
 			if (vertexBuffer_) glDeleteBuffers(1, &vertexBuffer_);
@@ -445,7 +453,16 @@ private:
 			Log(ANDROID_LOG_ERROR, "OpenXR runtime lacks required Android instance or OpenGL ES extension");
 			throw std::runtime_error("required OpenXR extensions unavailable");
 		}
-		const char* extensions[]{XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME, XR_KHR_OPENGL_ES_ENABLE_EXTENSION_NAME};
+		std::vector<const char*> extensions{XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME, XR_KHR_OPENGL_ES_ENABLE_EXTENSION_NAME};
+		handTrackingExtensionsEnabled_ = hasExtension(XR_EXT_HAND_TRACKING_EXTENSION_NAME) &&
+			hasExtension(XR_FB_HAND_TRACKING_MESH_EXTENSION_NAME);
+		if (handTrackingExtensionsEnabled_) {
+			extensions.push_back(XR_EXT_HAND_TRACKING_EXTENSION_NAME);
+			extensions.push_back(XR_FB_HAND_TRACKING_MESH_EXTENSION_NAME);
+			simultaneousHandsExtensionEnabled_ = hasExtension(XR_META_SIMULTANEOUS_HANDS_AND_CONTROLLERS_EXTENSION_NAME);
+			if (simultaneousHandsExtensionEnabled_)
+				extensions.push_back(XR_META_SIMULTANEOUS_HANDS_AND_CONTROLLERS_EXTENSION_NAME);
+		}
 		XrInstanceCreateInfoAndroidKHR androidInfo{XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR};
 		androidInfo.applicationVM = app->activity->vm;
 		androidInfo.applicationActivity = app->activity->clazz;
@@ -456,8 +473,8 @@ private:
 		std::strncpy(createInfo.applicationInfo.engineName, "EscapeTheUAB native runtime", XR_MAX_ENGINE_NAME_SIZE - 1);
 		createInfo.applicationInfo.engineVersion = 1;
 		createInfo.applicationInfo.apiVersion = XR_CURRENT_API_VERSION;
-		createInfo.enabledExtensionCount = static_cast<uint32_t>(std::size(extensions));
-		createInfo.enabledExtensionNames = extensions;
+		createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
+		createInfo.enabledExtensionNames = extensions.data();
 		CheckXr(xrCreateInstance(&createInfo, &instance_), "xrCreateInstance");
 		XrInstanceProperties properties{XR_TYPE_INSTANCE_PROPERTIES};
 		CheckXr(xrGetInstanceProperties(instance_, &properties), "xrGetInstanceProperties", instance_);
@@ -965,11 +982,14 @@ private:
 			if (sceneRenderer_.IsLoaded()) {
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
 				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? &physicsScene_ : nullptr);
+				handRenderer_.Draw(viewProjection, playerOffset);
 			} else {
 				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));
 				glUseProgram(program_);
 				glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, mvp.data());
 				glDrawArrays(GL_TRIANGLES, 0, 36);
+				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
+				handRenderer_.Draw(viewProjection, playerOffset);
 			}
 
 			projectionViews[eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
@@ -1042,7 +1062,10 @@ private:
 	XrQuaternionf lastGameHeadOrientation_{0.0f, 0.0f, 0.0f, 1.0f};
 	bool headOrientationValid_{};
 	float virtualYawRadians_{};
+	bool handTrackingExtensionsEnabled_{};
+	bool simultaneousHandsExtensionEnabled_{};
 	entornvgi::platform::android::QuestSceneRenderer sceneRenderer_;
+	entornvgi::platform::android::QuestHandRenderer handRenderer_;
 };
 
 void HandleCommand(android_app* app, int32_t command)
