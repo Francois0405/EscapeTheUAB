@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import shlex
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -40,10 +41,10 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
                 pending.append(_safe_asset(root, scene.parent, material["texture"]))
 
     seen: set[Path] = set()
-    cursor = 0
-    while cursor < len(pending):
-        asset = pending[cursor]
-        cursor += 1
+    asset_cursor = 0
+    while asset_cursor < len(pending):
+        asset = pending[asset_cursor]
+        asset_cursor += 1
         if asset in seen:
             continue
         seen.add(asset)
@@ -59,27 +60,27 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
                 if len(parts) < 2 or parts[0].lower() not in map_directives:
                     continue
                 remainder = parts[1].strip()
-                tokens = remainder.split()
-                cursor = 0
+                tokens = shlex.split(remainder)
+                option_cursor = 0
                 option_arity = {"-bm": 1, "-boost": 1, "-texres": 1, "-clamp": 1, "-blendu": 1,
                                 "-blendv": 1, "-cc": 1, "-imfchan": 1, "-type": 1, "-mm": 2}
-                while cursor < len(tokens) and tokens[cursor].startswith("-"):
-                    option = tokens[cursor].lower()
+                while option_cursor < len(tokens) and tokens[option_cursor].startswith("-"):
+                    option = tokens[option_cursor].lower()
                     if option in {"-o", "-s", "-t"}:
-                        cursor += 1
+                        option_cursor += 1
                         consumed = 0
-                        while cursor < len(tokens) and consumed < 3:
+                        while option_cursor < len(tokens) and consumed < 3:
                             try:
-                                float(tokens[cursor])
+                                float(tokens[option_cursor])
                             except ValueError:
                                 break
-                            cursor += 1
+                            option_cursor += 1
                             consumed += 1
                     elif option in option_arity:
-                        cursor += 1 + option_arity[option]
+                        option_cursor += 1 + option_arity[option]
                     else:
-                        raise ValueError(f"unsupported MTL map option {tokens[cursor]} in {asset}")
-                filename = " ".join(tokens[cursor:])
+                        raise ValueError(f"unsupported MTL map option {tokens[option_cursor]} in {asset}")
+                filename = " ".join(tokens[option_cursor:])
                 if not filename:
                     raise ValueError(f"MTL map has no filename: {asset}")
                 pending.append(_safe_asset(root, asset.parent, filename))
@@ -92,7 +93,10 @@ def package(root: Path, scene: Path, output: Path) -> dict:
     scene_path, assets = collect_assets(root, scene)
     entries = []
     bundle_hash = hashlib.sha256()
-    files_root = output / "quest" / "assets"
+    quest_root = output / "quest"
+    files_root = quest_root / "assets"
+    if files_root.exists():
+        shutil.rmtree(files_root)
     files_root.mkdir(parents=True, exist_ok=True)
     for source in assets:
         relative = source.relative_to(root).as_posix()

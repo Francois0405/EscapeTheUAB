@@ -1,10 +1,12 @@
 # Ejecución y recolección de evidencia por host
 
+Estado de esta sesión (2026-12-01): ADB 37.0.3 disponible desde scrcpy; `adb devices -l` mostró cero dispositivos. El APK del HEAD actual no existe y el build Android no inició por falta de JDK/SDK/NDK aislados. No se instaló ni arrancó nada en las gafas. La evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores.
+
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
 ## Windows local disponible
 
-Validación actual: Windows Debug y Release compilan con el launcher oficial. CTest registra 21/25 en ambas configuraciones, con cuatro fallos pendientes (`SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests`, `RetroTests`). El generador de Visual Studio fue actualizado y `--check` pasa. CMake/Ninja/CTest están instalados junto a Visual Studio aunque no estén en PATH; vcpkg requirió guardar sus herramientas descargadas en la caché ignorada `build/` por restricciones de acceso del perfil compartido. No se ejecutó el juego. Ver [BASELINE.md](BASELINE.md).
+Registro histórico del 2026-11-29: Windows Debug y Release compilaron con el launcher; CTest dio 21/25 en ambas, con fallos `SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests` y `RetroTests`. El generador VS `--check` pasó. Esto no valida el merge actual. En la sesión 2026-12-01 Debug/Release quedaron bloqueados durante configuración de vcpkg; ver [VALIDATION.md](VALIDATION.md).
 
 ## MacBook M1 Pro — ejecutar por una persona con acceso
 
@@ -66,7 +68,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 5. Recoge únicamente lo necesario: `adb -s <serial> logcat -d -s OpenXR:* AndroidRuntime:E`. Sanea números de serie, tokens, SSID/IP y datos personales antes de compartir.
 6. ADB por USB solo demuestra instalación/logging. Conecta Mac y Quest a la misma LAN Wi-Fi convencional autorizada y prueba ENet desde la app real. No declares conexión por haber visto el visor en `adb devices`.
 
-**Estado del spike:** el APK se compiló y su SHA/manifest/firma están en [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md). En el primer intento `adb devices -l` no encontró dispositivos. Carlos confirmó que aceptó el diálogo, pero dos consultas posteriores y un `adb -s <serial> reconnect device` siguen mostrando `unauthorized`; no se instaló ni ejecutó. Mantén el USB conectado y comprueba en el visor si queda otro diálogo `Allow USB debugging` pendiente; la autorización debe corresponder a la clave ADB activa de este host. No se almacena el serial ni se restablecen claves/configuración del visor desde aquí. El APK actual solo dibuja una escena GLES mediante NativeActivity y enlaza OpenXR; el código todavía no llama a la API OpenXR ni crea una sesión, por lo que no puede demostrar inicialización del runtime, estéreo XR o seguimiento de cabeza. Eso corresponde a Q-020. SHA-256 observado: `bffde80c1012669e9c7c2981b5d92bc85057f31c590c3988e6f47681db5be189`.
+**Evidencia histórica del spike inicial:** el APK `bffde80c...` se compiló, pero en ese intento ADB no encontró dispositivo y una segunda sesión quedó `unauthorized`; esa fila describe únicamente aquel APK. El código evolucionó después: la sesión del 2026-11-30 registró OpenXR, dos vistas y la escena cargada en Quest, y se documenta en [VALIDATION.md](VALIDATION.md). Ninguno de esos resultados valida el HEAD/merge actual; para la comprobación de hoy, manda el estado de sesión al inicio de este documento. No se guarda serial ni se restablecen claves/configuración del visor.
 
 ## Informe mínimo a devolver
 

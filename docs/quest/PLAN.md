@@ -1,28 +1,29 @@
 # Quest nativo y host macOS — plan de integración
 
-Actualizado: 2026-11-29. Objetivo de entrega: 2026-12-18. Coordinación local, sin push, PR, publicación ni cambios a `master`.
+Actualizado: 2026-12-01. Objetivo de entrega: 2026-12-18. Coordinación local, sin push, PR, publicación ni cambios a `master`.
 
 ## Alcance
 
-Un repositorio C++20 que conserva el juego Windows, añade un host FPS macOS ARM64 y un cliente Meta Quest 3 Android ARM64 autónomo con OpenXR/GLES3 y ENet. Primera meta jugable: demo LAN cooperativa offline con dos jugadores y un puzle autorizado. El actualizador completo no es requisito de la primera partida.
+Un repositorio C++20 que conserva el juego Windows, añade un host FPS macOS ARM64 y un cliente Meta Quest 3 Android ARM64 autónomo con OpenXR/GLES3 y ENet. La prioridad inmediata es una partida local VR con spawn, movimiento, colisiones, manos, puertas y puzles compartidos; después se valida la pareja LAN con host autoritativo. El actualizador completo no es requisito de la primera partida.
 
 Contratos invariables: protocolo ENet v2 y host autoritativo, claves/IDs JSON, nombres de recursos/uniforms y 17 luces, controles desktop, HUD y preset PSX Classic. No se modifica `feat/retro-visual-polish`, no se usan assets de derechos desconocidos en paquetes distribuibles y no se cambia configuración de red del sistema para depurar.
 
 ## Preflight y base
 
-| Campo | Evidencia al 2026-11-29 |
+| Campo | Evidencia al 2026-12-01 |
 |---|---|
-| Checkout | Rama `feature/quest-native-multiplatform`, limpio antes de editar documentación |
-| HEAD de inicio | `7ff09af9ea280a1f1464db50bc23fe97b34041ca` |
+| Checkout | Worktree Orca de Quest, rama `feature/quest-native-multiplatform`; limpio antes del merge y cambios Q-110 |
+| HEAD de inicio | `808328e80a42c7b665afb1c6e2ec37a2eca34a3b` |
 | SHA auditada previa | `5a2ee8c8e9d426ab4dcb78ba833ff50224437150` |
 | Worktrees | raíz `master` en Z:, `feat-retro-visual-polish` y checkout Quest; no se eliminaron ni editaron los otros. Al inicio Retro estaba en `7ff09af`; después se observó en `8653b99` con cambios locales, mientras Quest permanece en `7ff09af`. |
-| Fetch | `git fetch origin master` falló: permiso denegado al abrir `.git/worktrees/feature-quest-native-multiplatform/FETCH_HEAD` |
-| `origin/master` actual | SHA `8653b998b59e7c44105b9f0e3fa7e1953c59d54f`, verificado por lectura GitHub API el 2026-11-29; coincide con la referencia local `origin/master`. El grafo muestra HEAD como ancestro y cuatro commits posteriores (`0 4`). |
-| Integración de master | `origin/master=8653b998`; integrada únicamente en esta rama con merge local `3ee2264`. No se modificó `master` ni `feat/retro-visual-polish`. |
+| Referencias | Antes de integrar: Quest `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`, `origin/master=731506f55f13fa0214ce7251d768bc545e398fba`; `git rev-list --left-right --count HEAD...origin/master` dio `9 22`. |
+| Fetch remoto | No se pudo actualizar: `git ls-remote` falló al conectar con GitHub por el proxy local (`127.0.0.1:443`). Los SHA anteriores son referencias locales verificadas, no una lectura remota en esta sesión. |
+| Integración de master | Merge local `b0d8671df86a1eccb12e658a0d5ba887803b3deb` de `origin/master` en Quest; grafo posterior `10 0`. Sin cambios a la rama `master` ni a otros worktrees. |
 | Permisos de repositorio/UAB | La metadata GitHub muestra `push=true`, `admin=false` para la conexión autenticada; detalle de colaborador devolvió HTTP 403 `Resource not accessible by integration`. API informa `master` no protegido. El acceso UAB/equipo y la aprobación de distribución no están confirmados. No se almacena identidad personal. |
 | Diff desde SHA auditada | `EntornVGI/assets/models/estanteProductos.obj` añadido; `server.png` y `servers.mtl` reubicados a `assets/models`; añadido `assets/models/servers.obj`; `assets/scenes/aula_informatica_calibrada.json` modificado. No se atribuye este material a Quest ni se altera. |
-| Herramientas Windows | CMake 4.3.1-msvc1, Ninja 1.13.2, CTest 4.3.1 y VS 2026/MSVC 19.51; vcpkg 2026-07-27. JDK17 y Android SDK34/NDK27.3/Build Tools34/Platform Tools37/CMake3.30.5 aislados bajo `build/android-toolchain`; Java25 conservado. |
-| Mac / Quest | MacBook M1 Pro no disponible; ADB37.0.3 instalado, pero `adb devices -l` no encuentra visor. APK generado; prueba física pendiente. |
+| Herramientas Windows | VS 2026/MSVC y CMake/Ninja de VS están presentes. Builds Debug y Release actuales no pasan la configuración: vcpkg busca CMake 4.4.0 en caché compartida y recibe acceso denegado; con binarios de sistema falla al abrir stdin de vcpkg. CTest actual no ejecutado. |
+| Android | El JDK 17/SDK/NDK aislado de `build/android-toolchain` y el APK local no existen en este checkout. Hay un JDK 17 de sistema, pero no se halló Android SDK/NDK; no se instalaron herramientas. La reproducción APK falla antes de Gradle por falta del JDK aislado. |
+| Mac / Quest | Mac no disponible. `adb devices -l` ejecutado con ADB 37 desde scrcpy lista cero dispositivos. No se instaló ni arrancó APK en esta sesión. |
 | Herramientas/configuración UAB | Permisos de cuentas/dispositivos no confirmados; no se accedió a cuentas ni se instalaron herramientas. |
 
 ## Registro de tareas
@@ -36,32 +37,34 @@ Contratos invariables: protocolo ENet v2 y host autoritativo, claves/IDs JSON, n
 | Q-011 Coordinador | `a5f446c` | `src/platform/android/QuestEntry.cpp`, scripts Quest | NativeActivity/EGL/GLES, ENet lifecycle, rutas app-private, ADB explícito | Compiló en APK ARM64. `tools/quest.py --self-test` 4/4; no Quest conectada ni instalación/arranque físico |
 | Q-003 Coordinador + equipo | `7ff09af` | registro/docs únicamente | Confirmar derechos, escena/puzle realmente funcional y responsable humano | BLOCKED: auditoría local encuentra en `aula_informatica_calibrada.json` 4 puertas animadas y 58 objetos; la red tiene sincronización autoritativa de puertas, pero no se identificó un puzle cooperativo completo que podamos asegurar. La licencia de la escena/modelos está unresolved y falta aprobación del equipo. |
 | G0 | — | — | muestra oficial ejecutada en Quest y ruta Mac viable | BLOCKED: no hay hardware Mac/Quest; no declarar XR autónomo |
-| G1 | — | — | APK ARM64 compilado y arrancando autónomo, ENet/OpenXR enlazados, reinstalación/persistencia en Quest | PARCIAL: APK real ARM64 firmado debug; OpenXR loader y ENet comprobados. ADB lista cero dispositivos; instalación, arranque y persistencia física pendientes, así que G1 no está superado. |
+| Q-100 | `808328e` | Docs Quest, refs locales, reproducción | Merge local `b0d8671`; remote no refrescable; Android/Windows build bloqueados por toolchain/caché; sin hardware conectado. |
+| Q-110 | `b0d8671` | Empaquetador Quest y pruebas Python | Cursores de assets/opciones MTL separados; parseo de nombres MTL con comillas; se limpia el bundle generado. Dos pruebas Python PASS. Render visual/GLES en headset pendiente. |
+| G1 | — | — | APK ARM64 compilado y arrancando autónomo, ENet/OpenXR enlazados, reinstalación/persistencia en Quest | PARCIAL histórico: APKs previos sí compilaron y se probaron en Quest, pero no hay APK del HEAD/merge actual ni visor conectado ahora; G1 no está superado para esta base. |
 
 Los estados PASS se limitan a evidencia explícita; “implemented”, “compiled”, “automated” y “manual” se reportan por separado. Q-010/Q-011 y sus resultados están en [VALIDATION.md](VALIDATION.md). La solicitud actual autoriza el commit local de este trabajo.
 
 ## Secuencia y puertas
 
-1. **G0 / Q-001–003:** cerrar POC oficial Quest, baseline host y derechos/escena. G0 solo pasa con muestra oficial corriendo en Quest y ruta Mac viable documentada. Si hardware no está conectado, mantener BLOCKED y avanzar preparación local reversible.
-2. **G1 / Q-010–011:** un único owner CMake/Gradle y otro de platform paths/scripts, con interfaces acordadas antes de editar headers/listas compartidas. ARM64, NDK API 28, `ENet` y OpenXR obligatorios, loader Prefab/AAR sin copia duplicada. Build de escritorio preservado.
-3. **G2 / Q-020–022:** OpenXR lifecycle y ambos ojos GLES con loader oficial, assets staged de forma transaccional y solo contenido autorizado. Sin migración masiva del renderer antes de G0; usar primero una escena mínima autorizada.
-4. **G3 / Q-030–040:** extraer tick/input compartido sin GLFW en lógica Android; HUD/audio XR acotados; host autoritativo ENet v2 y hash de contenido coincidente. La puerta es una partida Mac–Quest LAN real sin Internet.
-5. **P5–P7 / Q-050–070:** CI, packaging, updater y release se preparan sin publicar. No retrasan G3. Sin firma/cuentas/Store hasta autorización humana.
-6. **P8 / Q-080:** freeze SHA, artefactos/hashes y matriz de 3 partidas de 5 min más soak 15–20 min; revisión independiente y QA manual antes de GO de entrega.
+1. **Q-100:** reproducir APK de la rama recuperada; completar toolchain faltante sin instalaciones automáticas; compilar Windows Debug/Release y registrar CTest cuando vcpkg sea accesible. Integrar solo referencias locales verificadas hasta que la red remota esté disponible.
+2. **Q-110:** corregir renderer GLES frente al desktop por materiales/UV/luces/GLB; validar APK con escena actual y headset cuando esté conectado. No distribuir recursos con derechos unresolved.
+3. **Q-120–140:** entrada OpenXR con estados activos/tracking y bindings; adaptar movimiento e interacción a las mecánicas compartidas; manos/modelos autorizados, física, puertas, puzles, linterna y audio. Priorizar el recorrido local de un jugador antes de LAN.
+4. **Q-150:** cliente ENet Android usando protocolo v2, autoridad host y UI mínima; Mac–Quest LAN Wi-Fi y luego Windows–Quest. ADB USB no cuenta como prueba LAN.
+5. **Q-160:** build reproducible y metadatos/checksum; CI y diseño de actualización tolerante a falta de Internet sin publicar APK ni credenciales.
+6. **P8:** freeze SHA, matriz de tres partidas de 5 min y soak de 15–20 min; QA manual en Quest antes del GO de entrega.
 
 ## Bloqueos activos
 
-- **B-001 G0 hardware:** MacBook M1 Pro y Quest 3 no conectados a esta sesión. No simular; usar `HOSTS.md` cuando Carlos tenga acceso.
-- **B-002 infraestructura Android:** resuelto. JDK17, SDK34, Build Tools34, NDK27.3, Platform Tools37.0.3 y CMake3.30.5 instalados localmente; APK generado. No modificar toolchain global.
+- **B-001 hardware actual:** Mac y Quest no conectados. La ejecución física del 2026-11-30 corresponde a un APK previo, no al merge ni al HEAD actual.
+- **B-002 infraestructura Android actual:** bloqueada en este checkout: no están los SDK/NDK ni el JDK17 aislado esperado, y no está el APK. Existe JDK 17.0.20.8 de sistema, pero no se encontró SDK/NDK. No instalar herramientas automáticamente.
 - **B-008 Quest física:** ADB lista cero dispositivos. G1 requiere instalación USB, arranque, persistencia y logs en Quest; seguir [HOSTS.md](HOSTS.md).
-- **B-003 base Git:** fetch denegado al escribir `FETCH_HEAD`; GitHub API confirmó `8653b998`, ref local coincidente. Integración local completada en Quest como `3ee2264` después del commit Q `bc41e93`.
+- **B-003 base Git:** integración local de la referencia `origin/master=731506f` completada en `b0d8671`. El proxy impidió verificar si esa referencia local coincide todavía con el servidor remoto.
 - **B-004 derechos y puzle:** ver [assets/licenses/README.md](../../assets/licenses/README.md); varios modelos/audio no tienen derechos determinados. El equipo debe elegir escena y contenido redistribuible.
 - **Q-003 evidencia preliminar:** `python -c` leyendo `assets/scenes/aula_informatica_calibrada.json` encontró cuatro entradas animadas tipo puerta y 58 objetos; `docs/MULTIJUGADOR_LAN.md` y `NetGameLogic.h` describen puertas sincronizadas por el host. Eso prueba mecanismo replicable, no un puzle cooperativo verificado ni derechos de distribución. No se cambió la escena.
 - **B-005 protocolo/semántica:** `sceneId` no garantiza hash semántico de escena; misma build y mismo `gameplayContentHash` requeridos en demo. No cambiar protocolo v2 para resolverlo en esta fase.
 - **B-006 residuos de prueba Q-011:** tres directorios temporales vacíos quedaron en el worktree del worker. El auto-review rechazó `Remove-Item` porque la instrucción del repositorio no autoriza borrar recursos; no se repitió la operación ni se tocaron otros worktrees. Se conservan hasta una instrucción autorizada de limpieza.
-- **B-007 Windows CTest:** Debug y Release compilan, y en ambos fallan 4/25 (`SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests`, `RetroTests`). El generador VS ya se regeneró y su `--check` pasa. Fallos siguen pendientes de diagnóstico, sin cambios a tests ajenos de Retro.
+- **B-007 Windows build actual:** Debug/Release no llegan a compilar por los errores vcpkg del preflight. El dato histórico 21/25 pertenece a un build anterior y no valida esta base.
 
-## Consolidación local
+## Consolidación histórica (2026-11-29)
 
 - Commit Q-010/Q-011: `bc41e93` (`feat(android): add Quest NativeActivity scaffold`).
 - Merge local de `origin/master`: `3ee2264`; conserva todos los commits locales en la feature, sin push ni cambios a master.
@@ -69,6 +72,15 @@ Los estados PASS se limitan a evidencia explícita; “implemented”, “compil
 - Windows Debug y Release compilan. CTest: 21/25 en ambos; los cuatro fallos están enumerados en `VALIDATION.md`.
 - APK generado en `android/app/build/outputs/apk/local/debug/app-local-debug.apk`; tamaño, SHA y verificaciones en [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md). Validación Quest física pendiente.
 - G1 Android build completado: el APK y sus verificaciones están documentados en [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md); G1 físico sigue pendiente.
+
+## Ejecución actual (2026-12-01)
+
+- SHA inicial: `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`. SHA tras merge: `b0d8671df86a1eccb12e658a0d5ba887803b3deb` (`origin/master=731506f...` local). El merge modificó únicamente esta rama.
+- El escenario de master contiene spawn actualizado, 37 elementos de arquitectura, 107 objetos, 5 animados y 16 instancias declaradas del sliding puzzle. Esto es evidencia de datos presentes, no de interacción VR funcional.
+- La reproducción Android no inició: falta `build/android-toolchain/jdk`; el APK anterior no existe en este checkout. El build Debug y Release de Windows falló antes de configurar MSVC por el acceso de vcpkg a CMake/stdin; no se ejecutó CTest.
+- `tools/package_quest_assets.py` y `tests/test_package_quest_assets.py`: 2/2 pruebas Python pasan. Cubren referencia MTL con `-o`/nombre entre comillas y limpieza de assets generados viejos.
+- `adb devices -l` con ADB 37.0.3 listó cero dispositivos; esta sesión no instaló ni ejecutó APK. No se afirma PASS físico.
+- GitHub remoto no se pudo consultar por fallo del proxy; la referencia integrada es la referencia local. Revisar/fetch antes de otra integración.
 
 ## Fuentes oficiales y artefactos
 

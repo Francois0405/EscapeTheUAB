@@ -1,5 +1,9 @@
 # Entorno Android local para Quest
 
+## Alcance de la evidencia
+
+Los datos siguientes documentan la instalación y el APK que existieron en el worktree en 2026-11-29. En la sesión 2026-12-01 `build/android-toolchain/` y el APK no estaban presentes en este checkout; no se pudo reproducir el build porque faltan JDK/SDK/NDK aislados. No usar estos hashes como identidad del APK actual.
+
 ## Estado
 
 - Destino aislado: `build/android-toolchain/` (ignorado por Git). No modifica PATH/JAVA_HOME globales ni las herramientas compartidas.
@@ -43,7 +47,7 @@ Ese comando verifica licencias ya aceptadas e instala solo los paquetes ausentes
 La forma reproducible de compilar usa la unidad temporal interna del script para evitar que Ninja supere `MAX_PATH` al leer el prefab profundo de OpenXR. Define solo el vcpkg ya instalado y deja que el script fije JDK/SDK/cache de esta sesión:
 
 ```powershell
-$env:VCPKG_ROOT = 'D:\Visual Studio\VC\vcpkg'
+# Define VCPKG_ROOT en esta sesión apuntando al checkout vcpkg ya instalado en este equipo.
 pwsh -NoProfile -File .\tools\quest-android-environment.ps1 -BuildApk
 ```
 

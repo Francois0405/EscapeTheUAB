@@ -10,12 +10,15 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstddef>
+#include <cstdlib>
 #include <fstream>
 #include <map>
 #include <sstream>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 #include <android/log.h>
 
@@ -39,6 +42,63 @@ struct Batch {
 struct ObjModel { std::vector<Batch> batches; };
 struct GpuLight { glm::vec3 position{}; glm::vec3 color{}; };
 struct GpuGlbPrimitive { GLuint vao{}, vbo{}, ebo{}; GLsizei indexCount{}; glm::vec4 color{1.0f}; };
+
+std::vector<std::string> SplitMtlArguments(std::string_view text)
+{
+	std::vector<std::string> arguments;
+	std::string token;
+	char quote = 0;
+	for (std::size_t i = 0; i < text.size(); ++i) {
+		const char c = text[i];
+		if (quote && c == '\\' && i + 1 < text.size() && (text[i + 1] == quote || text[i + 1] == '\\')) {
+			token.push_back(text[++i]);
+			continue;
+		}
+		if (quote) {
+			if (c == quote) quote = 0;
+			else token.push_back(c);
+			continue;
+		}
+		if (c == '\'' || c == '"') { quote = c; continue; }
+		if (std::isspace(static_cast<unsigned char>(c))) {
+			if (!token.empty()) { arguments.push_back(std::move(token)); token.clear(); }
+		} else token.push_back(c);
+	}
+	if (!token.empty()) arguments.push_back(std::move(token));
+	return arguments;
+}
+
+std::string MtlMapFilename(std::string_view remainder)
+{
+	const std::vector<std::string> tokens = SplitMtlArguments(remainder);
+	std::size_t cursor = 0;
+	auto numeric = [](const std::string& value) {
+		char* end = nullptr;
+		std::strtof(value.c_str(), &end);
+		return end != value.c_str() && *end == '\0';
+	};
+	while (cursor < tokens.size() && tokens[cursor].starts_with('-')) {
+		const std::string& option = tokens[cursor++];
+		if (option == "-o" || option == "-s" || option == "-t") {
+			int consumed = 0;
+			while (cursor < tokens.size() && consumed < 3 && numeric(tokens[cursor])) { ++cursor; ++consumed; }
+		} else {
+			const int arity = option == "-mm" ? 2 :
+				(option == "-bm" || option == "-boost" || option == "-texres" || option == "-clamp" ||
+				 option == "-blendu" || option == "-blendv" || option == "-cc" ||
+				 option == "-imfchan" || option == "-type") ? 1 : -1;
+			if (arity < 0 || cursor + static_cast<std::size_t>(arity) > tokens.size()) return {};
+			cursor += static_cast<std::size_t>(arity);
+		}
+	}
+	std::string filename;
+	for (; cursor < tokens.size(); ++cursor) {
+		if (!filename.empty()) filename.push_back(' ');
+		filename += tokens[cursor];
+	}
+	std::replace(filename.begin(), filename.end(), '\\', '/');
+	return filename;
+}
 
 GLuint Compile(GLenum type, const char* source, std::string& error)
 {
@@ -157,9 +217,10 @@ std::map<std::string, MaterialData> LoadMtl(const std::filesystem::path& path)
 			stream >> color.r >> color.g >> color.b;
 		}
 		else if (command == "map_Kd" && !current.empty()) {
-			std::string filename;
-			std::getline(stream >> std::ws, filename);
-			if (!filename.empty() && !filename.starts_with('-')) materials[current].texture = (path.parent_path() / filename).lexically_normal();
+			std::string remainder;
+			std::getline(stream >> std::ws, remainder);
+			const std::string filename = MtlMapFilename(remainder);
+			if (!filename.empty()) materials[current].texture = (path.parent_path() / filename).lexically_normal();
 		}
 	}
 	return materials;

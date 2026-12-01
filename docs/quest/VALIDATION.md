@@ -1,6 +1,22 @@
 # Quest y macOS — matriz de validación
 
-Actualizado: 2026-11-29. Ninguna celda se marca PASS sin artefacto, salida o reporte humano verificable. La preparación del APK, la compilación y la ejecución física son estados separados.
+Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o reporte humano verificable. La preparación del APK, la compilación y la ejecución física son estados separados.
+
+## Sesión actual (2026-12-01) — base de la sesión y cambios Q-110 sin compilar
+
+| Capa | Resultado | Evidencia y límite |
+|---|---|---|
+| Checkout | PASS | Rama Quest en `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`, limpia antes de cambios. Worktree master separado en Z:; no se modificó. |
+| Referencias/merge | PASS local | `origin/master` local `731506f55f13fa0214ce7251d768bc545e398fba`; Quest estaba `9 22`. Merge local `b0d8671df86a1eccb12e658a0d5ba887803b3deb`; después `10 0`. `git ls-remote` no conectó por proxy, así que la rama remota no fue refrescada. |
+| APK del HEAD | BLOCKED | No existe `build/android-toolchain`; el script se detuvo porque falta JDK 17 aislado. No se halló Android SDK/NDK ni APK en este checkout. |
+| Windows Debug/Release | BLOCKED | Ambos launcher intentados. vcpkg buscó CMake 4.4.0 en caché compartida y recibió acceso denegado. Con `VCPKG_FORCE_SYSTEM_BINARIES=1` falló `CreateFileW stdin failed with 5`; el intento elevado llegó al mismo error. No se configuró el compilador ni se ejecutó CTest. |
+| Herramientas encontradas | PARCIAL | VS 2026/CMake/Ninja y vcpkg están presentes. JDK 17.0.20.8 existe en sistema, pero no sustituye al Android SDK/NDK que faltan. No se instalaron herramientas. |
+| Tests Q-110 | PASS | `python -m unittest discover -s tests -p test_package_quest_assets.py -v`: 2/2. `git diff --check`: PASS. |
+| Cambios Q-110 | PENDIENTE DE BUILD | Empaquetador, prueba unitaria y parser `map_Kd` GLES modificados después del merge; estos cambios aún no tienen build Android asociado. |
+| Quest física | BLOCKED | ADB 37.0.3 ejecutado desde scrcpy; `adb devices -l` listó cero dispositivos. Esta sesión no instaló ni arrancó APK. |
+| Mac / LAN | BLOCKED | Sin Mac ni Quest conectados; no hubo prueba LAN. |
+
+Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan `b0d8671` ni cambios posteriores automáticamente.
 
 ## Estado de la rama recuperada (2026-11-30)
 
