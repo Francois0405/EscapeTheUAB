@@ -4,11 +4,14 @@
 #include "imgui.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <string>
 #include <vector>
 
 #include "src/animation/DoorAnimation.h"
 #include "src/animation/GlbAnimatedObjects.h"
+#include "src/audio/SubtitleManager.h"
+#include "src/gameplay/hirity/HiritiAnimation.h"
 #include "src/gameplay/player/FpsMovement.h"
 #include "src/networking/replication/Game/SceneNetworkState.h"
 #include "src/networking/replication/NetGame.h"
@@ -62,6 +65,47 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 	ImGui::SliderFloat("Intensidad walking", &walkSwayIntensity, 0.0f, 0.08f, "%.3f");
 	ImGui::SliderFloat("Intensidad mouse", &mouseSwayIntensity, 0.0f, 0.003f, "%.4f");
 	ImGui::Text("deltaTime: %.4f s", deltaFPS);
+	ImGui::End();
+
+	ImGui::Begin("Hirity");
+	int face = context.hirityAnimator.FaceVariant();
+	ImGui::Checkbox("Mirar al jugador", &context.hirityAnimator.GazeEnabled());
+	ImGui::SliderFloat("Velocidad de mirada", &context.hirityAnimator.GazeSpeed(), 0.1f, 10.0f, "%.1f");
+	if (context.hirityAnimator.GazeTargetPeer() == 0xffff)
+		ImGui::TextUnformatted("Objetivo visual: jugador local");
+	else ImGui::Text("Objetivo visual: peer %u", static_cast<unsigned>(context.hirityAnimator.GazeTargetPeer()));
+	ImGui::Checkbox("Expresiones automaticas", &context.hirityAnimator.AutomaticExpressions());
+	if (ImGui::SliderInt("Variante local (0-12)", &face, 0, 12))
+	{
+		context.hirityAnimator.AutomaticExpressions() = false;
+		context.hirityAnimator.SetFaceVariant(face);
+	}
+	ImGui::TextUnformatted("Requiere modelos locales importados; sin ellos se usa Hiriti.obj.");
+	ImGui::Checkbox("Sonidos ambientales de Hirity", &context.hirityAmbientEnabled);
+	ImGui::SliderFloat("Volumen de Hirity", &context.hirityVoiceVolume, 0.0f, 1.0f, "%.2f");
+	ImGui::SliderFloat("Intervalo ambiental (s)", &context.hirityAmbientInterval, 90.0f, 180.0f, "%.0f");
+	if (ImGui::Button("Reiniciar tutorial")) context.resetTutorial();
+	const auto dialogues = context.hirityDialogues.DialogueLines();
+	static int selected = 0;
+	if (!dialogues.empty())
+	{
+		selected = std::clamp(selected, 0, static_cast<int>(dialogues.size()) - 1);
+		if (ImGui::BeginCombo("Frase", dialogues[selected].id.c_str()))
+		{
+			for (int i = 0; i < static_cast<int>(dialogues.size()); ++i)
+				if (ImGui::Selectable(dialogues[i].id.c_str(), selected == i)) selected = i;
+			ImGui::EndCombo();
+		}
+		ImGui::TextWrapped("%s", dialogues[selected].text.c_str());
+		std::error_code error;
+		ImGui::Text("Grabacion: %s", std::filesystem::is_regular_file(dialogues[selected].audio, error) ? "disponible" : "pendiente");
+		if (ImGui::Button("Previsualizar frase"))
+		{
+			context.hirityAnimator.AutomaticExpressions() = true;
+			context.triggerHirityDialogue(dialogues[selected].id, true);
+		}
+	}
+	if (ImGui::Button("Reiniciar historial de dialogos")) context.resetHirityDialogue();
 	ImGui::End();
 
 	ImGui::Begin("Movimiento FPS");

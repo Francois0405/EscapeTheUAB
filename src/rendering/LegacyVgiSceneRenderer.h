@@ -64,6 +64,9 @@ struct SceneRenderContext
 
 	// Scene and live runtime state
 	const std::vector<SceneObject>& sceneObjects;
+	int hirityFaceVariant;
+	float hirityGazeWeight;
+	glm::quat hirityGazeRotation;
 	const std::unordered_map<std::string, std::unique_ptr<COBJModel>>& roomModels;
 	const editor::SceneEditor& sceneEditor;
 	const std::unique_ptr<physics::PhysicsScene>& physicsScene;

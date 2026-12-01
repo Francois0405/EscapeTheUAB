@@ -76,8 +76,8 @@ namespace game::interaction
 		if (objetivo.indiceDinamico >= 0 && objetivo.indiceDinamico < static_cast<int>(sceneObjects.size())) {
 			const std::string& id = sceneObjects[objetivo.indiceDinamico].id;
 			if (id.rfind("obj_pieza", 0) == 0) {
-				if (context.slidingPuzzle) 
-					context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico);
+				if (context.slidingPuzzle && context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
+					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleMove);
 				return;
 			}
 		}
@@ -117,6 +117,7 @@ namespace game::interaction
 				context.onHiritiGrabbed();
 			if (agarrado)
 			{
+				if (context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::Grab);
 				glm::vec3 position(0.0f);
 				physicsScene->DynamicObjectPosition(objetivo.indiceDinamico, position);
 				const net::PeerId peer = networkGame.IsActive() ? networkGame.LocalPeerId() : net::kUnassignedPeerId;
@@ -132,6 +133,8 @@ namespace game::interaction
 			size_t indicePuerta = 0;
 			if (networkDoors && networkDoors->IndexOf(objetivo.objetoAnimado, indicePuerta) && networkGame.InterceptDoor(indicePuerta)) return;
 			glb::ToggleDoor(*objetivo.objetoAnimado);
+			if (objetivo.accion == InteractionAction::Open && context.onConfirmedTutorialEvent)
+				context.onConfirmedTutorialEvent(game::tutorial::Event::OpenDoor);
 		}
 	}
 
@@ -195,6 +198,7 @@ namespace game::interaction
 				? netgame::HashId(sceneObjects[indice].id) : 0;
 			if (physicsScene->ThrowGrab(speed))
 			{
+				if (context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::Throw);
 				if (networkGame.IsActive() && networkGame.IsHosting() && id != 0)
 					networkGame.SetDynamicOwner(id, netgame::kSinDueno);
 				if (indice >= 0 && indice < static_cast<int>(sceneObjects.size()) && sceneObjects[indice].id == "hiriti")

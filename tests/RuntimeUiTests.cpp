@@ -1,5 +1,6 @@
 #include "src/ui/RuntimeUiLogic.h"
 #include "src/ui/StatusBar.h"
+#include "src/gameplay/interaction/Tutorial.h"
 
 #include <cmath>
 #include <iostream>
@@ -237,6 +238,21 @@ void TestChargeBlocks()
 
 int main()
 {
+	game::tutorial::State tutorial;
+	using game::tutorial::Event;
+	using game::tutorial::Platform;
+	Check(Contains(tutorial.Prompt(Platform::Desktop), "WASD"), "tutorial begins with desktop movement");
+	tutorial.Observe(Event::Grab);
+	Check(Contains(tutorial.Prompt(Platform::QuestControllers), "Joystick"), "out of order actions do not skip movement");
+	tutorial.Observe(Event::Move);
+	Check(Contains(tutorial.Prompt(Platform::QuestControllers), "gatillo"), "Quest door prompt uses trigger");
+	tutorial.Observe(Event::OpenDoor);
+	Check(Contains(tutorial.Prompt(Platform::Desktop), "lanzar"), "confirmed early grab is retained");
+	tutorial.Observe(Event::Throw);
+	tutorial.Observe(Event::PuzzleMove);
+	Check(tutorial.Prompt(Platform::Desktop) == nullptr, "tutorial finishes on confirmed actions");
+	tutorial.Reset();
+	Check(!tutorial.Has(Event::Move), "tutorial reset clears confirmed actions");
 	TestStatusBar();
 	TestNetworkStartRequest();
 	TestDynamicRows();

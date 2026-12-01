@@ -10,6 +10,7 @@
 #include "src/app/VrToggle.h"
 #include "src/app/adapters/SessionAdapters.h"
 #include "src/app/adapters/InteractionAdapters.h"
+#include "src/app/adapters/HirityAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/legacy_vgi/VgiMainWindow.h"
 
@@ -133,7 +134,8 @@ void draw_Menu_ImGui()
 			throwChargeActive, throwChargeTime, kMaxThrowChargeDuration, physicsScene,
 			[]() -> const char* { return currentInteractionTarget.accion == InteractionAction::None
 				? nullptr : currentInteractionTarget.texto; },
-			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled },
+			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled,
+			[] { return gameplayTutorialPrompt(); } },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; } },
@@ -148,7 +150,10 @@ void draw_Menu_ImGui()
 			demoDoorPlayback, demoDoorAngle, showColliders, hiritiFollowPlayerEnabled, hiritiFollowStopDistance, hiritiFollowMaxSpeed,
 			stereoTestMode, openXrManager,
 			physicsWorld, physicsScene, fallingCubeDemo, networkGame, sceneObjects, animatedObjects,
-			[] { startDemoDoor(); }, [] { toggleOpenXr(); }, retroSettings },
+			[] { startDemoDoor(); }, [] { toggleOpenXr(); }, retroSettings, subtitleManager,
+			[](const std::string& id, bool force) { return triggerHirityDialogue(id, force); },
+			[] { subtitleManager.ResetDialogue([](unsigned int id) { audioManager.stopOneShot(id); }); hiritiAnimator.SetFaceVariant(10); }, hiritiAnimator,
+			hirityAmbientEnabled(), hirityVoiceVolume(), hirityAmbientInterval(), [] { resetGameplayTutorial(); } },
 		// Subtitulos
 		{ subtitleManager, retroSettings, [](unsigned int id) { return audioManager.isPlaying(id); },
 			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); } },

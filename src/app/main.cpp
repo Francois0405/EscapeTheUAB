@@ -30,8 +30,8 @@ int main(int argc, char** argv)
 		std::string error;
 		if (!subtitleManager.LoadFile("assets/subtitles/hirity.json", error))
 			std::cerr << "[subtitulos] " << error << '\n';
-		audioManager.setPlaybackListener([](const std::string& ruta, unsigned int id, float volumen)
-			{ if (volumen > 0.0f) subtitleManager.OnPlay(ruta, id); });
+		audioManager.setPlaybackListener([](const std::string& ruta, unsigned int id, float)
+			{ subtitleManager.OnPlay(ruta, id); });
 		if (std::ifstream ajustes{ "retro_settings.ini" })
 			retroSettings = retro::Parse(std::string(std::istreambuf_iterator<char>(ajustes), {}));
 	}

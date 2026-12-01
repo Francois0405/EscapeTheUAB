@@ -224,9 +224,10 @@ namespace
 		subtitles::Manager manager;
 		std::string error;
 		Check(manager.LoadFile(ESCAPETHEUAB_SOURCE_DIR "/assets/subtitles/hirity.json", error), "catalogue loads");
-		Check(manager.LineCount() == 13, "one line per Hirity recording");
-		Check(!manager.LoadFile("no/existe.json", error) && manager.LineCount() == 13, "missing file keeps catalogue");
-		Check(!manager.LoadJson("{ roto", error) && manager.LineCount() == 13, "invalid JSON keeps catalogue");
+		const auto loadedLines = manager.LineCount();
+		Check(loadedLines == 50, "existing recordings and planned Hirity dialogue load");
+		Check(!manager.LoadFile("no/existe.json", error) && manager.LineCount() == loadedLines, "missing file keeps catalogue");
+		Check(!manager.LoadJson("{ roto", error) && manager.LineCount() == loadedLines, "invalid JSON keeps catalogue");
 		Check(!manager.LoadJson(R"({"lines":[{"audio":"a","text":"b","segments":[{"start":2,"end":1,"text":"c"}]}]})", error),
 			"inverted segment rejected");
 
@@ -264,6 +265,61 @@ namespace
 		Check(!actual(), "clear drops active lines");
 		manager.OnPlay("assets/audio/hirity/story/holahirity.ogg", 0);
 		Check(!actual(), "failed playback adds nothing");
+
+		const auto noAudio = [](const std::string&) { return 0u; };
+		const auto missing = [](const std::string&) { return false; };
+		const auto stop = [](unsigned int) {};
+		int face = -1;
+		Check(manager.Trigger("intro.phone", noAudio, suena, stop, false, missing), "silent phrase starts facial sequence");
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence starts on normal");
+		manager.Advance(0.75f);
+		Check(manager.DialogueFace(suena, posicion, face) && face == 12, "facial sequence advances without audio");
+		manager.Advance(20.0f);
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence ends on final expression");
+		manager.Advance(0.4f);
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence returns to normal");
+		manager.ResetDialogue();
+		Check(manager.Trigger("interaction.grab", noAudio, suena, stop, false, missing), "missing recording triggers dialogue");
+		Check(actual() && linea.text == "¡Hola! ¿Me llevas de excursión?" && !linea.verified,
+			"missing recording displays its unverified subtitle");
+		Check(actual({true, false}) && linea.recordingPending, "written dialogue remains visible when unverified transcripts are hidden");
+		manager.ResetDialogue();
+		const auto present = [](const std::string&) { return true; };
+		Check(manager.Trigger("interaction.grab", noAudio, suena, stop, false, present), "failed existing recording starts timed fallback");
+		Check(!actual({true, false}), "failed existing recording is not treated as an unwritten recording");
+		manager.ResetDialogue();
+		Check(manager.Trigger("interaction.grab", noAudio, suena, stop, false, missing), "missing recording restarts after reset");
+		Check(!manager.Trigger("ambient.academic_01", noAudio, suena, stop), "lower priority waits for active dialogue");
+		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "tutorial interrupts lower priority dialogue");
+		Check(actual() && linea.text == "Prueba a abrir esa puerta. A ver si tenemos suerte.", "new subtitle replaces old subtitle");
+		manager.Advance(30.0f);
+		Check(!actual(), "silent subtitle expires");
+		Check(!manager.Trigger("tutorial.door", noAudio, suena, stop), "once dialogue cannot repeat");
+		manager.ResetDialoguePrefix("tutorial.");
+		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "tutorial reset permits replay without resetting other dialogue history");
+		manager.ResetDialogue();
+		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "reset permits dialogue again");
+		manager.ResetDialogue();
+		sonando.clear();
+		unsigned int nextVoice = 10;
+		int stopped = 0;
+		const auto playVoice = [&](const std::string& path) {
+			const auto voice = nextVoice++;
+			sonando.insert(voice);
+			manager.OnPlay(path, voice);
+			return voice;
+		};
+		const auto stopVoice = [&](unsigned int voice) { sonando.erase(voice); ++stopped; };
+		Check(manager.Trigger("damage.short", playVoice, suena, stopVoice), "legacy voice uses dialogue scheduler");
+		Check(manager.Trigger("tutorial.door", playVoice, suena, stopVoice), "higher priority interrupts legacy voice");
+		Check(stopped == 1 && sonando.size() == 1, "interruption leaves one voice active");
+		cursor = 0.1f;
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "voiced facial sequence follows its audio cursor");
+		cursor = 0.8f;
+		Check(manager.DialogueFace(suena, posicion, face) && face == 12, "voiced facial sequence follows cursor changes");
+		Check(!manager.Trigger("ambient.cough", playVoice, suena, stopVoice), "ambient cue cannot interrupt tutorial");
+		manager.ResetDialogue(stopVoice);
+		Check(sonando.empty(), "reset stops active voice");
 	}
 }
 

@@ -500,6 +500,9 @@
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\interaction\Tutorial.h">
+      <Filter>src\gameplay\interaction</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h">
       <Filter>src\gameplay\player</Filter>
     </ClInclude>

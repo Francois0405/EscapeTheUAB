@@ -160,10 +160,11 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		updateHiritiBehaviour(!retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING &&
 			fpsInputActive() && !openXrManager.IsSessionRunning(),
 			!retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !networkGame.IsClient(),
-			retroCaptureFreezesWorld() ? 0.0f : static_cast<float>(delta));
+			(retroCaptureFreezesWorld() || currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled()) ? 0.0f : static_cast<float>(delta));
 		updateAmbientSound(currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled(),
 			static_cast<float>(delta));
 		updateCurrentInteractionTarget(currentGameState == GAME_STATE_PLAYING);
+		updateGameplayTutorial(!retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && fpsInputActive() && !sceneEditor.IsEnabled());
 
 		// La linterna se ancla durante el dibujo, una vez calculada la ViewMatrix actual.
 		if (currentGameState != GAME_STATE_PLAYING) llumGL[3].encesa = false;

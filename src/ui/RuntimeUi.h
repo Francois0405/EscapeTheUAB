@@ -5,6 +5,7 @@
 // All drawing is ImGui-native and happens after the PS1 scene pass.
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 #include <glm/glm.hpp>
 
@@ -48,6 +49,7 @@ namespace runtimeui
 		const unsigned int& handTexture;
 		const bool& showPickupNotice;
 		const bool& retroHudEnabled;
+		std::function<const char*()> tutorialPrompt;
 	};
 
 	struct MenuContext
@@ -121,6 +123,14 @@ namespace runtimeui
 		std::function<void()> startDoorDemo;
 		std::function<void()> toggleOpenXR;
 		retro::Settings& retroSettings;
+		subtitles::Manager& hirityDialogues;
+		std::function<bool(const std::string&, bool)> triggerHirityDialogue;
+		std::function<void()> resetHirityDialogue;
+		game::HiritiAnimator& hirityAnimator;
+		bool& hirityAmbientEnabled;
+		float& hirityVoiceVolume;
+		float& hirityAmbientInterval;
+		std::function<void()> resetTutorial;
 	};
 
 	struct FrameContext

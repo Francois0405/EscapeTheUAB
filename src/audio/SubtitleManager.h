@@ -6,9 +6,16 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <unordered_set>
 
 namespace subtitles
 {
+	struct FaceStage
+	{
+		float at = 0.0f;
+		float interval = 0.6f;
+		std::vector<int> variants;
+	};
 	struct Segment
 	{
 		float start = 0.0f;   // segundos del propio audio
@@ -27,6 +34,14 @@ namespace subtitles
 		int priority = 0;
 		bool caption = false;    // descripcion de un sonido no verbal
 		bool verified = false;   // false hasta que una persona la compare con el audio
+		std::string event;
+		std::string expression;
+		float cooldown = 0.0f;
+		float silentDuration = 4.0f;
+		bool once = false;
+		std::vector<FaceStage> faceStages;
+		int faceFinal = 10;
+		float faceReturnDelay = 0.0f;
 	};
 
 	struct Visible
@@ -34,6 +49,7 @@ namespace subtitles
 		std::string speaker;
 		std::string text;
 		bool verified = false;
+		bool recordingPending = false;
 	};
 
 	struct Filter
@@ -51,6 +67,18 @@ namespace subtitles
 
 		// Aviso de que playback (id distinto de 0) ha empezado a reproducir ese archivo.
 		void OnPlay(const std::string& audioPath, unsigned int playback);
+		// Dispara una entrada del catalogo. La reproduccion fallida se presenta sin audio.
+		bool Trigger(const std::string& id, const std::function<unsigned int(const std::string&)>& play,
+			const std::function<bool(unsigned int)>& isPlaying,
+			const std::function<void(unsigned int)>& stop, bool force = false,
+			const std::function<bool(const std::string&)>& recordingExists = {});
+		void Advance(float delta);
+		std::vector<Line> DialogueLines() const;
+		std::string IdForAudio(const std::string& path) const;
+		bool DialogueFace(const std::function<bool(unsigned int)>& isPlaying,
+			const std::function<float(unsigned int)>& cursorSeconds, int& face);
+		void ResetDialogue(const std::function<void(unsigned int)>& stop = {});
+		void ResetDialoguePrefix(const std::string& prefix);
 
 		// Olvida lo que ya no suena y devuelve la linea de mayor prioridad (a igualdad, la mas
 		// reciente) que tenga texto en la posicion actual de su audio.
@@ -61,8 +89,17 @@ namespace subtitles
 		std::size_t LineCount() const { return lines.size(); }
 
 	private:
-		struct Active { std::string key; unsigned int playback; };
+		struct Active { std::string key; unsigned int playback; float remaining = 0.0f; bool recordingPending = false; };
 		std::unordered_map<std::string, Line> lines;   // por ruta de audio normalizada
 		std::vector<Active> active;
+		float elapsed = 0.0f;
+		std::unordered_map<std::string, float> lastPlayed;
+		std::unordered_set<std::string> playedOnce;
+		std::string lastId;
+		unsigned int dialoguePlayback = 0;
+		int dialoguePriority = 0;
+		std::string dialogueKey;
+		float dialogueStarted = 0.0f;
+		float dialogueEnded = -1.0f;
 	};
 }

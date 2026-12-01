@@ -375,10 +375,12 @@ add_test(NAME RetroTests COMMAND RetroTests)
 add_executable(AudioPlaybackTests
 	AudioPlaybackTests.cpp
 	${PROJECT_SOURCE_DIR}/src/audio/AudioManager.cpp
+	${PROJECT_SOURCE_DIR}/src/audio/SubtitleManager.cpp
 	"${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}"
 )
 target_include_directories(AudioPlaybackTests PRIVATE
 	${PROJECT_SOURCE_DIR}
+	${PROJECT_SOURCE_DIR}/third_party
 	"${ENTORNVGI_STB_INCLUDE_DIR}"
 	"${PROJECT_SOURCE_DIR}/third_party/stb_compat"
 	"${PROJECT_SOURCE_DIR}/third_party/miniaudio"

@@ -63,6 +63,18 @@ void DrawInteractionHud(const HudContext& context)
 	static bool agarradoAntes = false;
 	static double avisoHasta = 0.0;
 	const bool hudVisible = context.isDesktopHudVisible && context.isDesktopHudVisible();
+	if (hudVisible && context.tutorialPrompt)
+	{
+		const char* prompt = context.tutorialPrompt();
+		if (prompt && *prompt)
+		{
+			ImDrawList* dl = ImGui::GetForegroundDrawList();
+			const float x = 20.0f * uiScale, y = 52.0f * uiScale;
+			const ImVec2 size = ImGui::CalcTextSize(prompt);
+			dl->AddRectFilled(ImVec2(x-8*uiScale,y-6*uiScale), ImVec2(x+size.x+8*uiScale,y+size.y+6*uiScale), IM_COL32(0,0,0,190));
+			dl->AddText(ImVec2(x,y), IM_COL32(240,202,101,255), prompt);
+		}
+	}
 	if (ShouldShowPickupNotice(hudVisible, agarrado, agarradoAntes)) avisoHasta = ImGui::GetTime() + 1.6;
 	// Actualizar incluso con F1/editor/captura de ImGui para no inventar una recogida al volver.
 	agarradoAntes = agarrado;
@@ -233,7 +245,8 @@ static void DrawSubtitles(const SubtitleContext& context, bool heldObjectHud)
 	if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
 
 	std::string texto = linea.speaker.empty() ? linea.text : linea.speaker + ": " + linea.text;
-	if (!linea.verified) texto += "  (sin verificar)";
+	if (linea.recordingPending) texto += "  (grabacion pendiente)";
+	else if (!linea.verified) texto += "  (sin verificar)";
 	ImFont* fuente = ImGui::GetFont();
 	// 26 px a 1080p; ProggyClean mide 13 px, asi que el doble mantiene los pixeles nitidos.
 	const float tamano = std::max(13.0f, (context.settings.largeSubtitles ? 32.0f : 26.0f) * io.DisplaySize.y / 1080.0f);

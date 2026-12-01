@@ -226,6 +226,7 @@
     <ClInclude Include="..\src\gameplay\hirity\HiritiSoundVolume.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionRuntime.h" />
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h" />
+    <ClInclude Include="..\src\gameplay\interaction\Tutorial.h" />
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h" />
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h" />
