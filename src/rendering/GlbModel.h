@@ -22,6 +22,7 @@
 #define MODELO_GLB_H
 
 #include <filesystem>
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <glm/glm.hpp>
@@ -30,14 +31,22 @@
 
 namespace glb
 {
+	struct GlbImage
+	{
+		std::string mimeType;
+		std::vector<std::uint8_t> bytes;
+	};
+
 	// Un trozo de malla con un único material. Las posiciones están en el espacio
 	// LOCAL del nodo, así que el pivote es el origen del objeto en Blender.
 	struct GlbPrimitive
 	{
 		std::vector<glm::vec3> posiciones;
 		std::vector<glm::vec3> normales;
+		std::vector<glm::vec2> texcoords;
 		std::vector<unsigned int> indices;   // de tres en tres: un triángulo
 		glm::vec4 colorBase = glm::vec4(1.0f);
+		int baseColorImageIndex = -1;
 		glm::vec3 boundsMin = glm::vec3(0.0f);
 		glm::vec3 boundsMax = glm::vec3(0.0f);
 		bool tieneBounds = false;
@@ -84,6 +93,7 @@ namespace glb
 	{
 		std::vector<GlbNode> nodos;
 		std::vector<GlbMesh> mallas;
+		std::vector<GlbImage> imagenes;
 		std::vector<GlbAnimation> animaciones;
 		std::vector<std::string> avisos;   // cosas del archivo que se ignoraron (texturas, huesos...)
 	};

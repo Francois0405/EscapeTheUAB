@@ -1,4 +1,5 @@
 #include "src/gameplay/interaction/InteractionRuntime.h"
+#include "src/gameplay/interaction/InteractionQueries.h"
 
 #include <algorithm>
 
@@ -15,35 +16,21 @@ namespace game::interaction
 
 	InteractionTarget FindInteractionTarget(const InteractionContext& context)
 	{
-		auto& physicsScene = context.physicsScene;
-		auto& physicsWorld = context.physicsWorld;
-		auto& animatedObjects = context.animatedObjects;
-
 		if (PlayerHasGrab(context)) return {};
 
 		glm::vec3 origen, direccion;
 		context.lookRay(origen, direccion);
-		const float alcance = std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION);
-		float distancia = std::numeric_limits<float>::infinity();
-		const physics::IdCuerpo cuerpoMirado = physicsWorld.BodyAtRayEnd(origen, direccion, alcance, &distancia);
-		if (cuerpoMirado == physics::CuerpoInvalido) return {};
-
-		const int indiceDinamico = physicsScene->DynamicObjectOfBody(cuerpoMirado);
-		if (indiceDinamico >= 0)
-			return { InteractionAction::PickUp, indiceDinamico, nullptr, distancia, "[E] Coger" };
-
-		const int indiceAnimado = physicsScene->AnimatedObjectOfBody(cuerpoMirado);
-		if (indiceAnimado < 0 || indiceAnimado >= static_cast<int>(animatedObjects.objetos.size()))
-			return {};
-
-		glb::AnimatedObject* puerta = glb::FindInteractableObject(animatedObjects, origen, direccion);
-		if (puerta == nullptr || puerta != &animatedObjects.objetos[indiceAnimado])
-			return {};
+		const WorldTarget target = FindWorldTarget(context.sceneObjects, *context.physicsScene,
+			context.physicsWorld, context.animatedObjects, origen, direccion);
+		if (target.kind == WorldTargetKind::DynamicObject)
+			return { InteractionAction::PickUp, target.objectIndex, nullptr, target.distance, "[E] Coger" };
+		if (target.kind != WorldTargetKind::AnimatedObject || target.animatedObject == nullptr) return {};
 
 		const InteractionAction accion =
-			(puerta->estado == glb::DoorState::Closed || puerta->estado == glb::DoorState::Closing)
+			(target.animatedObject->estado == glb::DoorState::Closed || target.animatedObject->estado == glb::DoorState::Closing)
 			? InteractionAction::Open : InteractionAction::Close;
-		return { accion, -1, puerta, distancia, accion == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar" };
+		return { accion, -1, target.animatedObject, target.distance,
+			accion == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar" };
 	}
 
 	void UpdateInteractionTarget(const InteractionContext& context, bool allowed)

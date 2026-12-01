@@ -2,6 +2,8 @@
 #include "src/app/state/SceneState.h"
 #include "src/app/state/RenderState.h"
 #include "src/app/render/SceneLighting.h"
+#include "src/rendering/PhongOccluders.h"
+#include "src/rendering/SceneLightUniforms.h"
 
 namespace
 {
@@ -103,43 +105,30 @@ void updateSceneLights()
 
 	if (!labLampsEnabled) return;
 
-	int slot = primerSlot;
+	// The parameters of every scene lamp come from src/rendering/SceneLightUniforms.h, shared with Quest.
 	std::size_t lucesSinSlot = 0;
-	for (const SceneObject& objeto : sceneObjects)
+	const auto compartidas = rendering::BuildSceneLights(sceneObjects, true, &lucesSinSlot);
+	int slot = primerSlot;
+	for (const rendering::SceneLight& origen : compartidas)
 	{
-		if (!objeto.luz.presente || !objeto.luz.encendida) continue;
-		if (slot >= NUM_MAX_LLUMS) { ++lucesSinSlot; continue; }
-
 		auto& luz = llumGL[slot++];
-		const glm::mat4 modelo = physics::ObjectMatrix(objeto);
-		const glm::vec3 ejeU = glm::normalize(glm::vec3(modelo[0]));
-		const glm::vec3 ejeV = glm::normalize(glm::vec3(modelo[2]));
-		const glm::vec3 direccion = glm::normalize(glm::mat3(modelo) * glm::vec3(0.0f, -1.0f, 0.0f));
-		const glm::vec3 position(modelo * glm::vec4(objeto.luz.desplazamiento, 1.0f));
-		luz.posicio = { position.x, position.y, position.z, 1.0 };
-		// Una luminaria del corredor aporta un acento cálido localizado; las demás
-		// conservan el tinte frío definido por la escena.
-		const bool acentoCalido = objeto.id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
-		const glm::vec3 tinte = acentoCalido ? glm::vec3(1.0f, 0.55f, 0.32f) : objeto.luz.color;
-		const float intensidad = objeto.luz.intensidad * (acentoCalido ? 0.42f : 1.0f);
-		luz.difusa = { tinte.r * intensidad,
-			tinte.g * intensidad,
-			tinte.b * intensidad, 1.0f };
-		luz.especular = { 0.14f, 0.16f, 0.16f, 1.0f };
-		luz.atenuacio.a = 0.018;
-		luz.atenuacio.b = 0.08;
-		luz.atenuacio.c = 1.0;
-		luz.restringida = true;
-		luz.spotdirection = { direccion.x, direccion.y, direccion.z, 0.0 };
-		luz.spotcoscutoff = std::cos(glm::radians(68.0f));
-		luz.spotInnerCosCutoff = std::cos(glm::radians(48.0f));
-		luz.spotexponent = 1.0f;
-		luz.areaSource = objeto.luz.areaSize.x > 0.0f && objeto.luz.areaSize.y > 0.0f;
-		luz.areaAxisU = { ejeU.x, ejeU.y, ejeU.z, 0.0 };
-		luz.areaAxisV = { ejeV.x, ejeV.y, ejeV.z, 0.0 };
-		luz.areaHalfSizeU = objeto.luz.areaSize.x * glm::length(glm::vec3(modelo[0])) * 0.5f;
-		luz.areaHalfSizeV = objeto.luz.areaSize.y * glm::length(glm::vec3(modelo[2])) * 0.5f;
-		luz.encesa = true;
+		luz.posicio = { origen.position.x, origen.position.y, origen.position.z, origen.position.w };
+		luz.difusa = { origen.diffuse.r, origen.diffuse.g, origen.diffuse.b, origen.diffuse.a };
+		luz.especular = { origen.specular.r, origen.specular.g, origen.specular.b, origen.specular.a };
+		luz.atenuacio.a = origen.attenuation.x;
+		luz.atenuacio.b = origen.attenuation.y;
+		luz.atenuacio.c = origen.attenuation.z;
+		luz.restringida = origen.restricted;
+		luz.spotdirection = { origen.spotDirection.x, origen.spotDirection.y, origen.spotDirection.z, 0.0 };
+		luz.spotcoscutoff = origen.spotCosCutoff;
+		luz.spotInnerCosCutoff = origen.spotInnerCosCutoff;
+		luz.spotexponent = origen.spotExponent;
+		luz.areaSource = origen.areaSource;
+		luz.areaAxisU = { origen.areaAxisU.x, origen.areaAxisU.y, origen.areaAxisU.z, 0.0 };
+		luz.areaAxisV = { origen.areaAxisV.x, origen.areaAxisV.y, origen.areaAxisV.z, 0.0 };
+		luz.areaHalfSizeU = origen.areaHalfSize.x;
+		luz.areaHalfSizeV = origen.areaHalfSize.y;
+		luz.encesa = origen.on;
 	}
 	static std::size_t ultimoAviso = 0;
 	if (lucesSinSlot != ultimoAviso)
@@ -214,41 +203,13 @@ void updatePhongOccluders()
 		if (renderMetrics::enabled) renderMetrics::oclusoresMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicio).count();
 		return;
 	}
+	// Shared with the Quest renderer (src/rendering/PhongOccluders.h): one implementation, identical bytes.
+	const rendering::OccluderSet oclusoresCompartidos = rendering::BuildOccluders(sceneObjects);
+	static_assert(sizeof(BloqueOclusoresGpu) == sizeof(rendering::OccluderBlock), "desktop and shared occluder blocks must match");
 	BloqueOclusoresGpu bloque{};
-	int cantidad = 0;
-	int cantidadIndirecta = 0;
-	for (const SceneObject& objeto : sceneObjects)
-	{
-		if (!objeto.fisica.presente ||
-			objeto.fisica.tipo != physics::BodyType::Static) continue;
-		const glm::mat4 matrizObjeto = physics::ObjectMatrix(objeto);
-		glm::mat4 giro(1.0f);
-		giro = glm::rotate(giro, glm::radians(objeto.eulerRotation.z), glm::vec3(0, 0, 1));
-		giro = glm::rotate(giro, glm::radians(objeto.eulerRotation.y), glm::vec3(0, 1, 0));
-		giro = glm::rotate(giro, glm::radians(objeto.eulerRotation.x), glm::vec3(1, 0, 0));
-		const glm::vec3 centro = glm::vec3(matrizObjeto * glm::vec4(objeto.fisica.desplazamiento, 1.0f));
-		const glm::mat4 mundoCollider = glm::translate(glm::mat4(1.0f), centro) * giro;
-		const glm::vec3 mitad = glm::abs(objeto.escala) * objeto.fisica.halfExtents;
-		if (cantidad < maxOclusores)
-		{
-			const auto indice = static_cast<std::size_t>(cantidad);
-			const auto matriz = glm::inverse(mundoCollider);
-			std::copy_n(glm::value_ptr(matriz), 16, bloque.directos[indice].mundoALocal);
-			for (int eje = 0; eje < 3; ++eje) bloque.directos[indice].mitad[eje] = mitad[eje];
-			++cantidad;
-		}
-		// El rebote se bloquea por arquitectura, no por mesas/sillas: así una silla bajo
-		// una mesa recibe relleno local sin que la luz pueda saltar a otra habitación.
-		if (objeto.categoria == "architecture" && cantidadIndirecta < maxOclusoresIndirectos)
-		{
-			const auto matriz = glm::inverse(mundoCollider);
-			std::copy_n(glm::value_ptr(matriz), 16,
-				bloque.indirectos[static_cast<std::size_t>(cantidadIndirecta)].mundoALocal);
-			for (int eje = 0; eje < 3; ++eje)
-				bloque.indirectos[static_cast<std::size_t>(cantidadIndirecta)].mitad[eje] = mitad[eje];
-			++cantidadIndirecta;
-		}
-	}
+	std::memcpy(&bloque, &oclusoresCompartidos.block, sizeof(bloque));
+	const int cantidad = oclusoresCompartidos.direct;
+	const int cantidadIndirecta = oclusoresCompartidos.indirect;
 
 	glUseProgram(shader_programID);
 	if (shader_programID != 0 && (programaBloqueAnterior != shader_programID || phongOccludersDirty))

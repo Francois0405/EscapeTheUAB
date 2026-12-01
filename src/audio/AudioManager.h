@@ -35,6 +35,10 @@ public:
     void updateListener(float posX, float posY, float posZ, float dirX, float dirY, float dirZ);
     
     void setMasterVolume(float volume);
+    // Scale applied to every one-shot (voices, ambient cues). 1 = unchanged.
+    void setOneShotVolume(float volume);
+    float oneShotVolume() const { return m_oneShotVolume; }
+    float masterVolume() const { return m_masterVolume; }
 
     void playFootstep(fps::StepState estado);
 
@@ -43,6 +47,7 @@ private:
     bool m_initialized = false;
 
     float m_masterVolume = 1.0f;
+    float m_oneShotVolume = 1.0f;
     float m_sfxVolume = 1.0f;
     float m_ambientVolume = 1.0f;
     

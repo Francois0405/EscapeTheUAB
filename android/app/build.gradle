@@ -1,0 +1,77 @@
+plugins {
+    id "com.android.application"
+}
+
+def gameVersionName = "0.1.0-dev"   // single source: APK versionName, in-game footer and the update manifest
+def questRepoRoot = rootProject.projectDir.parentFile
+def questAssetsOutput = layout.buildDirectory.dir("generated/questAssets")
+def questPython = System.getProperty("os.name").toLowerCase().contains("windows") ? "python" : "python3"
+def packageQuestAssets = tasks.register("packageQuestAssets", Exec) {
+    workingDir questRepoRoot
+    commandLine questPython, new File(questRepoRoot, "tools/package_quest_assets.py"),
+        "--asset-root", new File(questRepoRoot, "assets"),
+        "--scene", new File(questRepoRoot, "assets/scenes/aula_informatica_calibrada.json"),
+        "--output", questAssetsOutput.get().asFile
+    outputs.dir(questAssetsOutput)
+    outputs.upToDateWhen { false }
+}
+
+def vcpkgRoot = providers.environmentVariable("VCPKG_ROOT").orNull
+if (vcpkgRoot == null || vcpkgRoot.isBlank()) {
+    throw new GradleException("Set VCPKG_ROOT to an existing vcpkg checkout; dependencies are not downloaded by this project.")
+}
+android {
+    namespace "org.escapetheuab.game.local"
+    compileSdk 34
+    buildToolsVersion "34.0.0"
+    ndkVersion "27.3.13750724"
+    def ndkPath = android.ndkDirectory.absolutePath
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        local {
+            dimension "distribution"
+            applicationId "org.escapetheuab.game.local"
+        }
+    }
+
+    defaultConfig {
+        applicationId "org.escapetheuab.game.local"
+        versionCode 1
+        versionName gameVersionName
+        minSdk 32
+        targetSdk 34
+        ndk { abiFilters "arm64-v8a" }
+        externalNativeBuild {
+            cmake {
+                arguments "-DCMAKE_TOOLCHAIN_FILE=${vcpkgRoot}/scripts/buildsystems/vcpkg.cmake",
+                    "-DVCPKG_CHAINLOAD_TOOLCHAIN_FILE=${ndkPath}/build/cmake/android.toolchain.cmake",
+                    "-DVCPKG_TARGET_TRIPLET=arm64-android",
+                    "-DVCPKG_MANIFEST_MODE=ON",
+                    "-DANDROID_ABI=arm64-v8a",
+                    "-DANDROID_PLATFORM=android-28",
+                    "-DENTORNVGI_VERSION=${gameVersionName}",
+                    // The local APK is debug-signed but its native code must be optimized: CMake "Debug" built
+                    // glm/Bullet/renderer at -O0 (hand skinning alone cost ~14 ms/frame).
+                    "-DCMAKE_BUILD_TYPE=Release"
+                cppFlags "-std=c++20"
+            }
+        }
+    }
+
+    sourceSets.main.assets.srcDir(questAssetsOutput)
+
+    buildFeatures { prefab true }
+    externalNativeBuild {
+        cmake {
+            path file("../../CMakeLists.txt")
+            version "3.30.5"
+        }
+    }
+}
+
+tasks.named("preBuild").configure { dependsOn(packageQuestAssets) }
+
+dependencies {
+    implementation "org.khronos.openxr:openxr_loader_for_android:1.1.65"
+}

@@ -1,4 +1,4 @@
-#include "src/gameplay/slidingPuzzle/slidingPuzzle.h"
+#include "src/gameplay/slidingPuzzle/SlidingPuzzle.h"
 #include <cstdlib>
 
 bool SlidingPuzzle::puedeMover(int fila, int columna) const {

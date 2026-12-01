@@ -17,21 +17,7 @@ namespace netgame::session
 		// Adaptador de entrada. SOLO LEE la camara/mandos; nunca los modifica (la pose local manda).
 		bool BuildLocalPose(const SessionContext& context, net::PoseEntry& pose)
 		{
-			const auto& openXrManager = context.xr;
-			auto& physicsWorld = context.physicsWorld;
-
-			const glm::vec3 ojos = context.eyePosition();
-			const glm::vec3 frente = context.viewForward();
-			if (openXrManager.IsSessionRunning() && context.hasHeadPose)
-			{
-				const glm::vec3 pies = context.bodyFeetPosition();
-				const vr::Anchor anclaje = vr::PlayerAnchor(pies, frente,
-					openXrManager.ReferenceSpaceHandle() == vr::ReferenceSpaceKind::Floor, physicsWorld.PlayerEyeHeight());
-				vr::XrPose izq, der;
-				const bool hayIzq = openXrManager.ControllerAimPose(0, izq), hayDer = openXrManager.ControllerAimPose(1, der);
-				if (netgame::PoseFromVr(context.headPose, hayIzq ? &izq : nullptr, hayDer ? &der : nullptr, anclaje, pose)) return true;
-			}
-			return netgame::PoseFromDesktop(ojos, frente, pose);
+			return context.localPose && context.localPose(pose);
 		}
 
 		bool FindDynamicObject(const SessionContext& context, uint32_t id, std::size_t& indice)

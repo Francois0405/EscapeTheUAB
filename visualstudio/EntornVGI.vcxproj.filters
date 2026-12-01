@@ -26,6 +26,7 @@
     <Filter Include="src\networking\transport" />
     <Filter Include="src\physics" />
     <Filter Include="src\platform" />
+    <Filter Include="src\platform\android" />
     <Filter Include="src\rendering" />
     <Filter Include="src\scene" />
     <Filter Include="src\ui" />
@@ -154,6 +155,9 @@
     </ClCompile>
     <ClCompile Include="..\src\gameplay\hirity\HiritiRuntime.cpp">
       <Filter>src\gameplay\hirity</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\gameplay\interaction\InteractionQueries.cpp">
+      <Filter>src\gameplay\interaction</Filter>
     </ClCompile>
     <ClCompile Include="..\src\gameplay\interaction\InteractionRuntime.cpp">
       <Filter>src\gameplay\interaction</Filter>
@@ -494,6 +498,9 @@
     <ClInclude Include="..\src\gameplay\hirity\HiritiSoundVolume.h">
       <Filter>src\gameplay\hirity</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h">
+      <Filter>src\gameplay\interaction</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\InteractionRuntime.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
@@ -507,6 +514,9 @@
       <Filter>src\gameplay\player</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h">
+      <Filter>src\gameplay\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\player\VrMovement.h">
       <Filter>src\gameplay\player</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h">
@@ -601,6 +611,21 @@
     </ClInclude>
     <ClInclude Include="..\src\physics\PhysicsWorld.h">
       <Filter>src\physics</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\PlatformPaths.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestAssets.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestHandRenderer.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestSceneRenderer.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\Sha256.h">
+      <Filter>src\platform\android</Filter>
     </ClInclude>
     <ClInclude Include="..\src\platform\file_dialog_compat.h">
       <Filter>src\platform</Filter>
@@ -702,6 +727,12 @@
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\StereoView.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrInputState.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrSpaceTransforms.h">
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\VrView.h">

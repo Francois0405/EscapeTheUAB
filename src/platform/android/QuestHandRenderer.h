@@ -1,0 +1,77 @@
+#pragma once
+
+#include <openxr/openxr.h>
+#include <openxr/openxr_platform.h>
+#include <GLES3/gl3.h>
+#include <glm/glm.hpp>
+
+#include <array>
+#include <cstdint>
+#include <vector>
+
+namespace entornvgi::platform::android {
+
+// Renderiza la malla articulada que entrega el runtime OpenXR de Quest.
+// No empaqueta una malla de terceros ni dibuja geometría provisional.
+class QuestHandRenderer {
+public:
+	QuestHandRenderer() = default;
+	~QuestHandRenderer();
+	QuestHandRenderer(const QuestHandRenderer&) = delete;
+	QuestHandRenderer& operator=(const QuestHandRenderer&) = delete;
+
+	bool Initialize(XrInstance instance, XrSystemId system, XrSession session,
+		bool handExtensionsEnabled, bool simultaneousExtensionEnabled);
+	void ResumeSimultaneousTracking();
+	void PauseSimultaneousTracking();
+	void Update(XrTime displayTime, XrSpace baseSpace);
+	void Draw(const glm::mat4& viewProjection, const glm::vec3& playerOffset,
+		float virtualYawRadians, const glm::vec3& yawPivot);
+	void Shutdown();
+	[[nodiscard]] bool IsAvailable() const { return available_; }
+
+private:
+	struct Vertex { glm::vec3 position; glm::vec3 normal; };
+	struct Hand {
+		XrHandTrackerEXT tracker{XR_NULL_HANDLE};
+		std::vector<XrPosef> bindPoses;
+		std::vector<float> jointRadii;
+		std::vector<XrHandJointEXT> jointParents;
+		std::vector<XrVector3f> bindVertices, bindNormals;
+		std::vector<XrVector2f> uvs;
+		std::vector<XrVector4sFB> blendIndices;
+		std::vector<XrVector4f> blendWeights;
+		std::vector<int16_t> sourceIndices;
+		std::vector<uint16_t> indices;
+		std::vector<XrHandJointLocationEXT> joints;
+		std::vector<glm::mat4> jointMatrices;
+		std::vector<glm::mat4> inverseBindPoses;
+		std::vector<Vertex> skinnedVertices;
+		GLuint vao{}, vertexBuffer{}, indexBuffer{};
+		GLsizei indexCount{};
+		bool visible{};
+	};
+
+	bool InitializeHand(Hand& hand, XrHandEXT side);
+	void ReleaseHand(Hand& hand, bool releaseGraphics);
+
+	XrInstance instance_{XR_NULL_HANDLE};
+	XrSession session_{XR_NULL_HANDLE};
+	PFN_xrCreateHandTrackerEXT createHandTracker_{};
+	PFN_xrDestroyHandTrackerEXT destroyHandTracker_{};
+	PFN_xrLocateHandJointsEXT locateHandJoints_{};
+	PFN_xrGetHandMeshFB getHandMesh_{};
+	PFN_xrResumeSimultaneousHandsAndControllersTrackingMETA resumeSimultaneous_{};
+	PFN_xrPauseSimultaneousHandsAndControllersTrackingMETA pauseSimultaneous_{};
+	std::array<Hand, 2> hands_;
+	GLuint program_{};
+	GLint viewProjectionLocation_{-1};
+	GLint playerOffsetLocation_{-1};
+	GLint virtualYawLocation_{-1};
+	GLint yawPivotLocation_{-1};
+	GLint colorLocation_{-1};
+	bool available_{};
+	bool simultaneousTracking_{};
+};
+
+} // namespace entornvgi::platform::android

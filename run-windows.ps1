@@ -6,12 +6,20 @@
 param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
+    [string]$BuildDirectory,
     [switch]$NoRun
 )
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = $PSScriptRoot
 $preset = if ($Configuration -eq 'Release') { 'windows-release' } else { 'windows-debug' }
+$buildDirectory = if ($BuildDirectory) {
+    [System.IO.Path]::GetFullPath($BuildDirectory)
+} elseif ($env:ESCAPETHEUAB_WINDOWS_BUILD_DIR) {
+    [System.IO.Path]::GetFullPath((Join-Path $env:ESCAPETHEUAB_WINDOWS_BUILD_DIR $preset))
+} else {
+    Join-Path $repoRoot "build\$preset"
+}
 
 if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'CMakePresets.json'))) {
     throw "El lanzador debe estar en la raiz del repositorio, junto a CMakePresets.json ($repoRoot)."
@@ -86,14 +94,14 @@ $env:NINJA = $ninja
 Push-Location $repoRoot
 try {
     Write-Host "[EscapeTheUAB] Configurando $preset..." -ForegroundColor Cyan
-    & $cmake --preset $preset
+    & $cmake --preset $preset -B $buildDirectory
     if ($LASTEXITCODE -ne 0) { throw "Fallo de configuracion CMake ($LASTEXITCODE)." }
 
     Write-Host "[EscapeTheUAB] Compilando $preset..." -ForegroundColor Cyan
-    & $cmake --build --preset $preset --parallel
+    & $cmake --build $buildDirectory --parallel
     if ($LASTEXITCODE -ne 0) { throw "Fallo de compilacion ($LASTEXITCODE). NO se ejecutara el .exe antiguo." }
 
-    $exe = Join-Path $repoRoot "build\$preset\bin\EntornVGI.exe"
+    $exe = Join-Path $buildDirectory 'bin\EntornVGI.exe'
     if (-not (Test-Path -LiteralPath $exe)) { throw "No se ha encontrado el ejecutable: $exe" }
     if ($NoRun) {
         Write-Host '[EscapeTheUAB] Compilacion completada (sin ejecutar).' -ForegroundColor Green

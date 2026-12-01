@@ -134,6 +134,65 @@ target_compile_features(PhysicsTests PRIVATE cxx_std_20)
 
 add_test(NAME PhysicsTests COMMAND PhysicsTests)
 
+add_executable(InteractionQueriesTests
+	InteractionQueriesTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+)
+target_include_directories(InteractionQueriesTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(InteractionQueriesTests PRIVATE cxx_std_20)
+target_link_libraries(InteractionQueriesTests PRIVATE EntornVGI_physics)
+add_test(NAME InteractionQueriesTests COMMAND InteractionQueriesTests)
+
+add_executable(SharedInteractionRuntimeTests
+	SharedInteractionRuntimeTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/SlidingPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/SlidingPuzzleObj.cpp
+)
+target_include_directories(SharedInteractionRuntimeTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(SharedInteractionRuntimeTests PRIVATE GLM_ENABLE_EXPERIMENTAL)
+target_compile_features(SharedInteractionRuntimeTests PRIVATE cxx_std_20)
+target_link_libraries(SharedInteractionRuntimeTests PRIVATE EntornVGI_physics EntornVGI_network_game)
+add_test(NAME SharedInteractionRuntimeTests COMMAND SharedInteractionRuntimeTests)
+
+add_executable(SceneDoorsTests
+	SceneDoorsTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+)
+target_include_directories(SceneDoorsTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(SceneDoorsTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(SceneDoorsTests PRIVATE cxx_std_20)
+target_link_libraries(SceneDoorsTests PRIVATE EntornVGI_physics)
+add_test(NAME SceneDoorsTests COMMAND SceneDoorsTests)
+
+add_executable(TeleportTests
+	TeleportTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+)
+target_include_directories(TeleportTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(TeleportTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(TeleportTests PRIVATE cxx_std_20)
+target_link_libraries(TeleportTests PRIVATE EntornVGI_physics)
+add_test(NAME TeleportTests COMMAND TeleportTests)
+
+add_executable(VrMenuTests VrMenuTests.cpp)
+target_include_directories(VrMenuTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(VrMenuTests PRIVATE cxx_std_20)
+add_test(NAME VrMenuTests COMMAND VrMenuTests)
+
+add_executable(UpdateCheckTests UpdateCheckTests.cpp)
+target_include_directories(UpdateCheckTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(UpdateCheckTests PRIVATE cxx_std_20)
+add_test(NAME UpdateCheckTests COMMAND UpdateCheckTests)
+
+add_executable(SharedRenderingTests SharedRenderingTests.cpp)
+target_include_directories(SharedRenderingTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(SharedRenderingTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(SharedRenderingTests PRIVATE cxx_std_20)
+target_link_libraries(SharedRenderingTests PRIVATE EntornVGI_physics)
+add_test(NAME SharedRenderingTests COMMAND SharedRenderingTests)
+
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(GLEW REQUIRED)

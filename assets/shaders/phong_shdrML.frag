@@ -368,7 +368,7 @@ void main ()
    fragmentColor.rgb = phongModel(numMaterials, aValor);
 
 // ---- L181- C�lcul component a de transpar�ncia.
-   if (sw_material) { if (numMaterials != 0) fragmentColor.a = aValor / numMaterials; else fragmentColor.a = 1.0; // fragmentColor.a = material.diffuse.a;
+   if (sw_material) { if (numMaterials != 0) fragmentColor.a = aValor / float(numMaterials); else fragmentColor.a = 1.0; // fragmentColor.a = material.diffuse.a;
                     }
 	else fragmentColor.a = vertexColor.a;
 

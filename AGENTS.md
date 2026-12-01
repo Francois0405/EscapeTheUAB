@@ -44,3 +44,23 @@ opcional. Entrega: 18-12-2026.
   se ha ejecutado.
 - Los subtítulos solo pasan a `verified: true` después de que una persona escuche el audio.
 - Sin rutas personales absolutas en el código ni en la documentación.
+
+## Port Quest y macOS (demo LAN)
+
+- El plan, las puertas y la evidencia del port están en [docs/quest/PLAN.md](docs/quest/PLAN.md),
+  [VALIDATION.md](docs/quest/VALIDATION.md), [HOSTS.md](docs/quest/HOSTS.md) y [POC.md](docs/quest/POC.md).
+- Android es un cliente nativo ARM64 con EGL/GLES3, OpenXR y ENet; escritorio conserva GLFW/OpenGL y la autoridad
+  del host. No cambies el protocolo v2, IDs/JSON, shaders/uniforms ni las 17 luces sin una decisión registrada.
+- No instales herramientas ni accedas al visor por ADB hasta que el propietario habilite Developer Mode y ADB.
+  Distingue compilación de APK, instalación, arranque autónomo, XR visible y partida LAN física.
+- La distribución de assets sigue bloqueada por las entradas unresolved de [assets/licenses/README.md](assets/licenses/README.md);
+  usa fixtures/placeholder con derechos conocidos para spikes y no publiques paquetes sin revisión.
+- Mantén builds separados por worktree y no compartas directorios `build/` o `vcpkg_installed` entre workers.
+
+### Android Quest NativeActivity
+
+- El cliente Quest se compila como ARM64 `arm64-v8a` con Android NDK, NativeActivity, EGL/GLES3, OpenXR loader Khronos Prefab y ENet. La entrada compartida no incluye GLFW ni emula la ventana desktop.
+- Ejecuta Gradle desde `android/` o pasando `-p android`; usa `:app:assembleLocalDebug` para el flavor local. Comprueba JDK/Gradle/SDK/NDK antes de compilar y registra bloqueos concretos; no instales toolchains automáticamente.
+- Los scripts `run-quest.ps1`, `run-quest.sh` y `tools/quest.py` deben preservar selección explícita de dispositivo, `--no-install`, `--no-run` e `--install-only`; nunca desinstales, uses root ni lances un APK viejo tras fallo de build.
+- ADB requiere Developer Mode y autorización del dueño del visor. La instalación/arranque Android, XR visible y ENet LAN son verificaciones distintas; no informes resultados mock como hardware real.
+- Conserva manifest/application ID de desarrollo local, assets y datos existentes; no publiques APK ni recursos con licencia unresolved.
