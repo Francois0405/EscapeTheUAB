@@ -1,6 +1,6 @@
 # Entorno Android local para Quest
 
-## Estado actual (2026-12-01, build de la revisión local pendiente de commit)
+## Estado actual (2026-12-01, fuente Quest `c7e1dcbbe2f13e256d9e5b64527769108632a566`)
 
 - Toolchain persistente instalado fuera de cualquier worktree, en una raíz local elegida al invocar `-ToolchainRoot`. SDK, NDK, CMake, Platform Tools y Command-line Tools viven bajo `android-sdk/`; cachés compartidas en `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries`. `android/app/build` y `android/app/.cxx` siguen siendo específicos del worktree.
 - JDK 17.0.20+8 reutilizado desde la caché existente de Gradle. Sin cambios globales a PATH, JAVA_HOME ni configuración del sistema.
@@ -9,7 +9,7 @@
 - APK actual: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, versionCode `1`, versionName `0.1.0-dev`, 44,213,130 bytes; SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63`.
 - Manifest `org.escapetheuab.game.local`, NativeActivity, minSdk 32, targetSdk 34, ABI `arm64-v8a`; `apksigner verify` PASS con esquema v2 y certificado Android Debug. Incluye `libEntornVGI_quest.so` y `libopenxr_loader.so`; el enlace Android usa Bullet ARM64, ENet estático y OpenXR loader; el empaquetador incluyó 146 archivos (36,476,389 bytes) de la escena calibrada actual.
 - `apksigner verify --verbose` PASS (firma v2, un firmante); `aapt dump badging` confirmó package `org.escapetheuab.game.local`, NativeActivity, minSdk 32, targetSdk 34 e `arm64-v8a`. El SHA corresponde al APK actual. ADB Platform Tools 37.0.3 lista cero dispositivos; no se instaló ni ejecutó este APK.
-- APK construido desde el árbol de trabajo con cambios Android Quest de esta revisión (incluye las fuentes nuevas `QuestHandRenderer.*`); el commit que fije exactamente ese contenido queda pendiente. Windows Debug/Release y CTest 26/26 en ambos se ejecutaron en esta sesión.
+- APK construido inmediatamente antes del commit `c7e1dcbbe2f13e256d9e5b64527769108632a566`; todas las fuentes Android del APK son iguales a las de ese commit. Solo se modificó documentación después del build. Windows Debug/Release y CTest 26/26 en ambos se ejecutaron en esta sesión.
 
 ## Alcance de la evidencia histórica
 

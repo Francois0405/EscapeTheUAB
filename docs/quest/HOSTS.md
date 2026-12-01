@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01, árbol de trabajo sobre HEAD `0e7881957643a1ce0daa671e90f92e00e520986d`): APK ARM64 `0.1.0-dev`/versionCode 1, 44,213,130 bytes, SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63`; firma v2/manifest/ABI verificados. Incluye renderer de manos articuladas OpenXR opcional; hash corresponde al árbol de trabajo antes del commit. ADB 37.0.3 lista cero dispositivos, así que no se instaló ni arrancó. Windows Debug y Release compilaron; CTest 26/26 en ambos. El build usó las cachés persistentes vcpkg externas y directorios locales `build/q-debug` y `build/q-release`.
+Estado de esta sesión (2026-12-01, fuente Android Quest del commit `c7e1dcbbe2f13e256d9e5b64527769108632a566`): APK ARM64 `0.1.0-dev`/versionCode 1, 44,213,130 bytes, SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63`; firma v2/manifest/ABI verificados. El APK se compiló inmediatamente antes de ese commit; las fuentes Android coinciden. ADB 37.0.3 lista cero dispositivos, así que no se instaló ni arrancó. Windows Debug y Release compilaron; CTest 26/26 en ambos. El build usó las cachés persistentes vcpkg externas y directorios locales `build/q-debug` y `build/q-release`.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
@@ -47,7 +47,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63` (44,213,130 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Se compiló desde el árbol de trabajo de esta revisión antes del commit; vuelve a calcular hash y verificar firma justo antes de instalar.
+   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `393219255065203520d7e38283bcfcc1e35fa8c2da9b9c46545c1eff39ed4f63` (44,213,130 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Fuentes Android iguales al commit `c7e1dcbbe2f13e256d9e5b64527769108632a566`; vuelve a calcular hash y verificar firma justo antes de instalar.
 
    ```bash
    APK=app/build/outputs/apk/local/debug/app-local-debug.apk
