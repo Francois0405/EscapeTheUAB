@@ -1,5 +1,6 @@
 #include "QuestSceneRenderer.h"
 #include "src/physics/PhysicsScene.h"
+#include "src/rendering/SceneLightUniforms.h"
 
 #include <GLES3/gl3.h>
 #define STBI_NO_PKM
@@ -38,11 +39,12 @@ constexpr int kMaxTextureSize = 2048;
 constexpr std::size_t kDecodeThreads = 4;
 
 struct Vertex { glm::vec3 position; glm::vec3 normal; glm::vec2 uv; };
-struct MaterialData { glm::vec3 diffuse{0.72f}; std::filesystem::path texture; };
+struct MaterialData { glm::vec3 diffuse{0.72f}, ambient{0.2f}, specular{0.0f}, emission{0.0f}; float shininess{10.0f}; std::filesystem::path texture; };
 struct Batch {
 	std::string materialName;
 	std::vector<Vertex> vertices;
-	glm::vec3 diffuse{0.72f};
+	glm::vec3 diffuse{0.72f}, ambient{0.2f}, specular{0.0f}, emission{0.0f};
+	float shininess{10.0f};
 	std::filesystem::path texture;
 	GLuint vao{};
 	GLuint vbo{};
@@ -234,6 +236,10 @@ std::map<std::string, MaterialData> LoadMtl(const std::filesystem::path& path)
 			auto& color = materials[current].diffuse;
 			stream >> color.r >> color.g >> color.b;
 		}
+		else if (command == "Ka" && !current.empty()) { auto& c = materials[current].ambient; stream >> c.r >> c.g >> c.b; }
+		else if (command == "Ks" && !current.empty()) { auto& c = materials[current].specular; stream >> c.r >> c.g >> c.b; }
+		else if (command == "Ke" && !current.empty()) { auto& c = materials[current].emission; stream >> c.r >> c.g >> c.b; }
+		else if (command == "Ns" && !current.empty()) { float n = 10.0f; stream >> n; materials[current].shininess = std::clamp(n, 1.0f, 500.0f); }
 		else if (command == "map_Kd" && !current.empty()) {
 			std::string remainder;
 			std::getline(stream >> std::ws, remainder);
@@ -307,7 +313,11 @@ bool LoadObj(const std::filesystem::path& path, ObjModel& model, std::string& er
 	}
 	for (Batch& batch : model.batches) {
 		const auto material = materials.find(batch.materialName);
-		if (material != materials.end()) { batch.diffuse = material->second.diffuse; batch.texture = material->second.texture; }
+		if (material != materials.end()) {
+			batch.diffuse = material->second.diffuse; batch.texture = material->second.texture;
+			batch.ambient = material->second.ambient; batch.specular = material->second.specular;
+			batch.emission = material->second.emission; batch.shininess = material->second.shininess;
+		}
 		if (batch.vertices.empty()) continue;
 		glGenVertexArrays(1, &batch.vao);
 		glGenBuffers(1, &batch.vbo);
@@ -336,6 +346,18 @@ glm::mat4 ObjectMatrix(const SceneObject& object)
 
 struct QuestSceneRenderer::Impl {
 	GLuint program{};
+	// Shared desktop shader (phong_shdrML) state.
+	struct PhongLightLocations { GLint on, position, diffuse, specular, attenuation, restricted, spotDirection, spotCos, spotInner, spotExp, area, axisU, axisV, halfSize; };
+	struct Phong {
+		GLuint program{}, zeroBlock{};
+		bool ready{};
+		GLint projection{-1}, view{-1}, model{-1}, texture0{-1}, textur{-1}, flagInvertY{-1}, worldTiling{-1}, worldTileSize{-1}, fixedLight{-1}, swMaterial{-1},
+			swIntensity{-1}, ambient{-1}, materialEmissionFlag{-1}, modulate{-1}, matEmission{-1}, matAmbient{-1}, matDiffuse{-1}, matSpecular{-1}, matShininess{-1},
+			dirtStrength{-1}, dirtScale{-1}, dirtSeed{-1}, lampScale{-1};
+		PhongLightLocations lights[kMaxLights]{};
+	} phong;
+	rendering::SceneLighting lighting;
+	std::vector<rendering::SceneLight> sceneLights;
 	GLint xrToGame{-1}, viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
 	std::array<GLint, kMaxLights> lightPositions{}, lightColors{};
 	std::unordered_map<std::string, ObjModel> models;
@@ -586,37 +608,96 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		impl->lightColors[static_cast<std::size_t>(i)] = glGetUniformLocation(impl->program, colorName.c_str());
 	}
 
-	// Parity probe: does the shipped desktop Phong shader (shared source) compile as GLES 3.00?
-	// Only logged for now; the renderer keeps using its own program until uniforms are bridged.
+	// Shared desktop shader: phong_shdrML.{vert,frag} are compiled from the SAME files the desktop uses
+	// (only a GLES preamble, attribute locations and a gamma wrapper are added in memory).
 	{
 		const auto readShader = [&](const char* name) {
 			std::ifstream file(scenePath.parent_path().parent_path() / "shaders" / name, std::ios::binary);
 			std::ostringstream text; text << file.rdbuf(); return text.str();
 		};
-		const auto toGles = [](std::string source) {
+		const auto replaceOnce = [](std::string& text, const std::string& from, const std::string& to) {
+			const auto at = text.find(from);
+			if (at != std::string::npos) text.replace(at, from.size(), to);
+			return at != std::string::npos;
+		};
+		const auto toGles = [&](std::string source, bool fragment) {
 			// GLES requires #version first: drop the header comments and keep the body after the real directive.
 			std::size_t version = source.find("\n#version");
 			version = version != std::string::npos ? version + 1 : (source.rfind("#version", 0) == 0 ? 0 : std::string::npos);
-			if (version != std::string::npos) {
-				const std::size_t eol = source.find('\n', version);
-				source = std::string("#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n") +
-					(eol == std::string::npos ? std::string() : source.substr(eol + 1));
+			if (version == std::string::npos) return std::string();
+			const std::size_t eol = source.find('\n', version);
+			std::string body = eol == std::string::npos ? std::string() : source.substr(eol + 1);
+			std::string preamble = "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n";
+			if (fragment) {
+				// Desktop works in gamma space on raw texels; Quest textures are sRGB (decoded on sampling) and the
+				// swapchain re-encodes, so convert at the two boundaries and leave the shader maths untouched.
+				preamble += "vec4 gammaTexture(sampler2D s, vec2 uv) { vec4 c = texture(s, uv); return vec4(pow(c.rgb, vec3(0.4545)), c.a); }\n#define texture(s, uv) gammaTexture(s, uv)\n";
+				replaceOnce(body, "void main ()", "void mainPhong ()");
+				body += "\nvoid main() { mainPhong(); FragColor.rgb = pow(max(FragColor.rgb, vec3(0.0)), vec3(2.2)); }\n";
+			} else {
+				// Quest vertex layout: 0 position, 1 normal, 2 uv; colour is a constant generic attribute (3).
+				replaceOnce(body, "layout (location = 1) in vec4 in_Color;", "layout (location = 3) in vec4 in_Color;");
+				replaceOnce(body, "layout (location = 2) in vec3 in_Normal;", "layout (location = 1) in vec3 in_Normal;");
+				replaceOnce(body, "layout (location = 3) in vec2 in_TexCoord;", "layout (location = 2) in vec2 in_TexCoord;");
 			}
-			return source;
+			return preamble + body;
 		};
-		const std::string desktopVertex = readShader("phong_shdrML.vert"), desktopFragment = readShader("phong_shdrML.frag");
-		if (desktopVertex.empty() || desktopFragment.empty()) {
-			__android_log_print(ANDROID_LOG_INFO, kTag, "Desktop shader probe: phong_shdrML sources not in bundle");
+		const std::string vertexSource = toGles(readShader("phong_shdrML.vert"), false), fragmentSource = toGles(readShader("phong_shdrML.frag"), true);
+		if (vertexSource.empty() || fragmentSource.empty()) {
+			__android_log_print(ANDROID_LOG_WARN, kTag, "Shared shader: phong_shdrML sources are not in the bundle; using the Quest shader");
 		} else {
-			std::string probeError;
-			const GLuint v = Compile(GL_VERTEX_SHADER, toGles(desktopVertex).c_str(), probeError);
-			const std::string vertexError = probeError; probeError.clear();
-			const GLuint f = Compile(GL_FRAGMENT_SHADER, toGles(desktopFragment).c_str(), probeError);
-			__android_log_print(ANDROID_LOG_INFO, kTag, "Desktop shader probe: vertex %s%s | fragment %s%s",
-				v ? "COMPILES" : "FAILS ", v ? "" : vertexError.substr(0, 600).c_str(),
-				f ? "COMPILES" : "FAILS ", f ? "" : probeError.substr(0, 900).c_str());
-			if (v) glDeleteShader(v);
-			if (f) glDeleteShader(f);
+			std::string vertexError, fragmentError;
+			const GLuint v = Compile(GL_VERTEX_SHADER, vertexSource.c_str(), vertexError);
+			const GLuint f = Compile(GL_FRAGMENT_SHADER, fragmentSource.c_str(), fragmentError);
+			if (!v || !f) {
+				__android_log_print(ANDROID_LOG_WARN, kTag, "Shared shader: compile failed (vertex: %s | fragment: %s)", vertexError.substr(0, 300).c_str(), fragmentError.substr(0, 500).c_str());
+				if (v) glDeleteShader(v);
+				if (f) glDeleteShader(f);
+			} else {
+				auto& ph = impl->phong;
+				ph.program = glCreateProgram();
+				glAttachShader(ph.program, v); glAttachShader(ph.program, f); glLinkProgram(ph.program);
+				glDeleteShader(v); glDeleteShader(f);
+				GLint linked = GL_FALSE;
+				glGetProgramiv(ph.program, GL_LINK_STATUS, &linked);
+				if (linked != GL_TRUE) {
+					char log[600]{}; glGetProgramInfoLog(ph.program, sizeof(log), nullptr, log);
+					__android_log_print(ANDROID_LOG_WARN, kTag, "Shared shader: link failed: %s", log);
+					glDeleteProgram(ph.program); ph.program = 0;
+				} else {
+					const auto U = [&](const std::string& name) { return glGetUniformLocation(ph.program, name.c_str()); };
+					ph.projection = U("projectionMatrix"); ph.view = U("viewMatrix"); ph.model = U("modelMatrix"); ph.texture0 = U("texture0");
+					ph.textur = U("textur"); ph.flagInvertY = U("flag_invert_y"); ph.worldTiling = U("uWorldTiling"); ph.worldTileSize = U("uWorldTileSize");
+					ph.fixedLight = U("fixedLight"); ph.swMaterial = U("sw_material"); ph.swIntensity = U("sw_intensity"); ph.ambient = U("LightModelAmbient");
+					ph.materialEmissionFlag = U("uMaterialEmission"); ph.modulate = U("modulate");
+					ph.matEmission = U("material.emission"); ph.matAmbient = U("material.ambient"); ph.matDiffuse = U("material.diffuse");
+					ph.matSpecular = U("material.specular"); ph.matShininess = U("material.shininess");
+					ph.dirtStrength = U("uDirtStrength"); ph.dirtScale = U("uDirtScale"); ph.dirtSeed = U("uDirtSeed"); ph.lampScale = U("uLampEmissionScale");
+					for (int i = 0; i < kMaxLights; ++i) {
+						const std::string prefix = "LightSource[" + std::to_string(i) + "].";
+						auto& l = ph.lights[i];
+						l.on = U(prefix + "sw_light"); l.position = U(prefix + "position"); l.diffuse = U(prefix + "diffuse"); l.specular = U(prefix + "specular");
+						l.attenuation = U(prefix + "attenuation"); l.restricted = U(prefix + "restricted"); l.spotDirection = U(prefix + "spotDirection");
+						l.spotCos = U(prefix + "spotCosCutoff"); l.spotInner = U(prefix + "spotInnerCosCutoff"); l.spotExp = U(prefix + "spotExponent");
+						l.area = U(prefix + "areaSource"); l.axisU = U(prefix + "areaAxisU"); l.axisV = U(prefix + "areaAxisV"); l.halfSize = U(prefix + "areaHalfSize");
+					}
+					// Occluder block: bound to a zeroed buffer (count 0) until the shared occluder builder is wired.
+					const GLuint block = glGetUniformBlockIndex(ph.program, "PhongOccludersBlock");
+					if (block != GL_INVALID_INDEX) {
+						GLint blockSize = 0;
+						glGetActiveUniformBlockiv(ph.program, block, GL_UNIFORM_BLOCK_DATA_SIZE, &blockSize);
+						std::vector<unsigned char> zeros(static_cast<std::size_t>(std::max(blockSize, 16)), 0);
+						glGenBuffers(1, &ph.zeroBlock);
+						glBindBuffer(GL_UNIFORM_BUFFER, ph.zeroBlock);
+						glBufferData(GL_UNIFORM_BUFFER, static_cast<GLsizeiptr>(zeros.size()), zeros.data(), GL_STATIC_DRAW);
+						glBindBufferBase(GL_UNIFORM_BUFFER, 0, ph.zeroBlock);
+						glUniformBlockBinding(ph.program, block, 0);
+						glBindBuffer(GL_UNIFORM_BUFFER, 0);
+					}
+					ph.ready = glGetError() == GL_NO_ERROR;
+					__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader: phong_shdrML %s on GLES (occluders not wired yet)", ph.ready ? "READY" : "linked with GL errors");
+				}
+			}
 		}
 	}
 
@@ -736,6 +817,51 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		impl->drawItems.push_back(std::move(item));
 	}
 
+	impl->lighting = rendering::LightingFromScene(loadedScene);
+	impl->sceneLights = rendering::BuildSceneLights(loadedScene.objetos, true);
+	if (impl->phong.ready) {
+		auto& ph = impl->phong;
+		glUseProgram(ph.program);
+		const auto& g = impl->lighting;
+		glUniform1i(ph.fixedLight, GL_TRUE);
+		glUniform1i(ph.swMaterial, GL_TRUE);
+		glUniform4i(ph.swIntensity, 1, 1, 1, 1);
+		glUniform1i(ph.modulate, GL_TRUE);
+		glUniform1i(ph.flagInvertY, GL_FALSE);
+		glUniform1i(ph.texture0, 0);
+		glUniform4f(ph.ambient, g.ambient.r, g.ambient.g, g.ambient.b, g.ambient.a);
+		const auto set1f = [&](const char* name, float v) { glUniform1f(glGetUniformLocation(ph.program, name), v); };
+		set1f("uIndirectIntensity", g.indirectIntensity); set1f("uIndirectAmbientBase", g.indirectAmbientBase); set1f("uSceneDirectScale", g.directLightScale);
+		set1f("uFogDensity", g.fogDensity); set1f("uTextureEmission", 0.0f);
+		glUniform3f(glGetUniformLocation(ph.program, "uIndirectFloorColor"), g.indirectFloorColor.r, g.indirectFloorColor.g, g.indirectFloorColor.b);
+		glUniform3f(glGetUniformLocation(ph.program, "uIndirectSkyColor"), g.indirectSkyColor.r, g.indirectSkyColor.g, g.indirectSkyColor.b);
+		glUniform1i(glGetUniformLocation(ph.program, "uLightingDebugMode"), 0);
+		glUniform1i(glGetUniformLocation(ph.program, "uMobileSurface"), GL_FALSE);
+		glUniform1i(glGetUniformLocation(ph.program, "uOccluderCount"), 0);
+		glUniform1i(glGetUniformLocation(ph.program, "uIndirectOccluderCount"), 0);
+		std::vector<rendering::SceneLight> slots(rendering::kMaxLights);
+		slots[0] = rendering::FillLight();
+		for (std::size_t i = 0; i < impl->sceneLights.size(); ++i) slots[static_cast<std::size_t>(rendering::kFirstSceneLightSlot) + i] = impl->sceneLights[i];
+		for (int i = 0; i < rendering::kMaxLights; ++i) {
+			const auto& l = slots[static_cast<std::size_t>(i)];
+			const auto& loc = ph.lights[i];
+			glUniform1i(loc.on, l.on ? GL_TRUE : GL_FALSE);
+			glUniform4f(loc.position, l.position.x, l.position.y, l.position.z, l.position.w);
+			glUniform4f(loc.diffuse, l.diffuse.r, l.diffuse.g, l.diffuse.b, l.diffuse.a);
+			glUniform4f(loc.specular, l.specular.r, l.specular.g, l.specular.b, l.specular.a);
+			glUniform3f(loc.attenuation, l.attenuation.x, l.attenuation.y, l.attenuation.z);
+			glUniform1i(loc.restricted, l.restricted ? GL_TRUE : GL_FALSE);
+			glUniform3f(loc.spotDirection, l.spotDirection.x, l.spotDirection.y, l.spotDirection.z);
+			glUniform1f(loc.spotCos, l.spotCosCutoff); glUniform1f(loc.spotInner, l.spotInnerCosCutoff); glUniform1f(loc.spotExp, l.spotExponent);
+			glUniform1i(loc.area, l.areaSource ? GL_TRUE : GL_FALSE);
+			glUniform3f(loc.axisU, l.areaAxisU.x, l.areaAxisU.y, l.areaAxisU.z);
+			glUniform3f(loc.axisV, l.areaAxisV.x, l.areaAxisV.y, l.areaAxisV.z);
+			glUniform2f(loc.halfSize, l.areaHalfSize.x, l.areaHalfSize.y);
+		}
+		glUseProgram(0);
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader: %zu scene lamps + fill light uploaded (indirect %.2f, fog %.3f)", impl->sceneLights.size(), g.indirectIntensity, g.fogDensity);
+	}
+
 	const glm::vec3 look = loadedScene.spawn.direccion;
 	const float yaw = glm::atan(look.y, look.x);
 	glm::mat4 sceneFromGame = glm::rotate(glm::mat4(1.0f), -glm::half_pi<float>() - yaw, glm::vec3(0, 0, 1));
@@ -775,10 +901,14 @@ glm::vec3 QuestSceneRenderer::XrPositionToGame(const glm::vec3& position) const
 	return glm::transpose(glm::mat3(gameToXr_)) * (position - glm::vec3(gameToXr_[3]));
 }
 
-void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::PhysicsScene* physicsScene)
+bool QuestSceneRenderer::SharedShaderAvailable() const { return impl_ && impl_->phong.ready; }
+
+void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::PhysicsScene* physicsScene,
+	const glm::mat4* projection, const glm::mat4* view)
 {
 	if (!loaded_ || !impl_) return;
 	counters_.Reset();
+	if (sharedShader_ && impl_->phong.ready && projection && view) { DrawShared(*projection, *view, physicsScene); return; }
 	glUseProgram(impl_->program);
 	glUniform1i(impl_->lightCount, static_cast<GLint>(impl_->lights.size()));
 	for (std::size_t i = 0; i < impl_->lights.size(); ++i) {
@@ -849,9 +979,82 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 
 uint64_t QuestSceneRenderer::TextureBytes() const { return impl_ ? impl_->textureBytes : 0; }
 
+void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4& view, const ::physics::PhysicsScene* physicsScene)
+{
+	auto& ph = impl_->phong;
+	// The shader sees GAME space (Z up): lights, tiling, occluders and fog are the desktop maths unchanged.
+	const glm::mat4 viewGame = view * gameToXr_;
+	glUseProgram(ph.program);
+	glUniformMatrix4fv(ph.projection, 1, GL_FALSE, glm::value_ptr(projection));
+	glUniformMatrix4fv(ph.view, 1, GL_FALSE, glm::value_ptr(viewGame));
+	glActiveTexture(GL_TEXTURE0);
+	GLuint boundTexture = ~0u;
+	glVertexAttrib4f(3, 1.0f, 1.0f, 1.0f, 1.0f);   // in_Color (constant; sw_material uses the MTL colours)
+	glUniform1i(ph.materialEmissionFlag, GL_TRUE);
+	for (const auto& item : impl_->drawItems) {
+		const SceneObject& object = scene_.objetos[item.objectIndex];
+		const glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
+		++counters_.objectsDrawn;
+		glUniform1i(ph.worldTiling, object.material.presente ? GL_TRUE : GL_FALSE);
+		glUniform2f(ph.worldTileSize, object.material.tileSize.x, object.material.tileSize.y);
+		glUniform1f(ph.dirtStrength, object.material.dirtStrength);
+		glUniform1f(ph.dirtScale, object.material.dirtScale);
+		glUniform1f(ph.dirtSeed, object.material.dirtSeed);
+		glUniform1f(ph.lampScale, rendering::LampEmissionScale(object, true));
+		const std::size_t instances = item.sectionMatrices.empty() ? 1 : item.sectionMatrices.size();
+		for (std::size_t instance = 0; instance < instances; ++instance) {
+			const glm::mat4& model = item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance];
+			glUniformMatrix4fv(ph.model, 1, GL_FALSE, glm::value_ptr(model));
+			for (const Batch& batch : item.model->batches) {
+				const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
+				glUniform1i(ph.textur, textureName ? GL_TRUE : GL_FALSE);
+				glUniform4f(ph.matEmission, batch.emission.r, batch.emission.g, batch.emission.b, 1.0f);
+				glUniform4f(ph.matAmbient, batch.ambient.r, batch.ambient.g, batch.ambient.b, 1.0f);
+				glUniform4f(ph.matDiffuse, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
+				glUniform4f(ph.matSpecular, batch.specular.r, batch.specular.g, batch.specular.b, 1.0f);
+				glUniform1f(ph.matShininess, object.material.presente ? rendering::ShininessFromRoughness(object.material.roughness) : batch.shininess);
+				if (textureName != boundTexture) { glBindTexture(GL_TEXTURE_2D, textureName); boundTexture = textureName; ++counters_.textureBinds; }
+				glBindVertexArray(batch.vao);
+				glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
+				++counters_.drawCalls; counters_.triangles += static_cast<uint32_t>(batch.vertexCount / 3);
+			}
+		}
+	}
+	// Animated GLB (doors): desktop draws them with flat material colours and no textures.
+	glUniform1i(ph.materialEmissionFlag, GL_FALSE);
+	glUniform1i(ph.worldTiling, GL_FALSE);
+	glUniform1f(ph.dirtStrength, 0.0f);
+	glUniform1f(ph.lampScale, 1.0f);
+	glUniform1i(ph.textur, GL_FALSE);
+	glUniform4f(ph.matEmission, 0.0f, 0.0f, 0.0f, 1.0f);
+	glUniform4f(ph.matSpecular, 0.1f, 0.1f, 0.1f, 1.0f);
+	glUniform1f(ph.matShininess, 20.0f);
+	for (const glb::AnimatedObject& object : animated_.objetos) {
+		const glm::mat4 base = glb::ObjectBaseMatrix(object) * glb::YUpToZUpMatrix();
+		for (std::size_t node = 0; node < object.modelo->nodos.size(); ++node) {
+			const int mesh = object.modelo->nodos[node].meshIndex;
+			if (mesh < 0) continue;
+			glUniformMatrix4fv(ph.model, 1, GL_FALSE, glm::value_ptr(base * glb::NodeWorldMatrix(*object.modelo, object.pose, static_cast<int>(node))));
+			for (const glb::GlbPrimitive& primitive : object.modelo->mallas[mesh].primitivas) {
+				const auto found = impl_->glbPrimitives.find(&primitive);
+				if (found == impl_->glbPrimitives.end()) continue;
+				const GpuGlbPrimitive& gpu = found->second;
+				glUniform4f(ph.matAmbient, gpu.color.r, gpu.color.g, gpu.color.b, gpu.color.a);
+				glUniform4f(ph.matDiffuse, gpu.color.r, gpu.color.g, gpu.color.b, gpu.color.a);
+				glBindVertexArray(gpu.vao);
+				glDrawElements(GL_TRIANGLES, gpu.indexCount, GL_UNSIGNED_INT, nullptr);
+				++counters_.drawCalls; counters_.triangles += static_cast<uint32_t>(gpu.indexCount / 3);
+			}
+		}
+	}
+	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);
+}
+
 void QuestSceneRenderer::Release()
 {
 	if (impl_) {
+		if (impl_->phong.program) glDeleteProgram(impl_->phong.program);
+		if (impl_->phong.zeroBlock) glDeleteBuffers(1, &impl_->phong.zeroBlock);
 		impl_->DestroyGpu();
 		impl_.reset();
 	}

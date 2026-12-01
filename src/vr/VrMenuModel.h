@@ -83,8 +83,8 @@ namespace vr::menu
 				choice("vr.turnmode", "Tipo de giro"), choice("vr.turnspeed", "Velocidad de giro"), choice("vr.vignette", "Vineta de confort"),
 				choice("vr.posture", "Postura"), button("vr.recenter", "Recentrar altura y posicion"), button("back", "Atras")};
 		case Page::GraphicsSettings:
-			return {choice("gfx.pointer", "Rayo del puntero"), info("gfx.info1", "Perfil grafico Quest: iluminacion propia."),
-				info("gfx.info2", "El shader compartido con escritorio llega en un hito posterior."), button("back", "Atras")};
+			return {choice("gfx.shader", "Shader de escena"), choice("gfx.pointer", "Rayo del puntero"),
+				info("gfx.info1", "Compartido = phong_shdrML de escritorio (experimental, sin oclusores todavia)."), button("back", "Atras")};
 		case Page::AudioSettings:
 			return {choice("audio.master", "Volumen general"), choice("audio.voices", "Voces y ambiente (Hirity)"), button("back", "Atras")};
 		case Page::AccessibilitySettings:

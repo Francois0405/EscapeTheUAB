@@ -23,7 +23,14 @@ public:
 
 	[[nodiscard]] bool Load(const std::filesystem::path& scenePath, std::string& error);
 	void Update(float deltaSeconds);
-	void Draw(const glm::mat4& viewProjection, const ::physics::PhysicsScene* physicsScene = nullptr);
+	// `projection`/`view` (OpenXR view, Y-up) let the shared phong_shdrML path draw; without them, or with the
+	// selector off, the original Quest shader is used.
+	void Draw(const glm::mat4& viewProjection, const ::physics::PhysicsScene* physicsScene = nullptr,
+		const glm::mat4* projection = nullptr, const glm::mat4* view = nullptr);
+	// Selects the shared desktop shader (phong_shdrML). Ignored if it failed to compile/link.
+	void SetSharedShader(bool enabled) { sharedShader_ = enabled; }
+	[[nodiscard]] bool SharedShaderAvailable() const;
+	[[nodiscard]] bool SharedShaderActive() const { return sharedShader_ && SharedShaderAvailable(); }
 	void Release();
 	[[nodiscard]] bool IsLoaded() const { return loaded_; }
 	[[nodiscard]] RenderCounters& Counters() { return counters_; }
@@ -48,6 +55,8 @@ private:
 	std::filesystem::path scenePath_;
 	glm::mat4 gameToXr_{1.0f};
 	bool loaded_{};
+	bool sharedShader_{};
+	void DrawShared(const glm::mat4& projection, const glm::mat4& view, const ::physics::PhysicsScene* physicsScene);
 	RenderCounters counters_{};
 };
 

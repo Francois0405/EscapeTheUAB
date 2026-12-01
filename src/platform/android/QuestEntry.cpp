@@ -472,6 +472,13 @@ public:
 			if (gameplayReady_ && physicsScene_ && !input_.rightGrip.down) ReleaseHeldObject();
 		}
 		sample.interact = mark(perfInteract_);
+		if (!shaderApplied_ && gameplayReady_) {
+			shaderApplied_ = true;
+			char shaderProperty[PROP_VALUE_MAX] = {};
+			if (__system_property_get("debug.escapetheuab.shader", shaderProperty) > 0) shaderMode_ = shaderProperty[0] == '1' ? 1 : 0;   // measurement aid
+			sceneRenderer_.SetSharedShader(shaderMode_ == 1);
+			Log(ANDROID_LOG_INFO, shaderMode_ == 1 ? "Scene shader: shared phong_shdrML requested" : "Scene shader: original Quest shader");
+		}
 		if (comfort_.seated && !autoRecentered_ && headOrientationValid_ && gameplayReady_) { autoRecentered_ = true; recenterRequested_ = true; }
 		UpdateTeleport(deltaSeconds);
 		UpdateHud();
@@ -1587,6 +1594,7 @@ private:
 			if (eq == std::string::npos) continue;
 			const std::string key = line.substr(0, eq), value = line.substr(eq + 1);
 			if (key == "pointer") pointerMode_ = value == "1" ? 1 : 0;
+			else if (key == "shader") shaderMode_ = value == "1" ? 1 : 0;
 			else if (key == "hints") hintsEnabled_ = value != "0";
 			else if (key == "textscale") textScaleIndex_ = std::clamp(std::atoi(value.c_str()), 0, 2);
 			else if (key == "master") masterVolume_ = std::clamp(std::strtof(value.c_str(), nullptr), 0.0f, 1.0f);
@@ -1615,7 +1623,7 @@ private:
 		if (menuPrefsPath_.empty()) return;
 		std::ofstream file(menuPrefsPath_, std::ios::trunc);
 		if (!file) return;
-		file << "pointer=" << pointerMode_ << "\nhints=" << (hintsEnabled_ ? 1 : 0) << "\ntextscale=" << textScaleIndex_
+		file << "shader=" << shaderMode_ << "\npointer=" << pointerMode_ << "\nhints=" << (hintsEnabled_ ? 1 : 0) << "\ntextscale=" << textScaleIndex_
 			<< "\nsubtitles=" << (subtitlesOn_ ? 1 : 0) << "\ncaptions=" << (captionsOn_ ? 1 : 0) << "\nmaster=" << masterVolume_ << "\nvoices=" << voiceVolume_ << "\naddress=" << menu_.Address() << "\n";
 	}
 
@@ -1645,6 +1653,7 @@ private:
 		if (id == "vr.turnspeed") { std::snprintf(text, sizeof(text), "%.0f grados/s", comfort_.turn.smoothDegreesPerSecond); return text; }
 		if (id == "vr.vignette") { std::snprintf(text, sizeof(text), "%.0f %%", comfort_.vignette * 100.0f); return text; }
 		if (id == "vr.posture") return comfort_.seated ? "Sentado" : "De pie";
+		if (id == "gfx.shader") return shaderMode_ == 0 ? "Quest (original)" : (sceneRenderer_.SharedShaderAvailable() ? "Compartido (experimental)" : "Compartido (no disponible)");
 		if (id == "gfx.pointer") return pointerMode_ == 0 ? "Siempre" : "Al apuntar a algo";
 		if (id == "audio.master") { std::snprintf(text, sizeof(text), "%.0f %%", masterVolume_ * 100.0f); return text; }
 		if (id == "audio.voices") { std::snprintf(text, sizeof(text), "%.0f %%", voiceVolume_ * 100.0f); return text; }
@@ -1677,7 +1686,8 @@ private:
 	{
 		static const std::pair<const char*, int> vrRows[] = {{"vr.profile", 0}, {"vr.locomotion", 1}, {"vr.walkspeed", 2}, {"vr.turnmode", 3}, {"vr.turnspeed", 4}, {"vr.vignette", 5}, {"vr.posture", 6}};
 		for (const auto& [name, row] : vrRows) if (id == name) { menuRow_ = row; AdjustPreference(step); if (row == 6) PlaceMenu(); return; }
-		if (id == "gfx.pointer") pointerMode_ = 1 - pointerMode_;
+		if (id == "gfx.shader") { shaderMode_ = 1 - shaderMode_; sceneRenderer_.SetSharedShader(shaderMode_ == 1); }
+		else if (id == "gfx.pointer") pointerMode_ = 1 - pointerMode_;
 		else if (id == "audio.master") { masterVolume_ = std::clamp(std::round((masterVolume_ + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f); ApplyAudioPrefs(); }
 		else if (id == "audio.voices") { voiceVolume_ = std::clamp(std::round((voiceVolume_ + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f); ApplyAudioPrefs(); }
 		else if (id == "acc.textsize") { textScaleIndex_ = (textScaleIndex_ + step + 3) % 3; hud_.SetTextScale(TextScaleFactor()); }
@@ -2182,8 +2192,9 @@ private:
 			glClearColor(0.035f, 0.045f, 0.075f, 1.0f);
 			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 			if (sceneRenderer_.IsLoaded()) {
-				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
-				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr);
+				const glm::mat4 projectionMatrix = ToGlm(ProjectionFromFov(views[eye].fov)), viewMatrix = ToGlm(ViewFromPose(renderPose));
+				const glm::mat4 viewProjection = projectionMatrix * viewMatrix;
+				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
 				handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
 				{
 					float cx = 0.0f, cy = 0.0f;
@@ -2269,7 +2280,7 @@ private:
 	int menuRow_{0};
 	android_app* app_{};
 	vr::menu::Model menu_;
-	bool menuWasOpen_{}, menuBlocking_{}, menuCloseGuard_{}, menuReplace_{}, menuDebugChecked_{};
+	bool shaderApplied_{}, menuWasOpen_{}, menuBlocking_{}, menuCloseGuard_{}, menuReplace_{}, menuDebugChecked_{};
 	float menuVisibility_{}, menuGuardSeconds_{}, menuYaw_{}, menuHoverZone_{};
 	glm::vec3 menuAnchor_{0.0f};
 	glm::mat4 menuPanelWorld_{1.0f};
@@ -2281,6 +2292,7 @@ private:
 	bool rightADown_{}, rightBDown_{};
 	XrAction rightAAction_{XR_NULL_HANDLE}, rightBAction_{XR_NULL_HANDLE};
 	// Persisted menu preferences (vr_menu_prefs.ini).
+	int shaderMode_{0};             // 0 original Quest shader, 1 shared phong_shdrML (experimental)
 	int pointerMode_{0};            // 0 always visible, 1 only over interactable targets
 	bool hintsEnabled_{true};
 	int textScaleIndex_{0};         // 0 normal, 1 large, 2 extra large
