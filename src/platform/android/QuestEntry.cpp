@@ -27,6 +27,8 @@
 #include <android/native_activity.h>
 #include <sys/system_properties.h>
 #include "src/gameplay/hirity/HiritiRuntime.h"
+#include "src/gameplay/hirity/HiritiDirector.h"
+#include "src/gameplay/interaction/Tutorial.h"
 #include <unistd.h>
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
@@ -1078,7 +1080,6 @@ private:
 				if (triggerPressed || (pickUp && !puzzlePiece)) {
 					const bool doorTarget = interactionTarget_.accion == gi::InteractionAction::Open || interactionTarget_.accion == gi::InteractionAction::Close;
 					if (triggerPressed && doorTarget) {
-						tutorialDoorUsed_ = true;
 						Log(ANDROID_LOG_INFO, interactionTarget_.accion == gi::InteractionAction::Open ? "Interaction: trigger -> open door" : "Interaction: trigger -> close door");
 					}
 					const std::string doorId = doorTarget && interactionTarget_.objetoAnimado ? interactionTarget_.objetoAnimado->id : std::string();
@@ -1096,7 +1097,6 @@ private:
 					} else if (gi::PlayerHasGrab(ctx)) {
 						PulseHaptic(0.4f, 0.03f);
 					}
-					if (gi::PlayerHasGrab(ctx)) tutorialGrabbed_ = true;
 					if (triggerPressed && gi::PlayerHasGrab(ctx)) gi::StartThrowCharge(ctx);
 				}
 				interactionTarget_ = {};
@@ -1130,11 +1130,16 @@ private:
 			[this] { return networkTimeSeconds_; },
 			[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
 			[this] {
+				// Same sequence as desktop (InteractionAdapters): discovery + shared catalogue dialogue.
 				hiritiAnimator_.DiscoverByInteraction();
-				if (hiritiAnimator_.MarkGrabbed() && audioReady_)
-					game::hiriti::PlayHiritiSound(MakeHiritiContext(), "assets/audio/hirity/story/lohashechobien.ogg");
+				hiritiAnimator_.MarkGrabbed();
+				if (audioReady_) hiritiDirector_.Trigger("interaction.grab");
 			},
-			[this](float charge) { hiritiAnimator_.MarkThrownByPlayer(charge); }
+			[this](float charge) {
+				hiritiAnimator_.MarkThrownByPlayer(charge);
+				if (audioReady_) hiritiDirector_.Trigger("interaction.throw");
+			},
+			[this](game::tutorial::Event event) { ObserveTutorial(event); }
 		};
 	}
 
@@ -1159,8 +1164,26 @@ private:
 				std::snprintf(line, sizeof(line), "Hiriti event '%s': at (%.2f, %.2f, %.2f) aux (%.2f, %.2f, %.2f) %s",
 					event, position.x, position.y, position.z, point.x, point.y, point.z, detail ? detail : "");
 				Log(ANDROID_LOG_INFO, line);
-			}
+			},
+			[this](const std::string& path, float volume) { hiritiDirector_.PlayVoiceCue(path, volume); }
 		};
+	}
+
+	void ObserveTutorial(game::tutorial::Event event)
+	{
+		const bool wasComplete = tutorialState_.Prompt(game::tutorial::Platform::QuestControllers) == nullptr;
+		tutorialState_.Observe(event);
+		if (!wasComplete && tutorialState_.Prompt(game::tutorial::Platform::QuestControllers) == nullptr && hiritiAnimator_.IsDiscovered() && audioReady_)
+			hiritiDirector_.Trigger("tutorial.complete");
+		if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle_ && slidingPuzzle_->estaResuelto() && hiritiAnimator_.IsDiscovered() && audioReady_)
+			hiritiDirector_.Trigger("progress.puzzle_complete");
+	}
+
+	void ResetTutorial()
+	{
+		tutorialState_.Reset();
+		tutorialTurned_ = false; tutorialYawStartSet_ = tutorialFeetStartSet_ = false;
+		subtitles_.ResetDialoguePrefix("tutorial.");
 	}
 
 	// Measurement only: finds the exact cause of every Hiriti jump (respawn event vs. anything else).
@@ -1211,8 +1234,11 @@ private:
 			audio_.updateListener(lastHeadGamePosition_.x, lastHeadGamePosition_.y, lastHeadGamePosition_.z, forward.x, forward.y, forward.z);
 		}
 		const auto context = MakeHiritiContext();
-		game::hiriti::UpdateHiriti(context, headOrientationValid_, true, deltaSeconds);
+		// Shared with desktop: behaviour + dialogue catalogue + facial sequences + ambient voice.
+		hiritiDirector_.UpdateBehaviour(context, headOrientationValid_, true, deltaSeconds);
+		hiritiDirector_.UpdateFaces(audioReady_, deltaSeconds);
 		game::hiriti::UpdateAmbientAudio(context, headOrientationValid_, deltaSeconds);
+		UpdateTutorialCues();
 		TraceHiriti(deltaSeconds);
 	}
 
@@ -1233,6 +1259,23 @@ private:
 		if (status == update::Status::UpToDate) updateNotice_ = std::string("Version al dia (") + installed + ", canal " + channel + ")";
 		else updateNotice_ = std::string(update::StatusText(status)) + ": " + release.version + " (canal " + channel + ")";
 #endif
+	}
+
+	// Adaptive tutorial voice cues, identical conditions to desktop updateCurrentInteractionTarget.
+	void UpdateTutorialCues()
+	{
+		if (!audioReady_ || tutorialDone_ || !hiritiAnimator_.IsDiscovered() || menuBlocking_) return;
+		namespace gt = game::tutorial;
+		const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+		if (hintTarget_.accion == game::interaction::InteractionAction::Open && !tutorialState_.Has(gt::Event::OpenDoor))
+			hiritiDirector_.Trigger("tutorial.door");
+		else if (hintTarget_.accion == game::interaction::InteractionAction::PickUp && hintTarget_.indiceDinamico >= 0 &&
+			hintTarget_.indiceDinamico < static_cast<int>(objects.size()))
+		{
+			const bool piece = objects[hintTarget_.indiceDinamico].id.rfind("obj_pieza", 0) == 0;
+			if (piece && !tutorialState_.Has(gt::Event::PuzzleMove)) hiritiDirector_.Trigger("tutorial.puzzle");
+			else if (!piece && !tutorialState_.Has(gt::Event::Grab)) hiritiDirector_.Trigger("tutorial.grab");
+		}
 	}
 
 	void UpdateSubtitles()
@@ -1298,11 +1341,10 @@ private:
 			if (!tutorialYawStartSet_) { tutorialYawStart_ = virtualYawRadians_; tutorialYawStartSet_ = true; }
 			if (!tutorialFeetStartSet_) { tutorialFeetStart_ = physicsWorld_.PlayerFeetPosition(); tutorialFeetStartSet_ = true; }
 			if (std::abs(virtualYawRadians_ - tutorialYawStart_) > 0.7f) tutorialTurned_ = true;
-			if (glm::length(physicsWorld_.PlayerFeetPosition() - tutorialFeetStart_) > 1.5f) tutorialMoved_ = true;
-			if (!tutorialTurned_) { lines.push_back({"Tutorial 1/4", dim}); lines.push_back({"Joystick derecho: girar", accent}); }
-			else if (!tutorialMoved_) { lines.push_back({"Tutorial 2/4", dim}); lines.push_back({"Joystick izquierdo: moverte hacia donde miras", accent}); }
-			else if (!tutorialDoorUsed_) { lines.push_back({"Tutorial 3/4", dim}); lines.push_back({"Apunta a una puerta y pulsa el gatillo derecho", accent}); }
-			else if (!tutorialGrabbed_) { lines.push_back({"Tutorial 4/4", dim}); lines.push_back({"Apunta a un objeto y manten Grip para agarrarlo", accent}); }
+			if (glm::length(physicsWorld_.PlayerFeetPosition() - tutorialFeetStart_) > 1.5f) ObserveTutorial(game::tutorial::Event::Move);
+			const char* prompt = tutorialState_.Prompt(game::tutorial::Platform::QuestControllers);
+			if (!tutorialTurned_) { lines.push_back({"Tutorial", dim}); lines.push_back({"Joystick derecho: girar", accent}); }
+			else if (prompt) { lines.push_back({"Tutorial", dim}); lines.push_back({prompt, accent}); }
 			else {
 				tutorialDone_ = true;
 				std::ofstream file(tutorialPath_, std::ios::trunc);
@@ -1737,7 +1779,7 @@ private:
 			tutorialDone_ = !tutorialDone_;
 			std::ofstream file(tutorialPath_, std::ios::trunc);
 			if (file && tutorialDone_) file << "done=1\n";
-			if (!tutorialDone_) { tutorialTurned_ = tutorialMoved_ = tutorialDoorUsed_ = tutorialGrabbed_ = false; tutorialYawStartSet_ = tutorialFeetStartSet_ = false; }
+			if (!tutorialDone_) ResetTutorial();
 		}
 		else return;
 		SaveMenuPrefs();
@@ -1749,7 +1791,7 @@ private:
 	{
 		if (id == "vr.recenter") { recenterRequested_ = true; menuReplace_ = true; Log(ANDROID_LOG_INFO, "Menu: recenter"); }
 		else if (id == "acc.tutorial.reset") {
-			tutorialDone_ = false; tutorialTurned_ = tutorialMoved_ = tutorialDoorUsed_ = tutorialGrabbed_ = false; tutorialYawStartSet_ = tutorialFeetStartSet_ = false;
+			tutorialDone_ = false; ResetTutorial();
 			std::ofstream file(tutorialPath_, std::ios::trunc);
 			Log(ANDROID_LOG_INFO, "Menu: tutorial reset");
 		}
@@ -2388,6 +2430,7 @@ private:
 	bool audioReady_{};
 	game::HiritiAnimator hiritiAnimator_;
 	game::HiritiAudioTimer hiritiAudioTimer_;
+	game::hiriti::HiritiDirector hiritiDirector_{subtitles_, audio_, hiritiAnimator_};
 	bool hiritiFollowEnabled_{false};
 	float hiritiStopDistance_{1.8f}, hiritiMaxSpeed_{2.4f};
 	double gameClockSeconds_{};
@@ -2399,7 +2442,8 @@ private:
 	std::string assetRoot_;
 	game::interaction::InteractionTarget hintTarget_{};
 	// Tutorial progress (persisted as done=1 once all four steps were completed once).
-	bool tutorialDone_{}, tutorialTurned_{}, tutorialMoved_{}, tutorialDoorUsed_{}, tutorialGrabbed_{};
+	bool tutorialDone_{}, tutorialTurned_{};
+	game::tutorial::State tutorialState_;
 	float tutorialYawStart_{}; bool tutorialYawStartSet_{};
 	glm::vec3 tutorialFeetStart_{}; bool tutorialFeetStartSet_{};
 	std::string tutorialPath_;

@@ -1,3 +1,4 @@
+#include "src/rendering/HirityGaze.h"
 #include "LegacyVgiSceneRenderer.h"
 
 #include "GlbDrawing.h"
@@ -152,15 +153,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 				? physics::ObjectMatrix(obj) : ctx.physicsScene->VisualMatrixOf(static_cast<int>(i), obj));
 			if (localHirity && ctx.hirityGazeWeight > 0.0f && matrices.size() == 1)
 			{
-				const glm::mat4& physical = matrices.front();
-				const glm::vec3 scale(glm::length(glm::vec3(physical[0])), glm::length(glm::vec3(physical[1])), glm::length(glm::vec3(physical[2])));
-				const glm::quat physicalRotation = glm::normalize(glm::quat_cast(glm::mat3(
-					glm::vec3(physical[0]) / std::max(scale.x, 1.0e-6f), glm::vec3(physical[1]) / std::max(scale.y, 1.0e-6f),
-					glm::vec3(physical[2]) / std::max(scale.z, 1.0e-6f))));
-				const glm::quat rotation = glm::normalize(glm::slerp(physicalRotation, ctx.hirityGazeRotation,
-					std::clamp(ctx.hirityGazeWeight, 0.0f, 1.0f)));
-				matrices.front() = glm::translate(glm::mat4(1.0f), glm::vec3(physical[3])) *
-					glm::mat4_cast(rotation) * glm::scale(glm::mat4(1.0f), scale);
+				matrices.front() = rendering::BlendHirityGaze(matrices.front(), ctx.hirityGazeRotation, ctx.hirityGazeWeight);
 			}
 			bool enMano = false;
 			if (static_cast<int>(i) == sostenido)

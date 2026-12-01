@@ -1,6 +1,7 @@
 #include "src/gameplay/hirity/HiritiAnimation.h"
 #include "src/gameplay/hirity/HiritiSoundVolume.h"
 #include "src/gameplay/hirity/HiritiAudioTimer.h"
+#include "src/rendering/HirityGaze.h"
 
 #include <cmath>
 #include <iostream>
@@ -25,6 +26,16 @@ int main()
 	const glm::vec3 centro(0.0f, 5.0f, 0.0f);
 	const glm::vec3 haciaHiriti(0.0f, 1.0f, 0.0f);
 	game::HiritiAnimator hiriti;
+	{
+		const glm::mat4 fisica = glm::translate(glm::mat4(1.0f), glm::vec3(1, 2, 3)) * glm::scale(glm::mat4(1.0f), glm::vec3(2.0f));
+		const glm::quat giro = glm::angleAxis(1.0f, glm::vec3(0, 0, 1));
+		comprobar(rendering::BlendHirityGaze(fisica, giro, 0.0f) == fisica, "peso de mirada cero conserva la rotacion fisica");
+		const glm::mat4 total = rendering::BlendHirityGaze(fisica, giro, 1.0f);
+		comprobar(glm::length(glm::vec3(total[3]) - glm::vec3(1, 2, 3)) < 1.0e-5f, "la mezcla de mirada conserva la posicion");
+		comprobar(std::abs(glm::length(glm::vec3(total[0])) - 2.0f) < 1.0e-4f, "la mezcla de mirada conserva la escala");
+		comprobar(glm::length(glm::vec3(total * glm::vec4(0, 1, 0, 0)) / 2.0f - giro * glm::vec3(0, 1, 0)) < 1.0e-4f,
+			"peso uno aplica la rotacion de mirada");
+	}
 	game::HiritiAnimator mirada;
 	const glm::vec3 objetivoMirada(3.0f, 0.0f, 1.0f);
 	mirada.UpdateVisualGaze(objetivoMirada, true, false, 0.016f);

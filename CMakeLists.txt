@@ -112,7 +112,9 @@ if(ANDROID)
 		"${PROJECT_SOURCE_DIR}/third_party" "${PROJECT_SOURCE_DIR}/third_party/miniaudio" "${PROJECT_SOURCE_DIR}/third_party/stb_compat" "${ENTORNVGI_STB_INCLUDE_DIR}")
 	target_link_libraries(EntornVGI_audio PUBLIC log dl m)
 	target_compile_features(EntornVGI_audio PUBLIC cxx_std_20)
-	add_library(EntornVGI_hiriti STATIC "${PROJECT_SOURCE_DIR}/src/gameplay/hirity/HiritiRuntime.cpp")
+	add_library(EntornVGI_hiriti STATIC
+		"${PROJECT_SOURCE_DIR}/src/gameplay/hirity/HiritiRuntime.cpp"
+		"${PROJECT_SOURCE_DIR}/src/gameplay/hirity/HiritiDirector.cpp")
 	target_include_directories(EntornVGI_hiriti PUBLIC "${PROJECT_SOURCE_DIR}")
 	target_link_libraries(EntornVGI_hiriti PUBLIC EntornVGI_audio EntornVGI_network_game EntornVGI_physics)
 	target_compile_features(EntornVGI_hiriti PUBLIC cxx_std_20)

@@ -108,6 +108,7 @@
     <ClCompile Include="..\src\editor\PlacementValidator.cpp" />
     <ClCompile Include="..\src\editor\SceneEditor.cpp" />
     <ClCompile Include="..\src\editor\SceneSerializer.cpp" />
+    <ClCompile Include="..\src\gameplay\hirity\HiritiDirector.cpp" />
     <ClCompile Include="..\src\gameplay\hirity\HiritiRuntime.cpp" />
     <ClCompile Include="..\src\gameplay\interaction\InteractionQueries.cpp" />
     <ClCompile Include="..\src\gameplay\interaction\InteractionRuntime.cpp" />
@@ -207,6 +208,7 @@
     <ClInclude Include="..\src\app\state\VrState.h" />
     <ClInclude Include="..\src\app\ui\InteractionHudTexture.h" />
     <ClInclude Include="..\src\app\ui\UiFrame.h" />
+    <ClInclude Include="..\src\app\update\UpdateCheck.h" />
     <ClInclude Include="..\src\app\VrToggle.h" />
     <ClInclude Include="..\src\app\WindowCallbacks.h" />
     <ClInclude Include="..\src\app\WorkingDirectory.h" />
@@ -223,6 +225,7 @@
     <ClInclude Include="..\src\editor\SceneSerializer.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiAnimation.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiAudioTimer.h" />
+    <ClInclude Include="..\src\gameplay\hirity\HiritiDirector.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiRuntime.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiSoundVolume.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h" />
@@ -231,6 +234,7 @@
     <ClInclude Include="..\src\gameplay\interaction\Tutorial.h" />
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h" />
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h" />
+    <ClInclude Include="..\src\gameplay\player\Teleport.h" />
     <ClInclude Include="..\src\gameplay\player\VrMovement.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.h" />
@@ -266,6 +270,8 @@
     <ClInclude Include="..\src\platform\android\PlatformPaths.h" />
     <ClInclude Include="..\src\platform\android\QuestAssets.h" />
     <ClInclude Include="..\src\platform\android\QuestHandRenderer.h" />
+    <ClInclude Include="..\src\platform\android\QuestHud.h" />
+    <ClInclude Include="..\src\platform\android\QuestPerf.h" />
     <ClInclude Include="..\src\platform\android\QuestSceneRenderer.h" />
     <ClInclude Include="..\src\platform\android\Sha256.h" />
     <ClInclude Include="..\src\platform\file_dialog_compat.h" />
@@ -275,12 +281,14 @@
     <ClInclude Include="..\src\rendering\GlbModel.h" />
     <ClInclude Include="..\src\rendering\glut_geometry.h" />
     <ClInclude Include="..\src\rendering\HeldViewModel.h" />
+    <ClInclude Include="..\src\rendering\HirityGaze.h" />
     <ClInclude Include="..\src\rendering\LegacyVgiGeometryControls.h" />
     <ClInclude Include="..\src\rendering\LegacyVgiGraphicsBootstrap.h" />
     <ClInclude Include="..\src\rendering\LegacyVgiSceneRenderer.h" />
     <ClInclude Include="..\src\rendering\LegacyVgiViewControls.h" />
     <ClInclude Include="..\src\rendering\material.h" />
     <ClInclude Include="..\src\rendering\ObjMeshOptimization.h" />
+    <ClInclude Include="..\src\rendering\PhongOccluders.h" />
     <ClInclude Include="..\src\rendering\Ps1Framebuffer.h" />
     <ClInclude Include="..\src\rendering\quatern.h" />
     <ClInclude Include="..\src\rendering\RenderMetrics.h" />
@@ -288,6 +296,7 @@
     <ClInclude Include="..\src\rendering\RetroSettings.h" />
     <ClInclude Include="..\src\rendering\RuntimeRenderControls.h" />
     <ClInclude Include="..\src\rendering\RuntimeRenderer.h" />
+    <ClInclude Include="..\src\rendering\SceneLightUniforms.h" />
     <ClInclude Include="..\src\rendering\shader.h" />
     <ClInclude Include="..\src\rendering\UniformCache.h" />
     <ClInclude Include="..\src\rendering\visualitzacio.h" />
@@ -303,6 +312,7 @@
     <ClInclude Include="..\src\vr\OpenXRManager.h" />
     <ClInclude Include="..\src\vr\StereoView.h" />
     <ClInclude Include="..\src\vr\VrInputState.h" />
+    <ClInclude Include="..\src\vr\VrMenuModel.h" />
     <ClInclude Include="..\src\vr\VrSpaceTransforms.h" />
     <ClInclude Include="..\src\vr\VrView.h" />
   </ItemGroup>
