@@ -351,7 +351,7 @@ struct QuestSceneRenderer::Impl {
 	struct Phong {
 		GLuint program{}, zeroBlock{};
 		bool ready{};
-		GLint projection{-1}, view{-1}, model{-1}, texture0{-1}, textur{-1}, flagInvertY{-1}, worldTiling{-1}, worldTileSize{-1}, fixedLight{-1}, swMaterial{-1},
+		GLint inverseView{-1}, projection{-1}, view{-1}, model{-1}, texture0{-1}, textur{-1}, flagInvertY{-1}, worldTiling{-1}, worldTileSize{-1}, fixedLight{-1}, swMaterial{-1},
 			swIntensity{-1}, ambient{-1}, materialEmissionFlag{-1}, modulate{-1}, matEmission{-1}, matAmbient{-1}, matDiffuse{-1}, matSpecular{-1}, matShininess{-1},
 			dirtStrength{-1}, dirtScale{-1}, dirtSeed{-1}, lampScale{-1};
 		PhongLightLocations lights[kMaxLights]{};
@@ -631,8 +631,10 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 			if (fragment) {
 				// Desktop works in gamma space on raw texels; Quest textures are sRGB (decoded on sampling) and the
 				// swapchain re-encodes, so convert at the two boundaries and leave the shader maths untouched.
+				preamble += "uniform mat4 uInverseView;\n";
 				preamble += "vec4 gammaTexture(sampler2D s, vec2 uv) { vec4 c = texture(s, uv); return vec4(pow(c.rgb, vec3(0.4545)), c.a); }\n#define texture(s, uv) gammaTexture(s, uv)\n";
 				replaceOnce(body, "void main ()", "void mainPhong ()");
+				while (replaceOnce(body, "inverse(viewMatrix)", "uInverseView")) {}   // computed once per frame on the CPU
 				body += "\nvoid main() { mainPhong(); FragColor.rgb = pow(max(FragColor.rgb, vec3(0.0)), vec3(2.2)); }\n";
 			} else {
 				// Quest vertex layout: 0 position, 1 normal, 2 uv; colour is a constant generic attribute (3).
@@ -666,7 +668,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 					glDeleteProgram(ph.program); ph.program = 0;
 				} else {
 					const auto U = [&](const std::string& name) { return glGetUniformLocation(ph.program, name.c_str()); };
-					ph.projection = U("projectionMatrix"); ph.view = U("viewMatrix"); ph.model = U("modelMatrix"); ph.texture0 = U("texture0");
+					ph.inverseView = U("uInverseView"); ph.projection = U("projectionMatrix"); ph.view = U("viewMatrix"); ph.model = U("modelMatrix"); ph.texture0 = U("texture0");
 					ph.textur = U("textur"); ph.flagInvertY = U("flag_invert_y"); ph.worldTiling = U("uWorldTiling"); ph.worldTileSize = U("uWorldTileSize");
 					ph.fixedLight = U("fixedLight"); ph.swMaterial = U("sw_material"); ph.swIntensity = U("sw_intensity"); ph.ambient = U("LightModelAmbient");
 					ph.materialEmissionFlag = U("uMaterialEmission"); ph.modulate = U("modulate");
@@ -987,6 +989,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	glUseProgram(ph.program);
 	glUniformMatrix4fv(ph.projection, 1, GL_FALSE, glm::value_ptr(projection));
 	glUniformMatrix4fv(ph.view, 1, GL_FALSE, glm::value_ptr(viewGame));
+	const glm::mat4 inverseViewGame = glm::inverse(viewGame);
+	glUniformMatrix4fv(ph.inverseView, 1, GL_FALSE, glm::value_ptr(inverseViewGame));
 	glActiveTexture(GL_TEXTURE0);
 	GLuint boundTexture = ~0u;
 	glVertexAttrib4f(3, 1.0f, 1.0f, 1.0f, 1.0f);   // in_Color (constant; sw_material uses the MTL colours)

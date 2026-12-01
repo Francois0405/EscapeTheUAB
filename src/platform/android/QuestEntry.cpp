@@ -22,6 +22,7 @@
 #include "src/app/update/UpdateCheck.h"
 #include "src/gameplay/player/Teleport.h"
 #include "src/vr/VrMenuModel.h"
+#include "src/rendering/RetroSettings.h"
 #include "src/ui/RuntimeUiLogic.h"
 #include <android/native_activity.h>
 #include <sys/system_properties.h>
@@ -564,6 +565,10 @@ public:
 			if (physicsScene_) physicsScene_->ClearBodies();
 			handRenderer_.Shutdown();
 			hud_.Shutdown();
+			if (sceneFbo_) glDeleteFramebuffers(1, &sceneFbo_);
+			if (sceneColor_) glDeleteTextures(1, &sceneColor_);
+			if (sceneDepth_) glDeleteRenderbuffers(1, &sceneDepth_);
+			sceneFbo_ = sceneColor_ = sceneDepth_ = 0;
 			if (audioReady_) { audio_.shutdown(); audioReady_ = false; }
 			sceneRenderer_.Release();
 			if (vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
@@ -1376,6 +1381,34 @@ private:
 		xrApplyHapticFeedback(session_, &info, reinterpret_cast<const XrHapticBaseHeader*>(&vibration));
 	}
 
+	// Off-screen target for the low-resolution scene pass (sRGB like the swapchain so the blit copies values 1:1).
+	bool EnsureSceneTarget(GLsizei width, GLsizei height)
+	{
+		if (sceneFbo_ && sceneWidth_ == width && sceneHeight_ == height) return true;
+		if (sceneFbo_) glDeleteFramebuffers(1, &sceneFbo_);
+		if (sceneColor_) glDeleteTextures(1, &sceneColor_);
+		if (sceneDepth_) glDeleteRenderbuffers(1, &sceneDepth_);
+		sceneFbo_ = sceneColor_ = sceneDepth_ = 0;
+		glGenTextures(1, &sceneColor_);
+		glBindTexture(GL_TEXTURE_2D, sceneColor_);
+		glTexStorage2D(GL_TEXTURE_2D, 1, GL_SRGB8_ALPHA8, width, height);
+		glGenRenderbuffers(1, &sceneDepth_);
+		glBindRenderbuffer(GL_RENDERBUFFER, sceneDepth_);
+		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
+		glGenFramebuffers(1, &sceneFbo_);
+		glBindFramebuffer(GL_FRAMEBUFFER, sceneFbo_);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, sceneColor_, 0);
+		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, sceneDepth_);
+		const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+		glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
+		glBindTexture(GL_TEXTURE_2D, 0);
+		sceneWidth_ = width; sceneHeight_ = height;
+		char line[96]; std::snprintf(line, sizeof(line), "Scene target %dx%d (internal resolution) %s", width, height, complete ? "ready" : "INCOMPLETE");
+		Log(complete ? ANDROID_LOG_INFO : ANDROID_LOG_WARN, line);
+		if (!complete) { glDeleteFramebuffers(1, &sceneFbo_); sceneFbo_ = 0; }
+		return complete;
+	}
+
 	void PollBooleanButton(XrAction action, XrPath hand, bool& previous, vr::input::ButtonEdges& output)
 	{
 		XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
@@ -2176,6 +2209,15 @@ private:
 				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.42f, -0.95f));
 		}
 		if (!gpuTimerTried_) { gpuTimerTried_ = true; Log(ANDROID_LOG_INFO, gpuTimer_.Initialize() ? "GPU timer: EXT_disjoint_timer_query enabled" : "GPU timer: EXT_disjoint_timer_query unavailable"); }
+		// The shared shader renders the SCENE at the desktop PSX Classic internal height (retro::Settings, 360 px) into
+		// its own target and the result is enlarged with nearest filtering; HUD, menu and pointer stay full resolution.
+		float internalScale = 1.0f;
+		if (sceneRenderer_.SharedShaderActive()) {
+			internalScale = std::clamp(static_cast<float>(retro::Settings{}.internalHeight) / static_cast<float>(height_), 0.2f, 1.0f);
+			char scaleProperty[PROP_VALUE_MAX] = {};
+			if (__system_property_get("debug.escapetheuab.renderscale", scaleProperty) > 0) internalScale = std::clamp(static_cast<float>(std::atof(scaleProperty)), 0.2f, 1.0f);
+		}
+		const GLsizei internalWidth = static_cast<GLsizei>(std::max(64.0f, width_ * internalScale)), internalHeight = static_cast<GLsizei>(std::max(64.0f, height_ * internalScale));
 		gpuTimer_.Begin();
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
 			// World-space camera for our shaders: virtual yaw about the head plus the physics offset.
@@ -2194,8 +2236,22 @@ private:
 			if (sceneRenderer_.IsLoaded()) {
 				const glm::mat4 projectionMatrix = ToGlm(ProjectionFromFov(views[eye].fov)), viewMatrix = ToGlm(ViewFromPose(renderPose));
 				const glm::mat4 viewProjection = projectionMatrix * viewMatrix;
-				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
-				handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+				if (sceneRenderer_.SharedShaderActive() && EnsureSceneTarget(internalWidth, internalHeight)) {
+					glBindFramebuffer(GL_FRAMEBUFFER, sceneFbo_);
+					glViewport(0, 0, internalWidth, internalHeight);
+					glClearColor(0.035f, 0.045f, 0.075f, 1.0f);
+					glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
+					handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+					glBindFramebuffer(GL_READ_FRAMEBUFFER, sceneFbo_);
+					glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer_);
+					glBlitFramebuffer(0, 0, internalWidth, internalHeight, 0, 0, static_cast<GLint>(width_), static_cast<GLint>(height_), GL_COLOR_BUFFER_BIT, GL_NEAREST);
+					glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
+					glViewport(0, 0, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
+				} else {
+					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
+					handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+				}
 				{
 					float cx = 0.0f, cy = 0.0f;
 					vr::input::VignetteCenterNdc(views[eye].fov.angleLeft, views[eye].fov.angleRight, views[eye].fov.angleUp, views[eye].fov.angleDown, cx, cy);
@@ -2381,6 +2437,8 @@ private:
 	GLuint vertexBuffer_{};
 	GLuint framebuffer_{};
 	GLuint depthBuffer_{};
+	GLuint sceneFbo_{}, sceneColor_{}, sceneDepth_{};
+	GLsizei sceneWidth_{}, sceneHeight_{};
 	GLint mvpLocation_{-1};
 	XrTime lastDisplayTime_{};
 	XrQuaternionf lastGameHeadOrientation_{0.0f, 0.0f, 0.0f, 1.0f};
