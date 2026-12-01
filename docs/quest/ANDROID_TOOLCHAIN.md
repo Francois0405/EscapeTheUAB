@@ -1,15 +1,15 @@
 # Entorno Android local para Quest
 
-## Estado actual (2026-12-01, código `9a75f14`)
+## Estado actual (2026-12-01, HEAD `2d946b0` + árbol Q-110 local)
 
 - Toolchain persistente instalado fuera de cualquier worktree, en una raíz local elegida al invocar `-ToolchainRoot`. SDK, NDK, CMake, Platform Tools y Command-line Tools viven bajo `android-sdk/`; cachés compartidas en `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries`. `android/app/build` y `android/app/.cxx` siguen siendo específicos del worktree.
 - JDK 17.0.20+8 reutilizado desde la caché existente de Gradle. Sin cambios globales a PATH, JAVA_HOME ni configuración del sistema.
 - Command-line Tools oficial, ZIP SHA-256 `90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a`; SDK Platform Tools 37.0.3, platform 34, Build Tools 34.0.0, NDK 27.3.13750724 y CMake 3.30.5 instalados. Carlos autorizó las licencias necesarias mostradas durante la instalación.
-- `:app:assembleLocalDebug` PASS; recompiló `QuestEntry.cpp` con acciones analógicas para trigger/grip Touch (`trigger/value`, `squeeze/value`) y umbral con reinicio ante pérdida de acción.
-- APK actual: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, versionCode `1`, versionName `0.1.0-dev`, 43,954,282 bytes; SHA-256 `c68286c5c5f41e7b73c3e95ec258428a59b0e2d90e6e7931a8d0d744b703ce28`.
+- `:app:assembleLocalDebug` PASS; compiló `QuestEntry.cpp`, locomoción/interacciones y renderer GLES con parser GLB que maneja UV/baseColor e imágenes embebidas.
+- APK actual: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, versionCode `1`, versionName `0.1.0-dev`, 44,011,602 bytes; SHA-256 `728548fc0f676bb7d0fda57af73a5fdee745af73e88eedd57f16a5c477269501`.
 - Manifest `org.escapetheuab.game.local`, NativeActivity, minSdk 32, targetSdk 34, ABI `arm64-v8a`; `apksigner verify` PASS con esquema v2 y certificado Android Debug. Incluye `libEntornVGI_quest.so` y `libopenxr_loader.so`; el enlace Android usa Bullet ARM64, ENet estático y OpenXR loader; el empaquetador incluyó 146 archivos (36,476,389 bytes) de la escena calibrada actual.
-- `apksigner verify --verbose`: esquema v2 PASS, un firmante de desarrollo. ADB Platform Tools 37.0.3 lista cero dispositivos. Este APK no se instaló ni ejecutó; evidencia física pendiente.
-- La revisión `9a75f14` también añade bindings OpenXR desktop Touch/Simple/Valve Index/Microsoft WMR/HTC Vive; Windows Debug/Release y CTest 26/26 por configuración PASS. Esa modificación desktop no cambia el contenido Android.
+- La verificación de firma v2 correspondió a la build exitosa del APK actual. `Get-FileHash` volvió a confirmar el digest indicado. ADB Platform Tools 37.0.3 lista cero dispositivos. Este APK no se instaló ni ejecutó; evidencia física pendiente.
+- Los cambios de código Q-110 fueron compilados, pero el commit no se pudo crear porque Git no obtuvo permiso para `.git/worktrees/feature-quest-native-multiplatform/index.lock`. El APK corresponde al HEAD indicado más cuatro archivos modificados; consultar [VALIDATION.md](VALIDATION.md). Windows Debug/Release y CTest 26/26 por configuración se ejecutaron; las suites GLB se repitieron después del parser compartido.
 
 ## Alcance de la evidencia histórica
 

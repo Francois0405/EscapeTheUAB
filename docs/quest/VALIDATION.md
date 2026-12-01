@@ -2,14 +2,14 @@
 
 Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o reporte humano verificable. La preparación del APK, la compilación y la ejecución física son estados separados.
 
-## Sesión actual (2026-12-01) — revisión `9a75f14`
+## Sesión actual (2026-12-01) — HEAD `2d946b0` + árbol Q-110 modificado
 
 | Capa | Resultado | Evidencia y límite |
 |---|---|---|
 | Checkout | PASS | Rama Quest; inicio `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`; APK compilado desde código `46d0b3f`, seguido por commits documentales. Worktree master separado; no se modificó. |
 | Referencias/merge | PASS local | `origin/master` local `731506f55f13fa0214ce7251d768bc545e398fba`; Quest estaba `9 22`. Merge local `b0d8671df86a1eccb12e658a0d5ba887803b3deb`; después `10 0`. `git ls-remote` no conectó por proxy, así que la rama remota no fue refrescada. |
 | Toolchain Android | PASS | JDK 17.0.20+8 reutilizado; Command-line Tools oficial comprobado por SHA; Platform Tools 37.0.3, SDK 34, Build Tools 34.0.0, NDK 27.3.13750724 y CMake 3.30.5 instalados en raíz persistente externa al worktree. Cachés Gradle/vcpkg compartidas; `build/`, `android/app/build` y `.cxx` locales al worktree. Licencias necesarias aceptadas por autorización explícita de Carlos. |
-| APK ARM64 actual | PASS | `:app:assembleLocalDebug` recompiló el código Android de `9a75f14`. APK versionCode 1/versionName `0.1.0-dev`, 43,954,282 bytes, SHA-256 `c68286c5c5f41e7b73c3e95ec258428a59b0e2d90e6e7931a8d0d744b703ce28`; manifest `org.escapetheuab.game.local`, NativeActivity, min 32/target 34, `arm64-v8a`; `apksigner` valida v2. Incluye Bullet ARM64, ENet estático, OpenXR loader y bundle de 146 archivos/36,476,389 bytes. No hay sesión de red en gameplay demostrada. |
+| APK ARM64 actual | PASS — árbol fuente | `:app:assembleLocalDebug` compiló HEAD `2d946b0` junto con los cuatro cambios Q-110 sin commit (renderer GLES, parser GLB, header y prueba). APK versionCode 1/versionName `0.1.0-dev`, 44,011,602 bytes, SHA-256 `728548fc0f676bb7d0fda57af73a5fdee745af73e88eedd57f16a5c477269501`; manifest `org.escapetheuab.game.local`, NativeActivity, min 32/target 34, `arm64-v8a`; firma v2 validada al acabar la build. Bundle 146 archivos/36,476,389 bytes, SHA-256 `159c1f82b94ea7a4c81be6614131ffda5b5bb1c75916d2e7191be0274b20e971`. Hash/fecha del APK se volvieron a leer; no cambió tras la build exitosa. El commit Git que agrupe esos cuatro cambios quedó bloqueado porque `.git/worktrees/.../index.lock` dio `Permission denied`; por ello la procedencia exacta es HEAD más árbol de trabajo documentado, no un SHA único. No hay sesión de red en gameplay demostrada. |
 | Android build fix | PASS | La build descubrió inclusión GLM GTX sin `GLM_ENABLE_EXPERIMENTAL`; se añadió la definición antes de `glm/gtx/quaternion.hpp` en `QuestEntry.cpp` y el APK recompiló. |
 | Windows Debug | PASS | Launcher con directorio corto externo; recompiló OpenXR con MSVC 19.51/vcpkg. NoRun; no se inició la aplicación. |
 | Windows Release | PASS | Launcher con directorio corto externo; recompiló OpenXR con MSVC 19.51/vcpkg. NoRun; no se inició la aplicación. |
@@ -17,16 +17,16 @@ Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o rep
 | ADB / Quest | BLOCKED | ADB 37.0.3 lista cero dispositivos. APK actual no instalado ni ejecutado; no hay evidencia física nueva. |
 | Cambios toolchain y docs | LOCAL | `tools/quest-android-environment.ps1` acepta raíz/JDK externos y dirige Gradle/vcpkg a cachés persistentes; build Android permanece en el worktree. `HOSTS.md` incluye checklist manual. |
 | Tests Q-110 | PASS histórico | `python -m unittest discover -s tests -p test_package_quest_assets.py -v`: 2/2 en sesión anterior; no repetido ahora. |
-| Cambios Q-110 | ANDROID COMPILED | Empaquetador, parser GLES y renderer entraron en APK ARM64 actual. Render visual/GLES en headset pendiente. |
+| Cambios Q-110 | ANDROID COMPILED; VISUAL PENDING | El renderer aplica UV/baseColor/imagen GLB embebida y compresión de iluminación; `GlbTests` amplía cobertura de parser. El código descrito está en el APK de SHA `728548fc...`; confirmar resultado visual en Quest. |
 | Q-120 bindings | COMPILED; PHYSICAL PENDING | Android usa trigger/squeeze float del perfil Touch y los convierte a eventos con umbral 0.55; pruebas OpenXR cubren umbral y pérdida de acción. Desktop sugiere Touch, Simple, Valve Index, Microsoft Motion Controller y Vive; captura errores del runtime. Compilado Windows Debug/Release y Android, pero sin visor/mando físico no se validan bindings efectivos. |
 | Cambios Q-120/Q-130 | ANDROID COMPILED; DESKTOP COMPILED | APK incluye locomoción yaw, Bullet, interacciones trigger/grip, aim, puertas y puzzle compartido actual. No acredita tracking real, colisiones visibles ni juego en headset. No hay manos 3D renderizadas; inventario no encontró modelos de mano autorizados y el teléfono 3D sigue pendiente. |
 | Selección/puzzle compartido | ANDROID COMPILED; WINDOWS COMPILED | `InteractionQueries.cpp` centraliza selección por raycast y oclusión; escritorio (`InteractionRuntime`) y Android (`QuestEntry`) llaman la misma función. Windows CTest incluye sus suites; Quest inicializa el `SlidingPuzzleObj` existente y usa trigger para mover piezas. Sigue pendiente validación interactiva en el visor. |
 | Generación VS | PASS | Regenerados `EntornVGI.vcxproj` y `.filters` desde el `build.ninja` Debug corto; `python tools/generate_vs_project.py --build-dir <dir-debug> --check` informa 103 fuentes y está al día. El generador consume reglas Debug, por eso no se usó con Release. |
 | Smoke de lógica VR | PASS LIMITADO | `OpenXRTests` cubre giro de 30°, deadzone y umbral analógico con neutralización al perder foco; OpenXRManager compila Debug/Release. Sin runtime/mandos desktop presentes, la sugerencia y lectura efectiva de profiles no está comprobada. |
-| Quest física | BLOCKED | ADB 37.0.3 del SDK actual; `adb devices -l` listó cero dispositivos. No se instaló ni arrancó APK. |
+| Quest física | BLOCKED | ADB 37.0.3 desde el SDK externo; `adb devices -l` listó cero dispositivos. APK actual no instalado ni arrancado; el registro del 2026-11-30 es evidencia de un artefacto anterior. |
 | Mac / LAN | BLOCKED | Sin Mac ni Quest conectados; no hubo prueba LAN. |
 
-Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan `fa277cc` ni cambios posteriores automáticamente. Para el APK actual, consultar también [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md).
+Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan el APK actual automáticamente. Para el APK actual, consultar también [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md). Windows Debug/Release se recompilaron y CTest pasó 26/26 en cada configuración después de los cambios en el parser GLB compartido. El renderer GLES solo se compila en Android.
 
 ## Estado de la rama recuperada (2026-11-30)
 

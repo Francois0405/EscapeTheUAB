@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01, revisión `9a75f14`): SDK persistente recuperado y APK ARM64 actual compilado. ADB 37.0.3 lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores. Windows Debug y Release compilaron desde directorios cortos exclusivos del worktree; CTest pasó 26/26 en ambos. El launcher admite BuildDirectory externo para conservar el arreglo de rutas cortas.
+Estado de esta sesión (2026-12-01, HEAD `2d946b0` + árbol Q-110 local): SDK persistente recuperado; APK ARM64 de ese árbol compilado, SHA-256 `728548fc0f676bb7d0fda57af73a5fdee745af73e88eedd57f16a5c477269501`, 44,011,602 bytes, `0.1.0-dev`/versionCode 1. ADB 37.0.3 lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 corresponde a APKs anteriores. Windows Debug/Release y CTest 26/26 pasaron en cada configuración; suites GLB se repitieron después del parser compartido. El commit que agrupe Q-110 no pudo crearse: Git no pudo crear `.git/worktrees/feature-quest-native-multiplatform/index.lock` (acceso denegado). El launcher admite BuildDirectory externo para conservar el arreglo de rutas cortas.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
@@ -47,7 +47,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `c68286c5c5f41e7b73c3e95ec258428a59b0e2d90e6e7931a8d0d744b703ce28` (43,954,282 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Comprueba el hash de nuevo antes de instalar; solo corresponde al código `9a75f14` registrado en VALIDATION.
+   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `728548fc0f676bb7d0fda57af73a5fdee745af73e88eedd57f16a5c477269501` (44,011,602 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada durante la build. Corresponde a HEAD `2d946b0` más los cambios locales Q-110 descritos en VALIDATION; no es una build de SHA Git limpio. Comprueba hash y firma de nuevo antes de instalar.
 
    ```bash
    APK=app/build/outputs/apk/local/debug/app-local-debug.apk

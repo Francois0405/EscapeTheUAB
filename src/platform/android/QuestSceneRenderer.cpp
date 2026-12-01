@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <map>
+#include <limits>
 #include <sstream>
 #include <string_view>
 #include <unordered_map>
@@ -42,7 +43,7 @@ struct Batch {
 };
 struct ObjModel { std::vector<Batch> batches; };
 struct GpuLight { glm::vec3 position{}; glm::vec3 color{}; };
-struct GpuGlbPrimitive { GLuint vao{}, vbo{}, ebo{}; GLsizei indexCount{}; glm::vec4 color{1.0f}; };
+struct GpuGlbPrimitive { GLuint vao{}, vbo{}, ebo{}, texture{}; GLsizei indexCount{}; glm::vec4 color{1.0f}; };
 
 std::vector<std::string> SplitMtlArguments(std::string_view text)
 {
@@ -162,7 +163,7 @@ void main() {
     }
     vec4 base = uBaseColor;
     if (uHasTexture) base *= texture(uTexture, uv);
-    vec3 illumination = vec3(0.26);
+    vec3 illumination = vec3(0.20);
     for (int i = 0; i < MAX_LIGHTS; ++i) {
         if (i >= uLightCount) break;
         vec3 delta = uLightPosition[i].xyz - vWorldPosition;
@@ -171,8 +172,8 @@ void main() {
         float attenuation = 1.0 / (1.0 + 0.035 * distanceToLight + 0.012 * distanceToLight * distanceToLight);
         illumination += uLightColor[i].rgb * diffuse * attenuation;
     }
-    // Keep the SDR scene from clipping textured albedo to white when several lamps overlap.
-    illumination = clamp(illumination, vec3(0.35), vec3(1.0));
+    // Compress overlapping point lights smoothly instead of clipping the whole material to white.
+    illumination = illumination / (vec3(1.0) + illumination);
     outColor = vec4(base.rgb * illumination, base.a);
 })";
 
@@ -317,6 +318,7 @@ struct QuestSceneRenderer::Impl {
 	std::array<GLint, kMaxLights> lightPositions{}, lightColors{};
 	std::unordered_map<std::string, ObjModel> models;
 	std::unordered_map<std::string, GLuint> textures;
+	std::unordered_map<const glb::GlbImage*, GLuint> glbTextures;
 	std::unordered_map<const glb::GlbPrimitive*, GpuGlbPrimitive> glbPrimitives;
 	std::filesystem::path sceneDirectory;
 	std::vector<GpuLight> lights;
@@ -356,6 +358,40 @@ struct QuestSceneRenderer::Impl {
 		return name;
 	}
 
+	GLuint LoadGlbTexture(const glb::GlbImage& image)
+	{
+		if (auto found = glbTextures.find(&image); found != glbTextures.end()) return found->second;
+		if (image.bytes.empty() || image.bytes.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return 0;
+		int width = 0, height = 0, channels = 0;
+		stbi_uc* pixels = stbi_load_from_memory(image.bytes.data(), static_cast<int>(image.bytes.size()),
+			&width, &height, &channels, STBI_rgb_alpha);
+		if (!pixels) {
+			__android_log_print(ANDROID_LOG_WARN, kTag, "Quest GLES GLB texture decode failed (%s, %zu bytes)",
+				image.mimeType.c_str(), image.bytes.size());
+			return 0;
+		}
+		GLuint name = 0;
+		glGenTextures(1, &name);
+		glBindTexture(GL_TEXTURE_2D, name);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+		glGenerateMipmap(GL_TEXTURE_2D);
+		const GLenum uploadError = glGetError();
+		stbi_image_free(pixels);
+		if (uploadError != GL_NO_ERROR) {
+			__android_log_print(ANDROID_LOG_ERROR, kTag, "Quest GLES GLB texture upload failed (%dx%d, GL error 0x%x)", width, height, uploadError);
+			glDeleteTextures(1, &name);
+			return 0;
+		}
+		glbTextures.emplace(&image, name);
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES GLB texture ready (%dx%d, %d channels)", width, height, channels);
+		return name;
+	}
+
 
 	void DestroyGpu()
 	{
@@ -367,6 +403,7 @@ struct QuestSceneRenderer::Impl {
 			}
 		}
 		for (auto& [key, name] : textures) { (void)key; if (name) glDeleteTextures(1, &name); }
+		for (auto& [image, name] : glbTextures) { (void)image; if (name) glDeleteTextures(1, &name); }
 		for (auto& [primitive, gpu] : glbPrimitives) {
 			(void)primitive;
 			if (gpu.vao) glDeleteVertexArrays(1, &gpu.vao);
@@ -374,7 +411,7 @@ struct QuestSceneRenderer::Impl {
 			if (gpu.ebo) glDeleteBuffers(1, &gpu.ebo);
 		}
 		if (program) glDeleteProgram(program);
-		models.clear(); textures.clear(); glbPrimitives.clear(); program = 0;
+		models.clear(); textures.clear(); glbTextures.clear(); glbPrimitives.clear(); program = 0;
 	}
 
 	glm::mat4 gameToXr_{1.0f};
@@ -450,21 +487,26 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		for (glb::GlbMesh& mesh : model.mallas) for (glb::GlbPrimitive& primitive : mesh.primitivas) {
 			if (primitive.posiciones.empty() || primitive.indices.empty()) continue;
 			std::vector<float> vertices;
-			vertices.reserve(primitive.posiciones.size() * 6);
+			vertices.reserve(primitive.posiciones.size() * 8);
 			for (std::size_t i = 0; i < primitive.posiciones.size(); ++i) {
 				const auto& p = primitive.posiciones[i]; const auto& n = primitive.normales[i];
-				vertices.insert(vertices.end(), {p.x,p.y,p.z,n.x,n.y,n.z});
+				const glm::vec2 uv = i < primitive.texcoords.size() ? primitive.texcoords[i] : glm::vec2(0.0f);
+				vertices.insert(vertices.end(), {p.x,p.y,p.z,n.x,n.y,n.z,uv.x,uv.y});
 			}
 			GpuGlbPrimitive gpu;
 			gpu.indexCount = static_cast<GLsizei>(primitive.indices.size());
 			gpu.color = primitive.colorBase;
+			if (primitive.baseColorImageIndex >= 0 &&
+				primitive.baseColorImageIndex < static_cast<int>(model.imagenes.size()))
+				gpu.texture = impl->LoadGlbTexture(model.imagenes[static_cast<std::size_t>(primitive.baseColorImageIndex)]);
 			glGenVertexArrays(1, &gpu.vao); glGenBuffers(1, &gpu.vbo); glGenBuffers(1, &gpu.ebo);
 			glBindVertexArray(gpu.vao); glBindBuffer(GL_ARRAY_BUFFER, gpu.vbo);
 			glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)), vertices.data(), GL_STATIC_DRAW);
 			glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gpu.ebo);
 			glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(primitive.indices.size() * sizeof(unsigned int)), primitive.indices.data(), GL_STATIC_DRAW);
-			glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), nullptr);
-			glEnableVertexAttribArray(1); glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
+			glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), nullptr);
+			glEnableVertexAttribArray(1); glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float)));
+			glEnableVertexAttribArray(2); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(6 * sizeof(float)));
 			glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, 0);
 			impl->glbPrimitives.emplace(&primitive, gpu);
 		}
@@ -555,9 +597,11 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 				const auto gpuIt = impl_->glbPrimitives.find(&primitive);
 				if (gpuIt == impl_->glbPrimitives.end()) continue;
 				const GpuGlbPrimitive& gpu = gpuIt->second;
-				glUniform1i(impl_->hasTexture, GL_FALSE); glUniform1i(impl_->worldTiling, GL_FALSE);
+				glUniform1i(impl_->hasTexture, gpu.texture ? GL_TRUE : GL_FALSE); glUniform1i(impl_->worldTiling, GL_FALSE);
 				const auto& c = gpu.color;
 				glUniform4f(impl_->color, c.r, c.g, c.b, c.a);
+				glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, gpu.texture);
+				glUniform1i(impl_->texture, 0);
 				glBindVertexArray(gpu.vao);
 				glDrawElements(GL_TRIANGLES, gpu.indexCount, GL_UNSIGNED_INT, nullptr);
 			}
