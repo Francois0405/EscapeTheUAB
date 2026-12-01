@@ -6,7 +6,7 @@ Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o rep
 
 | Capa | Resultado | Evidencia y límite |
 |---|---|---|
-| Checkout | PASS | Rama Quest; inicio `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`; HEAD actual `fa277cc8ff0fd4b3219b434bdf59d3aeb232cba1`; cambios locales posteriores descritos abajo. Worktree master separado; no se modificó. |
+| Checkout | PASS | Rama Quest; inicio `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`; HEAD actual `79337c1`; árbol con solo esta actualización documental posterior. Worktree master separado; no se modificó. |
 | Referencias/merge | PASS local | `origin/master` local `731506f55f13fa0214ce7251d768bc545e398fba`; Quest estaba `9 22`. Merge local `b0d8671df86a1eccb12e658a0d5ba887803b3deb`; después `10 0`. `git ls-remote` no conectó por proxy, así que la rama remota no fue refrescada. |
 | Toolchain Android | PASS | JDK 17.0.20+8 reutilizado; Command-line Tools oficial comprobado por SHA; Platform Tools 37.0.3, SDK 34, Build Tools 34.0.0, NDK 27.3.13750724 y CMake 3.30.5 instalados en raíz persistente externa al worktree. Cachés Gradle/vcpkg compartidas; `build/`, `android/app/build` y `.cxx` locales al worktree. Licencias necesarias aceptadas por autorización explícita de Carlos. |
 | APK ARM64 actual | PASS | `:app:assembleLocalDebug` completó. APK 39,718,406 bytes, SHA-256 `73ec38e5c830f544a5495ba72eb472132d577afc85c581d5fef223ca86bf2486`; manifest `org.escapetheuab.game.local`, NativeActivity, min 32/target 34, `arm64-v8a`; `apksigner` valida v2. Contiene `libEntornVGI_quest.so` y `libopenxr_loader.so`. Paquete de assets: 146 archivos, 36,476,389 bytes, escena calibrada actual. CMake enlazó Bullet y ENet arm64; no hay sesión de red en gameplay demostrada. |

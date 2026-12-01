@@ -1,6 +1,6 @@
 # Entorno Android local para Quest
 
-## Estado actual (2026-12-01, HEAD `fa277cc8ff0fd4b3219b434bdf59d3aeb232cba1`)
+## Estado actual (2026-12-01, HEAD `79337c1`)
 
 - Toolchain persistente instalado fuera de cualquier worktree, en una raíz local elegida al invocar `-ToolchainRoot`. SDK, NDK, CMake, Platform Tools y Command-line Tools viven bajo `android-sdk/`; cachés compartidas en `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries`. `android/app/build` y `android/app/.cxx` siguen siendo específicos del worktree.
 - JDK 17.0.20+8 reutilizado desde la caché existente de Gradle. Sin cambios globales a PATH, JAVA_HOME ni configuración del sistema.

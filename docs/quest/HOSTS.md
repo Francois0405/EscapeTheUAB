@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01): SDK persistente recuperado y APK ARM64 actual compilado. ADB 37.0.3 del SDK recuperado lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores. Windows Debug sigue bloqueado al compilar Bullet con MSVC 14.51.36231 (`C1083: Cannot open compiler generated file: '': Invalid argument`); Release y CTest aún no ejecutados.
+Estado de esta sesión (2026-12-01): SDK persistente recuperado y APK ARM64 actual compilado. ADB 37.0.3 del SDK recuperado lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores. Windows Debug y Release siguen bloqueados al compilar Bullet con MSVC 14.51.36231 (`C1083: Cannot open compiler generated file: '': Invalid argument`). CTest no encontró pruebas porque CMake no configuró.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
