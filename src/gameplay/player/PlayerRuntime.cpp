@@ -1,4 +1,5 @@
 #include "src/gameplay/player/PlayerRuntime.h"
+#include "src/gameplay/player/VrMovement.h"
 
 #include "src/legacy_vgi/framework.h"
 #include "src/legacy_vgi/constants.h"
@@ -135,11 +136,11 @@ namespace gameplay::player
 		if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) inputRight -= 1.0;
 
 		const glm::vec2 stickForward = stickForwardOverride
-			? glm::normalize(*stickForwardOverride)
+			? *stickForwardOverride
 			: glm::vec2(static_cast<float>(forwardX), static_cast<float>(forwardY));
-		const glm::vec2 stickRight(stickForward.y, -stickForward.x);
-		const double moveX = forwardX * inputForward + rightX * inputRight + stickForward.x * stickY + stickRight.x * stickX;
-		const double moveY = forwardY * inputForward + rightY * inputRight + stickForward.y * stickY + stickRight.y * stickX;
+		const glm::vec2 stickMovement = VrMovementVector(glm::vec2(static_cast<float>(stickX), static_cast<float>(stickY)), stickForward);
+		const double moveX = forwardX * inputForward + rightX * inputRight + stickMovement.x;
+		const double moveY = forwardY * inputForward + rightY * inputRight + stickMovement.y;
 
 		const double distance = sqrt(moveX * moveX + moveY * moveY);
 		if (distance == 0.0) return;

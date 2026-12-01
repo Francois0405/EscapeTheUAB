@@ -1,6 +1,7 @@
 // VistaVRTests.cpp
 // Pruebas de la matemática VR (VistaVR.h) sin visor, ventana ni OpenGL.
 #include "src/vr/VrView.h"
+#include "src/gameplay/player/VrMovement.h"
 
 #include <cmath>
 #include <iostream>
@@ -21,6 +22,14 @@ namespace
 int main()
 {
 	const float PI = 3.14159265358979f;
+	{
+		const glm::vec2 forward = gameplay::player::VrMovementVector({ 0.0f, 1.0f }, { 0.0f, 1.0f });
+		const glm::vec2 right = gameplay::player::VrMovementVector({ 1.0f, 0.0f }, { 0.0f, 1.0f });
+		const glm::vec2 diagonal = gameplay::player::VrMovementVector({ 1.0f, 1.0f }, { 0.0f, 1.0f });
+		comprobar(glm::length(forward - glm::vec2(0, 1)) < 1e-5f, "stick delantero usa la direccion de la cabeza");
+		comprobar(glm::length(right - glm::vec2(1, 0)) < 1e-5f, "stick lateral se desplaza a la derecha");
+		comprobar(std::abs(glm::length(diagonal) - 1.0f) < 1e-5f, "stick diagonal normalizado");
+	}
 
 	// 1) La base es una rotación propia y lleva los ejes de OpenXR a los del motor (Z vertical).
 	{

@@ -5,9 +5,12 @@
 #include <android_native_app_glue.h>
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
+#include <glm/gtx/quaternion.hpp>
 #include "src/platform/android/QuestAssets.h"
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/vr/VrInputState.h"
+#include "src/gameplay/player/VrMovement.h"
+#include "src/physics/PhysicsScene.h"
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
 #include <enet/enet.h>
@@ -217,7 +220,10 @@ public:
 			if (event.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED) {
 				const auto* changed = reinterpret_cast<const XrEventDataSessionStateChanged*>(&event);
 				sessionState_ = changed->state;
-				if (sessionState_ != XR_SESSION_STATE_FOCUSED) NeutralizeInput();
+				if (sessionState_ != XR_SESSION_STATE_FOCUSED) {
+					NeutralizeInput();
+					headOrientationValid_ = false;
+				}
 				__android_log_print(ANDROID_LOG_INFO, kLogTag, "OpenXR session state: %d", sessionState_);
 				if (sessionState_ == XR_SESSION_STATE_READY && !sessionRunning_) {
 					XrSessionBeginInfo beginInfo{XR_TYPE_SESSION_BEGIN_INFO};
@@ -251,6 +257,29 @@ public:
 		return sceneRenderer_.Load(scenePath, error);
 	}
 
+	bool InitializeGameplay(std::string& error)
+	{
+		const SceneData& scene = sceneRenderer_.Scene();
+		if (!scene.spawn.presente) { error = "The Quest scene has no playerSpawn."; return false; }
+		if (!physicsScene_.Create(scene.objetos, sceneRenderer_.AnimatedScene(), scene.animados, error)) return false;
+		glm::vec3 feet, groundNormal;
+		if (!physicsWorld_.ValidatePlayerSpawn(scene.spawn.pies, feet, groundNormal, error)) {
+			physicsScene_.ClearBodies();
+			return false;
+		}
+		(void)groundNormal;
+		if (!physicsWorld_.CreatePlayerBody(feet)) {
+			error = "Bullet could not create the Quest player capsule.";
+			physicsScene_.ClearBodies();
+			return false;
+		}
+		spawnFeet_ = feet;
+		gameplayReady_ = true;
+		__android_log_print(ANDROID_LOG_INFO, kLogTag, "Quest shared Bullet gameplay ready: %d scene colliders, spawn (%.2f, %.2f, %.2f)",
+			physicsScene_.BodyCount(), feet.x, feet.y, feet.z);
+		return true;
+	}
+
 	std::size_t SceneObjectCount() const { return sceneRenderer_.ObjectCount(); }
 
 	void RenderFrame()
@@ -266,13 +295,16 @@ public:
 		if (lastDisplayTime_ != 0 && frameState.predictedDisplayTime > lastDisplayTime_)
 			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
 		lastDisplayTime_ = frameState.predictedDisplayTime;
-		sceneRenderer_.Update(std::min(deltaSeconds, 0.1f));
+		deltaSeconds = std::min(deltaSeconds, 0.1f);
 
 		std::array<XrCompositionLayerProjectionView, 2> projectionViews{};
 		XrCompositionLayerProjection projectionLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
 		const XrCompositionLayerBaseHeader* layers[1]{};
 		uint32_t layerCount = 0;
+		std::array<XrView, 2> gameViews{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
+		bool viewsLocated = false;
 		if (frameState.shouldRender) {
+			headOrientationValid_ = false;
 			XrViewState viewState{XR_TYPE_VIEW_STATE};
 			XrViewLocateInfo locateInfo{XR_TYPE_VIEW_LOCATE_INFO};
 			locateInfo.viewConfigurationType = kViewConfiguration;
@@ -282,18 +314,25 @@ public:
 			uint32_t viewCount = 0;
 			CheckXr(xrLocateViews(session_, &locateInfo, &viewState, static_cast<uint32_t>(views.size()), &viewCount, views.data()), "xrLocateViews", instance_);
 			if (viewCount == views.size() && (viewState.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT) != 0) {
-				auto gameViews = views;
+				gameViews = views;
 				for (auto& view : gameViews) view.pose = WithYawOffset(view.pose, virtualYawRadians_);
-				RenderViews(frameState.predictedDisplayTime, gameViews, projectionViews);
-				projectionLayer.space = appSpace_;
-				projectionLayer.viewCount = static_cast<uint32_t>(projectionViews.size());
-				projectionLayer.views = projectionViews.data();
-				layers[0] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&projectionLayer);
-				layerCount = 1;
-				if (!loggedStereo_) {
-					Log(ANDROID_LOG_INFO, "OpenXR stereo projection submitted (2 views, head pose located)");
-					loggedStereo_ = true;
-				}
+				lastGameHeadOrientation_ = gameViews[0].pose.orientation;
+				headOrientationValid_ = true;
+				viewsLocated = true;
+			}
+		}
+		sceneRenderer_.Update(deltaSeconds);
+		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_);
+		if (viewsLocated) {
+			RenderViews(frameState.predictedDisplayTime, gameViews, projectionViews);
+			projectionLayer.space = appSpace_;
+			projectionLayer.viewCount = static_cast<uint32_t>(projectionViews.size());
+			projectionLayer.views = projectionViews.data();
+			layers[0] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&projectionLayer);
+			layerCount = 1;
+			if (!loggedStereo_) {
+				Log(ANDROID_LOG_INFO, "OpenXR stereo projection submitted (2 views, head pose located)");
+				loggedStereo_ = true;
 			}
 		}
 
@@ -309,6 +348,8 @@ public:
 	{
 		if (display_ != EGL_NO_DISPLAY && context_ != EGL_NO_CONTEXT) {
 			eglMakeCurrent(display_, surface_, surface_, context_);
+			physicsWorld_.RemovePlayerBody();
+			physicsScene_.ClearBodies();
 			sceneRenderer_.Release();
 			if (vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
 			if (vertexBuffer_) glDeleteBuffers(1, &vertexBuffer_);
@@ -584,6 +625,37 @@ private:
 		controllerPoseValid_[0] = controllerPoseValid_[1] = false;
 	}
 
+	void UpdateGameplay(float deltaSeconds, const XrQuaternionf& headOrientation)
+	{
+		if (!gameplayReady_) return;
+		if (!headOrientationValid_) {
+			physicsWorld_.SetPlayerVelocity(glm::vec3(0.0f));
+			physicsScene_.SyncKinematics(sceneRenderer_.AnimatedScene());
+			physicsWorld_.Update(deltaSeconds);
+			return;
+		}
+		const glm::quat orientation(headOrientation.w, headOrientation.x, headOrientation.y, headOrientation.z);
+		const glm::vec3 xrForward = glm::mat3_cast(orientation) * glm::vec3(0.0f, 0.0f, -1.0f);
+		glm::vec3 gameForward = sceneRenderer_.XrDirectionToGame(xrForward);
+		gameForward.z = 0.0f;
+		const float forwardLength = glm::length(gameForward);
+		if (!std::isfinite(forwardLength) || forwardLength < 1.0e-5f) {
+			gameForward = { sceneRenderer_.Spawn().direccion.x, sceneRenderer_.Spawn().direccion.y, 0.0f };
+		}
+		const glm::vec2 movement = gameplay::player::VrMovementVector(input_.moveActive
+			? glm::vec2(input_.move.x, input_.move.y) : glm::vec2(0.0f),
+			glm::vec2(gameForward.x, gameForward.y));
+		physicsWorld_.SetPlayerVelocity(glm::vec3(movement * 2.4f, 0.0f));
+		physicsScene_.SyncKinematics(sceneRenderer_.AnimatedScene());
+		physicsWorld_.Update(deltaSeconds);
+	}
+
+	glm::vec3 PlayerOffsetXr() const
+	{
+		if (!gameplayReady_) return glm::vec3(0.0f);
+		return sceneRenderer_.GameDirectionToXr(physicsWorld_.PlayerFeetPosition() - spawnFeet_);
+	}
+
 	bool PollStick(XrAction action, XrPath hand, vr::input::Stick& output)
 	{
 		XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
@@ -748,8 +820,13 @@ private:
 		rotate.at(2, 0) = -std::sin(radians);
 		rotate.at(2, 2) = std::cos(radians);
 		model = Multiply(model, rotate);
+		const glm::vec3 playerOffset = PlayerOffsetXr();
 
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
+			XrPosef renderPose = views[eye].pose;
+			renderPose.position.x += playerOffset.x;
+			renderPose.position.y += playerOffset.y;
+			renderPose.position.z += playerOffset.z;
 			glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, swapchainImages_[imageIndex].image, 0, static_cast<GLint>(eye));
 			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer_);
 			if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -762,17 +839,17 @@ private:
 			glClearColor(0.035f, 0.045f, 0.075f, 1.0f);
 			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 			if (sceneRenderer_.IsLoaded()) {
-				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(views[eye].pose));
+				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
 				sceneRenderer_.Draw(viewProjection);
 			} else {
-				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(views[eye].pose), model));
+				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));
 				glUseProgram(program_);
 				glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, mvp.data());
 				glDrawArrays(GL_TRIANGLES, 0, 36);
 			}
 
 			projectionViews[eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
-			projectionViews[eye].pose = views[eye].pose;
+			projectionViews[eye].pose = renderPose;
 			projectionViews[eye].fov = views[eye].fov;
 			projectionViews[eye].subImage.swapchain = swapchain_;
 			projectionViews[eye].subImage.imageRect.offset = {0, 0};
@@ -814,6 +891,10 @@ private:
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
 	XrPosef controllerPoses_[2]{};
 	bool controllerPoseValid_[2]{};
+	physics::PhysicsWorld physicsWorld_;
+	physics::PhysicsScene physicsScene_{physicsWorld_};
+	glm::vec3 spawnFeet_{};
+	bool gameplayReady_{};
 	EGLDisplay display_{EGL_NO_DISPLAY};
 	EGLConfig config_{};
 	EGLSurface surface_{EGL_NO_SURFACE};
@@ -828,6 +909,8 @@ private:
 	GLuint depthBuffer_{};
 	GLint mvpLocation_{-1};
 	XrTime lastDisplayTime_{};
+	XrQuaternionf lastGameHeadOrientation_{0.0f, 0.0f, 0.0f, 1.0f};
+	bool headOrientationValid_{};
 	float virtualYawRadians_{};
 	entornvgi::platform::android::QuestSceneRenderer sceneRenderer_;
 };
@@ -913,6 +996,8 @@ extern "C" void android_main(android_app* app)
 					if (xr.LoadSceneBundle(assetBundle.scenePath, sceneError)) {
 						__android_log_print(ANDROID_LOG_INFO, kLogTag, "Quest scene loaded: %zu objects (OBJ and animated GLB)",
 							xr.SceneObjectCount());
+						if (!xr.InitializeGameplay(sceneError))
+							__android_log_print(ANDROID_LOG_ERROR, kLogTag, "Quest shared Bullet gameplay unavailable; scene remains view-only: %s", sceneError.c_str());
 					} else {
 						__android_log_print(ANDROID_LOG_ERROR, kLogTag, "Quest scene load failed; retaining XR cube fallback: %s", sceneError.c_str());
 					}

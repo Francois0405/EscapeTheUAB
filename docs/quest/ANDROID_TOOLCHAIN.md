@@ -2,7 +2,7 @@
 
 ## Alcance de la evidencia
 
-Los datos siguientes documentan la instalación y el APK que existieron en el worktree en 2026-11-29. En la sesión 2026-12-01 `build/android-toolchain/` y el APK no estaban presentes en este checkout; no se pudo reproducir el build porque faltan JDK/SDK/NDK aislados. No usar estos hashes como identidad del APK actual.
+Los datos siguientes documentan la instalación y el APK que existieron en el worktree en 2026-11-29. En la sesión 2026-12-01 `build/android-toolchain/` y el APK no estaban presentes en este checkout; no se pudo reproducir el build porque faltan JDK/SDK/NDK aislados. Los cambios Q-120 posteriores también incorporan Bullet al target Android y aún no están compilados. No usar estos hashes como identidad del APK actual.
 
 ## Estado
 
@@ -51,7 +51,7 @@ La forma reproducible de compilar usa la unidad temporal interna del script para
 pwsh -NoProfile -File .\tools\quest-android-environment.ps1 -BuildApk
 ```
 
-El resultado esperado está en `android/app/build/outputs/apk/local/debug/app-local-debug.apk`. No pasar a ADB hasta tener el APK. La ejecución Gradle resuelve vcpkg `arm64-android`, ENet y el Prefab AAR Khronos. El spike llama `enet_initialize()`/`enet_deinitialize()` para probar que el código ENet queda vinculado; no abre una sesión de red.
+El resultado esperado está en `android/app/build/outputs/apk/local/debug/app-local-debug.apk`. No pasar a ADB hasta tener el APK. La ejecución Gradle resuelve vcpkg `arm64-android`, ENet, Bullet y el Prefab AAR Khronos. El cliente ahora enlaza `PhysicsWorld`/`PhysicsScene` de Bullet para locomoción con colisiones; el cambio requiere una compilación ARM64 nueva. ENet aún solo se inicializa/libera y no abre una sesión de red.
 
 ## Fuentes oficiales
 

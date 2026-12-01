@@ -7,7 +7,7 @@
     { "name": "glew", "platform": "!android" },
     { "name": "glm" },
     { "name": "meshoptimizer", "platform": "!android" },
-    { "name": "bullet3", "platform": "!android" },
+    { "name": "bullet3" },
     { "name": "stb", "platform": "!android" },
     { "name": "nativefiledialog-extended", "platform": "!android" },
     "enet",

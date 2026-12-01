@@ -21,6 +21,10 @@ if(ANDROID)
 		message(FATAL_ERROR "The Khronos OpenXR Prefab package did not provide OpenXR::openxr_loader.")
 	endif()
 	find_package(glm CONFIG REQUIRED)
+	find_package(Bullet CONFIG REQUIRED)
+	add_library(EntornVGI_bullet INTERFACE)
+	target_include_directories(EntornVGI_bullet SYSTEM INTERFACE ${BULLET_INCLUDE_DIRS})
+	target_link_libraries(EntornVGI_bullet INTERFACE ${BULLET_LIBRARIES})
 
 	add_library(EntornVGI_scene_loader STATIC "${PROJECT_SOURCE_DIR}/src/scene/SceneLoader.cpp")
 	target_include_directories(EntornVGI_scene_loader PUBLIC "${PROJECT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/third_party")
@@ -34,6 +38,14 @@ if(ANDROID)
 	target_include_directories(EntornVGI_animated_glb PUBLIC "${PROJECT_SOURCE_DIR}")
 	target_link_libraries(EntornVGI_animated_glb PUBLIC EntornVGI_glb_model glm::glm)
 	target_compile_features(EntornVGI_animated_glb PUBLIC cxx_std_20)
+	add_library(EntornVGI_physics STATIC
+		"${PROJECT_SOURCE_DIR}/src/physics/PhysicsWorld.cpp"
+		"${PROJECT_SOURCE_DIR}/src/physics/PhysicsScene.cpp"
+	)
+	target_include_directories(EntornVGI_physics PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_link_libraries(EntornVGI_physics PUBLIC glm::glm EntornVGI_bullet EntornVGI_scene_loader EntornVGI_animated_glb)
+	target_compile_features(EntornVGI_physics PUBLIC cxx_std_20)
+	target_compile_definitions(EntornVGI_physics PRIVATE GLM_ENABLE_EXPERIMENTAL)
 
 	set(ANDROID_NATIVE_APP_GLUE_DIR "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
 	if(NOT EXISTS "${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c")
@@ -58,6 +70,7 @@ if(ANDROID)
 		unofficial::enet::enet
 		EntornVGI_scene_loader
 		EntornVGI_animated_glb
+		EntornVGI_physics
 		glm::glm
 		GLESv3
 		EGL
