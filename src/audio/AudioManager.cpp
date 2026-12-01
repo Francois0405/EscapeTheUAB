@@ -108,7 +108,7 @@ unsigned int AudioManager::playOneShot(const std::string& filepath, float volume
         return 0;
     }
 
-    ma_sound_set_volume(sound, volume);
+    ma_sound_set_volume(sound, volume * m_oneShotVolume);
     const ma_result startResult = ma_sound_start(sound);
     if (startResult != MA_SUCCESS) {
         ma_sound_uninit(sound);
@@ -202,6 +202,10 @@ void AudioManager::updateListener(float posX, float posY, float posZ, float dirX
 void AudioManager::setMasterVolume(float volume) {
     m_masterVolume = std::clamp(volume, 0.0f, 1.0f);
     if (m_initialized) ma_engine_set_volume(m_engine, m_masterVolume);
+}
+
+void AudioManager::setOneShotVolume(float volume) {
+    m_oneShotVolume = std::clamp(volume, 0.0f, 1.0f);
 }
 
 void AudioManager::playFootstep(fps::StepState estado) {

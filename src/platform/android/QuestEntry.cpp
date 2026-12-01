@@ -19,6 +19,10 @@
 #include "src/platform/android/QuestHud.h"
 #include "src/audio/AudioManager.h"
 #include "src/gameplay/player/Teleport.h"
+#include "src/vr/VrMenuModel.h"
+#include "src/ui/RuntimeUiLogic.h"
+#include <android/native_activity.h>
+#include <sys/system_properties.h>
 #include "src/gameplay/hirity/HiritiRuntime.h"
 #include <unistd.h>
 #include "src/gameplay/interaction/ThrowCharge.h"
@@ -59,7 +63,7 @@ struct QuestInputFrame {
 	vr::input::Stick move;
 	bool moveActive{}, turnActive{};
 	float turnStickX{}, turnStickY{};
-	vr::input::ButtonEdges leftStickClick, rightStickClick, leftMenu;
+	vr::input::ButtonEdges leftStickClick, rightStickClick, leftMenu, rightA, rightB;
 	vr::input::ButtonEdges leftTrigger, rightTrigger, leftGrip, rightGrip;
 	bool leftTriggerActive{}, rightTriggerActive{}, leftGripActive{}, rightGripActive{};
 	XrPosef aimPose[2]{};
@@ -238,7 +242,9 @@ public:
 
 	void Initialize(android_app* app)
 	{
+		app_ = app;
 		LoadTurnSettings(entornvgi::platform::android::InternalFilesPath(*app));
+		LoadMenuPrefs(entornvgi::platform::android::InternalFilesPath(*app));
 		tutorialPath_ = entornvgi::platform::android::InternalFilesPath(*app) + "/vr_tutorial.ini";
 		{ std::ifstream tutorialFile(tutorialPath_); std::string line; while (std::getline(tutorialFile, line)) if (line.rfind("done=1", 0) == 0) tutorialDone_ = true; }
 		InitializeLoader(app);
@@ -298,6 +304,7 @@ public:
 		if (audioReady_ || assetRoot_.empty()) return;
 		if (chdir(assetRoot_.c_str()) != 0) { Log(ANDROID_LOG_WARN, "Quest audio: could not enter the asset root"); return; }
 		audioReady_ = audio_.init();
+		ApplyAudioPrefs();
 		Log(ANDROID_LOG_INFO, audioReady_ ? "Quest audio ready (shared AudioManager / miniaudio)" : "Quest audio unavailable; Hiriti plays silently");
 	}
 
@@ -394,11 +401,12 @@ public:
 			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
 		lastDisplayTime_ = frameState.predictedDisplayTime;
 		deltaSeconds = std::min(deltaSeconds, 0.1f);
-		UpdatePreferencesMenu();
+		UpdateMenu(deltaSeconds);
+		const bool pauseSim = menuBlocking_ && !networkGame_.IsOnline();
 		{
-			const float turnApplied = vr::input::UpdateTurn(snapTurnState_, comfort_.turn, input_.turnActive && !helpVisible_, input_.turnStickX, deltaSeconds);
+			const float turnApplied = vr::input::UpdateTurn(snapTurnState_, comfort_.turn, input_.turnActive && !menuBlocking_, input_.turnStickX, deltaSeconds);
 			virtualYawRadians_ += turnApplied;
-			TraceTurn(helpVisible_ ? 0.0f : input_.turnStickX, turnApplied, deltaSeconds);
+			TraceTurn(menuBlocking_ ? 0.0f : input_.turnStickX, turnApplied, deltaSeconds);
 			const float stickMove = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous ? std::min(1.0f, std::hypot(input_.move.x, input_.move.y)) : 0.0f;
 			// A snap step is instantaneous and comfortable by itself: only continuous turning drives the vignette.
 			const float angularVelocity = comfort_.turn.mode == vr::input::TurnMode::Smooth && deltaSeconds > 0.0f ? turnApplied / deltaSeconds : 0.0f;
@@ -446,15 +454,15 @@ public:
 			}
 		}
 		lap = perf::PerfClock::now();
-		sceneRenderer_.Update(deltaSeconds);
+		if (!pauseSim) sceneRenderer_.Update(deltaSeconds);
 		sample.anim = mark(perfAnim_);
-		UpdateControllerInteraction(deltaSeconds);
+		if (!menuBlocking_) UpdateControllerInteraction(deltaSeconds); else { pointerValid_ = false; throwChargeActive_ = false; throwChargeSeconds_ = 0.0f; }
 		sample.interact = mark(perfInteract_);
 		if (comfort_.seated && !autoRecentered_ && headOrientationValid_ && gameplayReady_) { autoRecentered_ = true; recenterRequested_ = true; }
 		UpdateTeleport(deltaSeconds);
 		UpdateHud();
-		UpdateHirity(deltaSeconds);
-		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_);
+		if (!pauseSim) UpdateHirity(deltaSeconds);
+		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_, pauseSim);
 		sample.physics = mark(perfPhysics_);
 		if (networkContext_) {
 			networkTimeSeconds_ += deltaSeconds;
@@ -548,6 +556,8 @@ public:
 		if (rightControllerSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightControllerSpace_);
 		if (leftAimSpace_ != XR_NULL_HANDLE) xrDestroySpace(leftAimSpace_);
 		if (rightAimSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightAimSpace_);
+		if (rightAAction_ != XR_NULL_HANDLE) xrDestroyAction(rightAAction_);
+		if (rightBAction_ != XR_NULL_HANDLE) xrDestroyAction(rightBAction_);
 		if (rightHapticAction_ != XR_NULL_HANDLE) xrDestroyAction(rightHapticAction_);
 		if (leftMenuAction_ != XR_NULL_HANDLE) xrDestroyAction(leftMenuAction_);
 		if (leftStickClickAction_ != XR_NULL_HANDLE) xrDestroyAction(leftStickClickAction_);
@@ -855,6 +865,11 @@ private:
 		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_stick_click", "Left stick click", leftStickClickAction_);
 		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_stick_click", "Right stick click", rightStickClickAction_);
 		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_menu", "Left menu", leftMenuAction_);
+		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_a", "Right A", rightAAction_);
+		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_b", "Right B", rightBAction_);
+		XrPath rightAClick = XR_NULL_PATH, rightBClick = XR_NULL_PATH;
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/a/click", &rightAClick), "xrStringToPath(right a)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/b/click", &rightBClick), "xrStringToPath(right b)", instance_);
 		createAction(XR_ACTION_TYPE_VIBRATION_OUTPUT, rightHandPath_, "right_haptic", "Right haptic", rightHapticAction_);
 		XrPath rightHapticPath = XR_NULL_PATH;
 		CheckXr(xrStringToPath(instance_, "/user/hand/right/output/haptic", &rightHapticPath), "xrStringToPath(right haptic)", instance_);
@@ -873,7 +888,8 @@ private:
 			{leftGripAction_, leftSqueezeValue}, {rightGripAction_, rightSqueezeValue},
 			{leftStickClickAction_, leftStickClick}, {rightStickClickAction_, rightStickClick},
 			{leftMenuAction_, leftMenuClick},
-			{rightHapticAction_, rightHapticPath}
+			{rightHapticAction_, rightHapticPath},
+			{rightAAction_, rightAClick}, {rightBAction_, rightBClick}
 		};
 		XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
 		suggested.interactionProfile = touchProfile;
@@ -946,6 +962,8 @@ private:
 		input_.turnStickX = input_.turnActive ? rightStick.x : 0.0f;
 		input_.turnStickY = input_.turnActive ? rightStick.y : 0.0f;
 		PollBooleanButton(leftMenuAction_, leftHandPath_, leftMenuDown_, input_.leftMenu);
+		PollBooleanButton(rightAAction_, rightHandPath_, rightADown_, input_.rightA);
+		PollBooleanButton(rightBAction_, rightHandPath_, rightBDown_, input_.rightB);
 	}
 
 	void NeutralizeInput()
@@ -953,7 +971,7 @@ private:
 		input_ = {};
 		leftTriggerDown_ = rightTriggerDown_ = leftGripDown_ = rightGripDown_ = false;
 		pointerValid_ = false;
-		leftStickClickDown_ = rightStickClickDown_ = leftMenuDown_ = false;
+		leftStickClickDown_ = rightStickClickDown_ = leftMenuDown_ = rightADown_ = rightBDown_ = false;
 		vr::input::UpdateSnapTurn(snapTurnState_, false, 0.0f);
 		controllerPoseValid_[0] = controllerPoseValid_[1] = false;
 		throwChargeActive_ = false;
@@ -1175,43 +1193,17 @@ private:
 		std::vector<HudLine> lines;
 		const glm::vec4 white(0.95f, 0.95f, 0.9f, 1.0f), accent(1.0f, 0.82f, 0.35f, 1.0f), dim(0.7f, 0.75f, 0.8f, 1.0f);
 		namespace gi = game::interaction;
-		if (helpVisible_) {
-			lines.push_back({"PREFERENCIAS VR   (Menu: cerrar)", accent});
-			lines.push_back({"Joystick derecho: arriba/abajo elige, izq/der cambia", dim});
-			char row[110];
-			const auto mark = [&](int index) { return menuRow_ == index ? "> " : "  "; };
-			const auto color = [&](int index) { return menuRow_ == index ? accent : white; };
-			std::snprintf(row, sizeof(row), "%sPerfil: %s", mark(0), ProfileName(comfort_.profile));
-			lines.push_back({row, color(0)});
-			std::snprintf(row, sizeof(row), "%sDesplazamiento: %s", mark(1), comfort_.locomotion == vr::input::LocomotionMode::Teleport ? "teletransporte" : "continuo");
-			lines.push_back({row, color(1)});
-			std::snprintf(row, sizeof(row), "%sVelocidad al caminar: %.1f m/s", mark(2), comfort_.moveSpeed);
-			lines.push_back({row, color(2)});
-			std::snprintf(row, sizeof(row), "%sGiro: %s", mark(3), comfort_.turn.mode == vr::input::TurnMode::Snap ? "por saltos (30 grados)" : "suave");
-			lines.push_back({row, color(3)});
-			std::snprintf(row, sizeof(row), "%sVelocidad de giro suave: %.0f grados/s", mark(4), comfort_.turn.smoothDegreesPerSecond);
-			lines.push_back({row, color(4)});
-			std::snprintf(row, sizeof(row), "%sVineta de confort: %.0f%%", mark(5), comfort_.vignette * 100.0f);
-			lines.push_back({row, color(5)});
-			std::snprintf(row, sizeof(row), "%sPostura: %s", mark(6), comfort_.seated ? "sentado" : "de pie");
-			lines.push_back({row, color(6)});
-			std::snprintf(row, sizeof(row), "%sRecentrar (izq/der): calibra la altura", mark(7));
-			lines.push_back({row, color(7)});
-			lines.push_back({"", dim});
-			lines.push_back({"Joystick izquierdo: moverse (segun la mirada) o teletransporte", white});
-			lines.push_back({"Gatillo derecho: puertas y puzles", white});
-			lines.push_back({"Grip derecho: agarrar y soltar", white});
-			lines.push_back({"Gatillo con objeto: mantener y soltar = lanzar", white});
-		} else if (teleportAiming_) {
+		if (menuBlocking_) {
+		} else if (teleportAiming_ && hintsEnabled_) {
 			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no valido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
-		} else if (physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
+		} else if (hintsEnabled_ && physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
 			lines.push_back({"Grip: soltar", accent});
 			lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
-		} else if (hintTarget_.accion == gi::InteractionAction::Open) {
+		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Open) {
 			lines.push_back({"Gatillo derecho: abrir puerta", accent});
-		} else if (hintTarget_.accion == gi::InteractionAction::Close) {
+		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Close) {
 			lines.push_back({"Gatillo derecho: cerrar puerta", accent});
-		} else if (hintTarget_.accion == gi::InteractionAction::PickUp) {
+		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::PickUp) {
 			if (hintTarget_.indiceDinamico >= 0 && IsSlidingPuzzlePiece(hintTarget_.indiceDinamico))
 				lines.push_back({"Gatillo derecho: mover pieza", accent});
 			else
@@ -1231,14 +1223,15 @@ private:
 				if (file) file << "done=1\n";
 				Log(ANDROID_LOG_INFO, "Tutorial completed");
 			}
-			if (!lines.empty()) lines.push_back({"Menu (izquierdo): preferencias y controles", dim});
+			if (!lines.empty()) lines.push_back({"Menu (izquierdo): pausa y ajustes", dim});
 		}
 		hud_.SetLines(std::move(lines));
 	}
 
-	void UpdateGameplay(float deltaSeconds, const XrQuaternionf& headOrientation)
+	void UpdateGameplay(float deltaSeconds, const XrQuaternionf& headOrientation, bool paused)
 	{
 		if (!gameplayReady_) return;
+		if (paused) { physicsWorld_.SetPlayerVelocity(glm::vec3(0.0f)); return; }   // single-player pause: nothing advances
 		if (!headOrientationValid_) {
 			physicsWorld_.SetPlayerVelocity(glm::vec3(0.0f));
 			physicsScene_->SyncKinematics(sceneRenderer_.AnimatedScene());
@@ -1257,7 +1250,7 @@ private:
 			? glm::vec2(input_.move.x, input_.move.y) : glm::vec2(0.0f),
 			glm::vec2(gameForward.x, gameForward.y));
 		// Walking speed is a comfort preference (balanced 1.4 m/s); teleport mode never walks continuously.
-		const float walkSpeed = comfort_.locomotion == vr::input::LocomotionMode::Teleport ? 0.0f : comfort_.moveSpeed;
+		const float walkSpeed = (comfort_.locomotion == vr::input::LocomotionMode::Teleport || menuBlocking_) ? 0.0f : comfort_.moveSpeed;
 		physicsWorld_.SetPlayerVelocity(glm::vec3(movement * walkSpeed, 0.0f));
 		physicsScene_->SyncKinematics(sceneRenderer_.AnimatedScene());
 		physicsWorld_.Update(deltaSeconds);
@@ -1418,7 +1411,7 @@ private:
 			fadeAlpha_ = std::max(0.0f, fadeAlpha_ - deltaSeconds / 0.18f);
 			if (fadeAlpha_ <= 0.0f) fadePhase_ = FadePhase::None;
 		}
-		const bool canAim = teleportMode && gameplayReady_ && physicsScene_ && headOrientationValid_ && !helpVisible_ &&
+		const bool canAim = teleportMode && gameplayReady_ && physicsScene_ && headOrientationValid_ && !menuBlocking_ &&
 			input_.aimTracked[0] && input_.moveActive && fadePhase_ == FadePhase::None;
 		// Hysteresis: start aiming past 0.6, keep aiming until the stick falls below 0.3 (that is the release).
 		const bool pushing = canAim && (input_.move.y > 0.6f || (teleportAiming_ && input_.move.y >= 0.3f));
@@ -1490,19 +1483,378 @@ private:
 		LogComfort("Comfort preferences changed");
 	}
 
-	// Preferences live inside the Menu panel: right stick up/down picks a row, left/right changes it. The
-	// sticks no longer toggle anything by clicking, so pressing them while moving cannot alter settings.
-	void UpdatePreferencesMenu()
+	// ------------------------------------------------------------------------------------------------
+	// Immersive pause menu (VR-MENU). The model/navigation is shared logic (src/vr/VrMenuModel.h); this
+	// is only its VR presentation: a floating panel, the right-hand pointer, haptics and the pause rules.
+	// ------------------------------------------------------------------------------------------------
+	struct MenuRect { float x0, y0, x1, y1; };
+	struct MenuRowLayout { MenuRect rect{}, left{}, right{}; };
+	static constexpr float kMenuWidth = 1000.0f, kMenuHeight = 720.0f;
+
+	float TextScaleFactor() const { static const float f[] = {1.0f, 1.25f, 1.5f}; return f[std::clamp(textScaleIndex_, 0, 2)]; }
+
+	void LoadMenuPrefs(const std::string& directory)
 	{
-		if (input_.leftMenu.pressed) helpVisible_ = !helpVisible_;
-		if (!helpVisible_) {
-			menuStickX_.Update(false, 0.0f); menuStickY_.Update(false, 0.0f);
+		menuPrefsPath_ = directory + "/vr_menu_prefs.ini";
+		std::ifstream file(menuPrefsPath_);
+		std::string line, address;
+		while (std::getline(file, line)) {
+			const auto eq = line.find('=');
+			if (eq == std::string::npos) continue;
+			const std::string key = line.substr(0, eq), value = line.substr(eq + 1);
+			if (key == "pointer") pointerMode_ = value == "1" ? 1 : 0;
+			else if (key == "hints") hintsEnabled_ = value != "0";
+			else if (key == "textscale") textScaleIndex_ = std::clamp(std::atoi(value.c_str()), 0, 2);
+			else if (key == "master") masterVolume_ = std::clamp(std::strtof(value.c_str(), nullptr), 0.0f, 1.0f);
+			else if (key == "voices") voiceVolume_ = std::clamp(std::strtof(value.c_str(), nullptr), 0.0f, 1.0f);
+			else if (key == "address") address = value;
+		}
+		if (!address.empty()) menu_.SetAddress(address);
+		hud_.SetTextScale(TextScaleFactor());
+		vr::menu::Bindings bindings;
+		bindings.resume = [] {};
+		bindings.quit = [this] { Log(ANDROID_LOG_INFO, "Menu: quit requested"); if (app_ && app_->activity) ANativeActivity_finish(app_->activity); };
+		bindings.adjust = [this](const std::string& id, int step) { MenuAdjust(id, step); };
+		bindings.activate = [this](const std::string& id) { MenuActivate(id); };
+		bindings.enabled = [this](const std::string& id) { return MenuEnabled(id); };
+		bindings.addressValid = [](const std::string& address) { std::string host, error; uint16_t port = 0; return netgame::ParseEndpoint(address, host, port, error); };
+		menu_.SetBindings(std::move(bindings));
+	}
+
+	void SaveMenuPrefs() const
+	{
+		if (menuPrefsPath_.empty()) return;
+		std::ofstream file(menuPrefsPath_, std::ios::trunc);
+		if (!file) return;
+		file << "pointer=" << pointerMode_ << "\nhints=" << (hintsEnabled_ ? 1 : 0) << "\ntextscale=" << textScaleIndex_
+			<< "\nmaster=" << masterVolume_ << "\nvoices=" << voiceVolume_ << "\naddress=" << menu_.Address() << "\n";
+	}
+
+	void ApplyAudioPrefs()
+	{
+		if (!audioReady_) return;
+		audio_.setMasterVolume(masterVolume_);
+		audio_.setOneShotVolume(voiceVolume_);
+	}
+
+	bool MenuEnabled(const std::string& id) const
+	{
+		if (id == "net.host" || id == "net.connect") return !networkGame_.IsOnline();
+		if (id == "net.disconnect") return networkGame_.IsOnline();
+		if (id == "net.join") return !networkGame_.IsOnline();
+		if (id == "acc.tutorial.reset") return true;
+		return true;
+	}
+
+	std::string MenuValue(const std::string& id) const
+	{
+		char text[64];
+		if (id == "vr.profile") return ProfileName(comfort_.profile);
+		if (id == "vr.locomotion") return comfort_.locomotion == vr::input::LocomotionMode::Teleport ? "Teletransporte" : "Continuo";
+		if (id == "vr.walkspeed") { std::snprintf(text, sizeof(text), "%.1f m/s", comfort_.moveSpeed); return text; }
+		if (id == "vr.turnmode") return comfort_.turn.mode == vr::input::TurnMode::Snap ? "Por saltos (30)" : "Suave";
+		if (id == "vr.turnspeed") { std::snprintf(text, sizeof(text), "%.0f grados/s", comfort_.turn.smoothDegreesPerSecond); return text; }
+		if (id == "vr.vignette") { std::snprintf(text, sizeof(text), "%.0f %%", comfort_.vignette * 100.0f); return text; }
+		if (id == "vr.posture") return comfort_.seated ? "Sentado" : "De pie";
+		if (id == "gfx.pointer") return pointerMode_ == 0 ? "Siempre" : "Al apuntar a algo";
+		if (id == "audio.master") { std::snprintf(text, sizeof(text), "%.0f %%", masterVolume_ * 100.0f); return text; }
+		if (id == "audio.voices") { std::snprintf(text, sizeof(text), "%.0f %%", voiceVolume_ * 100.0f); return text; }
+		if (id == "acc.textsize") return textScaleIndex_ == 0 ? "Normal" : textScaleIndex_ == 1 ? "Grande" : "Muy grande";
+		if (id == "acc.hints") return hintsEnabled_ ? "Activadas" : "Desactivadas";
+		if (id == "acc.tutorial") return tutorialDone_ ? "Completado" : "Activo";
+		return "";
+	}
+
+	std::string MenuInfoText(const std::string& id, const std::string& fallback) const
+	{
+		if (id == "net.status") {
+			const auto d = networkGame_.GetDiagnosticInfo();
+			std::string text = "Estado: " + d.modo + " - " + d.estado;
+			if (!d.endpoint.empty()) text += " (" + d.endpoint + ")";
+			return menuNetMessage_.empty() ? text : text + " | " + menuNetMessage_;
+		}
+		if (id == "net.players") {
+			const auto d = networkGame_.GetDiagnosticInfo();
+			char text[96]; std::snprintf(text, sizeof(text), "Jugadores remotos conectados: %zu   Tu numero: %u", d.remotos, static_cast<unsigned>(d.peerLocal));
+			return text;
+		}
+		return fallback;
+	}
+
+	void MenuAdjust(const std::string& id, int step)
+	{
+		static const std::pair<const char*, int> vrRows[] = {{"vr.profile", 0}, {"vr.locomotion", 1}, {"vr.walkspeed", 2}, {"vr.turnmode", 3}, {"vr.turnspeed", 4}, {"vr.vignette", 5}, {"vr.posture", 6}};
+		for (const auto& [name, row] : vrRows) if (id == name) { menuRow_ = row; AdjustPreference(step); if (row == 6) PlaceMenu(); return; }
+		if (id == "gfx.pointer") pointerMode_ = 1 - pointerMode_;
+		else if (id == "audio.master") { masterVolume_ = std::clamp(std::round((masterVolume_ + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f); ApplyAudioPrefs(); }
+		else if (id == "audio.voices") { voiceVolume_ = std::clamp(std::round((voiceVolume_ + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f); ApplyAudioPrefs(); }
+		else if (id == "acc.textsize") { textScaleIndex_ = (textScaleIndex_ + step + 3) % 3; hud_.SetTextScale(TextScaleFactor()); }
+		else if (id == "acc.hints") hintsEnabled_ = !hintsEnabled_;
+		else if (id == "acc.tutorial") {
+			tutorialDone_ = !tutorialDone_;
+			std::ofstream file(tutorialPath_, std::ios::trunc);
+			if (file && tutorialDone_) file << "done=1\n";
+			if (!tutorialDone_) { tutorialTurned_ = tutorialMoved_ = tutorialDoorUsed_ = tutorialGrabbed_ = false; tutorialYawStartSet_ = tutorialFeetStartSet_ = false; }
+		}
+		else return;
+		SaveMenuPrefs();
+		char line[120]; std::snprintf(line, sizeof(line), "Menu: %s -> %s", id.c_str(), MenuValue(id).c_str());
+		Log(ANDROID_LOG_INFO, line);
+	}
+
+	void MenuActivate(const std::string& id)
+	{
+		if (id == "vr.recenter") { recenterRequested_ = true; menuReplace_ = true; Log(ANDROID_LOG_INFO, "Menu: recenter"); }
+		else if (id == "acc.tutorial.reset") {
+			tutorialDone_ = false; tutorialTurned_ = tutorialMoved_ = tutorialDoorUsed_ = tutorialGrabbed_ = false; tutorialYawStartSet_ = tutorialFeetStartSet_ = false;
+			std::ofstream file(tutorialPath_, std::ios::trunc);
+			Log(ANDROID_LOG_INFO, "Menu: tutorial reset");
+		}
+		else if (id == "net.host") {
+			netgame::NetworkConfig config; std::string error;
+			if (runtimeui::BuildNetworkStartRequest(1, "Quest", "", static_cast<int>(netgame::kPuertoPorDefecto), config, error)) { StartNetwork(config); menuNetMessage_.clear(); Log(ANDROID_LOG_INFO, "Menu: hosting LAN game"); }
+			else menuNetMessage_ = error;
+		}
+		else if (id == "net.join") {
+			const std::string address = menu_.Address();
+			const auto colon = address.rfind(':');
+			const std::string ip = colon == std::string::npos ? address : address.substr(0, colon);
+			const int port = colon == std::string::npos ? static_cast<int>(netgame::kPuertoPorDefecto) : std::atoi(address.c_str() + colon + 1);
+			netgame::NetworkConfig config; std::string error;
+			if (runtimeui::BuildNetworkStartRequest(2, "Quest", ip.c_str(), port, config, error)) {
+				StartNetwork(config); menuNetMessage_.clear(); SaveMenuPrefs();
+				Log(ANDROID_LOG_INFO, ("Menu: connecting to " + address).c_str());
+			} else menuNetMessage_ = error;
+		}
+		else if (id == "net.disconnect") { StopNetwork(); menuNetMessage_.clear(); Log(ANDROID_LOG_INFO, "Menu: disconnected"); }
+	}
+
+	// Places the panel in front of the player along the current horizontal gaze (virtual head, render world).
+	void PlaceMenu()
+	{
+		const XrPosef head = WithVirtualYawAboutHead(lastGameHeadPose_, virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+		const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
+		const glm::vec3 forward = q * glm::vec3(0.0f, 0.0f, -1.0f);
+		if (forward.x * forward.x + forward.z * forward.z > 0.04f) menuYaw_ = std::atan2(-forward.x, -forward.z);
+		menuAnchor_ = glm::vec3(head.position.x, head.position.y - 0.06f, head.position.z);
+		menuReplace_ = false;
+	}
+
+	glm::mat4 MenuPanelMatrix(float visibility) const
+	{
+		const glm::vec3 direction(-std::sin(menuYaw_), 0.0f, -std::cos(menuYaw_));
+		const float distance = 1.15f * (1.0f + 0.12f * (TextScaleFactor() - 1.0f) * 2.0f);
+		const float scale = 0.94f + 0.06f * visibility;
+		glm::mat4 m = glm::translate(glm::mat4(1.0f), menuAnchor_ + direction * distance);
+		m = glm::rotate(m, menuYaw_, glm::vec3(0.0f, 1.0f, 0.0f));
+		return glm::scale(m, glm::vec3(scale));
+	}
+
+	float MenuPixelToMeter() const { return 0.00115f * (1.0f + 0.5f * (TextScaleFactor() - 1.0f)); }
+
+	void OpenMenu()
+	{
+		PlaceMenu();
+		menu_.Open();
+		menuHover_ = -1;
+		throwChargeActive_ = false; throwChargeSeconds_ = 0.0f;   // no throw can fire from the menu
+		teleportAiming_ = false; teleportArcXr_.clear();
+		Log(ANDROID_LOG_INFO, networkGame_.IsOnline() ? "Menu opened (online: local pause, simulation continues)" : "Menu opened (single player: simulation paused)");
+	}
+
+	void OnMenuClosed()
+	{
+		SaveMenuPrefs();
+		menuCloseGuard_ = true; menuGuardSeconds_ = 0.0f;   // neutralize held inputs until they are released
+		throwChargeActive_ = false; throwChargeSeconds_ = 0.0f;
+		Log(ANDROID_LOG_INFO, "Menu closed");
+	}
+
+	void LayoutMenu(const std::vector<vr::menu::Row>& rows)
+	{
+		menuLayout_.assign(rows.size(), MenuRowLayout{});
+		const float left = -400.0f, right = 400.0f;
+		if (menu_.CurrentPage() == vr::menu::Page::Connect) {
+			const float keyW = 150.0f, keyH = 54.0f, gap = 14.0f, startY = -80.0f;
+			for (std::size_t i = 0; i < rows.size(); ++i) {
+				const int column = static_cast<int>(i % 3), line = static_cast<int>(i / 3);
+				const float cx = (column - 1) * (keyW + gap);
+				menuLayout_[i].rect = {cx - keyW * 0.5f, startY + line * (keyH + gap), cx + keyW * 0.5f, startY + line * (keyH + gap) + keyH};
+			}
 			return;
 		}
+		const float startY = -kMenuHeight * 0.5f + 175.0f, pitch = rows.size() > 7 ? 52.0f : 60.0f, height = pitch - 8.0f;
+		for (std::size_t i = 0; i < rows.size(); ++i) {
+			MenuRowLayout& layout = menuLayout_[i];
+			const float y = startY + static_cast<float>(i) * pitch;
+			layout.rect = {left, y, right, y + height};
+			layout.left = {right - 360.0f, y, right - 316.0f, y + height};
+			layout.right = {right - 52.0f, y, right - 8.0f, y + height};
+		}
+	}
+
+	static bool Inside(const MenuRect& r, float x, float y) { return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1; }
+
+	void UpdateMenu(float deltaSeconds)
+	{
+		namespace vm = vr::menu;
+		// Debug aid for visual checks without controllers: `adb shell setprop debug.escapetheuab.menu 1` opens the menu once.
+		if (!menuDebugChecked_ && gameplayReady_ && headOrientationValid_) {
+			menuDebugChecked_ = true;
+			char value[PROP_VALUE_MAX] = {};
+			if (__system_property_get("debug.escapetheuab.menu", value) > 0 && value[0] == '1') OpenMenu();
+		}
+		if (input_.leftMenu.pressed && gameplayReady_) { if (menu_.IsOpen()) menu_.Back(); else OpenMenu(); }
+		if (menu_.IsOpen() && input_.rightB.pressed) menu_.Back();
+		if (menuWasOpen_ && !menu_.IsOpen()) OnMenuClosed();
+		menuWasOpen_ = menu_.IsOpen();
+		if (menu_.IsOpen() && menuReplace_) PlaceMenu();
+
+		const float target = menu_.IsOpen() ? 1.0f : 0.0f;
+		if (menuVisibility_ < target) menuVisibility_ = std::min(target, menuVisibility_ + deltaSeconds / 0.18f);
+		else if (menuVisibility_ > target) menuVisibility_ = std::max(target, menuVisibility_ - deltaSeconds / 0.12f);
+
+		if (menuCloseGuard_ && !menu_.IsOpen()) {
+			menuGuardSeconds_ += deltaSeconds;
+			const bool neutral = !input_.rightTrigger.down && !input_.rightGrip.down && !input_.rightA.down && !input_.rightB.down &&
+				std::abs(input_.turnStickX) < 0.3f && std::abs(input_.turnStickY) < 0.3f && std::hypot(input_.move.x, input_.move.y) < 0.3f;
+			if ((neutral && menuVisibility_ <= 0.0f) || menuGuardSeconds_ > 2.0f) menuCloseGuard_ = false;
+		}
+		menuBlocking_ = menu_.IsOpen() || menuVisibility_ > 0.001f || menuCloseGuard_;
+		menuPointerOnPanel_ = false;
+		if (!menu_.IsOpen()) { menuStickX_.Update(false, 0.0f); menuStickY_.Update(false, 0.0f); menuHover_ = -1; return; }
+
+		// Gentle horizontal follow: only when the player looks well away from the panel, and slowly.
+		{
+			const XrPosef head = WithVirtualYawAboutHead(lastGameHeadPose_, virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+			const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
+			const glm::vec3 f = q * glm::vec3(0.0f, 0.0f, -1.0f);
+			if (f.x * f.x + f.z * f.z > 0.04f) {
+				const float headYaw = std::atan2(-f.x, -f.z);
+				float diff = std::remainder(headYaw - menuYaw_, 6.28318530718f);
+				if (std::abs(diff) > 0.9f) menuYaw_ += std::clamp(diff - (diff > 0 ? 0.9f : -0.9f), -1.1f * deltaSeconds, 1.1f * deltaSeconds);
+			}
+			const glm::vec3 wanted(head.position.x, head.position.y - 0.06f, head.position.z);
+			menuAnchor_ += (wanted - menuAnchor_) * std::min(1.0f, 2.0f * deltaSeconds);
+		}
+		menuPanelWorld_ = MenuPanelMatrix(menuVisibility_);
+
+		const auto rows = menu_.Rows();
+		LayoutMenu(rows);
+		const int previousHover = menuHover_;
+		menuHover_ = -1; menuHoverSide_ = 0;
+		if (input_.aimTracked[1] && headOrientationValid_) {
+			const XrPosef aim = WithVirtualYawAboutHead(input_.aimPose[1], virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+			const glm::vec3 origin(aim.position.x, aim.position.y, aim.position.z);
+			const glm::quat aq(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
+			const glm::vec3 direction = aq * glm::vec3(0.0f, 0.0f, -1.0f);
+			const glm::mat4 inverse = glm::inverse(menuPanelWorld_);
+			const glm::vec3 lo = glm::vec3(inverse * glm::vec4(origin, 1.0f)), ld = glm::vec3(inverse * glm::vec4(direction, 0.0f));
+			menuRayOrigin_ = origin; menuRayTip_ = origin + direction * 1.6f;
+			if (ld.z < -1.0e-4f) {
+				const float t = -lo.z / ld.z;
+				if (t > 0.05f && t < 4.0f) {
+					const glm::vec3 hit = lo + ld * t;
+					// `inverse` already maps world space to the un-scaled panel space, so only the pixel size remains.
+					const float px = hit.x / MenuPixelToMeter(), py = -hit.y / MenuPixelToMeter();
+					menuRayTip_ = origin + direction * t;
+					if (std::abs(px) < kMenuWidth * 0.5f && std::abs(py) < kMenuHeight * 0.5f) {
+						menuPointerOnPanel_ = true;
+						for (std::size_t i = 0; i < rows.size(); ++i) {
+							if (!vm::Model::Selectable(rows[i]) || !Inside(menuLayout_[i].rect, px, py)) continue;
+							menuHover_ = static_cast<int>(i);
+							if (rows[i].kind == vm::RowKind::Choice) menuHoverSide_ = Inside(menuLayout_[i].left, px, py) ? -1 : 1;
+							break;
+						}
+					}
+				}
+			}
+		}
+		if (menuHover_ >= 0) {
+			menu_.Select(menuHover_);
+			if (menuHover_ != previousHover) PulseHaptic(0.12f, 0.008f);
+		}
+
+		// Joystick alternative: up/down moves, left/right adjusts the selected choice (or moves on the keypad).
 		const int vertical = menuStickY_.Update(input_.turnActive, -input_.turnStickY);
-		if (vertical) menuRow_ = (menuRow_ + vertical + kMenuRows) % kMenuRows;
 		const int horizontal = menuStickX_.Update(input_.turnActive, input_.turnStickX);
-		if (horizontal) AdjustPreference(horizontal);
+		if (vertical) menu_.Move(0, vertical);
+		if (horizontal) {
+			const auto current = menu_.Rows();
+			const int selected = menu_.Selected();
+			if (selected >= 0 && selected < static_cast<int>(current.size()) && current[static_cast<std::size_t>(selected)].kind == vm::RowKind::Choice) { menu_.Adjust(selected, horizontal); PulseHaptic(0.3f, 0.02f); }
+			else menu_.Move(horizontal, 0);
+		}
+		// Confirm: right trigger (on the pointed row) or A (on the selected row).
+		const bool confirmPointer = input_.rightTrigger.pressed && menuHover_ >= 0;
+		const bool confirmButton = input_.rightA.pressed;
+		if (confirmPointer || confirmButton) {
+			const int index = confirmPointer ? menuHover_ : menu_.Selected();
+			const auto current = menu_.Rows();
+			if (index >= 0 && index < static_cast<int>(current.size())) {
+				if (current[static_cast<std::size_t>(index)].kind == vm::RowKind::Choice) menu_.Adjust(index, confirmPointer ? (menuHoverSide_ < 0 ? -1 : 1) : 1);
+				else menu_.Activate(index);
+				PulseHaptic(0.4f, 0.03f);
+			}
+		}
+		if (menuWasOpen_ && !menu_.IsOpen()) { OnMenuClosed(); menuWasOpen_ = false; }
+		BuildMenuCanvas(deltaSeconds);
+	}
+
+	void BuildMenuCanvas(float deltaSeconds)
+	{
+		namespace vm = vr::menu;
+		const glm::vec4 white(0.96f, 0.95f, 0.90f, 1.0f), accent(1.0f, 0.82f, 0.35f, 1.0f), dim(0.62f, 0.67f, 0.74f, 1.0f), danger(1.0f, 0.5f, 0.45f, 1.0f);
+		const auto rows = menu_.Rows();
+		if (menuRowAnim_.size() < rows.size()) menuRowAnim_.resize(rows.size(), 0.0f);
+		hud_.CanvasBegin();
+		hud_.CanvasRect(-kMenuWidth * 0.5f, -kMenuHeight * 0.5f, kMenuWidth * 0.5f, kMenuHeight * 0.5f, glm::vec4(0.025f, 0.03f, 0.055f, 0.93f));
+		hud_.CanvasRect(-kMenuWidth * 0.5f, -kMenuHeight * 0.5f, kMenuWidth * 0.5f, -kMenuHeight * 0.5f + 5.0f, accent);
+		hud_.CanvasRect(-kMenuWidth * 0.5f, kMenuHeight * 0.5f - 5.0f, kMenuWidth * 0.5f, kMenuHeight * 0.5f, accent);
+		const auto centered = [&](float cx, float cy, const std::string& text, float scale, const glm::vec4& color) {
+			hud_.CanvasText(cx - hud_.CanvasTextWidth(text, scale) * 0.5f, cy - hud_.CanvasLineHeight(scale) * 0.5f, text, scale, color);
+		};
+		centered(0.0f, -kMenuHeight * 0.5f + 52.0f, "ESCAPE THE UAB", 4.0f, white);
+		centered(0.0f, -kMenuHeight * 0.5f + 118.0f, vm::PageTitle(menu_.CurrentPage()), 2.2f, accent);
+		hud_.CanvasRect(-300.0f, -kMenuHeight * 0.5f + 146.0f, 300.0f, -kMenuHeight * 0.5f + 149.0f, glm::vec4(accent.r, accent.g, accent.b, 0.55f));
+		if (menu_.CurrentPage() == vm::Page::Connect) {
+			hud_.CanvasRect(-330.0f, -kMenuHeight * 0.5f + 170.0f, 330.0f, -kMenuHeight * 0.5f + 230.0f, glm::vec4(0.0f, 0.0f, 0.0f, 0.55f));
+			const bool blink = std::fmod(gameClockSeconds_ + menuVisibility_, 1.0) < 0.6;
+			centered(0.0f, -kMenuHeight * 0.5f + 200.0f, menu_.Address() + (blink ? "_" : " "), 2.6f, white);
+			centered(0.0f, -kMenuHeight * 0.5f + 250.0f, "Direccion IP y puerto del anfitrion (misma red Wi-Fi o Tailscale)", 1.3f, dim);
+		}
+		for (std::size_t i = 0; i < rows.size() && i < menuLayout_.size(); ++i) {
+			const vm::Row& row = rows[i];
+			const MenuRowLayout& layout = menuLayout_[i];
+			const bool selected = static_cast<int>(i) == menu_.Selected() && row.kind != vm::RowKind::Info;
+			float& animation = menuRowAnim_[i];
+			animation += ((selected ? 1.0f : 0.0f) - animation) * std::min(1.0f, 14.0f * deltaSeconds);
+			const float cx = (layout.rect.x0 + layout.rect.x1) * 0.5f, cy = (layout.rect.y0 + layout.rect.y1) * 0.5f;
+			if (row.kind == vm::RowKind::Info) {
+				hud_.CanvasText(layout.rect.x0 + 6.0f, cy - hud_.CanvasLineHeight(1.7f) * 0.5f, MenuInfoText(row.id, row.label), 1.7f, dim);
+				continue;
+			}
+			const float grow = 4.0f * animation;
+			glm::vec4 fill = row.danger ? glm::vec4(0.22f, 0.07f, 0.07f, 0.95f) : glm::vec4(0.09f, 0.11f, 0.17f, 0.95f);
+			if (selected) fill = glm::mix(fill, row.danger ? glm::vec4(0.40f, 0.11f, 0.10f, 1.0f) : glm::vec4(0.26f, 0.22f, 0.09f, 1.0f), animation);
+			if (!row.enabled) fill = glm::vec4(0.07f, 0.08f, 0.11f, 0.8f);
+			const MenuRect r{layout.rect.x0 - grow, layout.rect.y0 - grow * 0.6f, layout.rect.x1 + grow, layout.rect.y1 + grow * 0.6f};
+			if (animation > 0.02f) hud_.CanvasRect(r.x0 - 3.0f, r.y0 - 3.0f, r.x1 + 3.0f, r.y1 + 3.0f, glm::vec4(accent.r, accent.g, accent.b, 0.9f * animation));
+			hud_.CanvasRect(r.x0, r.y0, r.x1, r.y1, fill);
+			const glm::vec4 textColor = !row.enabled ? glm::vec4(0.4f, 0.43f, 0.48f, 1.0f) : row.danger ? danger : (selected ? accent : white);
+			if (row.kind == vm::RowKind::Choice) {
+				hud_.CanvasText(r.x0 + 18.0f, cy - hud_.CanvasLineHeight(1.9f) * 0.5f, row.label, 1.9f, textColor);
+				const bool hoverLeft = selected && menuHover_ == static_cast<int>(i) && menuHoverSide_ < 0, hoverRight = selected && menuHover_ == static_cast<int>(i) && menuHoverSide_ > 0;
+				hud_.CanvasRect(layout.left.x0, layout.left.y0 + 4.0f, layout.left.x1, layout.left.y1 - 4.0f, hoverLeft ? glm::vec4(accent.r, accent.g, accent.b, 0.35f) : glm::vec4(1, 1, 1, 0.08f));
+				hud_.CanvasRect(layout.right.x0, layout.right.y0 + 4.0f, layout.right.x1, layout.right.y1 - 4.0f, hoverRight ? glm::vec4(accent.r, accent.g, accent.b, 0.35f) : glm::vec4(1, 1, 1, 0.08f));
+				centered((layout.left.x0 + layout.left.x1) * 0.5f, cy, "<", 2.2f, textColor);
+				centered((layout.right.x0 + layout.right.x1) * 0.5f, cy, ">", 2.2f, textColor);
+				centered((layout.left.x1 + layout.right.x0) * 0.5f, cy, MenuValue(row.id), 1.8f, selected ? accent : white);
+			} else {
+				centered(cx, cy, row.label, menu_.CurrentPage() == vm::Page::Connect ? 1.9f : 2.1f, textColor);
+			}
+		}
+		centered(0.0f, kMenuHeight * 0.5f - 34.0f, "Apunta y pulsa el gatillo derecho   |   B: atras   |   Menu: continuar", 1.35f, dim);
 	}
 
 	// Measurement of the virtual turn (VR-LOCO-06): what the stick gave, what the dead zone left, and the
@@ -1532,7 +1884,7 @@ private:
 				comfort_.turn.mode == vi::TurnMode::Snap ? "snap" : "smooth",
 				turnTraceDtSum_ > 0.0f ? turnTraceYawSum_ * 57.29578f / turnTraceDtSum_ : 0.0f, turnTraceFrames_,
 				turnTraceDtSum_ / turnTraceFrames_, turnTraceDtMax_,
-				sessionState_ == XR_SESSION_STATE_FOCUSED ? 1 : 0, input_.turnActive ? 1 : 0, helpVisible_ ? 1 : 0);
+				sessionState_ == XR_SESSION_STATE_FOCUSED ? 1 : 0, input_.turnActive ? 1 : 0, menuBlocking_ ? 1 : 0);
 			Log(ANDROID_LOG_INFO, line);
 		}
 		turnTraceFrames_ = 0; turnTraceRawMax_ = turnTraceScaledSum_ = turnTraceYawSum_ = turnTraceDtSum_ = turnTraceDtMax_ = 0.0f;
@@ -1733,9 +2085,16 @@ private:
 					vr::input::VignetteCenterNdc(views[eye].fov.angleLeft, views[eye].fov.angleRight, views[eye].fov.angleUp, views[eye].fov.angleDown, cx, cy);
 					hud_.DrawVignette(cx, cy, vignette_.value);
 				}
+				if (menuVisibility_ > 0.001f) {
+					hud_.DrawFade(0.58f * menuVisibility_);
+					hud_.CanvasDraw(viewProjection, menuPanelWorld_, MenuPixelToMeter(), menuVisibility_);
+					if (menu_.IsOpen() && input_.aimTracked[1])
+						hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
+							menuRayOrigin_, menuRayTip_, menuPointerOnPanel_, menuHover_ >= 0);
+				}
 				if (teleportAiming_ && !teleportArcXr_.empty())
 					hud_.DrawArc(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z), teleportArcXr_, teleportResult_.hasHit, teleportResult_.valid);
-				if (pointerValid_)
+				if (pointerValid_ && !menuBlocking_ && (pointerMode_ == 0 || pointerInteractable_))
 					hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
 						virtualPointerOrigin, virtualPointerTip, pointerHasCursor_, pointerInteractable_);
 				hud_.Draw(viewProjection, hudPanel);
@@ -1801,6 +2160,25 @@ private:
 	vr::input::StickStepper menuStickX_, menuStickY_;
 	vr::input::VignetteState vignette_;
 	int menuRow_{0};
+	android_app* app_{};
+	vr::menu::Model menu_;
+	bool menuWasOpen_{}, menuBlocking_{}, menuCloseGuard_{}, menuReplace_{}, menuDebugChecked_{};
+	float menuVisibility_{}, menuGuardSeconds_{}, menuYaw_{}, menuHoverZone_{};
+	glm::vec3 menuAnchor_{0.0f};
+	glm::mat4 menuPanelWorld_{1.0f};
+	int menuHover_{-1}, menuHoverSide_{0};
+	bool menuPointerOnPanel_{};
+	glm::vec3 menuRayOrigin_{0.0f}, menuRayTip_{0.0f};
+	std::vector<MenuRowLayout> menuLayout_;
+	std::vector<float> menuRowAnim_ = std::vector<float>(16, 0.0f);
+	bool rightADown_{}, rightBDown_{};
+	XrAction rightAAction_{XR_NULL_HANDLE}, rightBAction_{XR_NULL_HANDLE};
+	// Persisted menu preferences (vr_menu_prefs.ini).
+	int pointerMode_{0};            // 0 always visible, 1 only over interactable targets
+	bool hintsEnabled_{true};
+	int textScaleIndex_{0};         // 0 normal, 1 large, 2 extra large
+	float masterVolume_{1.0f}, voiceVolume_{1.0f};
+	std::string menuPrefsPath_, menuNetMessage_;
 	static constexpr int kMenuRows = 8;
 	XrReferenceSpaceType referenceSpaceType_{XR_REFERENCE_SPACE_TYPE_LOCAL};
 	XrVector3f appSpaceOffset_{0.0f, 0.0f, 0.0f};
@@ -1821,7 +2199,7 @@ private:
 	bool pointerValid_{}, pointerHasCursor_{}, pointerInteractable_{};
 	glm::vec3 pointerOriginXr_{0.0f}, pointerTipXr_{0.0f};
 	entornvgi::platform::android::QuestHud hud_;
-	bool hudTried_{}, helpVisible_{};
+	bool hudTried_{};
 	AudioManager audio_;
 	bool audioReady_{};
 	game::HiritiAnimator hiritiAnimator_;

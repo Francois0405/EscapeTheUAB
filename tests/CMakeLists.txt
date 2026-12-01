@@ -176,6 +176,11 @@ target_compile_features(TeleportTests PRIVATE cxx_std_20)
 target_link_libraries(TeleportTests PRIVATE EntornVGI_physics)
 add_test(NAME TeleportTests COMMAND TeleportTests)
 
+add_executable(VrMenuTests VrMenuTests.cpp)
+target_include_directories(VrMenuTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(VrMenuTests PRIVATE cxx_std_20)
+add_test(NAME VrMenuTests COMMAND VrMenuTests)
+
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(GLEW REQUIRED)

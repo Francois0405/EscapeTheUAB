@@ -1,0 +1,17 @@
+# Tareas Quest (estado a 2026-12-01)
+
+Estados: IMPLEMENTED_UNVERIFIED · BUILD_PASS · TEST_PASS · HARDWARE_PASS · PARTIAL · TODO. Evidencia en [VALIDATION.md](VALIDATION.md).
+
+| ID | Tarea | Estado |
+|---|---|---|
+| VR-LOCO-01..06, VR-COMFORT-01..05 | Giro, confort, velocidad, recentrado, teletransporte | HARDWARE_PASS (Carlos, `c56e02f`) salvo perfiles Confort/Libre y recentrado en otras posturas |
+| VR-UX-02 / VR-DOORS-02 | Puntero del mando y puertas | HARDWARE_PASS en el recorrido probado |
+| VR-HIRITI-01/02 | Hirity compartido (`HiritiRuntime`) | HARDWARE_PASS (sigue y se agarra); audio ambiental y lanzamiento sin validar |
+| VR-MENU-01..05 | Menú de pausa inmersivo (panel, puntero, 6 páginas, pausa, guardas de entrada) | BUILD_PASS + TEST_PASS (`VrMenuTests`); aspecto y navegación en visor: pendiente |
+| VR-NET-01 | Crear/conectar/desconectar desde el menú (teclado IP) | IMPLEMENTED_UNVERIFIED; antes no había forma de iniciar la red en Quest. LAN real pendiente |
+| PARITY-02 | `phong_shdrML` como shader de Quest | PARTIAL: compila en GLES (sondeo), sin uso aún |
+| PARITY-03 | Comparación visual PC–Quest | TODO |
+| PARITY-04 | Rendimiento del nuevo pipeline | TODO (línea base actual: P99 14,7–14,95 ms, GPU ~4 ms, CPU ~2 ms) |
+| PARITY-05 | Auditoría de gameplay compartido | PARTIAL: puzle, puertas, Hirity, interacción, teletransporte y menú comparten código; faltan misiones/llaves/introducción (pendientes de master / `feat/hirity-character`) |
+| PARITY-06 | Subtítulos compartidos | TODO (audio y catálogo ya empaquetados) |
+| BUILD-01..03 | Compilación única, CI, comprobación de actualizaciones | TODO |

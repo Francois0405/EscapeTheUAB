@@ -30,10 +30,11 @@ void main() {
 constexpr char kFragment[] = R"(#version 300 es
 precision mediump float;
 uniform sampler2D uAtlas;
+uniform float uAlpha;
 in vec2 vUv;
 in vec4 vColor;
 out vec4 outColor;
-void main() { outColor = vec4(vColor.rgb, vColor.a * texture(uAtlas, vUv).r); })";
+void main() { outColor = vec4(vColor.rgb, vColor.a * texture(uAtlas, vUv).r * uAlpha); })";
 
 struct HudVertex { float x, y, u, v; uint8_t r, g, b, a; };
 constexpr char kVignetteVertex[] = R"(#version 300 es
@@ -93,7 +94,8 @@ struct QuestHud::Impl {
 	ImFontAtlas atlas;
 	ImFont* font{};
 	GLuint texture{}, program{}, vao{}, vbo{};
-	GLint mvp{-1}, scale{-1}, sampler{-1};
+	GLint mvp{-1}, scale{-1}, sampler{-1}, alpha{-1};
+	std::vector<HudVertex> canvas;
 	GLuint pointerProgram{}, pointerVao{}, pointerVbo{};
 	GLint pointerViewProjection{-1};
 	GLuint vignetteProgram{}, vignetteVao{};
@@ -136,6 +138,7 @@ bool QuestHud::Initialize()
 	impl_->mvp = glGetUniformLocation(impl_->program, "uMvp");
 	impl_->scale = glGetUniformLocation(impl_->program, "uScale");
 	impl_->sampler = glGetUniformLocation(impl_->program, "uAtlas");
+	impl_->alpha = glGetUniformLocation(impl_->program, "uAlpha");
 	glGenVertexArrays(1, &impl_->vao);
 	glGenBuffers(1, &impl_->vbo);
 	glBindVertexArray(impl_->vao);
@@ -247,7 +250,8 @@ void QuestHud::Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWor
 	glUseProgram(impl_->program);
 	const glm::mat4 mvp = viewProjection * panelToWorld;
 	glUniformMatrix4fv(impl_->mvp, 1, GL_FALSE, &mvp[0][0]);
-	glUniform1f(impl_->scale, kPixelToMeter);
+	glUniform1f(impl_->scale, kPixelToMeter * textScale_);
+	glUniform1f(impl_->alpha, 1.0f);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, impl_->texture);
 	glUniform1i(impl_->sampler, 0);
@@ -277,6 +281,75 @@ void QuestHud::DrawVignette(float centerX, float centerY, float intensity)
 	glBindVertexArray(impl_->vignetteVao);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
 	glBindVertexArray(0);
+	glUseProgram(0);
+	if (depth) glEnable(GL_DEPTH_TEST);
+	if (!blend) glDisable(GL_BLEND);
+}
+
+void QuestHud::CanvasBegin() { if (impl_) impl_->canvas.clear(); }
+
+void QuestHud::CanvasRect(float x0, float y0, float x1, float y1, const glm::vec4& c)
+{
+	if (!impl_) return;
+	const ImVec2 white = impl_->atlas.TexUvWhitePixel;
+	const auto b = [](float f) { return static_cast<uint8_t>(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
+	const uint8_t r = b(c.r), g = b(c.g), bl = b(c.b), a = b(c.a);
+	auto& v = impl_->canvas;
+	v.push_back({x0, y0, white.x, white.y, r, g, bl, a}); v.push_back({x1, y0, white.x, white.y, r, g, bl, a}); v.push_back({x1, y1, white.x, white.y, r, g, bl, a});
+	v.push_back({x0, y0, white.x, white.y, r, g, bl, a}); v.push_back({x1, y1, white.x, white.y, r, g, bl, a}); v.push_back({x0, y1, white.x, white.y, r, g, bl, a});
+}
+
+float QuestHud::CanvasTextWidth(const std::string& text, float scale) const
+{
+	if (!impl_ || !impl_->font) return 0.0f;
+	float width = 0.0f;
+	for (const char* p = text.c_str(); *p; ++p) {
+		const ImFontGlyph* glyph = impl_->font->FindGlyph(static_cast<ImWchar>(static_cast<unsigned char>(*p)));
+		if (glyph) width += glyph->AdvanceX * scale;
+	}
+	return width;
+}
+
+float QuestHud::CanvasLineHeight(float scale) const { return impl_ && impl_->font ? impl_->font->FontSize * scale : 0.0f; }
+
+void QuestHud::CanvasText(float x, float y, const std::string& text, float scale, const glm::vec4& c)
+{
+	if (!impl_ || !impl_->font) return;
+	const auto b = [](float f) { return static_cast<uint8_t>(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
+	const uint8_t r = b(c.r), g = b(c.g), bl = b(c.b), a = b(c.a);
+	auto& v = impl_->canvas;
+	for (const char* p = text.c_str(); *p; ++p) {
+		const ImFontGlyph* glyph = impl_->font->FindGlyph(static_cast<ImWchar>(static_cast<unsigned char>(*p)));
+		if (!glyph) continue;
+		const float x0 = x + glyph->X0 * scale, x1 = x + glyph->X1 * scale, y0 = y + glyph->Y0 * scale, y1 = y + glyph->Y1 * scale;
+		v.push_back({x0, y0, glyph->U0, glyph->V0, r, g, bl, a}); v.push_back({x1, y0, glyph->U1, glyph->V0, r, g, bl, a}); v.push_back({x1, y1, glyph->U1, glyph->V1, r, g, bl, a});
+		v.push_back({x0, y0, glyph->U0, glyph->V0, r, g, bl, a}); v.push_back({x1, y1, glyph->U1, glyph->V1, r, g, bl, a}); v.push_back({x0, y1, glyph->U0, glyph->V1, r, g, bl, a});
+		x += glyph->AdvanceX * scale;
+	}
+}
+
+void QuestHud::CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld, float pixelToMeter, float alpha)
+{
+	if (!IsAvailable() || impl_->canvas.empty() || !(alpha > 0.002f)) return;
+	const GLboolean depth = glIsEnabled(GL_DEPTH_TEST), blend = glIsEnabled(GL_BLEND);
+	glDisable(GL_DEPTH_TEST);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glUseProgram(impl_->program);
+	const glm::mat4 mvp = viewProjection * panelToWorld;
+	glUniformMatrix4fv(impl_->mvp, 1, GL_FALSE, &mvp[0][0]);
+	glUniform1f(impl_->scale, pixelToMeter);
+	glUniform1f(impl_->alpha, alpha);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, impl_->texture);
+	glUniform1i(impl_->sampler, 0);
+	glBindVertexArray(impl_->vao);
+	glBindBuffer(GL_ARRAY_BUFFER, impl_->vbo);
+	glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(impl_->canvas.size() * sizeof(HudVertex)), impl_->canvas.data(), GL_STREAM_DRAW);
+	glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(impl_->canvas.size()));
+	glBindVertexArray(0);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glBindTexture(GL_TEXTURE_2D, 0);
 	glUseProgram(0);
 	if (depth) glEnable(GL_DEPTH_TEST);
 	if (!blend) glDisable(GL_BLEND);

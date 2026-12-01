@@ -119,7 +119,7 @@ Perfil `/interaction_profiles/oculus/touch_controller`. "Validado" solo cuando C
 | Gatillo derecho | `right_trigger` (float, umbral 0,55) | `InteractionRuntime::Interact`: abrir/cerrar puerta, mover pieza del puzle, agarrar; mantenido con objeto = carga de lanzamiento | Código (puertas sin confirmar por Carlos) |
 | Grip derecho | `right_grip` | Agarrar objeto suelto; al soltar el grip se suelta | Código |
 | Soltar gatillo con objeto | — | `ThrowChargedObject` (lanzamiento) | Código |
-| Menú (izquierdo) | `left_menu` (`menu/click`) | Abre/cierra Preferencias VR (perfil de confort, giro suave/saltos, velocidad, viñeta; selección con el joystick derecho) y la ayuda de controles | Código |
+| Menú (izquierdo) | `left_menu` | Abre/cierra el menú de pausa (Continuar, Ajustes, Multijugador, Controles, Salir). Apuntar + gatillo derecho o A confirma, B vuelve, joystick derecho navega | Código |
 | Gatillo/grip izquierdos | `left_trigger`, `left_grip` | Sin función de juego asignada | — |
 
 Indicaciones en pantalla (`QuestHud`): panel pequeño bajo la línea de visión (0,24 m por debajo, 0,9 m delante, bloqueado a la cabeza), solo cuando hay una acción relevante: "Gatillo derecho: abrir/cerrar puerta", "Gatillo derecho: mover pieza", "Grip: agarrar", con objeto "Grip: soltar" / "Gatillo (mantener y soltar): lanzar". Tutorial de 4 pasos (girar, moverse, puerta, agarrar), guardado como `vr_tutorial.ini`; la introducción de la silla y el teléfono queda a la espera de master.
