@@ -8,7 +8,9 @@
 #include <GLES3/gl3.h>
 #include <GLES2/gl2ext.h>
 
+#include <algorithm>
 #include <chrono>
+#include <vector>
 #include <cstdint>
 #include <cstring>
 
@@ -100,6 +102,35 @@ private:
 	PFNGLBEGINQUERYEXTPROC beginQuery_{};
 	PFNGLENDQUERYEXTPROC endQuery_{};
 	PFNGLGETQUERYOBJECTUI64VEXTPROC getQueryObject_{};
+};
+
+// Per-frame phase breakdown (ms), kept for the previous frame so a spike can be attributed after the
+// fact (the frame period is only known once the next frame starts).
+struct FrameSample {
+	double wait{}, sim{}, render{}, end{}, poll{}, hands{}, anim{}, interact{}, physics{}, net{}, gpu{};
+	uint32_t draws{};
+};
+
+// Whole-session frame-period distribution (P50/P95/P99/max and spike counts).
+class SessionStats {
+public:
+	void Add(double periodMs) { periods_.push_back(static_cast<float>(periodMs)); }
+	[[nodiscard]] std::size_t Count() const { return periods_.size(); }
+	[[nodiscard]] double Percentile(double fraction) const
+	{
+		if (periods_.empty()) return 0.0;
+		std::vector<float> copy = periods_;
+		const std::size_t index = std::min(copy.size() - 1, static_cast<std::size_t>(fraction * copy.size()));
+		std::nth_element(copy.begin(), copy.begin() + index, copy.end());
+		return copy[index];
+	}
+	[[nodiscard]] double Max() const { return periods_.empty() ? 0.0 : *std::max_element(periods_.begin(), periods_.end()); }
+	[[nodiscard]] std::size_t CountAbove(double ms) const
+	{
+		return static_cast<std::size_t>(std::count_if(periods_.begin(), periods_.end(), [ms](float v) { return v > ms; }));
+	}
+private:
+	std::vector<float> periods_;
 };
 
 } // namespace entornvgi::platform::android

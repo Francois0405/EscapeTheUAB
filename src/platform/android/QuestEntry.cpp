@@ -340,7 +340,21 @@ public:
 		namespace perf = entornvgi::platform::android;
 		const auto frameStart = perf::PerfClock::now();
 		if (perfLastFrameStart_ != perf::PerfClock::time_point{})
-			{ const double period = perf::MsBetween(perfLastFrameStart_, frameStart); perfPeriod_.Add(period); if (period > 20.8) ++perfMissed_; }
+			{
+			const double period = perf::MsBetween(perfLastFrameStart_, frameStart);
+			perfPeriod_.Add(period); sessionStats_.Add(period);
+			if (period > 20.8) ++perfMissed_;
+			if (period > 18.0 && perfSpikeLogs_ < 400) {
+				++perfSpikeLogs_;
+				const perf::FrameSample& f = perfPrevSample_;
+				char line[360];
+				std::snprintf(line, sizeof(line),
+					"Quest SPIKE: period %.1f ms | prev frame wait %.1f sim %.1f render %.1f end %.1f gpu %.1f | poll %.1f hands %.1f anim %.1f interact %.1f physics %.1f net %.1f | draws %u | yaw %.0f deg turning=%d",
+					period, f.wait, f.sim, f.render, f.end, f.gpu, f.poll, f.hands, f.anim, f.interact, f.physics, f.net, f.draws,
+					virtualYawRadians_ * 57.29578, input_.turnActive && std::abs(input_.turnStickX) > 0.15f ? 1 : 0);
+				Log(ANDROID_LOG_WARN, line);
+			}
+		}
 		perfLastFrameStart_ = frameStart;
 		XrFrameWaitInfo waitInfo{XR_TYPE_FRAME_WAIT_INFO};
 		XrFrameState frameState{XR_TYPE_FRAME_STATE};
@@ -350,11 +364,12 @@ public:
 		XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
 		CheckXr(xrBeginFrame(session_, &beginInfo), "xrBeginFrame", instance_);
 		auto lap = perf::PerfClock::now();
-		auto mark = [&](perf::PerfSeries& series) { const auto now = perf::PerfClock::now(); series.Add(perf::MsBetween(lap, now)); lap = now; };
+		auto mark = [&](perf::PerfSeries& series) { const auto now = perf::PerfClock::now(); const double ms = perf::MsBetween(lap, now); series.Add(ms); lap = now; return ms; };
+		perf::FrameSample sample;
 		PollControllerPoses(frameState.predictedDisplayTime);
-		mark(perfPoll_);
+		sample.poll = mark(perfPoll_);
 		handRenderer_.Update(frameState.predictedDisplayTime, appSpace_);
-		mark(perfHands_);
+		sample.hands = mark(perfHands_);
 		float deltaSeconds = 0.0f;
 		if (lastDisplayTime_ != 0 && frameState.predictedDisplayTime > lastDisplayTime_)
 			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
@@ -404,18 +419,19 @@ public:
 		}
 		lap = perf::PerfClock::now();
 		sceneRenderer_.Update(deltaSeconds);
-		mark(perfAnim_);
+		sample.anim = mark(perfAnim_);
 		UpdateControllerInteraction(deltaSeconds);
-		mark(perfInteract_);
+		sample.interact = mark(perfInteract_);
 		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_);
-		mark(perfPhysics_);
+		sample.physics = mark(perfPhysics_);
 		if (networkContext_) {
 			networkTimeSeconds_ += deltaSeconds;
 			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
 		}
-		mark(perfNet_);
+		sample.net = mark(perfNet_);
 		const auto beforeRender = perf::PerfClock::now();
 		perfSim_.Add(perf::MsBetween(afterWait, beforeRender));
+		sample.wait = perf::MsBetween(frameStart, afterWait); sample.sim = perf::MsBetween(afterWait, beforeRender);
 		if (viewsLocated) {
 			RenderViews(frameState.predictedDisplayTime, gameViews, projectionViews);
 			projectionLayer.space = appSpace_;
@@ -431,13 +447,16 @@ public:
 
 		const auto afterRender = perf::PerfClock::now();
 		perfRender_.Add(perf::MsBetween(beforeRender, afterRender));
+		sample.render = perf::MsBetween(beforeRender, afterRender); sample.draws = sceneRenderer_.Counters().drawCalls; sample.gpu = lastGpuMs_;
 		XrFrameEndInfo endInfo{XR_TYPE_FRAME_END_INFO};
 		endInfo.displayTime = frameState.predictedDisplayTime;
 		endInfo.environmentBlendMode = blendMode_;
 		endInfo.layerCount = layerCount;
 		endInfo.layers = layerCount ? layers : nullptr;
 		CheckXr(xrEndFrame(session_, &endInfo), "xrEndFrame", instance_);
-		perfEnd_.Add(perf::MsBetween(afterRender, perf::PerfClock::now()));
+		sample.end = perf::MsBetween(afterRender, perf::PerfClock::now());
+		perfEnd_.Add(sample.end);
+		perfPrevSample_ = sample;
 		LogPerfWindow();
 	}
 
@@ -460,6 +479,16 @@ public:
 		perfPeriod_.Reset(); perfWait_.Reset(); perfSim_.Reset(); perfRender_.Reset(); perfEnd_.Reset(); perfGpu_.Reset();
 		perfPoll_.Reset(); perfHands_.Reset(); perfAnim_.Reset(); perfInteract_.Reset(); perfPhysics_.Reset(); perfNet_.Reset();
 		perfMissed_ = 0;
+		const auto now = entornvgi::platform::android::PerfClock::now();
+		if (perfSessionLogAt_ == entornvgi::platform::android::PerfClock::time_point{}) perfSessionLogAt_ = now;
+		if (entornvgi::platform::android::MsBetween(perfSessionLogAt_, now) >= 30000.0) {
+			perfSessionLogAt_ = now;
+			const auto& st = sessionStats_;
+			__android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest",
+				"Quest perf session: frames=%zu p50 %.2f p95 %.2f p99 %.2f max %.2f ms | >16.7ms %zu >20.8ms %zu >33ms %zu",
+				st.Count(), st.Percentile(0.50), st.Percentile(0.95), st.Percentile(0.99), st.Max(),
+				st.CountAbove(16.7), st.CountAbove(20.8), st.CountAbove(33.0));
+		}
 	}
 
 	void Shutdown()
@@ -1276,7 +1305,7 @@ private:
 			projectionViews[eye].subImage.imageArrayIndex = eye;
 		}
 		gpuTimer_.End();
-		{ double gpuMs = 0.0; if (gpuTimer_.Collect(gpuMs)) perfGpu_.Add(gpuMs); }
+		{ double gpuMs = 0.0; if (gpuTimer_.Collect(gpuMs)) { perfGpu_.Add(gpuMs); lastGpuMs_ = gpuMs; } }
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 		glFlush();
 		XrSwapchainImageReleaseInfo releaseInfo{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
@@ -1322,6 +1351,11 @@ private:
 	entornvgi::platform::android::PerfClock::time_point perfLastFrameStart_{};
 	entornvgi::platform::android::GpuTimer gpuTimer_;
 	bool gpuTimerTried_{};
+	entornvgi::platform::android::SessionStats sessionStats_;
+	entornvgi::platform::android::FrameSample perfPrevSample_{};
+	entornvgi::platform::android::PerfClock::time_point perfSessionLogAt_{};
+	double lastGpuMs_{};
+	uint32_t perfSpikeLogs_{};
 	uint32_t perfMissed_{};
 	bool interactionDebugPanels_{};
 	game::interaction::InteractionTarget interactionTarget_{};
