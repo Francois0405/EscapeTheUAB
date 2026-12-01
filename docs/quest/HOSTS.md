@@ -47,7 +47,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, SHA-256 `73ec38e5c830f544a5495ba72eb472132d577afc85c581d5fef223ca86bf2486` (39,718,406 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Comprueba el hash de nuevo antes de instalar; solo corresponde al HEAD registrado en VALIDATION.
+   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `bb6db04df42bafcaccad0f55d1167c58cc4084c10cbe8ee41d691130de554ccc` (39,718,450 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Comprueba el hash de nuevo antes de instalar; solo corresponde al HEAD registrado en VALIDATION.
 
    ```bash
    APK=app/build/outputs/apk/local/debug/app-local-debug.apk

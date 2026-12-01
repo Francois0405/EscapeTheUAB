@@ -1,13 +1,13 @@
 # Entorno Android local para Quest
 
-## Estado actual (2026-12-01, HEAD `79337c1`)
+## Estado actual (2026-12-01, HEAD `46d0b3f`)
 
 - Toolchain persistente instalado fuera de cualquier worktree, en una raíz local elegida al invocar `-ToolchainRoot`. SDK, NDK, CMake, Platform Tools y Command-line Tools viven bajo `android-sdk/`; cachés compartidas en `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries`. `android/app/build` y `android/app/.cxx` siguen siendo específicos del worktree.
 - JDK 17.0.20+8 reutilizado desde la caché existente de Gradle. Sin cambios globales a PATH, JAVA_HOME ni configuración del sistema.
 - Command-line Tools oficial, ZIP SHA-256 `90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a`; SDK Platform Tools 37.0.3, platform 34, Build Tools 34.0.0, NDK 27.3.13750724 y CMake 3.30.5 instalados. Carlos autorizó las licencias necesarias mostradas durante la instalación.
 - `:app:assembleLocalDebug` PASS tras definir `GLM_ENABLE_EXPERIMENTAL` antes de incluir GLM GTX en `QuestEntry.cpp`.
-- APK actual: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, 39,718,406 bytes; SHA-256 `73ec38e5c830f544a5495ba72eb472132d577afc85c581d5fef223ca86bf2486`.
-- Manifest `org.escapetheuab.game.local`, NativeActivity, minSdk 32, targetSdk 34, ABI `arm64-v8a`; `apksigner verify` PASS con esquema v2 y certificado Android Debug. Incluye `libEntornVGI_quest.so` y `libopenxr_loader.so`; el empaquetador incluyó 146 archivos (36,476,389 bytes) de la escena calibrada actual.
+- APK actual: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, versionCode `1`, versionName `0.1.0-dev`, 39,718,450 bytes; SHA-256 `bb6db04df42bafcaccad0f55d1167c58cc4084c10cbe8ee41d691130de554ccc`.
+- Manifest `org.escapetheuab.game.local`, NativeActivity, minSdk 32, targetSdk 34, ABI `arm64-v8a`; `apksigner verify` PASS con esquema v2 y certificado Android Debug. Incluye `libEntornVGI_quest.so` y `libopenxr_loader.so`; el enlace Android usa Bullet ARM64, ENet estático y OpenXR loader; el empaquetador incluyó 146 archivos (36,476,389 bytes) de la escena calibrada actual.
 - ADB Platform Tools 37.0.3 lista cero dispositivos. Este APK no se instaló ni ejecutó; evidencia física pendiente.
 
 ## Alcance de la evidencia histórica
