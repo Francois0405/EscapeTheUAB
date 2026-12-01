@@ -343,6 +343,7 @@ struct QuestSceneRenderer::Impl {
 		stbi_uc* pixels = stbi_load(key.c_str(), &width, &height, &channels, STBI_rgb_alpha);
 		if (!pixels) {
 			__android_log_print(ANDROID_LOG_WARN, kTag, "Quest GLES texture decode failed: %s", path.filename().string().c_str());
+			textures.emplace(key, 0);
 			return 0;
 		}
 		GLuint name = 0;
@@ -364,6 +365,7 @@ struct QuestSceneRenderer::Impl {
 				path.filename().string().c_str(), width, height, uploadError);
 			glDeleteTextures(1, &name);
 			stbi_image_free(pixels);
+			textures.emplace(key, 0);
 			return 0;
 		}
 		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES texture ready: %s (%dx%d, %d channels)",
@@ -527,6 +529,22 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 			impl->glbPrimitives.emplace(&primitive, gpu);
 		}
 	}
+
+	// Decode/upload OBJ and scene-override textures while loading, before the first
+	// compositor frame. LoadTexture also caches failures, so a missing file cannot
+	// trigger synchronous filesystem/image work again on every eye and frame.
+	for (const auto& [path, model] : impl->models) {
+		(void)path;
+		for (const Batch& batch : model.batches)
+			if (!batch.texture.empty()) impl->LoadTexture(batch.texture);
+	}
+	for (const SceneObject& object : loadedScene.objetos)
+		if (object.material.presente && !object.material.textura.empty())
+			impl->LoadTexture((impl->sceneDirectory / object.material.textura).lexically_normal());
+	const auto loadedTextureCount = std::count_if(impl->textures.begin(), impl->textures.end(),
+		[](const auto& entry) { return entry.second != 0; });
+	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES OBJ textures preloaded: %zu ready, %zu failed",
+		loadedTextureCount, impl->textures.size() - loadedTextureCount);
 
 	const glm::vec3 look = loadedScene.spawn.direccion;
 	const float yaw = glm::atan(look.y, look.x);
