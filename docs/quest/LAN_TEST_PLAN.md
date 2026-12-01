@@ -44,3 +44,20 @@ Pruebas físicas concretas (requieren a una persona; ninguna está automatizada)
 5. Hirity: seguimiento sin teletransportes, subtítulos al descubrirlo, agarrarlo y lanzarlo desde la Quest, frases `tutorial.*`.
 6. Pausa local con red activa, teletransporte y desconexión/reconexión desde la Quest.
 7. Repetir 1–6 con macOS host (requiere Mac) y después con Tailscale.
+
+## Sesión híbrida LAN + Tailscale y preparación del anfitrión (2026-12-02)
+
+**Diseño (comprobado en código):** el anfitrión crea un único `enet_host_create` con `ENET_HOST_ANY` y UDP 7777 (`ENetTransport.cpp`), hasta 4 clientes (`maxPeers`). Escucha en todas las interfaces IPv4 a la vez, así que la Quest entra por la IP de LAN del PC y los jugadores remotos por la IP de Tailscale del PC, **en la misma sesión ENet**; el host retransmite las poses entre todos. La Quest no necesita Tailscale para jugar por LAN.
+
+**Automatizado (PASS):** `ENetLoopbackTests` ahora incluye host + 2 clientes simultáneos con ENet real por loopback: peers distintos, el host recibe ambas poses, cada cliente ve la pose del otro, y un cliente puede salir y reconectar sin tirar al otro. No sustituye a una prueba entre dispositivos y no demuestra el cortafuegos ni Tailscale.
+
+**Estado del anfitrión Windows (leído el 2026-12-02, sin cambios en el sistema):**
+- IPv4 de LAN: `Ethernet 4` `192.168.0.14/24`, perfil de red **Public**. Hay además adaptadores virtuales (VMware, WSL/Hyper-V, Hamachi `25.x`); usar solo la IP de la LAN donde esté la Quest.
+- Cortafuegos de Windows activo en los tres perfiles, entrada sin configurar y **sin regla para `EntornVGI`**; nada escuchaba aún en UDP 7777 (el juego no estaba en ejecución). En perfil Public, Windows bloquea la entrada hasta aceptar el aviso al primer arranque como host. Si se prefiere regla explícita (PowerShell **como administrador**, no aplicada por el agente): `New-NetFirewallRule -DisplayName "EntornVGI UDP 7777" -Direction Inbound -Protocol UDP -LocalPort 7777 -Program "<ruta a EntornVGI.exe>" -Profile Private,Public -Action Allow`. No abrir ni redirigir el puerto en el router.
+- Tailscale 1.x instalado en `U:\TailScale`, pero **sin conexión** (estado `NoState`, sin IP asignada): iniciar sesión antes de la prueba híbrida y leer la IP con `tailscale ip -4`. Revisar las ACL de la tailnet para permitir `udp:7777` hacia el PC anfitrión desde los jugadores remotos.
+
+**Tailscale en Quest 3 (investigación, no verificada en hardware):** Tailscale documenta Android 8+ en móviles, tabletas y Android TV; Quest no figura como plataforma soportada. Horizon OS está basado en Android y admite APK por sideload, pero no hay fuente que confirme que el modo VPN de la app Tailscale funcione allí. Existen builds en [F-Droid](https://f-droid.org/packages/com.tailscale.ipn/) y [APKMirror](https://www.apkmirror.com/apk/tailscale-inc/tailscale/), y una app no oficial, TailSocks, que ejecuta el demonio en modo userspace sin ocupar la ranura VPN de Android (es de terceros y el juego no la usaría: ENet necesita enrutado a nivel de sistema). Prueba propuesta, opcional y aparte del juego: sideload del APK oficial, iniciar sesión, comprobar si aparece el túnel y hacer `ping` a la IP de Tailscale del PC. No se incorpora como dependencia del juego; si no funciona, los jugadores remotos solo cuentan con PC y la Quest juega por LAN.
+
+**Orden de la prueba física (Quest + PC):** 1) conexión y movimiento; 2) puertas, objetos, Hirity y puzle; 3) pausa local y reconexión; cada paso con logcat (`quest_perf_capture.py` o `adb logcat -s EntornVGI_quest`) y el log del host. Solo después, preparar macOS-Quest con los pasos de [HOSTS.md](HOSTS.md) (`./run-macos.sh --no-run`, CTest y `--host --port 7777`); el Mac también necesita permitir UDP 7777 entrante en su firewall.
+
+**Bloqueo actual:** `adb devices -l` no lista ningún dispositivo; el APK integrado no se ha instalado y no hay fingerprints reales ni logs de partida.
