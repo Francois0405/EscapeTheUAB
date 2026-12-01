@@ -352,8 +352,12 @@ public:
 		perfWait_.Add(perf::MsBetween(frameStart, afterWait));
 		XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
 		CheckXr(xrBeginFrame(session_, &beginInfo), "xrBeginFrame", instance_);
+		auto lap = perf::PerfClock::now();
+		auto mark = [&](perf::PerfSeries& series) { const auto now = perf::PerfClock::now(); series.Add(perf::MsBetween(lap, now)); lap = now; };
 		PollControllerPoses(frameState.predictedDisplayTime);
+		mark(perfPoll_);
 		handRenderer_.Update(frameState.predictedDisplayTime, appSpace_);
+		mark(perfHands_);
 		virtualYawRadians_ += ConsumeSnapTurnRadians();
 		float deltaSeconds = 0.0f;
 		if (lastDisplayTime_ != 0 && frameState.predictedDisplayTime > lastDisplayTime_)
@@ -401,13 +405,18 @@ public:
 				viewsLocated = true;
 			}
 		}
+		lap = perf::PerfClock::now();
 		sceneRenderer_.Update(deltaSeconds);
+		mark(perfAnim_);
 		UpdateControllerInteraction(deltaSeconds);
+		mark(perfInteract_);
 		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_);
+		mark(perfPhysics_);
 		if (networkContext_) {
 			networkTimeSeconds_ += deltaSeconds;
 			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
 		}
+		mark(perfNet_);
 		const auto beforeRender = perf::PerfClock::now();
 		perfSim_.Add(perf::MsBetween(afterWait, beforeRender));
 		if (viewsLocated) {
@@ -443,14 +452,16 @@ public:
 		const auto& c = sceneRenderer_.Counters();
 		double gpuAvg = perfGpu_.Average();
 		__android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest",
-			"Quest perf: frames=%u period avg %.2f max %.2f ms (missed>20.8: %u) | wait %.2f/%.2f | sim %.2f/%.2f | render-cpu %.2f/%.2f | end %.2f/%.2f | gpu %s%.2f/%.2f (n=%u) | draws=%u tris=%u binds=%u objs=%u | tex %.0f MB",
+			"Quest perf: frames=%u period avg %.2f max %.2f ms (missed>20.8: %u) | wait %.2f/%.2f | sim %.2f/%.2f | render-cpu %.2f/%.2f | end %.2f/%.2f | poll %.2f hands %.2f anim %.2f interact %.2f physics %.2f/%.2f net %.2f | gpu %s%.2f/%.2f (n=%u) | draws=%u tris=%u binds=%u objs=%u | tex %.0f MB",
 			perfPeriod_.count, perfPeriod_.Average(), perfPeriod_.max, perfMissed_,
 			perfWait_.Average(), perfWait_.max, perfSim_.Average(), perfSim_.max,
 			perfRender_.Average(), perfRender_.max, perfEnd_.Average(), perfEnd_.max,
+			perfPoll_.Average(), perfHands_.Average(), perfAnim_.Average(), perfInteract_.Average(), perfPhysics_.Average(), perfPhysics_.max, perfNet_.Average(),
 			gpuTimer_.Available() ? "" : "n/a ", gpuAvg, perfGpu_.max, perfGpu_.count,
 			c.drawCalls, c.triangles, c.textureBinds, c.objectsDrawn,
 			static_cast<double>(sceneRenderer_.TextureBytes()) / 1048576.0);
 		perfPeriod_.Reset(); perfWait_.Reset(); perfSim_.Reset(); perfRender_.Reset(); perfEnd_.Reset(); perfGpu_.Reset();
+		perfPoll_.Reset(); perfHands_.Reset(); perfAnim_.Reset(); perfInteract_.Reset(); perfPhysics_.Reset(); perfNet_.Reset();
 		perfMissed_ = 0;
 	}
 
@@ -1243,7 +1254,7 @@ private:
 	vr::input::SnapTurnState snapTurnState_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
 	bool throwChargeActive_{};
-	entornvgi::platform::android::PerfSeries perfPeriod_, perfWait_, perfSim_, perfRender_, perfEnd_, perfGpu_;
+	entornvgi::platform::android::PerfSeries perfPeriod_, perfWait_, perfSim_, perfRender_, perfEnd_, perfGpu_, perfPoll_, perfHands_, perfAnim_, perfInteract_, perfPhysics_, perfNet_;
 	entornvgi::platform::android::PerfClock::time_point perfLastFrameStart_{};
 	entornvgi::platform::android::GpuTimer gpuTimer_;
 	bool gpuTimerTried_{};
