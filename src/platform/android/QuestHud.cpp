@@ -5,6 +5,7 @@
 #include <GLES3/gl3.h>
 #include <android/log.h>
 
+#include <glm/geometric.hpp>
 #include <algorithm>
 #include <cstdint>
 
@@ -35,6 +36,19 @@ out vec4 outColor;
 void main() { outColor = vec4(vColor.rgb, vColor.a * texture(uAtlas, vUv).r); })";
 
 struct HudVertex { float x, y, u, v; uint8_t r, g, b, a; };
+struct PointerVertex { glm::vec3 position; glm::vec4 color; };
+
+constexpr char kPointerVertex[] = R"(#version 300 es
+layout(location=0) in vec3 aPosition;
+layout(location=1) in vec4 aColor;
+uniform mat4 uViewProjection;
+out vec4 vColor;
+void main() { vColor = aColor; gl_Position = uViewProjection * vec4(aPosition, 1.0); })";
+constexpr char kPointerFragment[] = R"(#version 300 es
+precision mediump float;
+in vec4 vColor;
+out vec4 outColor;
+void main() { outColor = vColor; })";
 
 GLuint Compile(GLenum type, const char* source)
 {
@@ -59,6 +73,8 @@ struct QuestHud::Impl {
 	ImFont* font{};
 	GLuint texture{}, program{}, vao{}, vbo{};
 	GLint mvp{-1}, scale{-1}, sampler{-1};
+	GLuint pointerProgram{}, pointerVao{}, pointerVbo{};
+	GLint pointerViewProjection{-1};
 	std::vector<HudVertex> vertices;
 };
 
@@ -106,6 +122,30 @@ bool QuestHud::Initialize()
 	glEnableVertexAttribArray(2); glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(HudVertex), reinterpret_cast<void*>(16));
 	glBindVertexArray(0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	{
+		const GLuint pvs = Compile(GL_VERTEX_SHADER, kPointerVertex), pfs = Compile(GL_FRAGMENT_SHADER, kPointerFragment);
+		if (pvs && pfs) {
+			impl_->pointerProgram = glCreateProgram();
+			glAttachShader(impl_->pointerProgram, pvs); glAttachShader(impl_->pointerProgram, pfs);
+			glLinkProgram(impl_->pointerProgram);
+			GLint ok = GL_FALSE;
+			glGetProgramiv(impl_->pointerProgram, GL_LINK_STATUS, &ok);
+			if (ok != GL_TRUE) { glDeleteProgram(impl_->pointerProgram); impl_->pointerProgram = 0; }
+		}
+		if (pvs) glDeleteShader(pvs);
+		if (pfs) glDeleteShader(pfs);
+		if (impl_->pointerProgram) {
+			impl_->pointerViewProjection = glGetUniformLocation(impl_->pointerProgram, "uViewProjection");
+			glGenVertexArrays(1, &impl_->pointerVao);
+			glGenBuffers(1, &impl_->pointerVbo);
+			glBindVertexArray(impl_->pointerVao);
+			glBindBuffer(GL_ARRAY_BUFFER, impl_->pointerVbo);
+			glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(PointerVertex), reinterpret_cast<void*>(0));
+			glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(PointerVertex), reinterpret_cast<void*>(12));
+			glBindVertexArray(0);
+			glBindBuffer(GL_ARRAY_BUFFER, 0);
+		}
+	}
 	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest HUD ready (ImGui font atlas %dx%d)", width, height);
 	return true;
 }
@@ -113,6 +153,9 @@ bool QuestHud::Initialize()
 void QuestHud::Shutdown()
 {
 	if (!impl_) return;
+	if (impl_->pointerVbo) glDeleteBuffers(1, &impl_->pointerVbo);
+	if (impl_->pointerVao) glDeleteVertexArrays(1, &impl_->pointerVao);
+	if (impl_->pointerProgram) glDeleteProgram(impl_->pointerProgram);
 	if (impl_->vbo) glDeleteBuffers(1, &impl_->vbo);
 	if (impl_->vao) glDeleteVertexArrays(1, &impl_->vao);
 	if (impl_->program) glDeleteProgram(impl_->program);
@@ -171,6 +214,65 @@ void QuestHud::Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWor
 	glBindVertexArray(0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindTexture(GL_TEXTURE_2D, 0);
+	glUseProgram(0);
+	if (depth) glEnable(GL_DEPTH_TEST);
+	if (!blend) glDisable(GL_BLEND);
+}
+
+void QuestHud::DrawPointer(const glm::mat4& viewProjection, const glm::vec3& eye, const glm::vec3& origin,
+	const glm::vec3& tip, bool hasCursor, bool interactable)
+{
+	if (!impl_ || !impl_->pointerProgram) return;
+	glm::vec3 direction = tip - origin;
+	const float length = glm::length(direction);
+	if (!(length > 0.03f)) return;
+	direction /= length;
+	std::vector<PointerVertex> v;
+	const auto quad = [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d,
+		const glm::vec4& ca, const glm::vec4& cb, const glm::vec4& cc, const glm::vec4& cd) {
+		v.push_back({a, ca}); v.push_back({b, cb}); v.push_back({c, cc});
+		v.push_back({a, ca}); v.push_back({c, cc}); v.push_back({d, cd});
+	};
+	const glm::vec4 white(1.0f, 1.0f, 1.0f, 1.0f), warm(1.0f, 0.82f, 0.30f, 1.0f);
+	const glm::vec4 base = interactable ? warm : white;
+	const glm::vec3 baseRgb(base);
+	glm::vec3 side = glm::cross(direction, eye - origin);
+	if (glm::length(side) < 1.0e-4f) side = glm::cross(direction, glm::vec3(0, 1, 0));
+	side = glm::normalize(side) * 0.0022f;
+	// Thin translucent line, fading toward the tip (stronger when something can be used).
+	const float nearAlpha = interactable ? 0.55f : 0.38f, farAlpha = interactable ? 0.38f : 0.14f;
+	quad(origin - side, origin + side, tip + side, tip - side,
+		glm::vec4(baseRgb, nearAlpha), glm::vec4(baseRgb, nearAlpha), glm::vec4(baseRgb, farAlpha), glm::vec4(baseRgb, farAlpha));
+	if (hasCursor) {
+		// Pixel-plus cursor, constant angular size, facing the ray: dark outline first, then the colour.
+		glm::vec3 right = glm::cross(direction, glm::vec3(0, 1, 0));
+		if (glm::length(right) < 1.0e-3f) right = glm::vec3(1, 0, 0);
+		right = glm::normalize(right);
+		const glm::vec3 up = glm::normalize(glm::cross(right, direction));
+		const float pixel = std::max(length, 0.4f) * 0.0065f;
+		const auto square = [&](const glm::vec3& centre, float half, const glm::vec4& color) {
+			quad(centre - right * half - up * half, centre + right * half - up * half,
+				centre + right * half + up * half, centre - right * half + up * half, color, color, color, color);
+		};
+		const glm::vec3 centre = tip - direction * 0.004f;
+		const glm::vec2 offsets[] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+		const glm::vec4 outline(0.02f, 0.03f, 0.05f, 0.65f);
+		for (const glm::vec2& o : offsets) square(centre + (right * o.x + up * o.y) * pixel * 2.0f, pixel * 1.45f, outline);
+		const glm::vec4 fill(baseRgb, 0.95f);
+		for (const glm::vec2& o : offsets) square(centre - direction * 0.002f + (right * o.x + up * o.y) * pixel * 2.0f, pixel, fill);
+	}
+	const GLboolean depth = glIsEnabled(GL_DEPTH_TEST), blend = glIsEnabled(GL_BLEND);
+	glDisable(GL_DEPTH_TEST);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glUseProgram(impl_->pointerProgram);
+	glUniformMatrix4fv(impl_->pointerViewProjection, 1, GL_FALSE, &viewProjection[0][0]);
+	glBindVertexArray(impl_->pointerVao);
+	glBindBuffer(GL_ARRAY_BUFFER, impl_->pointerVbo);
+	glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(v.size() * sizeof(PointerVertex)), v.data(), GL_STREAM_DRAW);
+	glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(v.size()));
+	glBindVertexArray(0);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glUseProgram(0);
 	if (depth) glEnable(GL_DEPTH_TEST);
 	if (!blend) glDisable(GL_BLEND);

@@ -755,6 +755,11 @@ void QuestSceneRenderer::Update(float deltaSeconds)
 	if (loaded_) glb::UpdateAnimatedObjects(animated_, std::max(0.0f, deltaSeconds));
 }
 
+glm::vec3 QuestSceneRenderer::GamePositionToXr(const glm::vec3& position) const
+{
+	return glm::vec3(gameToXr_ * glm::vec4(position, 1.0f));
+}
+
 glm::vec3 QuestSceneRenderer::GameDirectionToXr(const glm::vec3& direction) const
 {
 	return glm::mat3(gameToXr_) * direction;

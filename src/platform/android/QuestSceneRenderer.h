@@ -38,6 +38,7 @@ public:
 	[[nodiscard]] glm::vec3 GameDirectionToXr(const glm::vec3& direction) const;
 	[[nodiscard]] glm::vec3 XrDirectionToGame(const glm::vec3& direction) const;
 	[[nodiscard]] glm::vec3 XrPositionToGame(const glm::vec3& position) const;
+	[[nodiscard]] glm::vec3 GamePositionToXr(const glm::vec3& position) const;
 
 private:
 	struct Impl;

@@ -536,6 +536,7 @@ public:
 		if (rightControllerSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightControllerSpace_);
 		if (leftAimSpace_ != XR_NULL_HANDLE) xrDestroySpace(leftAimSpace_);
 		if (rightAimSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightAimSpace_);
+		if (rightHapticAction_ != XR_NULL_HANDLE) xrDestroyAction(rightHapticAction_);
 		if (leftMenuAction_ != XR_NULL_HANDLE) xrDestroyAction(leftMenuAction_);
 		if (leftStickClickAction_ != XR_NULL_HANDLE) xrDestroyAction(leftStickClickAction_);
 		if (rightStickClickAction_ != XR_NULL_HANDLE) xrDestroyAction(rightStickClickAction_);
@@ -842,6 +843,9 @@ private:
 		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_stick_click", "Left stick click", leftStickClickAction_);
 		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_stick_click", "Right stick click", rightStickClickAction_);
 		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_menu", "Left menu", leftMenuAction_);
+		createAction(XR_ACTION_TYPE_VIBRATION_OUTPUT, rightHandPath_, "right_haptic", "Right haptic", rightHapticAction_);
+		XrPath rightHapticPath = XR_NULL_PATH;
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/output/haptic", &rightHapticPath), "xrStringToPath(right haptic)", instance_);
 		XrPath leftMenuClick = XR_NULL_PATH;
 		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/menu/click", &leftMenuClick), "xrStringToPath(left menu)", instance_);
 		XrPath leftStickClick = XR_NULL_PATH, rightStickClick = XR_NULL_PATH;
@@ -856,7 +860,8 @@ private:
 			{leftTriggerAction_, leftTriggerValue}, {rightTriggerAction_, rightTriggerValue},
 			{leftGripAction_, leftSqueezeValue}, {rightGripAction_, rightSqueezeValue},
 			{leftStickClickAction_, leftStickClick}, {rightStickClickAction_, rightStickClick},
-			{leftMenuAction_, leftMenuClick}
+			{leftMenuAction_, leftMenuClick},
+			{rightHapticAction_, rightHapticPath}
 		};
 		XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
 		suggested.interactionProfile = touchProfile;
@@ -936,6 +941,7 @@ private:
 	{
 		input_ = {};
 		leftTriggerDown_ = rightTriggerDown_ = leftGripDown_ = rightGripDown_ = false;
+		pointerValid_ = false;
 		leftStickClickDown_ = rightStickClickDown_ = leftMenuDown_ = false;
 		vr::input::UpdateSnapTurn(snapTurnState_, false, 0.0f);
 		controllerPoseValid_[0] = controllerPoseValid_[1] = false;
@@ -963,6 +969,7 @@ private:
 	// build uses (pick-up, door toggle, sliding puzzle, charged throw, host-authoritative grab).
 	void UpdateControllerInteraction(float deltaSeconds)
 	{
+		pointerValid_ = false;
 		if (!gameplayReady_ || !physicsScene_) return;
 		if (!headOrientationValid_ || !input_.aimTracked[1]) {
 			game::interaction::InteractionContext idle = MakeInteractionContext();
@@ -986,6 +993,18 @@ private:
 		const game::interaction::InteractionContext ctx = MakeInteractionContext();
 		namespace gi = game::interaction;
 		hintTarget_ = gi::PlayerHasGrab(ctx) ? gi::InteractionTarget{} : gi::FindInteractionTarget(ctx);
+		{
+			// Visual pointer uses the SAME ray, reach and physics query as the interaction above.
+			const float reach = std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION);
+			float hitDistance = reach;
+			const bool hit = physicsWorld_.BodyAtRayEnd(origin, direction, reach, &hitDistance) != physics::CuerpoInvalido;
+			const float length = hit ? hitDistance : std::min(reach, 2.5f);
+			pointerOriginXr_ = sceneRenderer_.GamePositionToXr(origin);
+			pointerTipXr_ = sceneRenderer_.GamePositionToXr(origin + direction * length);
+			pointerHasCursor_ = hit;
+			pointerInteractable_ = hintTarget_.accion != gi::InteractionAction::None;
+			pointerValid_ = true;
+		}
 		const bool gripPressed = input_.rightGrip.pressed;
 		const bool triggerPressed = input_.rightTrigger.pressed;
 		if (gripPressed || triggerPressed) {
@@ -1003,7 +1022,21 @@ private:
 						tutorialDoorUsed_ = true;
 						Log(ANDROID_LOG_INFO, interactionTarget_.accion == gi::InteractionAction::Open ? "Interaction: trigger -> open door" : "Interaction: trigger -> close door");
 					}
+					const std::string doorId = doorTarget && interactionTarget_.objetoAnimado ? interactionTarget_.objetoAnimado->id : std::string();
+					const int doorBefore = doorTarget && interactionTarget_.objetoAnimado ? static_cast<int>(interactionTarget_.objetoAnimado->estado) : -1;
 					gi::Interact(ctx);
+					if (doorTarget && interactionTarget_.objetoAnimado) {
+						char line[300];
+						std::snprintf(line, sizeof(line), "Door interaction: '%s' dist %.2f m state %d -> %d | ray origin (%.2f, %.2f, %.2f) dir (%.2f, %.2f, %.2f)",
+							doorId.c_str(), interactionTarget_.distancia, doorBefore, static_cast<int>(interactionTarget_.objetoAnimado->estado),
+							origin.x, origin.y, origin.z, direction.x, direction.y, direction.z);
+						Log(ANDROID_LOG_INFO, line);
+						PulseHaptic();
+					} else if (puzzlePiece) {
+						PulseHaptic();
+					} else if (gi::PlayerHasGrab(ctx)) {
+						PulseHaptic(0.4f, 0.03f);
+					}
 					if (gi::PlayerHasGrab(ctx)) tutorialGrabbed_ = true;
 					if (triggerPressed && gi::PlayerHasGrab(ctx)) gi::StartThrowCharge(ctx);
 				}
@@ -1061,8 +1094,51 @@ private:
 			[this] { return gameClockSeconds_; },
 			[] { return false; },
 			[](const std::string&) {},
-			[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {}
+			[](const char* event, uint32_t, net::PeerId, net::PeerId, const glm::vec3& position, const glm::vec3& point, const char* detail) {
+				if (std::strncmp(event, "hiriti", 6) != 0) return;
+				char line[300];
+				std::snprintf(line, sizeof(line), "Hiriti event '%s': at (%.2f, %.2f, %.2f) aux (%.2f, %.2f, %.2f) %s",
+					event, position.x, position.y, position.z, point.x, point.y, point.z, detail ? detail : "");
+				Log(ANDROID_LOG_INFO, line);
+			}
 		};
+	}
+
+	// Measurement only: finds the exact cause of every Hiriti jump (respawn event vs. anything else).
+	void TraceHiriti(float deltaSeconds)
+	{
+		const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+		if (hiritiIndex_ == -2) {
+			hiritiIndex_ = -1;
+			for (std::size_t i = 0; i < objects.size(); ++i) if (objects[i].id == "hiriti") { hiritiIndex_ = static_cast<int>(i); break; }
+		}
+		glm::vec3 position(0.0f), velocity(0.0f);
+		if (hiritiIndex_ < 0 || !physicsScene_->DynamicObjectPosition(hiritiIndex_, position)) return;
+		physicsScene_->DynamicObjectVelocity(hiritiIndex_, velocity);
+		const glm::vec3 feet = physicsWorld_.PlayerFeetPosition();
+		const float playerDistance = glm::length(glm::vec2(feet.x - position.x, feet.y - position.y));
+		if (hiritiHasLast_ && hiritiTeleportLogs_ < 100 && glm::length(position - hiritiLastPosition_) > 0.8f) {
+			++hiritiTeleportLogs_;
+			char line[360];
+			std::snprintf(line, sizeof(line),
+				"Hiriti TELEPORT: jumped %.2f m in one frame (dt %.4f s) from (%.2f, %.2f, %.2f) to (%.2f, %.2f, %.2f) | player distance %.1f m, follow=%d, since respawn %.1f s, speed %.2f m/s",
+				glm::length(position - hiritiLastPosition_), deltaSeconds, hiritiLastPosition_.x, hiritiLastPosition_.y, hiritiLastPosition_.z,
+				position.x, position.y, position.z, playerDistance, hiritiFollowEnabled_ ? 1 : 0,
+				hiritiAnimator_.TimeSinceRespawn(), glm::length(velocity));
+			Log(ANDROID_LOG_WARN, line);
+		}
+		hiritiLastPosition_ = position;
+		hiritiHasLast_ = true;
+		hiritiTraceTimer_ += deltaSeconds;
+		if (hiritiTraceTimer_ >= 2.0f) {
+			hiritiTraceTimer_ = 0.0f;
+			char line[300];
+			std::snprintf(line, sizeof(line),
+				"Hiriti state: pos (%.2f, %.2f, %.2f) player distance %.1f m follow=%d since respawn %.1f s speed %.2f m/s clock %.0f s",
+				position.x, position.y, position.z, playerDistance, hiritiFollowEnabled_ ? 1 : 0,
+				hiritiAnimator_.TimeSinceRespawn(), glm::length(velocity), gameClockSeconds_);
+			Log(ANDROID_LOG_INFO, line);
+		}
 	}
 
 	void UpdateHirity(float deltaSeconds)
@@ -1078,6 +1154,7 @@ private:
 		const auto context = MakeHiritiContext();
 		game::hiriti::UpdateHiriti(context, headOrientationValid_, true, deltaSeconds);
 		game::hiriti::UpdateAmbientAudio(context, headOrientationValid_, deltaSeconds);
+		TraceHiriti(deltaSeconds);
 	}
 
 	// Contextual hints use the real bindings (right trigger / grip), never keyboard glyphs.
@@ -1184,6 +1261,20 @@ private:
 		}
 		output = vr::input::ApplyRadialDeadzone(state.currentState.x, state.currentState.y, 0.15f);
 		return true;
+	}
+
+	// Short pulse on the right controller when an interaction completes (door, puzzle piece, grab).
+	void PulseHaptic(float amplitude = 0.55f, float seconds = 0.035f)
+	{
+		if (rightHapticAction_ == XR_NULL_HANDLE || sessionState_ != XR_SESSION_STATE_FOCUSED) return;
+		XrHapticActionInfo info{XR_TYPE_HAPTIC_ACTION_INFO};
+		info.action = rightHapticAction_;
+		info.subactionPath = rightHandPath_;
+		XrHapticVibration vibration{XR_TYPE_HAPTIC_VIBRATION};
+		vibration.amplitude = amplitude;
+		vibration.duration = static_cast<XrDuration>(seconds * 1.0e9);
+		vibration.frequency = XR_FREQUENCY_UNSPECIFIED;
+		xrApplyHapticFeedback(session_, &info, reinterpret_cast<const XrHapticBaseHeader*>(&vibration));
 	}
 
 	void PollBooleanButton(XrAction action, XrPath hand, bool& previous, vr::input::ButtonEdges& output)
@@ -1395,6 +1486,12 @@ private:
 
 		if (!hudTried_) { hudTried_ = true; if (!hud_.Initialize()) Log(ANDROID_LOG_WARN, "Quest HUD unavailable"); }
 		glm::mat4 hudPanel(1.0f);
+		glm::vec3 virtualPointerOrigin(0.0f), virtualPointerTip(0.0f);
+		if (pointerValid_) {
+			// Game-space points are already in the virtual world (physics offset + yaw included): to XR render space only.
+			virtualPointerOrigin = pointerOriginXr_;
+			virtualPointerTip = pointerTipXr_;
+		}
 		{
 			const XrPosef head = WithVirtualYawAboutHead(lastGameHeadPose_, virtualYawRadians_, lastGameHeadPose_, playerOffset);
 			const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
@@ -1421,6 +1518,9 @@ private:
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
 				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr);
 				handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+				if (pointerValid_)
+					hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
+						virtualPointerOrigin, virtualPointerTip, pointerHasCursor_, pointerInteractable_);
 				hud_.Draw(viewProjection, hudPanel);
 			} else {
 				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));
@@ -1483,7 +1583,9 @@ private:
 	std::string turnSettingsPath_;
 	XrAction leftStickClickAction_{XR_NULL_HANDLE}, rightStickClickAction_{XR_NULL_HANDLE};
 	bool leftStickClickDown_{}, rightStickClickDown_{}, leftMenuDown_{};
-	XrAction leftMenuAction_{XR_NULL_HANDLE};
+	XrAction leftMenuAction_{XR_NULL_HANDLE}, rightHapticAction_{XR_NULL_HANDLE};
+	bool pointerValid_{}, pointerHasCursor_{}, pointerInteractable_{};
+	glm::vec3 pointerOriginXr_{0.0f}, pointerTipXr_{0.0f};
 	entornvgi::platform::android::QuestHud hud_;
 	bool hudTried_{}, helpVisible_{};
 	AudioManager audio_;
@@ -1493,6 +1595,11 @@ private:
 	bool hiritiFollowEnabled_{false};
 	float hiritiStopDistance_{1.8f}, hiritiMaxSpeed_{2.4f};
 	double gameClockSeconds_{};
+	int hiritiIndex_{-2};
+	glm::vec3 hiritiLastPosition_{0.0f};
+	bool hiritiHasLast_{};
+	float hiritiTraceTimer_{};
+	uint32_t hiritiTeleportLogs_{};
 	std::string assetRoot_;
 	game::interaction::InteractionTarget hintTarget_{};
 	// Tutorial progress (persisted as done=1 once all four steps were completed once).
