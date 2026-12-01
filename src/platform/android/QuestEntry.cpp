@@ -11,6 +11,8 @@
 #include "src/vr/VrInputState.h"
 #include "src/gameplay/player/VrMovement.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
+#include "src/gameplay/interaction/InteractionQueries.h"
+#include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
 #include "src/physics/PhysicsScene.h"
 #include "src/animation/GlbAnimatedObjects.h"
 #include <openxr/openxr.h>
@@ -25,6 +27,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -267,14 +270,25 @@ public:
 		const SceneData& scene = sceneRenderer_.Scene();
 		if (!scene.spawn.presente) { error = "The Quest scene has no playerSpawn."; return false; }
 		if (!physicsScene_.Create(scene.objetos, sceneRenderer_.AnimatedScene(), scene.animados, error)) return false;
+		const bool hasSlidingPuzzle = std::any_of(scene.objetos.begin(), scene.objetos.end(),
+			[](const SceneObject& object) { return object.puzzle.tipo == physics::PuzzleType::SlidingPuzzle; });
+		if (hasSlidingPuzzle) {
+			slidingPuzzle_ = std::make_unique<SlidingPuzzleObj>(sceneRenderer_.SceneForGameplay().objetos, physicsScene_);
+			if (!slidingPuzzle_->iniciar()) {
+				Log(ANDROID_LOG_WARN, "Quest sliding puzzle initialization failed; puzzle pieces remain non-interactive");
+				slidingPuzzle_.reset();
+			}
+		}
 		glm::vec3 feet, groundNormal;
 		if (!physicsWorld_.ValidatePlayerSpawn(scene.spawn.pies, feet, groundNormal, error)) {
+			slidingPuzzle_.reset();
 			physicsScene_.ClearBodies();
 			return false;
 		}
 		(void)groundNormal;
 		if (!physicsWorld_.CreatePlayerBody(feet)) {
 			error = "Bullet could not create the Quest player capsule.";
+			slidingPuzzle_.reset();
 			physicsScene_.ClearBodies();
 			return false;
 		}
@@ -679,17 +693,27 @@ private:
 		if (!std::isfinite(directionLength) || directionLength < 1.0e-5f) return;
 		direction /= directionLength;
 
-		if (input_.rightGrip.pressed && !physicsScene_.HasGrab())
-			physicsScene_.TryGrab(origin, direction);
+		if (input_.rightGrip.pressed && !physicsScene_.HasGrab()) {
+			const auto target = game::interaction::FindWorldTarget(sceneRenderer_.Scene().objetos,
+				physicsScene_, physicsWorld_, sceneRenderer_.AnimatedSceneForGameplay(), origin, direction);
+			if (target.kind == game::interaction::WorldTargetKind::DynamicObject &&
+				!IsSlidingPuzzlePiece(target.objectIndex))
+				physicsScene_.HoldDynamicObject(target.objectIndex, origin, direction);
+		}
 
 		if (input_.rightTrigger.pressed) {
 			if (!physicsScene_.HasGrab()) {
-				if (physicsScene_.TryGrab(origin, direction) >= 0) {
+				const auto target = game::interaction::FindWorldTarget(sceneRenderer_.Scene().objetos,
+					physicsScene_, physicsWorld_, sceneRenderer_.AnimatedSceneForGameplay(), origin, direction);
+				if (target.kind == game::interaction::WorldTargetKind::DynamicObject &&
+					IsSlidingPuzzlePiece(target.objectIndex)) {
+					if (slidingPuzzle_) slidingPuzzle_->intentarMoverObjeto(target.objectIndex);
+				} else if (target.kind == game::interaction::WorldTargetKind::DynamicObject &&
+					physicsScene_.HoldDynamicObject(target.objectIndex, origin, direction)) {
 					throwChargeActive_ = true;
 					throwChargeSeconds_ = 0.0f;
-				} else {
-					InteractWithDoorAtRay(origin, direction);
-				}
+				} else if (target.kind == game::interaction::WorldTargetKind::AnimatedObject && target.animatedObject)
+					glb::ToggleDoor(*target.animatedObject);
 			} else {
 				throwChargeActive_ = true;
 				throwChargeSeconds_ = 0.0f;
@@ -717,18 +741,6 @@ private:
 			physicsScene_.UpdateGrab(origin, direction);
 	}
 
-	void InteractWithDoorAtRay(const glm::vec3& origin, const glm::vec3& direction)
-	{
-		const physics::IdCuerpo hit = physicsWorld_.BodyAtRayEnd(origin, direction,
-			physics::PhysicsScene::AlcanceDeAgarre);
-		const int animatedIndex = physicsScene_.AnimatedObjectOfBody(hit);
-		if (animatedIndex < 0) return;
-		auto& animated = sceneRenderer_.AnimatedSceneForGameplay();
-		if (animatedIndex >= static_cast<int>(animated.objetos.size())) return;
-		glb::AnimatedObject* target = glb::FindInteractableObject(animated, origin, direction);
-		if (target == &animated.objetos[animatedIndex]) glb::ToggleDoor(*target);
-	}
-
 	void UpdateGameplay(float deltaSeconds, const XrQuaternionf& headOrientation)
 	{
 		if (!gameplayReady_) return;
@@ -752,6 +764,13 @@ private:
 		physicsWorld_.SetPlayerVelocity(glm::vec3(movement * 2.4f, 0.0f));
 		physicsScene_.SyncKinematics(sceneRenderer_.AnimatedScene());
 		physicsWorld_.Update(deltaSeconds);
+	}
+
+	bool IsSlidingPuzzlePiece(int objectIndex) const
+	{
+		const auto& objects = sceneRenderer_.Scene().objetos;
+		return objectIndex >= 0 && objectIndex < static_cast<int>(objects.size()) &&
+			objects[objectIndex].id.rfind("obj_pieza", 0) == 0;
 	}
 
 	glm::vec3 PlayerOffsetXr() const
@@ -1003,6 +1022,7 @@ private:
 	bool controllerPoseValid_[2]{};
 	physics::PhysicsWorld physicsWorld_;
 	physics::PhysicsScene physicsScene_{physicsWorld_};
+	std::unique_ptr<SlidingPuzzleObj> slidingPuzzle_;
 	glm::vec3 spawnFeet_{};
 	bool gameplayReady_{};
 	EGLDisplay display_{EGL_NO_DISPLAY};

@@ -67,6 +67,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/editor/SceneEditor.cpp
 	${REPO_ROOT}/src/editor/SceneSerializer.cpp
 	${REPO_ROOT}/src/gameplay/hirity/HiritiRuntime.cpp
+	${REPO_ROOT}/src/gameplay/interaction/InteractionQueries.cpp
 	${REPO_ROOT}/src/gameplay/interaction/InteractionRuntime.cpp
 	${REPO_ROOT}/src/gameplay/player/PlayerRuntime.cpp
 	${REPO_ROOT}/src/gameplay/slidingPuzzle/SlidingPuzzle.cpp

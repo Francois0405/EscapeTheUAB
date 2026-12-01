@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01): ADB 37.0.3 disponible desde scrcpy; `adb devices -l` mostró cero dispositivos. El APK del HEAD actual no existe y el build Android no inició por falta de JDK/SDK/NDK aislados. No se instaló ni arrancó nada en las gafas. La evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores.
+Estado de esta sesión (2026-12-01): ADB 37.0.1 (incluido con scrcpy 5.0.1); `adb devices -l` mostró cero dispositivos. El APK del HEAD actual no existe y el build Android se detuvo porque falta el JDK17 aislado requerido; tampoco está el SDK/NDK local esperado. No se instaló ni arrancó nada en las gafas. La evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 

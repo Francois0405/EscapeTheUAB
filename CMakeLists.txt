@@ -46,6 +46,19 @@ if(ANDROID)
 	target_link_libraries(EntornVGI_physics PUBLIC glm::glm EntornVGI_bullet EntornVGI_scene_loader EntornVGI_animated_glb)
 	target_compile_features(EntornVGI_physics PUBLIC cxx_std_20)
 	target_compile_definitions(EntornVGI_physics PRIVATE GLM_ENABLE_EXPERIMENTAL)
+	add_library(EntornVGI_interaction_queries STATIC
+		"${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp"
+	)
+	target_include_directories(EntornVGI_interaction_queries PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_link_libraries(EntornVGI_interaction_queries PUBLIC EntornVGI_physics)
+	target_compile_features(EntornVGI_interaction_queries PUBLIC cxx_std_20)
+	add_library(EntornVGI_sliding_puzzle STATIC
+		"${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/SlidingPuzzle.cpp"
+		"${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp"
+	)
+	target_include_directories(EntornVGI_sliding_puzzle PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_link_libraries(EntornVGI_sliding_puzzle PUBLIC EntornVGI_physics)
+	target_compile_features(EntornVGI_sliding_puzzle PUBLIC cxx_std_20)
 
 	set(ANDROID_NATIVE_APP_GLUE_DIR "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
 	if(NOT EXISTS "${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c")
@@ -71,6 +84,8 @@ if(ANDROID)
 		EntornVGI_scene_loader
 		EntornVGI_animated_glb
 		EntornVGI_physics
+		EntornVGI_interaction_queries
+		EntornVGI_sliding_puzzle
 		glm::glm
 		GLESv3
 		EGL

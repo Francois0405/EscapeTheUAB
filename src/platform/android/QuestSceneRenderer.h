@@ -28,6 +28,7 @@ public:
 	[[nodiscard]] std::size_t ObjectCount() const { return scene_.objetos.size() + animated_.objetos.size(); }
 	[[nodiscard]] const SceneSpawn& Spawn() const { return scene_.spawn; }
 	[[nodiscard]] const SceneData& Scene() const { return scene_; }
+	[[nodiscard]] SceneData& SceneForGameplay() { return scene_; }
 	[[nodiscard]] const glb::AnimatedScene& AnimatedScene() const { return animated_; }
 	[[nodiscard]] glb::AnimatedScene& AnimatedSceneForGameplay() { return animated_; }
 	[[nodiscard]] glm::vec3 GameDirectionToXr(const glm::vec3& direction) const;
