@@ -1,8 +1,18 @@
 # Entorno Android local para Quest
 
-## Alcance de la evidencia
+## Estado actual (2026-12-01, HEAD `fa277cc8ff0fd4b3219b434bdf59d3aeb232cba1`)
 
-Los datos siguientes documentan la instalación y el APK que existieron en el worktree en 2026-11-29. En la sesión 2026-12-01 `build/android-toolchain/` y el APK no estaban presentes en este checkout; no se pudo reproducir el build porque faltan JDK/SDK/NDK aislados. Los cambios Q-120 posteriores también incorporan Bullet al target Android y aún no están compilados. No usar estos hashes como identidad del APK actual.
+- Toolchain persistente instalado fuera de cualquier worktree, en una raíz local elegida al invocar `-ToolchainRoot`. SDK, NDK, CMake, Platform Tools y Command-line Tools viven bajo `android-sdk/`; cachés compartidas en `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries`. `android/app/build` y `android/app/.cxx` siguen siendo específicos del worktree.
+- JDK 17.0.20+8 reutilizado desde la caché existente de Gradle. Sin cambios globales a PATH, JAVA_HOME ni configuración del sistema.
+- Command-line Tools oficial, ZIP SHA-256 `90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a`; SDK Platform Tools 37.0.3, platform 34, Build Tools 34.0.0, NDK 27.3.13750724 y CMake 3.30.5 instalados. Carlos autorizó las licencias necesarias mostradas durante la instalación.
+- `:app:assembleLocalDebug` PASS tras definir `GLM_ENABLE_EXPERIMENTAL` antes de incluir GLM GTX en `QuestEntry.cpp`.
+- APK actual: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, 39,718,406 bytes; SHA-256 `73ec38e5c830f544a5495ba72eb472132d577afc85c581d5fef223ca86bf2486`.
+- Manifest `org.escapetheuab.game.local`, NativeActivity, minSdk 32, targetSdk 34, ABI `arm64-v8a`; `apksigner verify` PASS con esquema v2 y certificado Android Debug. Incluye `libEntornVGI_quest.so` y `libopenxr_loader.so`; el empaquetador incluyó 146 archivos (36,476,389 bytes) de la escena calibrada actual.
+- ADB Platform Tools 37.0.3 lista cero dispositivos. Este APK no se instaló ni ejecutó; evidencia física pendiente.
+
+## Alcance de la evidencia histórica
+
+Los datos siguientes documentan la instalación y el APK que existieron en el worktree en 2026-11-29. En el preflight del 2026-12-01 `build/android-toolchain/` y ese APK no estaban presentes en este checkout; entonces aún faltaba reconstruir el entorno. Los datos no identifican el APK actual de arriba.
 
 ## Estado
 

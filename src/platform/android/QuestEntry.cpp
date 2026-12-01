@@ -5,6 +5,7 @@
 #include <android_native_app_glue.h>
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/quaternion.hpp>
 #include "src/platform/android/QuestAssets.h"
 #include "src/platform/android/QuestSceneRenderer.h"

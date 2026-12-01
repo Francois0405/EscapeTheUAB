@@ -1,12 +1,12 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01): ADB 37.0.1 (incluido con scrcpy 5.0.1); `adb devices -l` mostró cero dispositivos. El APK del HEAD actual no existe y el build Android se detuvo porque falta el JDK17 aislado requerido; tampoco está el SDK/NDK local esperado. No se instaló ni arrancó nada en las gafas. La evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores.
+Estado de esta sesión (2026-12-01): SDK persistente recuperado y APK ARM64 actual compilado. ADB 37.0.3 del SDK recuperado lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores. Windows Debug sigue bloqueado al compilar Bullet con MSVC 14.51.36231 (`C1083: Cannot open compiler generated file: '': Invalid argument`); Release y CTest aún no ejecutados.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
 ## Windows local disponible
 
-Registro histórico del 2026-11-29: Windows Debug y Release compilaron con el launcher; CTest dio 21/25 en ambas, con fallos `SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests` y `RetroTests`. El generador VS `--check` pasó. Esto no valida el merge actual. En la sesión 2026-12-01 Debug/Release quedaron bloqueados durante configuración de vcpkg; ver [VALIDATION.md](VALIDATION.md).
+Registro histórico del 2026-11-29: Windows Debug y Release compilaron con el launcher; CTest dio 21/25 en ambas, con fallos `SceneLoaderTests`, `PhysicsTests`, `NetJuegoTests` y `RetroTests`. El generador VS `--check` pasó. Esto no valida el merge actual. El entorno de vcpkg ahora descarga en caché persistente; la build actual llega a compilar Bullet pero falla con C1083; ver [VALIDATION.md](VALIDATION.md).
 
 ## MacBook M1 Pro — ejecutar por una persona con acceso
 
@@ -47,7 +47,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   El APK preparado es `app/build/outputs/apk/local/debug/app-local-debug.apk`, SHA-256 `bffde80c1012669e9c7c2981b5d92bc85057f31c590c3988e6f47681db5be189`. Comprueba el hash de nuevo antes de instalar.
+   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, SHA-256 `73ec38e5c830f544a5495ba72eb472132d577afc85c581d5fef223ca86bf2486` (39,718,406 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Comprueba el hash de nuevo antes de instalar; solo corresponde al HEAD registrado en VALIDATION.
 
    ```bash
    APK=app/build/outputs/apk/local/debug/app-local-debug.apk
@@ -67,6 +67,17 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 4. Confirma arranque autónomo en el visor (sin PC streaming, Internet, Parallels, TeamViewer ni OXRSys), imagen binocular distinta por ojo, seguimiento estable, controles realmente enlazados y pausa/reanuda. Registra runtime, OS, build y limitaciones.
 5. Recoge únicamente lo necesario: `adb -s <serial> logcat -d -s OpenXR:* AndroidRuntime:E`. Sanea números de serie, tokens, SSID/IP y datos personales antes de compartir.
 6. ADB por USB solo demuestra instalación/logging. Conecta Mac y Quest a la misma LAN Wi-Fi convencional autorizada y prueba ENet desde la app real. No declares conexión por haber visto el visor en `adb devices`.
+
+### Checklist manual breve para el APK actual
+
+- [ ] Arranca sin PC streaming; verificar ambos ojos, seguimiento de cabeza y pausa/reanudación.
+- [ ] Revisar suelo, paredes, texturas y luces; informar zonas lavadas, parpadeos o materiales ausentes.
+- [ ] Moverse con joystick izquierdo: hacia delante relativo al yaw de la cabeza, lateral, diagonal normalizada y sin subir/bajar al mirar.
+- [ ] Girar a saltos de 30° con joystick derecho; anotar mareo, repetición involuntaria o pérdida de orientación.
+- [ ] Caminar contra una pared y confirmar que Bullet impide atravesarla.
+- [ ] Apuntar/usar trigger y grip: agarrar, soltar y lanzar un objeto; probar una puerta y el puzle disponible.
+- [ ] Jugar 10 minutos: anotar cuelgues, pérdida de tracking, errores visuales, calor o caída de rendimiento.
+- [ ] Al terminar, recoger logcat `EntornVGI_quest`, `OpenXR` y `AndroidRuntime`; registrar SHA del APK instalado y resultado de cada casilla.
 
 **Evidencia histórica del spike inicial:** el APK `bffde80c...` se compiló, pero en ese intento ADB no encontró dispositivo y una segunda sesión quedó `unauthorized`; esa fila describe únicamente aquel APK. El código evolucionó después: la sesión del 2026-11-30 registró OpenXR, dos vistas y la escena cargada en Quest, y se documenta en [VALIDATION.md](VALIDATION.md). Ninguno de esos resultados valida el HEAD/merge actual; para la comprobación de hoy, manda el estado de sesión al inicio de este documento. No se guarda serial ni se restablecen claves/configuración del visor.
 

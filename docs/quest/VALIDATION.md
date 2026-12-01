@@ -2,25 +2,30 @@
 
 Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o reporte humano verificable. La preparación del APK, la compilación y la ejecución física son estados separados.
 
-## Sesión actual (2026-12-01) — referencia y cambios locales sin build completo
+## Sesión actual (2026-12-01) — APK actual, escritorio pendiente
 
 | Capa | Resultado | Evidencia y límite |
 |---|---|---|
-| Checkout | PASS | Rama Quest; inicio `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`; commit local más reciente `2fc1fa35eff695ae58215516326b4cfa354e0e07`. Worktree master separado en Z:; no se modificó. |
+| Checkout | PASS | Rama Quest; inicio `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`; HEAD actual `fa277cc8ff0fd4b3219b434bdf59d3aeb232cba1`; cambios locales posteriores descritos abajo. Worktree master separado; no se modificó. |
 | Referencias/merge | PASS local | `origin/master` local `731506f55f13fa0214ce7251d768bc545e398fba`; Quest estaba `9 22`. Merge local `b0d8671df86a1eccb12e658a0d5ba887803b3deb`; después `10 0`. `git ls-remote` no conectó por proxy, así que la rama remota no fue refrescada. |
-| APK del HEAD | BLOCKED | No existe `build/android-toolchain`; el script se detuvo porque falta JDK 17 aislado. No se halló Android SDK/NDK ni APK en este checkout. |
-| Windows Debug/Release | BLOCKED | En esta continuación se repitió `pwsh -NoProfile -File .\\run-windows.ps1 -Configuration Debug/Release -NoRun`: vcpkg intenta CMake 4.4.0 y recibe acceso denegado al caché de `AppData`; con `VCPKG_FORCE_SYSTEM_BINARIES=1` falla `CreateFileW stdin failed with 5`. CMake no configura compiladores. CTest no ejecutado. |
-| Herramientas encontradas | PARCIAL | VS 2026/CMake/Ninja y vcpkg están presentes. JDK 17.0.20.8 existe en sistema, pero no sustituye al Android SDK/NDK que faltan. No se instalaron herramientas. |
-| Tests Q-110 | PASS | `python -m unittest discover -s tests -p test_package_quest_assets.py -v`: 2/2. `git diff --check`: PASS. |
-| Cambios Q-110 | PENDIENTE DE BUILD | Empaquetador, prueba unitaria y parser `map_Kd` GLES modificados después del merge; estos cambios aún no tienen build Android asociado. |
-| Cambios Q-120/Q-130 | PENDIENTE DE BUILD/TEST C++ Y ANDROID | Desktop y Android usan el mismo vector de locomoción desde yaw horizontal de cabeza. Android añade Bullet `PhysicsWorld`/`PhysicsScene`, spawn validado, movimiento/cámara física y snap turn 30°. Cambios locales: aim con tracking/isActive; trigger mueve piezas del `SlidingPuzzleObj` compartido, agarra/lanzar objetos o alterna puertas; grip agarra/suelta; renderer usa pose Bullet de objetos dinámicos. No hay manos renderizadas. Todo lo local sigue sin compilar; fuente no acredita bindings/runtime en Quest. |
-| Selección/puzzle compartido | PENDIENTE DE BUILD/TEST C++ | `InteractionQueries.cpp` centraliza selección por raycast y oclusión; escritorio (`InteractionRuntime`) y Android (`QuestEntry`) llaman la misma función. `InteractionQueriesTests.cpp` cubre objeto dinámico visible y bloqueo por collider estático. Quest inicializa el `SlidingPuzzleObj` existente y usa trigger para mover piezas. El include del header se corrigió para casing sensible a Linux. No pudo compilarse/ejecutarse: Windows no configuró CMake; Quest no tiene toolchain. |
-| Generación VS | BLOCKED | `python tools/generate_vs_project.py` y `--check` requieren `build/windows-debug/build.ninja`, ausente porque CMake no configuró. |
+| Toolchain Android | PASS | JDK 17.0.20+8 reutilizado; Command-line Tools oficial comprobado por SHA; Platform Tools 37.0.3, SDK 34, Build Tools 34.0.0, NDK 27.3.13750724 y CMake 3.30.5 instalados en raíz persistente externa al worktree. Cachés Gradle/vcpkg compartidas; `build/`, `android/app/build` y `.cxx` locales al worktree. Licencias necesarias aceptadas por autorización explícita de Carlos. |
+| APK ARM64 actual | PASS | `:app:assembleLocalDebug` completó. APK 39,718,406 bytes, SHA-256 `73ec38e5c830f544a5495ba72eb472132d577afc85c581d5fef223ca86bf2486`; manifest `org.escapetheuab.game.local`, NativeActivity, min 32/target 34, `arm64-v8a`; `apksigner` valida v2. Contiene `libEntornVGI_quest.so` y `libopenxr_loader.so`. Paquete de assets: 146 archivos, 36,476,389 bytes, escena calibrada actual. CMake enlazó Bullet y ENet arm64; no hay sesión de red en gameplay demostrada. |
+| Android build fix | PASS | La build descubrió inclusión GLM GTX sin `GLM_ENABLE_EXPERIMENTAL`; se añadió la definición antes de `glm/gtx/quaternion.hpp` en `QuestEntry.cpp` y el APK recompiló. |
+| Windows Debug | FAIL | vcpkg/CMake recuperados; dependencias y Bullet se descargan/configuran. MSVC 14.51.36231 falla compilando Bullet con `C1083 Cannot open compiler generated file: '': Invalid argument`, incluso con concurrencia `-j4` y ruta DOS temporal. No se modificaron expectations ni puertos. |
+| Windows Release | FAIL | Configura vcpkg, pero cae compilando Bullet con el mismo C1083 de Debug. |
+| CTest / suites | BLOCKED | `ctest --test-dir build/windows-debug --output-on-failure` informó `No tests were found` porque CMake no configuró. `OpenXRTests`, `VistaVRTests`, `PhysicsTests` y `NetJuegoTests` no ejecutados. |
+| ADB / Quest | BLOCKED | ADB 37.0.3 lista cero dispositivos. APK actual no instalado ni ejecutado; no hay evidencia física nueva. |
+| Cambios toolchain y docs | LOCAL | `tools/quest-android-environment.ps1` acepta raíz/JDK externos y dirige Gradle/vcpkg a cachés persistentes; build Android permanece en el worktree. `HOSTS.md` incluye checklist manual. |
+| Tests Q-110 | PASS histórico | `python -m unittest discover -s tests -p test_package_quest_assets.py -v`: 2/2 en sesión anterior; no repetido ahora. |
+| Cambios Q-110 | ANDROID COMPILED | Empaquetador, parser GLES y renderer entraron en APK ARM64 actual. Render visual/GLES en headset pendiente. |
+| Cambios Q-120/Q-130 | ANDROID COMPILED; DESKTOP PENDING | APK incluye la locomoción, Bullet, interacciones trigger/grip, rayos aim, puertas y puzzle compartido actual. Esto solo acredita compilación Android; no tracking real, colisiones visibles ni juego en headset. No hay manos renderizadas. |
+| Selección/puzzle compartido | ANDROID COMPILED; DESKTOP PENDING | `InteractionQueries.cpp` centraliza selección por raycast y oclusión; escritorio (`InteractionRuntime`) y Android (`QuestEntry`) llaman la misma función. `InteractionQueriesTests.cpp` cubre objeto dinámico visible y bloqueo por collider estático. Quest inicializa el `SlidingPuzzleObj` existente y usa trigger para mover piezas. APK actual compila; el test C++ no pudo ejecutarse porque Windows no configuró. |
+| Generación VS | BLOCKED | `python tools/generate_vs_project.py --check` requiere `build/windows-debug/build.ninja`, ausente por fallo vcpkg/Bullet. |
 | Smoke de lógica VR | PASS LIMITADO | MSVC compiló y ejecutó un fixture temporal de `VrInputState.h` (snap turn 30°, rearmado al recentrar y neutralización al perder foco). No compila ni valida `OpenXRManager.cpp`, `PlayerRuntime.cpp` o `MainLoop.cpp`. |
-| Quest física | BLOCKED | ADB 37.0.1 (scrcpy 5.0.1); `adb devices -l` listó cero dispositivos. No se instaló ni arrancó APK. |
+| Quest física | BLOCKED | ADB 37.0.3 del SDK actual; `adb devices -l` listó cero dispositivos. No se instaló ni arrancó APK. |
 | Mac / LAN | BLOCKED | Sin Mac ni Quest conectados; no hubo prueba LAN. |
 
-Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan `2fc1fa3` ni cambios posteriores automáticamente.
+Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan `fa277cc` ni cambios posteriores automáticamente. Para el APK actual, consultar también [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md).
 
 ## Estado de la rama recuperada (2026-11-30)
 

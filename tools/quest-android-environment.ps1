@@ -1,5 +1,6 @@
 param(
-    [string]$ToolchainRoot = (Join-Path $PSScriptRoot '..\build\android-toolchain'),
+    [string]$ToolchainRoot = $(if ($env:ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT) { $env:ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT } else { Join-Path $env:LOCALAPPDATA 'EscapeTheUAB\QuestNative' }),
+    [string]$JdkPath,
     [switch]$InstallSdkPackages,
     [switch]$BuildApk
 )
@@ -7,12 +8,23 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = [System.IO.Path]::GetFullPath($ToolchainRoot)
 $sdk = Join-Path $root 'android-sdk'
-$jdk = Get-ChildItem -Path (Join-Path $root 'jdk') -Directory -ErrorAction SilentlyContinue |
-    Where-Object { Test-Path (Join-Path $_.FullName 'bin\java.exe') } |
-    Select-Object -First 1 -ExpandProperty FullName
+$jdk = if ($JdkPath -and (Test-Path (Join-Path $JdkPath 'bin\java.exe'))) { $JdkPath } else {
+    $gradleJdks = if ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.gradle\jdks' } else { $null }
+    $candidateRoots = @($gradleJdks, (Join-Path $root 'jdk')) | Where-Object { $_ -and (Test-Path $_) }
+    $javaBins = foreach ($candidateRoot in $candidateRoots) {
+        Get-ChildItem -Path $candidateRoot -Filter java.exe -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Directory.Name -eq 'bin' }
+    }
+    foreach ($javaBin in $javaBins) {
+        if ((& $javaBin.FullName -version 2>&1 | Out-String) -match 'version "17\.') {
+            Split-Path (Split-Path $javaBin.FullName -Parent) -Parent
+            break
+        }
+    }
+}
 
 if (-not $jdk) {
-    throw "Local JDK 17 not found under $(Join-Path $root 'jdk')."
+    throw "JDK 17 not found at '$JdkPath' or under $(Join-Path $root 'jdk')."
 }
 $javaVersion = (& (Join-Path $jdk 'bin\java.exe') -version 2>&1 | Out-String)
 if ($javaVersion -notmatch 'version "17\.') {
@@ -23,7 +35,7 @@ $cmdlineTools = Join-Path $sdk 'cmdline-tools\latest\bin\sdkmanager.bat'
 if (-not (Test-Path -LiteralPath $cmdlineTools)) {
     $archive = Join-Path $root 'downloads\commandlinetools-win-15859902_latest.zip'
     if (-not (Test-Path -LiteralPath $archive)) {
-        throw "Android SDK Command-line Tools are missing. Carlos must accept the official terms and save the official ZIP at $archive; see docs/quest/ANDROID_TOOLCHAIN.md."
+        throw "Android SDK Command-line Tools are missing. Download the official ZIP from https://developer.android.com/studio#command-tools to $archive; inspect/accept any new SDK licenses interactively."
     }
     $sha = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
     $expectedSha = '90ae805d20434428bffcb699c290860f19bb5f66a67e6b330067e3de801fb04a'
@@ -101,11 +113,14 @@ if ($BuildApk) {
 
     $savedGradleHome = $env:GRADLE_USER_HOME
     $savedVcpkgDownloads = $env:VCPKG_DOWNLOADS
+    $savedVcpkgBinaryCache = $env:VCPKG_DEFAULT_BINARY_CACHE
     try {
         # Prefab AAR paths exceed MAX_PATH with the checkout path plus Gradle cache;
         # use a temporary DOS drive only for the existing local cache.
-        $env:GRADLE_USER_HOME = "$drive`:\build\android-toolchain\gradle-home"
-        $env:VCPKG_DOWNLOADS = "$drive`:\build\android-toolchain\vcpkg-downloads"
+        $env:GRADLE_USER_HOME = Join-Path $root 'caches\gradle'
+        $env:VCPKG_DOWNLOADS = Join-Path $root 'caches\vcpkg-downloads'
+        $env:VCPKG_DEFAULT_BINARY_CACHE = Join-Path $root 'caches\vcpkg-binaries'
+        New-Item -ItemType Directory -Force -Path $env:GRADLE_USER_HOME,$env:VCPKG_DOWNLOADS,$env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
         $python = Get-Command python.exe -ErrorAction SilentlyContinue
         if (-not $python) { throw 'python.exe was not found in PATH.' }
         & $python.Source (Join-Path $PSScriptRoot 'quest.py') --no-install
@@ -113,6 +128,7 @@ if ($BuildApk) {
     } finally {
         $env:GRADLE_USER_HOME = $savedGradleHome
         $env:VCPKG_DOWNLOADS = $savedVcpkgDownloads
+        $env:VCPKG_DEFAULT_BINARY_CACHE = $savedVcpkgBinaryCache
         & $subst "$drive`:" /d | Out-Null
     }
 }
