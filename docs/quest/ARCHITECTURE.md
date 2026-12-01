@@ -61,7 +61,7 @@ Las versiones son evidencia de la configuración/build local de esta revisión, 
 - `src/rendering/GlbModel.*`: adaptación de datos GLB que requiere el renderer compartido, incluyendo materiales, UV y bytes de imágenes embebidas.
 - `tools/package_quest_assets.py`, Gradle y CMake Android: empaquetado y construcción del APK local.
 
-El APK conservado `app-local-debug-dd1c903-network-runtime.apk` contiene el runtime compartido de red enlazado junto con GLES/GLB, Bullet y bindings/locomoción/interacciones. Es `localDebug`, version `0.1.0-dev`, firmado con clave de desarrollo. Su metadata registra SHA-256, bytes y el commit base más el estado de dos archivos modificados; no representa una fuente limpia identificada por un commit. Sin dispositivo conectado, no se puede afirmar que la iluminación, input, colisiones, manos o puertas se vean y respondan correctamente en la Quest. El cliente LAN aún no se puede iniciar desde la app porque falta la UI de conexión.
+El APK conservado `app-local-debug-dd1c903-network-runtime.apk` contiene el runtime compartido de red enlazado junto con GLES/GLB, Bullet y bindings/locomoción/interacciones. Es `localDebug`, version `0.1.0-dev`, firmado con clave de desarrollo; sus fuentes Android corresponden al commit local `5382d5a`. Su JSON registra SHA-256, bytes y hashes de las fuentes. Sin dispositivo conectado, no se puede afirmar que la iluminación, input, colisiones, manos o puertas se vean y respondan correctamente en la Quest. El cliente LAN aún no se puede iniciar desde la app porque falta la UI de conexión.
 
 ## Alternativas evaluadas
 
