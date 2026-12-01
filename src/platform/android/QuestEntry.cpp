@@ -18,6 +18,7 @@
 #include "src/platform/android/QuestPerf.h"
 #include "src/platform/android/QuestHud.h"
 #include "src/audio/AudioManager.h"
+#include "src/gameplay/player/Teleport.h"
 #include "src/gameplay/hirity/HiritiRuntime.h"
 #include <unistd.h>
 #include "src/gameplay/interaction/ThrowCharge.h"
@@ -398,7 +399,7 @@ public:
 			const float turnApplied = vr::input::UpdateTurn(snapTurnState_, comfort_.turn, input_.turnActive && !helpVisible_, input_.turnStickX, deltaSeconds);
 			virtualYawRadians_ += turnApplied;
 			TraceTurn(helpVisible_ ? 0.0f : input_.turnStickX, turnApplied, deltaSeconds);
-			const float stickMove = input_.moveActive ? std::min(1.0f, std::hypot(input_.move.x, input_.move.y)) : 0.0f;
+			const float stickMove = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous ? std::min(1.0f, std::hypot(input_.move.x, input_.move.y)) : 0.0f;
 			// A snap step is instantaneous and comfortable by itself: only continuous turning drives the vignette.
 			const float angularVelocity = comfort_.turn.mode == vr::input::TurnMode::Smooth && deltaSeconds > 0.0f ? turnApplied / deltaSeconds : 0.0f;
 			vr::input::UpdateVignette(vignette_, comfort_.vignette, vr::input::ArtificialMotion01(stickMove, angularVelocity), deltaSeconds);
@@ -410,6 +411,7 @@ public:
 		uint32_t layerCount = 0;
 		std::array<XrView, 2> gameViews{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
 		bool viewsLocated = false;
+		ApplyRecenter();
 		if (frameState.shouldRender) {
 			headOrientationValid_ = false;
 			XrViewState viewState{XR_TYPE_VIEW_STATE};
@@ -448,6 +450,8 @@ public:
 		sample.anim = mark(perfAnim_);
 		UpdateControllerInteraction(deltaSeconds);
 		sample.interact = mark(perfInteract_);
+		if (comfort_.seated && !autoRecentered_ && headOrientationValid_ && gameplayReady_) { autoRecentered_ = true; recenterRequested_ = true; }
+		UpdateTeleport(deltaSeconds);
 		UpdateHud();
 		UpdateHirity(deltaSeconds);
 		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_);
@@ -1174,22 +1178,32 @@ private:
 		if (helpVisible_) {
 			lines.push_back({"PREFERENCIAS VR   (Menu: cerrar)", accent});
 			lines.push_back({"Joystick derecho: arriba/abajo elige, izq/der cambia", dim});
-			char row[96];
+			char row[110];
 			const auto mark = [&](int index) { return menuRow_ == index ? "> " : "  "; };
 			const auto color = [&](int index) { return menuRow_ == index ? accent : white; };
 			std::snprintf(row, sizeof(row), "%sPerfil: %s", mark(0), ProfileName(comfort_.profile));
 			lines.push_back({row, color(0)});
-			std::snprintf(row, sizeof(row), "%sGiro: %s", mark(1), comfort_.turn.mode == vr::input::TurnMode::Snap ? "por saltos (30 grados)" : "suave");
+			std::snprintf(row, sizeof(row), "%sDesplazamiento: %s", mark(1), comfort_.locomotion == vr::input::LocomotionMode::Teleport ? "teletransporte" : "continuo");
 			lines.push_back({row, color(1)});
-			std::snprintf(row, sizeof(row), "%sVelocidad de giro suave: %.0f grados/s", mark(2), comfort_.turn.smoothDegreesPerSecond);
+			std::snprintf(row, sizeof(row), "%sVelocidad al caminar: %.1f m/s", mark(2), comfort_.moveSpeed);
 			lines.push_back({row, color(2)});
-			std::snprintf(row, sizeof(row), "%sVineta de confort: %.0f%%", mark(3), comfort_.vignette * 100.0f);
+			std::snprintf(row, sizeof(row), "%sGiro: %s", mark(3), comfort_.turn.mode == vr::input::TurnMode::Snap ? "por saltos (30 grados)" : "suave");
 			lines.push_back({row, color(3)});
+			std::snprintf(row, sizeof(row), "%sVelocidad de giro suave: %.0f grados/s", mark(4), comfort_.turn.smoothDegreesPerSecond);
+			lines.push_back({row, color(4)});
+			std::snprintf(row, sizeof(row), "%sVineta de confort: %.0f%%", mark(5), comfort_.vignette * 100.0f);
+			lines.push_back({row, color(5)});
+			std::snprintf(row, sizeof(row), "%sPostura: %s", mark(6), comfort_.seated ? "sentado" : "de pie");
+			lines.push_back({row, color(6)});
+			std::snprintf(row, sizeof(row), "%sRecentrar (izq/der): calibra la altura", mark(7));
+			lines.push_back({row, color(7)});
 			lines.push_back({"", dim});
-			lines.push_back({"Joystick izquierdo: moverse (segun la mirada)", white});
+			lines.push_back({"Joystick izquierdo: moverse (segun la mirada) o teletransporte", white});
 			lines.push_back({"Gatillo derecho: puertas y puzles", white});
 			lines.push_back({"Grip derecho: agarrar y soltar", white});
 			lines.push_back({"Gatillo con objeto: mantener y soltar = lanzar", white});
+		} else if (teleportAiming_) {
+			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no valido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
 		} else if (physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
 			lines.push_back({"Grip: soltar", accent});
 			lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
@@ -1242,7 +1256,9 @@ private:
 		const glm::vec2 movement = gameplay::player::VrMovementVector(input_.moveActive
 			? glm::vec2(input_.move.x, input_.move.y) : glm::vec2(0.0f),
 			glm::vec2(gameForward.x, gameForward.y));
-		physicsWorld_.SetPlayerVelocity(glm::vec3(movement * 2.4f, 0.0f));
+		// Walking speed is a comfort preference (balanced 1.4 m/s); teleport mode never walks continuously.
+		const float walkSpeed = comfort_.locomotion == vr::input::LocomotionMode::Teleport ? 0.0f : comfort_.moveSpeed;
+		physicsWorld_.SetPlayerVelocity(glm::vec3(movement * walkSpeed, 0.0f));
 		physicsScene_->SyncKinematics(sceneRenderer_.AnimatedScene());
 		physicsWorld_.Update(deltaSeconds);
 	}
@@ -1311,10 +1327,11 @@ private:
 
 	void LogComfort(const char* prefix) const
 	{
-		char message[200];
-		std::snprintf(message, sizeof(message), "%s: profile=%s turn=%s speed=%.0f deg/s deadzone=%.2f vignette=%.0f%%",
+		char message[260];
+		std::snprintf(message, sizeof(message), "%s: profile=%s turn=%s speed=%.0f deg/s deadzone=%.2f vignette=%.0f%% walk=%.1f m/s %s %s",
 			prefix, ProfileName(comfort_.profile), comfort_.turn.mode == vr::input::TurnMode::Snap ? "snap" : "smooth",
-			comfort_.turn.smoothDegreesPerSecond, comfort_.turn.deadzone, comfort_.vignette * 100.0f);
+			comfort_.turn.smoothDegreesPerSecond, comfort_.turn.deadzone, comfort_.vignette * 100.0f, comfort_.moveSpeed,
+			comfort_.seated ? "seated" : "standing", comfort_.locomotion == vr::input::LocomotionMode::Teleport ? "teleport" : "continuous");
 		Log(ANDROID_LOG_INFO, message);
 	}
 
@@ -1337,6 +1354,92 @@ private:
 		if (file) file << vr::input::SerializeComfortSettings(comfort_);
 	}
 
+	// Moves the tracking origin to the current head position (x/z always, height only when seated) by
+	// re-creating the reference space with an offset: the physical head and hand tracking are untouched.
+	void ApplyRecenter()
+	{
+		if (!recenterRequested_) return;
+		recenterRequested_ = false;
+		if (!headOrientationValid_) { Log(ANDROID_LOG_WARN, "Recenter skipped: head pose not valid yet"); return; }
+		XrVector3f offset = appSpaceOffset_;
+		offset.x += lastGameHeadPose_.position.x;
+		offset.z += lastGameHeadPose_.position.z;
+		if (comfort_.seated) offset.y += lastGameHeadPose_.position.y;
+		XrReferenceSpaceCreateInfo info{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
+		info.referenceSpaceType = referenceSpaceType_;
+		info.poseInReferenceSpace.orientation.w = 1.0f;
+		info.poseInReferenceSpace.position = offset;
+		XrSpace fresh = XR_NULL_HANDLE;
+		if (XR_FAILED(xrCreateReferenceSpace(session_, &info, &fresh))) { Log(ANDROID_LOG_WARN, "Recenter failed: could not create the reference space"); return; }
+		if (appSpace_ != XR_NULL_HANDLE) xrDestroySpace(appSpace_);
+		appSpace_ = fresh;
+		appSpaceOffset_ = offset;
+		headOrientationValid_ = false;   // views are located again against the new origin this frame
+		char line[160];
+		std::snprintf(line, sizeof(line), "Recentered (%s): origin offset (%.2f, %.2f, %.2f), head height was %.2f m",
+			comfort_.seated ? "seated, height included" : "standing, horizontal only", offset.x, offset.y, offset.z, lastGameHeadPose_.position.y);
+		Log(ANDROID_LOG_INFO, line);
+	}
+
+	gameplay::player::TeleportQueries MakeTeleportQueries()
+	{
+		gameplay::player::TeleportQueries queries;
+		queries.segmentHit = [this](const glm::vec3& a, const glm::vec3& b, glm::vec3& hit) {
+			const glm::vec3 delta = b - a;
+			const float length = glm::length(delta);
+			if (length < 1.0e-5f) return false;
+			float distance = 0.0f;
+			if (physicsWorld_.BodyAtRayEnd(a, delta / length, length, &distance) == physics::CuerpoInvalido) return false;
+			hit = a + delta / length * distance;
+			return true;
+		};
+		queries.validateFeet = [this](const glm::vec3& candidate, glm::vec3& adjusted) {
+			glm::vec3 normal; std::string why;
+			return physicsWorld_.ValidatePlayerSpawn(candidate, adjusted, normal, why);
+		};
+		return queries;
+	}
+
+	// Left stick forward aims an arc from the left controller (aim pose); releasing it teleports if the
+	// destination is valid. Orientation is preserved; a short fade hides the cut. Physics decides validity.
+	void UpdateTeleport(float deltaSeconds)
+	{
+		const bool teleportMode = comfort_.locomotion == vr::input::LocomotionMode::Teleport;
+		if (fadePhase_ == FadePhase::Out) {
+			fadeAlpha_ = std::min(1.0f, fadeAlpha_ + deltaSeconds / 0.12f);
+			if (fadeAlpha_ >= 1.0f) {
+				physicsWorld_.TeleportPlayer(teleportPendingFeet_);
+				char line[160];
+				std::snprintf(line, sizeof(line), "Teleport: moved to (%.2f, %.2f, %.2f)", teleportPendingFeet_.x, teleportPendingFeet_.y, teleportPendingFeet_.z);
+				Log(ANDROID_LOG_INFO, line);
+				fadePhase_ = FadePhase::In;
+			}
+		} else if (fadePhase_ == FadePhase::In) {
+			fadeAlpha_ = std::max(0.0f, fadeAlpha_ - deltaSeconds / 0.18f);
+			if (fadeAlpha_ <= 0.0f) fadePhase_ = FadePhase::None;
+		}
+		const bool canAim = teleportMode && gameplayReady_ && physicsScene_ && headOrientationValid_ && !helpVisible_ &&
+			input_.aimTracked[0] && input_.moveActive && fadePhase_ == FadePhase::None;
+		// Hysteresis: start aiming past 0.6, keep aiming until the stick falls below 0.3 (that is the release).
+		const bool pushing = canAim && (input_.move.y > 0.6f || (teleportAiming_ && input_.move.y >= 0.3f));
+		const bool released = teleportAiming_ && !pushing;
+		if (released && teleportResult_.valid) {
+			teleportPendingFeet_ = teleportResult_.feet;
+			fadePhase_ = FadePhase::Out;
+			PulseHaptic(0.3f, 0.02f);
+		}
+		if (!pushing) { teleportAiming_ = false; teleportArcXr_.clear(); return; }
+		const XrPosef aim = WithVirtualYawAboutHead(input_.aimPose[0], virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+		const glm::vec3 origin = sceneRenderer_.XrPositionToGame(glm::vec3(aim.position.x, aim.position.y, aim.position.z));
+		const glm::quat orientation(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
+		const glm::vec3 direction = sceneRenderer_.XrDirectionToGame(glm::mat3_cast(orientation) * glm::vec3(0.0f, 0.0f, -1.0f));
+		teleportResult_ = gameplay::player::EvaluateTeleport(MakeTeleportQueries(), gameplay::player::TeleportConfig{},
+			physicsWorld_.PlayerFeetPosition(), origin, direction);
+		teleportArcXr_.clear();
+		for (const glm::vec3& point : teleportResult_.arc) teleportArcXr_.push_back(sceneRenderer_.GamePositionToXr(point));
+		teleportAiming_ = true;
+	}
+
 	void AdjustPreference(int step)
 	{
 		using namespace vr::input;
@@ -1347,21 +1450,40 @@ private:
 			for (int i = 0; i < 3; ++i) if (comfort_.profile == order[i]) index = i;
 			if (comfort_.profile == ComfortProfile::Custom) index = step > 0 ? 0 : 2;
 			index = (index + step + 3) % 3;
+			const bool seated = comfort_.seated;
+			const LocomotionMode locomotion = comfort_.locomotion;
 			comfort_ = ProfileSettings(order[index]);
+			comfort_.seated = seated;           // posture and locomotion are independent of the profile
+			comfort_.locomotion = locomotion;
 			break;
 		}
 		case 1:
+			comfort_.locomotion = comfort_.locomotion == LocomotionMode::Continuous ? LocomotionMode::Teleport : LocomotionMode::Continuous;
+			teleportAiming_ = false; teleportArcXr_.clear();
+			break;
+		case 2:
+			comfort_.moveSpeed = std::clamp(std::round((comfort_.moveSpeed + 0.2f * step) * 10.0f) / 10.0f, kMinMoveSpeed, kMaxMoveSpeed);
+			comfort_.profile = ComfortProfile::Custom;
+			break;
+		case 3:
 			comfort_.turn.mode = comfort_.turn.mode == TurnMode::Smooth ? TurnMode::Snap : TurnMode::Smooth;
 			comfort_.profile = ComfortProfile::Custom;
 			break;
-		case 2:
+		case 4:
 			comfort_.turn.smoothDegreesPerSecond = std::clamp(comfort_.turn.smoothDegreesPerSecond + 15.0f * step,
 				TurnSettings::kMinSpeed, TurnSettings::kMaxSpeed);
 			comfort_.profile = ComfortProfile::Custom;
 			break;
-		default:
+		case 5:
 			comfort_.vignette = std::clamp(std::round((comfort_.vignette + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f);
 			comfort_.profile = ComfortProfile::Custom;
+			break;
+		case 6:
+			comfort_.seated = !comfort_.seated;
+			recenterRequested_ = true;          // switching posture recalibrates the height
+			break;
+		default:
+			recenterRequested_ = true;          // "Recentrar": left or right applies it
 			break;
 		}
 		SaveTurnSettings();
@@ -1378,7 +1500,7 @@ private:
 			return;
 		}
 		const int vertical = menuStickY_.Update(input_.turnActive, -input_.turnStickY);
-		if (vertical) menuRow_ = (menuRow_ + vertical + 4) % 4;
+		if (vertical) menuRow_ = (menuRow_ + vertical + kMenuRows) % kMenuRows;
 		const int horizontal = menuStickX_.Update(input_.turnActive, input_.turnStickX);
 		if (horizontal) AdjustPreference(horizontal);
 	}
@@ -1497,9 +1619,11 @@ private:
 		XrReferenceSpaceCreateInfo spaceInfo{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
 		spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
 		spaceInfo.poseInReferenceSpace.orientation.w = 1.0f;
+		referenceSpaceType_ = spaceInfo.referenceSpaceType;
 		XrResult result = xrCreateReferenceSpace(session_, &spaceInfo, &appSpace_);
 		if (XR_FAILED(result)) {
 			spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_STAGE;
+			referenceSpaceType_ = spaceInfo.referenceSpaceType;
 			CheckXr(xrCreateReferenceSpace(session_, &spaceInfo, &appSpace_), "xrCreateReferenceSpace(LOCAL/STAGE)", instance_);
 		}
 		Log(ANDROID_LOG_INFO, "OpenXR local tracking space created");
@@ -1609,10 +1733,13 @@ private:
 					vr::input::VignetteCenterNdc(views[eye].fov.angleLeft, views[eye].fov.angleRight, views[eye].fov.angleUp, views[eye].fov.angleDown, cx, cy);
 					hud_.DrawVignette(cx, cy, vignette_.value);
 				}
+				if (teleportAiming_ && !teleportArcXr_.empty())
+					hud_.DrawArc(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z), teleportArcXr_, teleportResult_.hasHit, teleportResult_.valid);
 				if (pointerValid_)
 					hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
 						virtualPointerOrigin, virtualPointerTip, pointerHasCursor_, pointerInteractable_);
 				hud_.Draw(viewProjection, hudPanel);
+				hud_.DrawFade(fadeAlpha_);
 			} else {
 				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));
 				glUseProgram(program_);
@@ -1674,6 +1801,17 @@ private:
 	vr::input::StickStepper menuStickX_, menuStickY_;
 	vr::input::VignetteState vignette_;
 	int menuRow_{0};
+	static constexpr int kMenuRows = 8;
+	XrReferenceSpaceType referenceSpaceType_{XR_REFERENCE_SPACE_TYPE_LOCAL};
+	XrVector3f appSpaceOffset_{0.0f, 0.0f, 0.0f};
+	bool recenterRequested_{}, autoRecentered_{};
+	// Teleport locomotion (left stick): aim arc, validated landing, brief fade.
+	bool teleportAiming_{};
+	gameplay::player::TeleportResult teleportResult_;
+	std::vector<glm::vec3> teleportArcXr_;
+	enum class FadePhase { None, Out, In } fadePhase_{FadePhase::None};
+	float fadeAlpha_{};
+	glm::vec3 teleportPendingFeet_{0.0f};
 	float turnTraceTimer_{}, turnTraceRawMax_{}, turnTraceScaledSum_{}, turnTraceYawSum_{}, turnTraceDtSum_{}, turnTraceDtMax_{};
 	uint32_t turnTraceFrames_{};
 	std::string turnSettingsPath_;

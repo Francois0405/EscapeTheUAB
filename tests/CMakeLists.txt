@@ -166,6 +166,16 @@ target_compile_features(SceneDoorsTests PRIVATE cxx_std_20)
 target_link_libraries(SceneDoorsTests PRIVATE EntornVGI_physics)
 add_test(NAME SceneDoorsTests COMMAND SceneDoorsTests)
 
+add_executable(TeleportTests
+	TeleportTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+)
+target_include_directories(TeleportTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(TeleportTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(TeleportTests PRIVATE cxx_std_20)
+target_link_libraries(TeleportTests PRIVATE EntornVGI_physics)
+add_test(NAME TeleportTests COMMAND TeleportTests)
+
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(GLEW REQUIRED)

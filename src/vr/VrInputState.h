@@ -152,12 +152,21 @@ namespace vr::input
 	// turn + moderate vignette, free = faster smooth turn without vignette. Changing a single value in the
 	// preferences menu marks the profile as Custom.
 	enum class ComfortProfile { Comfort, Balanced, Free, Custom };
+	enum class LocomotionMode { Continuous, Teleport };
+
+	// Walking speed range for the VR client (desktop speeds are untouched): comfort 1.2, balanced 1.4,
+	// free 2.4 m/s (the previous fixed Quest speed).
+	constexpr float kMinMoveSpeed = 0.8f, kMaxMoveSpeed = 2.4f;
 
 	struct ComfortSettings
 	{
 		ComfortProfile profile{ComfortProfile::Balanced};
 		TurnSettings turn{};
 		float vignette{0.45f};   // 0 = off, 1 = strongest
+		float moveSpeed{1.4f};   // m/s
+		// Independent of the profile: how the player sits and how they move.
+		bool seated{true};
+		LocomotionMode locomotion{LocomotionMode::Continuous};
 	};
 
 	inline ComfortSettings ProfileSettings(ComfortProfile profile)
@@ -166,13 +175,13 @@ namespace vr::input
 		settings.profile = profile;
 		switch (profile) {
 		case ComfortProfile::Comfort:
-			settings.turn.mode = TurnMode::Snap; settings.turn.smoothDegreesPerSecond = 90.0f; settings.vignette = 0.75f; break;
+			settings.turn.mode = TurnMode::Snap; settings.turn.smoothDegreesPerSecond = 90.0f; settings.vignette = 0.75f; settings.moveSpeed = 1.2f; break;
 		case ComfortProfile::Free:
-			settings.turn.mode = TurnMode::Smooth; settings.turn.smoothDegreesPerSecond = 120.0f; settings.vignette = 0.0f; break;
+			settings.turn.mode = TurnMode::Smooth; settings.turn.smoothDegreesPerSecond = 120.0f; settings.vignette = 0.0f; settings.moveSpeed = 2.4f; break;
 		case ComfortProfile::Balanced:
 		case ComfortProfile::Custom:
 		default:
-			settings.turn.mode = TurnMode::Smooth; settings.turn.smoothDegreesPerSecond = 90.0f; settings.vignette = 0.45f; break;
+			settings.turn.mode = TurnMode::Smooth; settings.turn.smoothDegreesPerSecond = 90.0f; settings.vignette = 0.45f; settings.moveSpeed = 1.4f; break;
 		}
 		return settings;
 	}
@@ -182,6 +191,8 @@ namespace vr::input
 		settings.turn = SanitizeTurnSettings(settings.turn);
 		if (!std::isfinite(settings.vignette)) settings.vignette = 0.45f;
 		settings.vignette = std::clamp(settings.vignette, 0.0f, 1.0f);
+		if (!std::isfinite(settings.moveSpeed)) settings.moveSpeed = 1.4f;
+		settings.moveSpeed = std::clamp(settings.moveSpeed, kMinMoveSpeed, kMaxMoveSpeed);
 		return settings;
 	}
 
@@ -190,7 +201,9 @@ namespace vr::input
 		const char* profile = settings.profile == ComfortProfile::Comfort ? "comfort"
 			: settings.profile == ComfortProfile::Free ? "free" : settings.profile == ComfortProfile::Custom ? "custom" : "balanced";
 		std::ostringstream out;
-		out << "profile=" << profile << '\n' << SerializeTurnSettings(settings.turn) << "vignette=" << settings.vignette << '\n';
+		out << "profile=" << profile << '\n' << SerializeTurnSettings(settings.turn) << "vignette=" << settings.vignette << '\n'
+			<< "move_speed=" << settings.moveSpeed << '\n' << "seated=" << (settings.seated ? 1 : 0) << '\n'
+			<< "locomotion=" << (settings.locomotion == LocomotionMode::Teleport ? "teleport" : "continuous") << '\n';
 		return out.str();
 	}
 
@@ -207,6 +220,11 @@ namespace vr::input
 		settings.turn = ParseTurnSettings(text);
 		const auto vignette = text.find("vignette=");
 		settings.vignette = vignette == std::string::npos ? 0.45f : std::strtof(text.c_str() + vignette + 9, nullptr);
+		const auto speed = text.find("move_speed=");
+		settings.moveSpeed = speed == std::string::npos ? ProfileSettings(settings.profile).moveSpeed : std::strtof(text.c_str() + speed + 11, nullptr);
+		const auto seated = text.find("seated=");
+		settings.seated = seated == std::string::npos ? true : text[seated + 7] != '0';
+		settings.locomotion = text.find("locomotion=teleport") != std::string::npos ? LocomotionMode::Teleport : LocomotionMode::Continuous;
 		return SanitizeComfortSettings(settings);
 	}
 

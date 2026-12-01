@@ -326,6 +326,29 @@ int main()
 		comprobar(cx != 0.0f && std::abs(cx) < 1.0f && cy != 0.0f, "frustum asimetrico: la vineta se centra en el eje optico de cada ojo");
 	}
 
+	// --- VR-COMFORT-02/03/05: velocidad de desplazamiento, postura y locomocion ---
+	{
+		using namespace vr::input;
+		comprobar(std::abs(ProfileSettings(ComfortProfile::Balanced).moveSpeed - 1.4f) < 1e-6f, "equilibrado: 1,4 m/s");
+		comprobar(std::abs(ProfileSettings(ComfortProfile::Free).moveSpeed - 2.4f) < 1e-6f, "libre conserva los 2,4 m/s anteriores");
+		comprobar(ProfileSettings(ComfortProfile::Comfort).moveSpeed < 1.4f, "confort es mas lento que equilibrado");
+		// Movimiento predecible: la velocidad entregada a la fisica depende del stick y de la preferencia, no de los FPS.
+		for (const float speed : {1.4f, 2.4f}) {
+			const glm::vec2 velocity = gameplay::player::VrMovementVector({0.0f, 1.0f}, {0.0f, 1.0f}) * speed;
+			comprobar(std::abs(glm::length(velocity) - speed) < 1e-5f, "stick a fondo hacia delante = velocidad configurada");
+			const glm::vec2 diagonal = gameplay::player::VrMovementVector({1.0f, 1.0f}, {0.0f, 1.0f}) * speed;
+			comprobar(std::abs(glm::length(diagonal) - speed) < 1e-5f, "la diagonal no supera la velocidad configurada");
+		}
+		ComfortSettings custom = ProfileSettings(ComfortProfile::Balanced);
+		custom.profile = ComfortProfile::Custom; custom.moveSpeed = 1.8f; custom.seated = false; custom.locomotion = LocomotionMode::Teleport;
+		const ComfortSettings back = ParseComfortSettings(SerializeComfortSettings(custom));
+		comprobar(std::abs(back.moveSpeed - 1.8f) < 1e-3f && !back.seated && back.locomotion == LocomotionMode::Teleport, "velocidad, postura y locomocion se guardan");
+		const ComfortSettings oldFile = ParseComfortSettings("profile=free\nmode=smooth\nsmooth_degrees_per_second=120\nvignette=0\n");
+		comprobar(std::abs(oldFile.moveSpeed - 2.4f) < 1e-6f && oldFile.seated && oldFile.locomotion == LocomotionMode::Continuous,
+			"un archivo sin los campos nuevos toma la velocidad del perfil y los valores por defecto");
+		comprobar(ParseComfortSettings("profile=custom\nmove_speed=99\n").moveSpeed == kMaxMoveSpeed && ParseComfortSettings("profile=custom\nmove_speed=0.1\n").moveSpeed == kMinMoveSpeed, "la velocidad se limita al rango permitido");
+	}
+
 	// 1) Seleccion del modo: solo es VR si se pidio Y existe la sesion. Nunca "por accidente".
 	comprobar(ChooseGamePlayMode(false, OpenXrState::SessionCreated) == GamePlayMode::Screen, "sin pedir VR se juega en pantalla aunque haya sesion");
 	comprobar(ChooseGamePlayMode(true, OpenXrState::NoRuntime) == GamePlayMode::Screen, "VR pedido sin runtime: pantalla");

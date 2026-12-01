@@ -34,6 +34,10 @@ public:
 	// when `hasCursor`. All positions are in the render world. Warm yellow when `interactable`.
 	// Comfort vignette: black peripheral fade centred on the eye's optical axis (NDC), drawn per eye.
 	void DrawVignette(float centerX, float centerY, float intensity);
+	// Teleport arc (render-world points) with a ground marker: valid = green-yellow plus, invalid = red cross.
+	void DrawArc(const glm::mat4& viewProjection, const glm::vec3& eye, const std::vector<glm::vec3>& points, bool hasMarker, bool valid);
+	// Full-screen black fade (alpha 0..1), drawn last.
+	void DrawFade(float alpha);
 	void DrawPointer(const glm::mat4& viewProjection, const glm::vec3& eye, const glm::vec3& origin,
 		const glm::vec3& tip, bool hasCursor, bool interactable);
 

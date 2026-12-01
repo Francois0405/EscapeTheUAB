@@ -18,7 +18,7 @@ from pathlib import Path
 
 PERF = re.compile(r"Quest perf: frames=(\d+) period avg ([\d.]+) max ([\d.]+) ms \(missed>20.8: (\d+)\).*?render-cpu ([\d.]+)/([\d.]+).*?gpu (?:n/a )?([\d.]+)/([\d.]+)")
 SESSION = re.compile(r"Quest perf session: frames=(\d+) p50 ([\d.]+) p95 ([\d.]+) p99 ([\d.]+) max ([\d.]+) ms \| >16.7ms (\d+) >20.8ms (\d+) >33ms (\d+)")
-VRAPI = re.compile(r"VrApi.*FPS=(\d+)/(\d+).*Stale=(\d+).*CPU(\d+)/GPU=(\d+)/(\d+),(\d+)/(\d+)MHz.*Temp=([\d.]+)C")
+VRAPI = re.compile(r"VrApi +\((\d+)\).*FPS=(\d+)/(\d+).*Stale=(\d+).*CPU(\d+)/GPU=(\d+)/(\d+),(\d+)/(\d+)MHz.*Temp=([\d.]+)C")
 
 
 def capture(adb: str, serial: str, seconds: int, out: Path) -> None:
@@ -38,8 +38,10 @@ def capture(adb: str, serial: str, seconds: int, out: Path) -> None:
 
 
 def summarize(path: Path) -> str:
-    perf, spikes, session, vr = [], [], None, []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    perf, spikes, session, vr, other = [], [], None, [], []
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    pids = {m.group(1) for line in lines if (m := re.search(r"EntornVGI_quest\((\d+)\)", line))}
+    for line in lines:
         if (m := PERF.search(line)):
             perf.append(tuple(float(x) for x in m.groups()))
         elif "Quest SPIKE" in line:
@@ -47,7 +49,8 @@ def summarize(path: Path) -> str:
         elif (m := SESSION.search(line)):
             session = tuple(float(x) for x in m.groups())
         elif (m := VRAPI.search(line)):
-            vr.append(tuple(float(x) for x in m.groups()))
+            values = tuple(float(x) for x in m.groups()[1:])
+            (vr if m.group(1) in pids else other).append(values)
     out = [f"windows: {len(perf)} (144 frames each)"]
     if perf:
         out.append(f"worst window period max {max(p[2] for p in perf):.1f} ms; windows with >0 missed frames: {sum(1 for p in perf if p[3] > 0)}; "
@@ -55,8 +58,10 @@ def summarize(path: Path) -> str:
     if session:
         out.append("session (last): frames=%d p50=%.2f p95=%.2f p99=%.2f max=%.2f | >16.7ms=%d >20.8ms=%d >33ms=%d" % session)
     if vr:
-        out.append(f"VrApi samples: {len(vr)}; min FPS {min(v[0] for v in vr):.0f}; stale frames total {sum(v[2] for v in vr):.0f} (max/sample {max(v[2] for v in vr):.0f}); "
+        out.append(f"VrApi samples (game process): {len(vr)}; min FPS {min(v[0] for v in vr):.0f}; stale frames total {sum(v[2] for v in vr):.0f} (max/sample {max(v[2] for v in vr):.0f}); "
                    f"CPU level max {max(v[3] for v in vr):.0f} GPU level max {max(v[4] for v in vr):.0f}; temp {min(v[8] for v in vr):.1f}-{max(v[8] for v in vr):.1f} C")
+    if other:
+        out.append(f"VrApi samples from OTHER processes (system UI/home, not the game): {len(other)}; stale total {sum(v[2] for v in other):.0f}")
     out.append(f"spike lines (>18 ms): {len(spikes)}")
     out.extend("  " + s for s in spikes[:25])
     return "\n".join(out)

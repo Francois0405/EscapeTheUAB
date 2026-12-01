@@ -48,8 +48,10 @@ precision mediump float;
 in vec2 vNdc;
 uniform vec2 uCenter;
 uniform float uIntensity;
+uniform float uFlat;
 out vec4 outColor;
 void main() {
+    if (uFlat > 0.5) { outColor = vec4(0.0, 0.0, 0.0, uIntensity); return; }
     float r = length(vNdc - uCenter);
     float inner = mix(1.45, 0.45, clamp(uIntensity, 0.0, 1.0));
     float alpha = smoothstep(inner, inner + 0.55, r) * 0.95;
@@ -95,7 +97,7 @@ struct QuestHud::Impl {
 	GLuint pointerProgram{}, pointerVao{}, pointerVbo{};
 	GLint pointerViewProjection{-1};
 	GLuint vignetteProgram{}, vignetteVao{};
-	GLint vignetteCenter{-1}, vignetteIntensity{-1};
+	GLint vignetteCenter{-1}, vignetteIntensity{-1}, vignetteFlat{-1};
 	std::vector<HudVertex> vertices;
 };
 
@@ -182,6 +184,7 @@ bool QuestHud::Initialize()
 		if (impl_->vignetteProgram) {
 			impl_->vignetteCenter = glGetUniformLocation(impl_->vignetteProgram, "uCenter");
 			impl_->vignetteIntensity = glGetUniformLocation(impl_->vignetteProgram, "uIntensity");
+			impl_->vignetteFlat = glGetUniformLocation(impl_->vignetteProgram, "uFlat");
 			glGenVertexArrays(1, &impl_->vignetteVao);
 		}
 	}
@@ -270,9 +273,80 @@ void QuestHud::DrawVignette(float centerX, float centerY, float intensity)
 	glUseProgram(impl_->vignetteProgram);
 	glUniform2f(impl_->vignetteCenter, centerX, centerY);
 	glUniform1f(impl_->vignetteIntensity, intensity);
+	glUniform1f(impl_->vignetteFlat, 0.0f);
 	glBindVertexArray(impl_->vignetteVao);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
 	glBindVertexArray(0);
+	glUseProgram(0);
+	if (depth) glEnable(GL_DEPTH_TEST);
+	if (!blend) glDisable(GL_BLEND);
+}
+
+void QuestHud::DrawFade(float alpha)
+{
+	if (!impl_ || !impl_->vignetteProgram || !(alpha > 0.004f)) return;
+	const GLboolean depth = glIsEnabled(GL_DEPTH_TEST), blend = glIsEnabled(GL_BLEND);
+	glDisable(GL_DEPTH_TEST);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glUseProgram(impl_->vignetteProgram);
+	glUniform2f(impl_->vignetteCenter, 0.0f, 0.0f);
+	glUniform1f(impl_->vignetteIntensity, std::min(alpha, 1.0f));
+	glUniform1f(impl_->vignetteFlat, 1.0f);
+	glBindVertexArray(impl_->vignetteVao);
+	glDrawArrays(GL_TRIANGLES, 0, 3);
+	glBindVertexArray(0);
+	glUseProgram(0);
+	if (depth) glEnable(GL_DEPTH_TEST);
+	if (!blend) glDisable(GL_BLEND);
+}
+
+void QuestHud::DrawArc(const glm::mat4& viewProjection, const glm::vec3& eye, const std::vector<glm::vec3>& points, bool hasMarker, bool valid)
+{
+	if (!impl_ || !impl_->pointerProgram || points.size() < 2) return;
+	std::vector<PointerVertex> v;
+	const auto quad = [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d, const glm::vec4& color) {
+		v.push_back({a, color}); v.push_back({b, color}); v.push_back({c, color});
+		v.push_back({a, color}); v.push_back({c, color}); v.push_back({d, color});
+	};
+	const glm::vec3 good(0.65f, 1.0f, 0.45f), bad(1.0f, 0.35f, 0.30f);
+	const glm::vec3 base = valid ? good : bad;
+	for (std::size_t i = 1; i < points.size(); ++i) {
+		const glm::vec3 a = points[i - 1], b = points[i];
+		const glm::vec3 direction = b - a;
+		if (glm::length(direction) < 1.0e-4f) continue;
+		glm::vec3 side = glm::cross(glm::normalize(direction), eye - a);
+		if (glm::length(side) < 1.0e-5f) continue;
+		side = glm::normalize(side) * 0.006f;
+		const float fade = 0.75f - 0.35f * static_cast<float>(i) / static_cast<float>(points.size());
+		quad(a - side, a + side, b + side, b - side, glm::vec4(base, fade));
+	}
+	if (hasMarker) {
+		// Flat marker on the ground (XR render space: +Y is up). Plus = valid, rotated cross = invalid.
+		const glm::vec3 centre = points.back() + glm::vec3(0.0f, 0.012f, 0.0f);
+		const float arm = 0.17f, thick = 0.035f;
+		const glm::vec3 ax = valid ? glm::vec3(1, 0, 0) : glm::normalize(glm::vec3(1, 0, 1));
+		const glm::vec3 az = valid ? glm::vec3(0, 0, 1) : glm::normalize(glm::vec3(1, 0, -1));
+		const auto bar = [&](const glm::vec3& along, const glm::vec3& across, const glm::vec4& color, float extra) {
+			quad(centre - along * (arm + extra) - across * (thick + extra), centre + along * (arm + extra) - across * (thick + extra),
+				centre + along * (arm + extra) + across * (thick + extra), centre - along * (arm + extra) + across * (thick + extra), color);
+		};
+		const glm::vec4 outline(0.02f, 0.03f, 0.05f, 0.6f), fill(base, 0.95f);
+		bar(ax, az, outline, 0.012f); bar(az, ax, outline, 0.012f);
+		bar(ax, az, fill, 0.0f); bar(az, ax, fill, 0.0f);
+	}
+	const GLboolean depth = glIsEnabled(GL_DEPTH_TEST), blend = glIsEnabled(GL_BLEND);
+	glDisable(GL_DEPTH_TEST);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glUseProgram(impl_->pointerProgram);
+	glUniformMatrix4fv(impl_->pointerViewProjection, 1, GL_FALSE, &viewProjection[0][0]);
+	glBindVertexArray(impl_->pointerVao);
+	glBindBuffer(GL_ARRAY_BUFFER, impl_->pointerVbo);
+	glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(v.size() * sizeof(PointerVertex)), v.data(), GL_STREAM_DRAW);
+	glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(v.size()));
+	glBindVertexArray(0);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glUseProgram(0);
 	if (depth) glEnable(GL_DEPTH_TEST);
 	if (!blend) glDisable(GL_BLEND);
