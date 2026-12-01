@@ -90,6 +90,16 @@ if(ANDROID)
 	target_compile_features(EntornVGI_interaction_runtime PUBLIC cxx_std_20)
 	target_compile_definitions(EntornVGI_interaction_runtime PRIVATE GLM_ENABLE_EXPERIMENTAL)
 
+	# Dear ImGui is used only for its font atlas (pixel font for the VR hint panel); no context or backend.
+	add_library(EntornVGI_imgui_font STATIC
+		"${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp"
+		"${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp"
+		"${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp"
+		"${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp"
+	)
+	target_include_directories(EntornVGI_imgui_font PUBLIC "${PROJECT_SOURCE_DIR}/third_party/imgui")
+	target_compile_features(EntornVGI_imgui_font PUBLIC cxx_std_20)
+	target_compile_definitions(EntornVGI_imgui_font PUBLIC IMGUI_DISABLE_DEMO_WINDOWS)
 	set(ANDROID_NATIVE_APP_GLUE_DIR "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
 	if(NOT EXISTS "${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c")
 		message(FATAL_ERROR "Android NDK native_app_glue is missing: ${ANDROID_NATIVE_APP_GLUE_DIR}")
@@ -97,6 +107,7 @@ if(ANDROID)
 	add_library(EntornVGI_quest SHARED
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestEntry.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestHandRenderer.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestHud.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestAssets.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestSceneRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/PlatformPaths.cpp"
@@ -117,6 +128,7 @@ if(ANDROID)
 		EntornVGI_physics
 		EntornVGI_interaction_queries
 		EntornVGI_interaction_runtime
+		EntornVGI_imgui_font
 		EntornVGI_sliding_puzzle
 		EntornVGI_network_session
 		glm::glm

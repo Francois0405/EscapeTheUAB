@@ -16,6 +16,7 @@
 #include "src/gameplay/interaction/InteractionRuntime.h"
 #include "src/platform/android/PlatformPaths.h"
 #include "src/platform/android/QuestPerf.h"
+#include "src/platform/android/QuestHud.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
@@ -54,7 +55,7 @@ struct QuestInputFrame {
 	vr::input::Stick move;
 	bool moveActive{}, turnActive{};
 	float turnStickX{};
-	vr::input::ButtonEdges leftStickClick, rightStickClick;
+	vr::input::ButtonEdges leftStickClick, rightStickClick, leftMenu;
 	vr::input::ButtonEdges leftTrigger, rightTrigger, leftGrip, rightGrip;
 	bool leftTriggerActive{}, rightTriggerActive{}, leftGripActive{}, rightGripActive{};
 	XrPosef aimPose[2]{};
@@ -234,6 +235,8 @@ public:
 	void Initialize(android_app* app)
 	{
 		LoadTurnSettings(entornvgi::platform::android::InternalFilesPath(*app));
+		tutorialPath_ = entornvgi::platform::android::InternalFilesPath(*app) + "/vr_tutorial.ini";
+		{ std::ifstream tutorialFile(tutorialPath_); std::string line; while (std::getline(tutorialFile, line)) if (line.rfind("done=1", 0) == 0) tutorialDone_ = true; }
 		InitializeLoader(app);
 		CreateInstance(app);
 		CreateSystem();
@@ -422,6 +425,7 @@ public:
 		sample.anim = mark(perfAnim_);
 		UpdateControllerInteraction(deltaSeconds);
 		sample.interact = mark(perfInteract_);
+		UpdateHud();
 		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_);
 		sample.physics = mark(perfPhysics_);
 		if (networkContext_) {
@@ -500,6 +504,7 @@ public:
 			physicsWorld_.RemovePlayerBody();
 			if (physicsScene_) physicsScene_->ClearBodies();
 			handRenderer_.Shutdown();
+			hud_.Shutdown();
 			sceneRenderer_.Release();
 			if (vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
 			if (vertexBuffer_) glDeleteBuffers(1, &vertexBuffer_);
@@ -514,6 +519,7 @@ public:
 		if (rightControllerSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightControllerSpace_);
 		if (leftAimSpace_ != XR_NULL_HANDLE) xrDestroySpace(leftAimSpace_);
 		if (rightAimSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightAimSpace_);
+		if (leftMenuAction_ != XR_NULL_HANDLE) xrDestroyAction(leftMenuAction_);
 		if (leftStickClickAction_ != XR_NULL_HANDLE) xrDestroyAction(leftStickClickAction_);
 		if (rightStickClickAction_ != XR_NULL_HANDLE) xrDestroyAction(rightStickClickAction_);
 		if (leftGripAction_ != XR_NULL_HANDLE) xrDestroyAction(leftGripAction_);
@@ -818,6 +824,9 @@ private:
 		createAction(XR_ACTION_TYPE_FLOAT_INPUT, rightHandPath_, "right_grip", "Right grip", rightGripAction_);
 		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_stick_click", "Left stick click", leftStickClickAction_);
 		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_stick_click", "Right stick click", rightStickClickAction_);
+		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_menu", "Left menu", leftMenuAction_);
+		XrPath leftMenuClick = XR_NULL_PATH;
+		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/menu/click", &leftMenuClick), "xrStringToPath(left menu)", instance_);
 		XrPath leftStickClick = XR_NULL_PATH, rightStickClick = XR_NULL_PATH;
 		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/thumbstick/click", &leftStickClick), "xrStringToPath(left stick click)", instance_);
 		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/thumbstick/click", &rightStickClick), "xrStringToPath(right stick click)", instance_);
@@ -829,7 +838,8 @@ private:
 			{leftMoveAction_, leftThumbstick}, {rightTurnAction_, rightThumbstick},
 			{leftTriggerAction_, leftTriggerValue}, {rightTriggerAction_, rightTriggerValue},
 			{leftGripAction_, leftSqueezeValue}, {rightGripAction_, rightSqueezeValue},
-			{leftStickClickAction_, leftStickClick}, {rightStickClickAction_, rightStickClick}
+			{leftStickClickAction_, leftStickClick}, {rightStickClickAction_, rightStickClick},
+			{leftMenuAction_, leftMenuClick}
 		};
 		XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
 		suggested.interactionProfile = touchProfile;
@@ -902,13 +912,14 @@ private:
 		input_.turnStickX = input_.turnActive ? rightStick.x : 0.0f;
 		PollBooleanButton(leftStickClickAction_, leftHandPath_, leftStickClickDown_, input_.leftStickClick);
 		PollBooleanButton(rightStickClickAction_, rightHandPath_, rightStickClickDown_, input_.rightStickClick);
+		PollBooleanButton(leftMenuAction_, leftHandPath_, leftMenuDown_, input_.leftMenu);
 	}
 
 	void NeutralizeInput()
 	{
 		input_ = {};
 		leftTriggerDown_ = rightTriggerDown_ = leftGripDown_ = rightGripDown_ = false;
-		leftStickClickDown_ = rightStickClickDown_ = false;
+		leftStickClickDown_ = rightStickClickDown_ = leftMenuDown_ = false;
 		vr::input::UpdateSnapTurn(snapTurnState_, false, 0.0f);
 		controllerPoseValid_[0] = controllerPoseValid_[1] = false;
 		throwChargeActive_ = false;
@@ -957,19 +968,26 @@ private:
 
 		const game::interaction::InteractionContext ctx = MakeInteractionContext();
 		namespace gi = game::interaction;
+		hintTarget_ = gi::PlayerHasGrab(ctx) ? gi::InteractionTarget{} : gi::FindInteractionTarget(ctx);
 		const bool gripPressed = input_.rightGrip.pressed;
 		const bool triggerPressed = input_.rightTrigger.pressed;
 		if (gripPressed || triggerPressed) {
 			if (gi::PlayerHasGrab(ctx)) {
 				if (triggerPressed) gi::StartThrowCharge(ctx);
 			} else {
-				interactionTarget_ = gi::FindInteractionTarget(ctx);
+				interactionTarget_ = hintTarget_;
 				const bool pickUp = interactionTarget_.accion == gi::InteractionAction::PickUp;
 				const bool puzzlePiece = interactionTarget_.indiceDinamico >= 0 &&
 					IsSlidingPuzzlePiece(interactionTarget_.indiceDinamico);
 				// Grip only grabs loose objects; the trigger also toggles doors and moves puzzle pieces.
 				if (triggerPressed || (pickUp && !puzzlePiece)) {
+					const bool doorTarget = interactionTarget_.accion == gi::InteractionAction::Open || interactionTarget_.accion == gi::InteractionAction::Close;
+					if (triggerPressed && doorTarget) {
+						tutorialDoorUsed_ = true;
+						Log(ANDROID_LOG_INFO, interactionTarget_.accion == gi::InteractionAction::Open ? "Interaction: trigger -> open door" : "Interaction: trigger -> close door");
+					}
 					gi::Interact(ctx);
+					if (gi::PlayerHasGrab(ctx)) tutorialGrabbed_ = true;
 					if (triggerPressed && gi::PlayerHasGrab(ctx)) gi::StartThrowCharge(ctx);
 				}
 				interactionTarget_ = {};
@@ -1005,6 +1023,60 @@ private:
 			[] {},
 			[](float) {}
 		};
+	}
+
+	// Contextual hints use the real bindings (right trigger / grip), never keyboard glyphs.
+	void UpdateHud()
+	{
+		using entornvgi::platform::android::HudLine;
+		if (input_.leftMenu.pressed) helpVisible_ = !helpVisible_;
+		std::vector<HudLine> lines;
+		const glm::vec4 white(0.95f, 0.95f, 0.9f, 1.0f), accent(1.0f, 0.82f, 0.35f, 1.0f), dim(0.7f, 0.75f, 0.8f, 1.0f);
+		namespace gi = game::interaction;
+		if (helpVisible_) {
+			lines.push_back({"CONTROLES", accent});
+			lines.push_back({"Joystick izquierdo: moverse (segun la mirada)", white});
+			lines.push_back({"Joystick derecho: girar", white});
+			lines.push_back({"Gatillo derecho: abrir/cerrar puertas, puzles", white});
+			lines.push_back({"Grip derecho: agarrar y soltar objetos", white});
+			lines.push_back({"Gatillo (con objeto): mantener y soltar = lanzar", white});
+			char prefs[96];
+			std::snprintf(prefs, sizeof(prefs), "Giro: %s %.0f grados/s",
+				turnSettings_.mode == vr::input::TurnMode::Snap ? "por saltos" : "suave", turnSettings_.smoothDegreesPerSecond);
+			lines.push_back({prefs, dim});
+			lines.push_back({"Clic joystick derecho: suave/saltos", dim});
+			lines.push_back({"Clic joystick izquierdo: velocidad de giro", dim});
+			lines.push_back({"Menu (izquierdo): cerrar esta ayuda", dim});
+		} else if (physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
+			lines.push_back({"Grip: soltar", accent});
+			lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
+		} else if (hintTarget_.accion == gi::InteractionAction::Open) {
+			lines.push_back({"Gatillo derecho: abrir puerta", accent});
+		} else if (hintTarget_.accion == gi::InteractionAction::Close) {
+			lines.push_back({"Gatillo derecho: cerrar puerta", accent});
+		} else if (hintTarget_.accion == gi::InteractionAction::PickUp) {
+			if (hintTarget_.indiceDinamico >= 0 && IsSlidingPuzzlePiece(hintTarget_.indiceDinamico))
+				lines.push_back({"Gatillo derecho: mover pieza", accent});
+			else
+				lines.push_back({"Grip: agarrar", accent});
+		} else if (!tutorialDone_ && gameplayReady_ && headOrientationValid_) {
+			if (!tutorialYawStartSet_) { tutorialYawStart_ = virtualYawRadians_; tutorialYawStartSet_ = true; }
+			if (!tutorialFeetStartSet_) { tutorialFeetStart_ = physicsWorld_.PlayerFeetPosition(); tutorialFeetStartSet_ = true; }
+			if (std::abs(virtualYawRadians_ - tutorialYawStart_) > 0.7f) tutorialTurned_ = true;
+			if (glm::length(physicsWorld_.PlayerFeetPosition() - tutorialFeetStart_) > 1.5f) tutorialMoved_ = true;
+			if (!tutorialTurned_) { lines.push_back({"Tutorial 1/4", dim}); lines.push_back({"Joystick derecho: girar", accent}); }
+			else if (!tutorialMoved_) { lines.push_back({"Tutorial 2/4", dim}); lines.push_back({"Joystick izquierdo: moverte hacia donde miras", accent}); }
+			else if (!tutorialDoorUsed_) { lines.push_back({"Tutorial 3/4", dim}); lines.push_back({"Apunta a una puerta y pulsa el gatillo derecho", accent}); }
+			else if (!tutorialGrabbed_) { lines.push_back({"Tutorial 4/4", dim}); lines.push_back({"Apunta a un objeto y manten Grip para agarrarlo", accent}); }
+			else {
+				tutorialDone_ = true;
+				std::ofstream file(tutorialPath_, std::ios::trunc);
+				if (file) file << "done=1\n";
+				Log(ANDROID_LOG_INFO, "Tutorial completed");
+			}
+			if (!lines.empty()) lines.push_back({"Menu (izquierdo): ayuda de controles", dim});
+		}
+		hud_.SetLines(std::move(lines));
 	}
 
 	void UpdateGameplay(float deltaSeconds, const XrQuaternionf& headOrientation)
@@ -1266,6 +1338,14 @@ private:
 		const glm::vec3 yawPivot(lastGameHeadPose_.position.x + playerOffset.x,
 			lastGameHeadPose_.position.y + playerOffset.y, lastGameHeadPose_.position.z + playerOffset.z);
 
+		if (!hudTried_) { hudTried_ = true; if (!hud_.Initialize()) Log(ANDROID_LOG_WARN, "Quest HUD unavailable"); }
+		glm::mat4 hudPanel(1.0f);
+		{
+			const XrPosef head = WithVirtualYawAboutHead(lastGameHeadPose_, virtualYawRadians_, lastGameHeadPose_, playerOffset);
+			const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
+			hudPanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
+				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.24f, -0.9f));
+		}
 		if (!gpuTimerTried_) { gpuTimerTried_ = true; Log(ANDROID_LOG_INFO, gpuTimer_.Initialize() ? "GPU timer: EXT_disjoint_timer_query enabled" : "GPU timer: EXT_disjoint_timer_query unavailable"); }
 		gpuTimer_.Begin();
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
@@ -1286,6 +1366,7 @@ private:
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
 				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr);
 				handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+				hud_.Draw(viewProjection, hudPanel);
 			} else {
 				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));
 				glUseProgram(program_);
@@ -1346,7 +1427,16 @@ private:
 	vr::input::TurnSettings turnSettings_{};
 	std::string turnSettingsPath_;
 	XrAction leftStickClickAction_{XR_NULL_HANDLE}, rightStickClickAction_{XR_NULL_HANDLE};
-	bool leftStickClickDown_{}, rightStickClickDown_{};
+	bool leftStickClickDown_{}, rightStickClickDown_{}, leftMenuDown_{};
+	XrAction leftMenuAction_{XR_NULL_HANDLE};
+	entornvgi::platform::android::QuestHud hud_;
+	bool hudTried_{}, helpVisible_{};
+	game::interaction::InteractionTarget hintTarget_{};
+	// Tutorial progress (persisted as done=1 once all four steps were completed once).
+	bool tutorialDone_{}, tutorialTurned_{}, tutorialMoved_{}, tutorialDoorUsed_{}, tutorialGrabbed_{};
+	float tutorialYawStart_{}; bool tutorialYawStartSet_{};
+	glm::vec3 tutorialFeetStart_{}; bool tutorialFeetStartSet_{};
+	std::string tutorialPath_;
 	entornvgi::platform::android::PerfSeries perfPeriod_, perfWait_, perfSim_, perfRender_, perfEnd_, perfGpu_, perfPoll_, perfHands_, perfAnim_, perfInteract_, perfPhysics_, perfNet_;
 	entornvgi::platform::android::PerfClock::time_point perfLastFrameStart_{};
 	entornvgi::platform::android::GpuTimer gpuTimer_;
