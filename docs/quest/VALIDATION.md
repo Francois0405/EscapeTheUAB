@@ -6,7 +6,7 @@ Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o rep
 
 | Capa | Resultado | Evidencia y límite |
 |---|---|---|
-| Checkout | PASS | Rama Quest; inicio `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`; commit local más reciente `984165bdca748698b01b4ddbc3eef0d269e268bc`. Worktree master separado en Z:; no se modificó. |
+| Checkout | PASS | Rama Quest; inicio `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`; commit local más reciente `2fc1fa35eff695ae58215516326b4cfa354e0e07`. Worktree master separado en Z:; no se modificó. |
 | Referencias/merge | PASS local | `origin/master` local `731506f55f13fa0214ce7251d768bc545e398fba`; Quest estaba `9 22`. Merge local `b0d8671df86a1eccb12e658a0d5ba887803b3deb`; después `10 0`. `git ls-remote` no conectó por proxy, así que la rama remota no fue refrescada. |
 | APK del HEAD | BLOCKED | No existe `build/android-toolchain`; el script se detuvo porque falta JDK 17 aislado. No se halló Android SDK/NDK ni APK en este checkout. |
 | Windows Debug/Release | BLOCKED | En esta continuación se repitió `pwsh -NoProfile -File .\\run-windows.ps1 -Configuration Debug/Release -NoRun`: vcpkg intenta CMake 4.4.0 y recibe acceso denegado al caché de `AppData`; con `VCPKG_FORCE_SYSTEM_BINARIES=1` falla `CreateFileW stdin failed with 5`. CMake no configura compiladores. CTest no ejecutado. |
@@ -14,13 +14,13 @@ Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o rep
 | Tests Q-110 | PASS | `python -m unittest discover -s tests -p test_package_quest_assets.py -v`: 2/2. `git diff --check`: PASS. |
 | Cambios Q-110 | PENDIENTE DE BUILD | Empaquetador, prueba unitaria y parser `map_Kd` GLES modificados después del merge; estos cambios aún no tienen build Android asociado. |
 | Cambios Q-120/Q-130 | PENDIENTE DE BUILD/TEST C++ Y ANDROID | Desktop y Android usan el mismo vector de locomoción desde yaw horizontal de cabeza. Android añade Bullet `PhysicsWorld`/`PhysicsScene`, spawn validado, movimiento/cámara física y snap turn 30°. Cambios locales: aim con tracking/isActive; trigger mueve piezas del `SlidingPuzzleObj` compartido, agarra/lanzar objetos o alterna puertas; grip agarra/suelta; renderer usa pose Bullet de objetos dinámicos. No hay manos renderizadas. Todo lo local sigue sin compilar; fuente no acredita bindings/runtime en Quest. |
-| Selección de interacción compartida | PENDIENTE DE BUILD/TEST C++ | `InteractionQueries.cpp` centraliza selección por raycast y oclusión; escritorio (`InteractionRuntime`) y Android (`QuestEntry`) llaman la misma función. `InteractionQueriesTests.cpp` cubre objeto dinámico visible y bloqueo por collider estático. No pudo compilarse/ejecutarse: Windows no configuró CMake; Quest no tiene toolchain. |
+| Selección/puzzle compartido | PENDIENTE DE BUILD/TEST C++ | `InteractionQueries.cpp` centraliza selección por raycast y oclusión; escritorio (`InteractionRuntime`) y Android (`QuestEntry`) llaman la misma función. `InteractionQueriesTests.cpp` cubre objeto dinámico visible y bloqueo por collider estático. Quest inicializa el `SlidingPuzzleObj` existente y usa trigger para mover piezas. El include del header se corrigió para casing sensible a Linux. No pudo compilarse/ejecutarse: Windows no configuró CMake; Quest no tiene toolchain. |
 | Generación VS | BLOCKED | `python tools/generate_vs_project.py` y `--check` requieren `build/windows-debug/build.ninja`, ausente porque CMake no configuró. |
 | Smoke de lógica VR | PASS LIMITADO | MSVC compiló y ejecutó un fixture temporal de `VrInputState.h` (snap turn 30°, rearmado al recentrar y neutralización al perder foco). No compila ni valida `OpenXRManager.cpp`, `PlayerRuntime.cpp` o `MainLoop.cpp`. |
 | Quest física | BLOCKED | ADB 37.0.1 (scrcpy 5.0.1); `adb devices -l` listó cero dispositivos. No se instaló ni arrancó APK. |
 | Mac / LAN | BLOCKED | Sin Mac ni Quest conectados; no hubo prueba LAN. |
 
-Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan `984165b` ni cambios posteriores automáticamente.
+Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan `2fc1fa3` ni cambios posteriores automáticamente.
 
 ## Estado de la rama recuperada (2026-11-30)
 
