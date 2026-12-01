@@ -52,6 +52,20 @@ int main()
 	const vr::input::Stick forward = vr::input::ApplyRadialDeadzone(0.0f, 1.0f, 0.15f);
 	comprobar(std::abs(forward.x) < 1e-5f && std::abs(forward.y - 1.0f) < 1e-5f,
 		"stick hacia delante conserva magnitud normalizada");
+	vr::input::SnapTurnState snap;
+	const float thirtyDegrees = 0.5235987756f;
+	comprobar(vr::input::UpdateSnapTurn(snap, true, 0.9f) == 0.0f,
+		"snap turn requiere recentrar tras activarse");
+	vr::input::UpdateSnapTurn(snap, true, 0.0f);
+	comprobar(std::abs(vr::input::UpdateSnapTurn(snap, true, 0.9f) + thirtyDegrees) < 1e-5f,
+		"stick derecho a la derecha gira 30 grados una vez");
+	comprobar(vr::input::UpdateSnapTurn(snap, true, 0.9f) == 0.0f,
+		"mantener el stick no repite el giro");
+	vr::input::UpdateSnapTurn(snap, true, 0.0f);
+	comprobar(std::abs(vr::input::UpdateSnapTurn(snap, true, -0.9f) - thirtyDegrees) < 1e-5f,
+		"stick izquierdo gira 30 grados en sentido contrario");
+	comprobar(vr::input::UpdateSnapTurn(snap, false, 0.9f) == 0.0f,
+		"perder foco neutraliza y rearma snap turn");
 
 	// 1) Seleccion del modo: solo es VR si se pidio Y existe la sesion. Nunca "por accidente".
 	comprobar(ChooseGamePlayMode(false, OpenXrState::SessionCreated) == GamePlayMode::Screen, "sin pedir VR se juega en pantalla aunque haya sesion");

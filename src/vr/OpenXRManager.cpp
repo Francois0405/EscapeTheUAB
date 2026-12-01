@@ -91,6 +91,9 @@ namespace vr
 		XrActionSet actionSet = XR_NULL_HANDLE;
 		XrAction grabAction = XR_NULL_HANDLE;
 		XrAction moveStickAction = XR_NULL_HANDLE;
+		XrAction turnStickAction = XR_NULL_HANDLE;
+		input::SnapTurnState snapTurnState;
+		float pendingSnapTurnRadians = 0.0f;
 		XrPath rutaManos[2] = { XR_NULL_PATH, XR_NULL_PATH }; // 0: izq, 1: der
 
 		bool gatilloAnterior = false;
@@ -401,7 +404,7 @@ namespace vr
 
 		// Etapa D: crear el ActionSet, las acciones "agarrar", "apuntar_mando" y "mover_stick" y vincularlas.
 		bool CrearAcciones(XrInstance instancia, XrSession sesion, XrActionSet& actionSet,
-			XrAction& grabAction, XrAction& aimAction, XrAction& moveStickAction,
+			XrAction& grabAction, XrAction& aimAction, XrAction& moveStickAction, XrAction& turnStickAction,
 			XrPath rutaManos[2], XrSpace aimSpace[2], std::string& mensaje, std::string& d)
 		{
 			XrActionSetCreateInfo setInfo = { XR_TYPE_ACTION_SET_CREATE_INFO };
@@ -443,12 +446,20 @@ namespace vr
 			stickInfo.subactionPaths = &rutaManos[0];
 			r = xrCreateAction(actionSet, &stickInfo, &moveStickAction);
 			if (XR_FAILED(r)) { mensaje = Texto("No se pudo crear la accion mover_stick", r); return false; }
+			std::memset(stickInfo.actionName, 0, sizeof(stickInfo.actionName));
+			std::memset(stickInfo.localizedActionName, 0, sizeof(stickInfo.localizedActionName));
+			std::strncpy(stickInfo.actionName, "girar_stick", XR_MAX_ACTION_NAME_SIZE - 1);
+			std::strncpy(stickInfo.localizedActionName, "Girar Stick", XR_MAX_LOCALIZED_ACTION_NAME_SIZE - 1);
+			stickInfo.subactionPaths = &rutaManos[1];
+			r = xrCreateAction(actionSet, &stickInfo, &turnStickAction);
+			if (XR_FAILED(r)) { mensaje = Texto("No se pudo crear la accion girar_stick", r); return false; }
 
 			// Rutas físicas
 			XrPath triggerIzq = XR_NULL_PATH, triggerDer = XR_NULL_PATH;
 			XrPath selectIzq = XR_NULL_PATH, selectDer = XR_NULL_PATH;
 			XrPath aimIzq = XR_NULL_PATH, aimDer = XR_NULL_PATH;
 			XrPath thumbstickIzq = XR_NULL_PATH;
+			XrPath thumbstickDer = XR_NULL_PATH;
 			xrStringToPath(instancia, "/user/hand/left/input/trigger/value", &triggerIzq);
 			xrStringToPath(instancia, "/user/hand/right/input/trigger/value", &triggerDer);
 			xrStringToPath(instancia, "/user/hand/left/input/select/click", &selectIzq);
@@ -456,6 +467,7 @@ namespace vr
 			xrStringToPath(instancia, "/user/hand/left/input/aim/pose", &aimIzq);
 			xrStringToPath(instancia, "/user/hand/right/input/aim/pose", &aimDer);
 			xrStringToPath(instancia, "/user/hand/left/input/thumbstick", &thumbstickIzq);
+			xrStringToPath(instancia, "/user/hand/right/input/thumbstick", &thumbstickDer);
 
 			// 4. Perfil Oculus Touch (Meta Quest / Rift)
 			XrPath perfilOculus = XR_NULL_PATH;
@@ -465,12 +477,13 @@ namespace vr
 				{ grabAction, triggerDer },
 				{ aimAction, aimIzq },
 				{ aimAction, aimDer },
-				{ moveStickAction, thumbstickIzq }
+				{ moveStickAction, thumbstickIzq },
+				{ turnStickAction, thumbstickDer }
 			};
 			XrInteractionProfileSuggestedBinding sugOculus = { XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING };
 			sugOculus.interactionProfile = perfilOculus;
 			sugOculus.suggestedBindings = bindingsOculus;
-			sugOculus.countSuggestedBindings = 5;
+			sugOculus.countSuggestedBindings = 6;
 			xrSuggestInteractionProfileBindings(instancia, &sugOculus);
 
 			// 5. Perfil genérico Khronos Simple Controller (respaldo)
@@ -551,6 +564,13 @@ namespace vr
 		outY = stick.y;
 	}
 
+	float OpenXrManager::ConsumeSnapTurnRadians()
+	{
+		const float turn = impl->pendingSnapTurnRadians;
+		impl->pendingSnapTurnRadians = 0.0f;
+		return turn;
+	}
+
 	bool OpenXrManager::GetHeadForward(const glm::vec3& anchorForward, glm::vec3& outForward) const
 	{
 		outForward = vr::HorizontalForward(anchorForward);
@@ -589,6 +609,7 @@ namespace vr
 		if (impl->aimSpace[0] != XR_NULL_HANDLE) xrDestroySpace(impl->aimSpace[0]);
 		if (impl->aimSpace[1] != XR_NULL_HANDLE) xrDestroySpace(impl->aimSpace[1]);
 		if (impl->moveStickAction != XR_NULL_HANDLE) xrDestroyAction(impl->moveStickAction);
+		if (impl->turnStickAction != XR_NULL_HANDLE) xrDestroyAction(impl->turnStickAction);
 		if (impl->aimAction != XR_NULL_HANDLE) xrDestroyAction(impl->aimAction);
 		if (impl->grabAction != XR_NULL_HANDLE) xrDestroyAction(impl->grabAction);
 		if (impl->actionSet != XR_NULL_HANDLE) xrDestroyActionSet(impl->actionSet);
@@ -604,6 +625,9 @@ namespace vr
 		impl->aimSpace[0] = XR_NULL_HANDLE;
 		impl->aimSpace[1] = XR_NULL_HANDLE;
 		impl->moveStickAction = XR_NULL_HANDLE;
+		impl->turnStickAction = XR_NULL_HANDLE;
+		impl->snapTurnState = {};
+		impl->pendingSnapTurnRadians = 0.0f;
 		impl->aimAction = XR_NULL_HANDLE;
 		impl->controllerPoseValid[0] = false;
 		impl->controllerPoseValid[1] = false;
@@ -657,7 +681,7 @@ namespace vr
 				resultado = OpenXrState::Error;
 			if (resultado == OpenXrState::SessionCreated &&
 				!CrearAcciones(impl->instancia, impl->sesion, impl->actionSet, impl->grabAction,
-					impl->aimAction, impl->moveStickAction, impl->rutaManos, impl->aimSpace, aviso, informe))
+					impl->aimAction, impl->moveStickAction, impl->turnStickAction, impl->rutaManos, impl->aimSpace, aviso, informe))
 				resultado = OpenXrState::Error;
 			if (resultado == OpenXrState::SessionCreated)
 				aviso = "Sesion OpenXR lista. Esperando a que el runtime la ponga en READY (ponte el casco).";
@@ -692,6 +716,7 @@ namespace vr
 		impl->triggerPressedNow = false;
 		impl->triggerReleasedNow = false;
 		impl->actionsSynced = false;
+		impl->pendingSnapTurnRadians = 0.0f;
 		if (impl->instancia == XR_NULL_HANDLE) return;
 
 		XrEventDataBuffer evento = { XR_TYPE_EVENT_DATA_BUFFER };
@@ -753,6 +778,13 @@ namespace vr
 			if (XR_SUCCEEDED(xrSyncActions(impl->sesion, &syncInfo)))
 			{
 				impl->actionsSynced = true;
+				XrActionStateGetInfo turnInfo{ XR_TYPE_ACTION_STATE_GET_INFO };
+				turnInfo.action = impl->turnStickAction;
+				turnInfo.subactionPath = impl->rutaManos[1];
+				XrActionStateVector2f turnState{ XR_TYPE_ACTION_STATE_VECTOR2F };
+				const XrResult turnResult = xrGetActionStateVector2f(impl->sesion, &turnInfo, &turnState);
+				impl->pendingSnapTurnRadians = input::UpdateSnapTurn(impl->snapTurnState,
+					XR_SUCCEEDED(turnResult) && turnState.isActive == XR_TRUE, turnState.currentState.x);
 				XrActionStateGetInfo getInfoIzq = { XR_TYPE_ACTION_STATE_GET_INFO };
 				getInfoIzq.action = impl->grabAction;
 				getInfoIzq.subactionPath = impl->rutaManos[0]; // Mano izquierda (0)
@@ -786,6 +818,7 @@ namespace vr
 				impl->gatilloActual = false;
 				impl->gatilloAnterior = false;
 				impl->gatilloIzqAnterior = false;
+				input::UpdateSnapTurn(impl->snapTurnState, false, 0.0f);
 			}
 		}
 		else
@@ -793,6 +826,7 @@ namespace vr
 			impl->gatilloActual = false;
 			impl->gatilloAnterior = false;
 			impl->gatilloIzqAnterior = false;
+			input::UpdateSnapTurn(impl->snapTurnState, false, 0.0f);
 		}
 	}
 
@@ -983,6 +1017,7 @@ namespace vr
 	bool OpenXrManager::ControllerAimPose(int, XrPose&) const { return false; }
 	bool OpenXrManager::LeftTriggerJustPressed() const { return false; }
 	void OpenXrManager::GetLeftThumbstick(float& outX, float& outY, float) const { outX = 0.0f; outY = 0.0f; }
+	float OpenXrManager::ConsumeSnapTurnRadians() { return 0.0f; }
 	bool OpenXrManager::GetHeadForward(const glm::vec3& anchorForward, glm::vec3& outForward) const
 	{
 		outForward = vr::HorizontalForward(anchorForward);

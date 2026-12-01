@@ -30,6 +30,25 @@ namespace vr::input
 		float y{};
 	};
 
+	struct SnapTurnState { bool waitingForCenter{ true }; };
+
+	// One 30-degree turn per deflection; require recentering after focus/tracking loss.
+	inline float UpdateSnapTurn(SnapTurnState& state, bool active, float horizontal,
+		float snapRadians = 0.5235987756f)
+	{
+		if (!active || !std::isfinite(horizontal)) {
+			state.waitingForCenter = true;
+			return 0.0f;
+		}
+		if (state.waitingForCenter) {
+			if (std::abs(horizontal) <= 0.25f) state.waitingForCenter = false;
+			return 0.0f;
+		}
+		if (std::abs(horizontal) < 0.75f) return 0.0f;
+		state.waitingForCenter = true;
+		return horizontal > 0.0f ? -snapRadians : snapRadians;
+	}
+
 	inline Stick ApplyRadialDeadzone(float x, float y, float deadzone)
 	{
 		if (!std::isfinite(x) || !std::isfinite(y)) return {};

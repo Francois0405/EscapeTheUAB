@@ -129,6 +129,7 @@ namespace vr
 
 		bool ControllerAimPose(int mano, XrPose& poseOut) const;
 		void GetLeftThumbstick(float& outX, float& outY, float deadzone = 0.15f) const;
+		float ConsumeSnapTurnRadians();
 		bool GetHeadForward(const glm::vec3& anchorForward, glm::vec3& outForward) const;
 	private:
 		struct Impl;   // oculta los tipos de OpenXR: el resto del juego no incluye sus cabeceras

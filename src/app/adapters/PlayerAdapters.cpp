@@ -37,6 +37,7 @@ void placeCameraAtSpawn(const SceneSpawn& spawn) { gameplay::player::fixCameraAt
 void applyStartupPreset() { gameplay::player::applyGamePreset(playerBindings()); }
 
 void pitchFpsPlayer(double deltaY) { gameplay::player::look(playerBindings(), deltaY); }
+void turnFpsPlayer(double radians) { gameplay::player::rotateYaw(playerBindings(), radians); }
 
 // --- JUGADOR FÍSICO (Fase 3) ---------------------------------------------------------
 // Reparto de trabajo (el mismo que se usará con VR):

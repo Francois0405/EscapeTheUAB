@@ -6,6 +6,7 @@ gameplay::player::PlayerContext& playerBindings();
 void placeCameraAtSpawn(const SceneSpawn& spawn);
 void applyStartupPreset();
 void pitchFpsPlayer(double deltaY);
+void turnFpsPlayer(double radians);
 bool movementKeyPressed(GLFWwindow* window);
 glm::vec3 feetPositionFromCamera();
 void gazeOriginAndDirection(glm::vec3& origen, glm::vec3& direccion);

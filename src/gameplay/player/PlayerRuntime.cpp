@@ -51,6 +51,16 @@ namespace gameplay::player
 		context.lookAt[2] = context.cameraOrigin.z + length * sin(inclination);
 	}
 
+	void rotateYaw(PlayerContext& context, double radians)
+	{
+		if (!std::isfinite(radians)) return;
+		const double dx = context.lookAt[0] - context.cameraOrigin.x;
+		const double dy = context.lookAt[1] - context.cameraOrigin.y;
+		const double c = std::cos(radians), s = std::sin(radians);
+		context.lookAt[0] = context.cameraOrigin.x + dx * c - dy * s;
+		context.lookAt[1] = context.cameraOrigin.y + dx * s + dy * c;
+	}
+
 	void fixCameraAtSpawn(PlayerContext& context, const SceneSpawn& spawn)
 	{
 		const float eyeHeight = context.physics.HasPlayerBody() ? context.physics.PlayerEyeHeight() : physics::PlayerDimensions::AlturaOjos;

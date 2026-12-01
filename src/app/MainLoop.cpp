@@ -84,6 +84,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		// 3. Movimiento, física y VR (solo cuando estamos jugando)
 		if (currentGameState == GAME_STATE_PLAYING)
 		{
+			if (fpsModeActive() && fpsInputActive() && openXrManager.IsFocused())
+				turnFpsPlayer(openXrManager.ConsumeSnapTurnRadians());
 			const bool ctrlPulsado = glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
 				glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS;
 			const bool controlPosturaActivo = fpsModeActive() && fpsInputActive();

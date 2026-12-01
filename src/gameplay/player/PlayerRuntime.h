@@ -65,6 +65,7 @@ namespace gameplay::player
 	void fixCameraAtSpawn(PlayerContext& context, const SceneSpawn& spawn);
 	void applyGamePreset(PlayerContext& context);
 	void look(PlayerContext& context, double deltaY);
+	void rotateYaw(PlayerContext& context, double radians);
 	bool createPhysicsPlayer(PlayerContext& context);
 	void moveFpsPlayer(PlayerContext& context, GLFWwindow* window, double speed, double stickX, double stickY,
 		const glm::vec2* stickForward = nullptr);
