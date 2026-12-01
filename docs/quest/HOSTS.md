@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01): APK ARM64 `0.1.0-dev`/versionCode 1, 45,627,922 bytes, SHA-256 `adade8fe191bf768b5fa0c851424514bd7f265adcb38c076cf30b24134a7f04e`; firma v2/manifest/ABI verificados. El código Android corresponde al commit `5382d5a45a9a38bb432f9d4f335a05e6531e2d73`; copia y JSON de procedencia en `build/quest-artifacts/app-local-debug-dd1c903-network-runtime.*`. ADB 37.0.3 lista cero dispositivos, así que no se instaló ni arrancó. Windows Debug/Release y CTest 26/26 cada uno; detalles en [VALIDATION.md](VALIDATION.md). Cachés persistentes Android/vcpkg externas al worktree; builds específicos en `build/` local.
+Estado de esta sesión (2026-12-01): candidato APK ARM64 `0.1.0-dev`/versionCode 1, 45,627,922 bytes, SHA-256 `e9510f03bfe0391af04a77cb76de4210f0c3dd15dc48a4f962871a3f2ddddc83`; firma v2/manifest/ABI y permiso Meta de hand tracking verificados. Artefacto y JSON: `build/quest-artifacts/app-local-debug-6c1f386-handtracking-manifest.*`. ADB 37.0.3 lista cero dispositivos, así que no se instaló ni arrancó. Windows Debug/Release y CTest 26/26 cada uno; detalles en [VALIDATION.md](VALIDATION.md). Cachés persistentes Android/vcpkg externas al worktree; builds específicos en `build/` local.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
@@ -81,7 +81,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 - [ ] Jugar 10 minutos: anotar cuelgues, pérdida de tracking, errores visuales, calor o caída de rendimiento.
 - [ ] Al terminar, recoger logcat `EntornVGI_quest`, `OpenXR` y `AndroidRuntime`; registrar SHA del APK instalado y resultado de cada casilla.
 
-El APK contiene el contexto y runtime compartidos de ENet, pero la app aún no ofrece UI para configurar/iniciar la conexión. La prueba Mac–Quest/Windows–Quest no se puede realizar con el flujo actual; no se debe confundir conexión ADB USB con conectividad de juego.
+El APK contiene el contexto y runtime compartidos de ENet, pero la app aún no ofrece UI para configurar/iniciar la conexión. La prueba Mac–Quest/Windows–Quest no se puede realizar con el flujo actual; no se debe confundir conexión ADB USB con conectividad de juego. El permiso de manos permite que el runtime ofrezca datos al renderer, pero requiere comprobarlo en el visor.
 
 **Evidencia histórica del spike inicial:** el APK `bffde80c...` se compiló, pero en ese intento ADB no encontró dispositivo y una segunda sesión quedó `unauthorized`; esa fila describe únicamente aquel APK. El código evolucionó después: la sesión del 2026-11-30 registró OpenXR, dos vistas y la escena cargada en Quest, y se documenta en [VALIDATION.md](VALIDATION.md). Ninguno de esos resultados valida el HEAD/merge actual; para la comprobación de hoy, manda el estado de sesión al inicio de este documento. No se guarda serial ni se restablecen claves/configuración del visor.
 

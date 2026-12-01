@@ -38,6 +38,12 @@ Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o rep
 | CTest Debug / Release | `ctest.exe --test-dir build/q-debug|q-release --output-on-failure` | 26/26 PASS en Debug y 26/26 PASS en Release, incluidas `OpenXRTests`, `VistaVRTests`, `PhysicsTests` y `NetJuegoTests`. |
 | Empaquetador / proyectos VS | `python -m unittest discover -s tests -p test_package_quest_assets.py -v`; `python tools/generate_vs_project.py --check --build-dir build/q-debug` | Empaquetador 2/2 PASS; proyectos VS: 103 fuentes, sincronizados. |
 | ADB | `U:\Android\EscapeTheUAB\QuestNative\android-sdk\platform-tools\adb.exe devices -l` | Cero dispositivos. No se instaló ni arrancó el APK; sin nueva evidencia física. |
+
+## Candidato actualizado de manos (2026-12-01)
+
+Se detectó que el manifiesto original no declaraba `com.oculus.permission.HAND_TRACKING` ni la feature `oculus.software.handtracking`. La guía nativa de Meta exige permiso y feature para exponer hand tracking; el atributo `required=false` conserva el uso con controladores si la feature no está disponible. Se añadieron ambas declaraciones sin requerir hand tracking como única modalidad.
+
+APK preservado en `build/quest-artifacts/app-local-debug-6c1f386-handtracking-manifest.apk`: `localDebug`, `0.1.0-dev`/versionCode 1, 45,627,922 bytes, SHA-256 `e9510f03bfe0391af04a77cb76de4210f0c3dd15dc48a4f962871a3f2ddddc83`. Gradle `BUILD SUCCESSFUL`; `apksigner` verifica v2 y `aapt dump permissions` confirma el permiso; `aapt dump badging` muestra `oculus.software.handtracking` como `uses-feature-not-required`. Este cambio permite que el runtime ofrezca la malla, pero no demuestra que aparezca ni que funcione en Quest. ADB sigue sin dispositivos.
 | Mac / LAN | BLOCKED | Sin Mac ni Quest conectados; no hubo prueba LAN. |
 
 Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan el APK actual automáticamente. Para el APK actual, consultar también [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md). Windows Debug/Release se recompilaron y CTest pasó 26/26 en cada configuración después de los cambios en el parser GLB compartido. El renderer GLES solo se compila en Android.
