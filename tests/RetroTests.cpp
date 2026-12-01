@@ -224,9 +224,10 @@ namespace
 		subtitles::Manager manager;
 		std::string error;
 		Check(manager.LoadFile(ESCAPETHEUAB_SOURCE_DIR "/assets/subtitles/hirity.json", error), "catalogue loads");
-		Check(manager.LineCount() == 13, "one line per Hirity recording");
-		Check(!manager.LoadFile("no/existe.json", error) && manager.LineCount() == 13, "missing file keeps catalogue");
-		Check(!manager.LoadJson("{ roto", error) && manager.LineCount() == 13, "invalid JSON keeps catalogue");
+		const auto loadedLines = manager.LineCount();
+		Check(loadedLines == 42, "existing recordings and planned Hirity dialogue load");
+		Check(!manager.LoadFile("no/existe.json", error) && manager.LineCount() == loadedLines, "missing file keeps catalogue");
+		Check(!manager.LoadJson("{ roto", error) && manager.LineCount() == loadedLines, "invalid JSON keeps catalogue");
 		Check(!manager.LoadJson(R"({"lines":[{"audio":"a","text":"b","segments":[{"start":2,"end":1,"text":"c"}]}]})", error),
 			"inverted segment rejected");
 
