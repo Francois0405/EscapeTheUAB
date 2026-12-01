@@ -10,6 +10,11 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include <algorithm>
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <optional>
+#include <thread>
 #include <array>
 #include <cctype>
 #include <cstddef>
@@ -29,6 +34,8 @@ namespace {
 
 constexpr char kTag[] = "EntornVGI_quest";
 constexpr int kMaxLights = 17;
+constexpr int kMaxTextureSize = 2048;
+constexpr std::size_t kDecodeThreads = 4;
 
 struct Vertex { glm::vec3 position; glm::vec3 normal; glm::vec2 uv; };
 struct MaterialData { glm::vec3 diffuse{0.72f}; std::filesystem::path texture; };
@@ -40,6 +47,7 @@ struct Batch {
 	GLuint vao{};
 	GLuint vbo{};
 	GLsizei vertexCount{};
+	GLuint textureName{};  // resolved once at load; Draw never touches paths or the texture map
 };
 struct ObjModel { std::vector<Batch> batches; };
 struct GpuLight { glm::vec3 position{}; glm::vec3 color{}; };
@@ -334,21 +342,63 @@ struct QuestSceneRenderer::Impl {
 	std::unordered_map<const glb::GlbPrimitive*, GpuGlbPrimitive> glbPrimitives;
 	std::filesystem::path sceneDirectory;
 	std::vector<GpuLight> lights;
+	struct DrawItem { const ObjModel* model; std::size_t objectIndex; GLuint overrideTexture; bool hasOverride; };
+	std::vector<DrawItem> drawItems;
 	uint64_t textureBytes{};
 	double textureDecodeMs{}, textureUploadMs{};
 
-	GLuint LoadTexture(const std::filesystem::path& path)
+	// File read + decode (+ optional downscale) touches no GL state, so it may run on worker
+	// threads. Only UploadTexture needs the EGL context and always runs on the render thread.
+	struct DecodedTexture {
+		std::string key;
+		std::string name;
+		int width{}, height{}, channels{}, originalWidth{}, originalHeight{};
+		std::vector<stbi_uc> rgba;
+		double decodeMs{};
+	};
+
+	static void HalveTexture(DecodedTexture& t)
 	{
-		const std::string key = path.string();
-		if (auto found = textures.find(key); found != textures.end()) return found->second;
-		int width = 0, height = 0, channels = 0;
-		const auto decodeStart = PerfClock::now();
-		stbi_uc* pixels = stbi_load(key.c_str(), &width, &height, &channels, STBI_rgb_alpha);
-		const double decodeMs = MsBetween(decodeStart, PerfClock::now());
-		textureDecodeMs += decodeMs;
-		if (!pixels) {
-			__android_log_print(ANDROID_LOG_WARN, kTag, "Quest GLES texture decode failed: %s", path.filename().string().c_str());
-			textures.emplace(key, 0);
+		const int nw = std::max(1, t.width / 2), nh = std::max(1, t.height / 2);
+		std::vector<stbi_uc> half(static_cast<std::size_t>(nw) * nh * 4);
+		for (int y = 0; y < nh; ++y) for (int x = 0; x < nw; ++x) {
+			const int x0 = std::min(2 * x, t.width - 1), x1 = std::min(2 * x + 1, t.width - 1);
+			const int y0 = std::min(2 * y, t.height - 1), y1 = std::min(2 * y + 1, t.height - 1);
+			for (int c = 0; c < 4; ++c) {
+				const int sum = t.rgba[(static_cast<std::size_t>(y0) * t.width + x0) * 4 + c] +
+					t.rgba[(static_cast<std::size_t>(y0) * t.width + x1) * 4 + c] +
+					t.rgba[(static_cast<std::size_t>(y1) * t.width + x0) * 4 + c] +
+					t.rgba[(static_cast<std::size_t>(y1) * t.width + x1) * 4 + c];
+				half[(static_cast<std::size_t>(y) * nw + x) * 4 + c] = static_cast<stbi_uc>((sum + 2) / 4);
+			}
+		}
+		t.rgba = std::move(half); t.width = nw; t.height = nh;
+	}
+
+	static DecodedTexture DecodeTexture(const std::filesystem::path& path)
+	{
+		DecodedTexture out;
+		out.key = path.string();
+		out.name = path.filename().string();
+		const auto start = PerfClock::now();
+		stbi_uc* pixels = stbi_load(out.key.c_str(), &out.width, &out.height, &out.channels, STBI_rgb_alpha);
+		if (pixels) {
+			out.originalWidth = out.width; out.originalHeight = out.height;
+			out.rgba.assign(pixels, pixels + static_cast<std::size_t>(out.width) * out.height * 4);
+			stbi_image_free(pixels);
+			// Quest renders ~1.7k x 1.8k per eye; 4096^2 albedo only costs memory and bandwidth.
+			while (std::max(out.width, out.height) > kMaxTextureSize) HalveTexture(out);
+		}
+		out.decodeMs = MsBetween(start, PerfClock::now());
+		return out;
+	}
+
+	GLuint UploadTexture(DecodedTexture&& decoded)
+	{
+		textureDecodeMs += decoded.decodeMs;
+		if (decoded.rgba.empty()) {
+			__android_log_print(ANDROID_LOG_WARN, kTag, "Quest GLES texture decode failed: %s", decoded.name.c_str());
+			textures.emplace(decoded.key, 0);
 			return 0;
 		}
 		const auto uploadStart = PerfClock::now();
@@ -359,31 +409,78 @@ struct QuestSceneRenderer::Impl {
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 		// PNG and OBJ map_Kd files are color/albedo data. Decode their sRGB values
 		// during sampling so the GLES lighting shader operates in linear space and
 		// the OpenXR sRGB swapchain can encode the final fragment correctly.
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, decoded.width, decoded.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, decoded.rgba.data());
 		glGenerateMipmap(GL_TEXTURE_2D);
 		const GLenum uploadError = glGetError();
 		if (uploadError != GL_NO_ERROR) {
 			__android_log_print(ANDROID_LOG_ERROR, kTag, "Quest GLES texture upload failed: %s (%dx%d), GL error 0x%x",
-				path.filename().string().c_str(), width, height, uploadError);
+				decoded.name.c_str(), decoded.width, decoded.height, uploadError);
 			glDeleteTextures(1, &name);
-			stbi_image_free(pixels);
-			textures.emplace(key, 0);
+			textures.emplace(decoded.key, 0);
 			return 0;
 		}
 		glFinish();  // attribute the upload cost to this texture in the load log
 		const double uploadMs = MsBetween(uploadStart, PerfClock::now());
 		textureUploadMs += uploadMs;
-		const uint64_t bytes = static_cast<uint64_t>(width) * height * 4 * 4 / 3;  // RGBA8 plus full mip chain
+		const uint64_t bytes = static_cast<uint64_t>(decoded.width) * decoded.height * 4 * 4 / 3;  // RGBA8 plus full mip chain
 		textureBytes += bytes;
-		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES texture ready: %s (%dx%d, %d channels, %.1f MB, decode %.0f ms, upload %.0f ms)",
-			path.filename().string().c_str(), width, height, channels, bytes / 1048576.0, decodeMs, uploadMs);
-		stbi_image_free(pixels);
-		textures.emplace(key, name);
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES texture ready: %s (%dx%d%s, %d channels, %.1f MB, decode %.0f ms, upload %.0f ms)",
+			decoded.name.c_str(), decoded.width, decoded.height,
+			decoded.width != decoded.originalWidth ? " downscaled" : "", decoded.channels, bytes / 1048576.0, decoded.decodeMs, uploadMs);
+		textures.emplace(decoded.key, name);
 		return name;
+	}
+
+	GLuint LoadTexture(const std::filesystem::path& path)
+	{
+		const std::string key = path.string();
+		if (auto found = textures.find(key); found != textures.end()) return found->second;
+		return UploadTexture(DecodeTexture(path));
+	}
+
+	// Decode all not-yet-loaded textures on up to kDecodeThreads workers, then upload on this thread.
+	void PreloadTextures(const std::vector<std::filesystem::path>& paths)
+	{
+		std::vector<std::filesystem::path> pending;
+		std::unordered_map<std::string, bool> seen;
+		for (const auto& path : paths) {
+			const std::string key = path.string();
+			if (textures.contains(key) || !seen.emplace(key, true).second) continue;
+			pending.push_back(path);
+		}
+		std::atomic<std::size_t> next{0};
+		std::mutex mutex;
+		std::condition_variable ready;
+		std::vector<std::optional<DecodedTexture>> results(pending.size());
+		std::vector<std::thread> workers;
+		const std::size_t workerCount = std::min<std::size_t>(kDecodeThreads, pending.size());
+		for (std::size_t w = 0; w < workerCount; ++w)
+			workers.emplace_back([&] {
+				for (;;) {
+					const std::size_t i = next.fetch_add(1);
+					if (i >= pending.size()) break;
+					DecodedTexture decoded = DecodeTexture(pending[i]);
+					std::lock_guard lock(mutex);
+					results[i] = std::move(decoded);
+					ready.notify_all();
+				}
+			});
+		// Upload in input order as soon as each result exists; decode of later files overlaps uploads.
+		for (std::size_t i = 0; i < pending.size(); ++i) {
+			std::optional<DecodedTexture> decoded;
+			{
+				std::unique_lock lock(mutex);
+				ready.wait(lock, [&] { return results[i].has_value(); });
+				decoded = std::move(results[i]);
+				results[i].reset();
+			}
+			UploadTexture(std::move(*decoded));
+		}
+		for (auto& worker : workers) worker.join();
 	}
 
 	GLuint LoadGlbTexture(const glb::GlbImage& image)
@@ -548,21 +645,40 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	// Decode/upload OBJ and scene-override textures while loading, before the first
 	// compositor frame. LoadTexture also caches failures, so a missing file cannot
 	// trigger synchronous filesystem/image work again on every eye and frame.
-	for (const auto& [path, model] : impl->models) {
-		(void)path;
-		for (const Batch& batch : model.batches)
-			if (!batch.texture.empty()) impl->LoadTexture(batch.texture);
+	{
+		std::vector<std::filesystem::path> texturePaths;
+		for (const auto& [path, model] : impl->models) {
+			(void)path;
+			for (const Batch& batch : model.batches)
+				if (!batch.texture.empty()) texturePaths.push_back(batch.texture);
+		}
+		for (const SceneObject& object : loadedScene.objetos)
+			if (object.material.presente && !object.material.textura.empty())
+				texturePaths.push_back((impl->sceneDirectory / object.material.textura).lexically_normal());
+		impl->PreloadTextures(texturePaths);
 	}
-	for (const SceneObject& object : loadedScene.objetos)
-		if (object.material.presente && !object.material.textura.empty())
-			impl->LoadTexture((impl->sceneDirectory / object.material.textura).lexically_normal());
 	const auto loadedTextureCount = std::count_if(impl->textures.begin(), impl->textures.end(),
 		[](const auto& entry) { return entry.second != 0; });
 	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES OBJ textures preloaded: %zu ready, %zu failed",
 		loadedTextureCount, impl->textures.size() - loadedTextureCount);
 	__android_log_print(ANDROID_LOG_INFO, kTag,
-		"Quest load perf: textures %.1f MB GPU (RGBA8+mips), decode %.0f ms, upload %.0f ms, total Load %.0f ms",
-		impl->textureBytes / 1048576.0, impl->textureDecodeMs, impl->textureUploadMs, MsBetween(loadStart, PerfClock::now()));
+		"Quest load perf: textures %.1f MB GPU (RGBA8+mips, max %d px), decode %.0f ms (CPU sum over %zu threads), upload %.0f ms, total Load %.0f ms",
+		impl->textureBytes / 1048576.0, kMaxTextureSize, impl->textureDecodeMs, kDecodeThreads, impl->textureUploadMs, MsBetween(loadStart, PerfClock::now()));
+
+	for (auto& [path, model] : impl->models) {
+		(void)path;
+		for (Batch& batch : model.batches)
+			if (!batch.texture.empty()) batch.textureName = impl->LoadTexture(batch.texture);
+	}
+	for (std::size_t i = 0; i < loadedScene.objetos.size(); ++i) {
+		const SceneObject& object = loadedScene.objetos[i];
+		const auto found = impl->models.find(((impl->sceneDirectory / object.modelo).lexically_normal()).string());
+		if (found == impl->models.end()) continue;
+		const bool hasOverride = object.material.presente && !object.material.textura.empty();
+		const GLuint overrideTexture = hasOverride
+			? impl->LoadTexture((impl->sceneDirectory / object.material.textura).lexically_normal()) : 0;
+		impl->drawItems.push_back({&found->second, i, overrideTexture, hasOverride});
+	}
 
 	const glm::vec3 look = loadedScene.spawn.direccion;
 	const float yaw = glm::atan(look.y, look.x);
@@ -610,36 +726,36 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		if (positionLocation >= 0) glUniform4f(positionLocation, worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
 		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r, impl_->lights[i].color.g, impl_->lights[i].color.b, 1.0f);
 	}
-	for (std::size_t objectIndex = 0; objectIndex < scene_.objetos.size(); ++objectIndex) {
-		const SceneObject& object = scene_.objetos[objectIndex];
-		const std::string key = ((scenePath_.parent_path() / object.modelo).lexically_normal()).string();
-		const auto found = impl_->models.find(key);
-		if (found == impl_->models.end()) continue;
+	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
+	glActiveTexture(GL_TEXTURE0);
+	glUniform1i(impl_->texture, 0);
+	GLuint boundTexture = ~0u;
+	for (const auto& item : impl_->drawItems) {
+		const SceneObject& object = scene_.objetos[item.objectIndex];
 		const glm::mat4 gameModel = physicsScene
-			? physicsScene->VisualMatrixOf(static_cast<int>(objectIndex), object)
+			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
 			: ObjectMatrix(object);
 		const glm::mat4 worldModel = gameToXr_ * gameModel;
 		glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(worldModel));
-		glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
 		++counters_.objectsDrawn;
-		const bool overrideTexture = object.material.presente && !object.material.textura.empty();
-		for (const Batch& batch : found->second.batches) {
-			GLuint textureName = 0;
-			if (overrideTexture) textureName = impl_->LoadTexture((impl_->sceneDirectory / object.material.textura).lexically_normal());
-			else if (!batch.texture.empty()) textureName = impl_->LoadTexture(batch.texture);
+		const glm::vec2 tile = item.hasOverride ? object.material.tileSize : glm::vec2(1.0f);
+		glUniform1i(impl_->worldTiling, item.hasOverride ? GL_TRUE : GL_FALSE);
+		glUniform2f(impl_->tileSize, tile.x, tile.y);
+		for (const Batch& batch : item.model->batches) {
+			const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
 			glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
-			glUniform1i(impl_->worldTiling, overrideTexture ? GL_TRUE : GL_FALSE);
-			const glm::vec2 tile = overrideTexture ? object.material.tileSize : glm::vec2(1.0f);
-			glUniform2f(impl_->tileSize, tile.x, tile.y);
 			glUniform4f(impl_->color, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
-			glActiveTexture(GL_TEXTURE0);
-			glBindTexture(GL_TEXTURE_2D, textureName);
-			glUniform1i(impl_->texture, 0);
+			if (textureName != boundTexture) {
+				glBindTexture(GL_TEXTURE_2D, textureName);
+				boundTexture = textureName;
+				++counters_.textureBinds;
+			}
 			glBindVertexArray(batch.vao);
 			glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
-			++counters_.drawCalls; ++counters_.textureBinds; counters_.triangles += static_cast<uint32_t>(batch.vertexCount / 3);
+			++counters_.drawCalls; counters_.triangles += static_cast<uint32_t>(batch.vertexCount / 3);
 		}
 	}
+	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
 	for (const glb::AnimatedObject& object : animated_.objetos) {
 		const glm::mat4 base = gameToXr_ * glb::ObjectBaseMatrix(object) * glb::YUpToZUpMatrix();
 		for (std::size_t node = 0; node < object.modelo->nodos.size(); ++node) {
