@@ -13,6 +13,7 @@
 #include "src/vr/OpenXRManager.h"
 #include "src/vr/VrInputState.h"
 #include "src/vr/VrSpaceTransforms.h"
+#include "src/gameplay/player/VrMovement.h"
 
 #include <cmath>
 #include <iostream>
@@ -86,6 +87,82 @@ int main()
 		"stick izquierdo gira 30 grados en sentido contrario");
 	comprobar(vr::input::UpdateSnapTurn(snap, false, 0.9f) == 0.0f,
 		"perder foco neutraliza y rearma snap turn");
+
+	// --- Locomocion virtual (VR-LOCO-01..04): rig compartido por Quest y escritorio ---
+	{
+		using vr::space::RigPose;
+		const auto closeTo = [](const glm::vec3& a, const glm::vec3& b) { return glm::length(a - b) < 1e-4f; };
+		const glm::vec3 head(0.4f, 1.6f, -0.7f);          // la cabeza NO esta en el origen del espacio de tracking
+		const glm::vec3 offset(2.0f, 0.0f, -5.0f);        // desplazamiento de la fisica del jugador
+		const glm::vec3 eyeSeparation(0.032f, 0.0f, 0.0f); // semi-IPD en el eje X de la cabeza
+		const float angles[] = {0.0f, 1.57079632679f, 3.14159265359f, 4.71238898038f};
+
+		for (const float yaw : angles) {
+			// Giro virtual: la posicion de la cabeza no se desplaza (solo se suma la fisica), ni orbita el origen.
+			const RigPose headPose = vr::space::ApplyVirtualRig({head, glm::quat(1, 0, 0, 0)}, head, yaw, offset);
+			comprobar(closeTo(headPose.position, head + offset), "girar no traslada la cabeza (sin orbita alrededor del origen)");
+
+			// Ojos: la separacion interocular sigue al yaw (eje lateral de la cabeza virtual).
+			const RigPose eye = vr::space::ApplyVirtualRig({head + eyeSeparation, glm::quat(1, 0, 0, 0)}, head, yaw, offset);
+			const glm::vec3 lateral = eye.orientation * glm::vec3(1, 0, 0);
+			comprobar(closeTo(eye.position - headPose.position, lateral * 0.032f), "los ojos se separan a lo largo del eje lateral girado");
+			comprobar(std::abs(glm::length(eye.position - headPose.position) - 0.032f) < 1e-5f, "el giro conserva la separacion interocular");
+
+			// Mando: posicion y rayo giran juntos alrededor de la cabeza (coherencia de manos y raycasts).
+			const glm::vec3 handRaw = head + glm::vec3(0.3f, -0.4f, -0.5f);
+			const RigPose hand = vr::space::ApplyVirtualRig({handRaw, glm::quat(1, 0, 0, 0)}, head, yaw, offset);
+			comprobar(std::abs(glm::length(hand.position - headPose.position) - glm::length(handRaw - head)) < 1e-4f,
+				"la distancia mano-cabeza se conserva al girar");
+			const glm::vec3 rayEnd = hand.position + hand.orientation * glm::vec3(0, 0, -2);
+			const glm::vec3 expectedEnd = vr::space::RotatePositionAroundYaw(handRaw + glm::vec3(0, 0, -2), head, yaw) + offset;
+			comprobar(closeTo(rayEnd, expectedEnd), "el raycast gira con la mano, sin yaw duplicado");
+
+			// Yaw aplicado exactamente una vez: la orientacion resultante tiene el yaw pedido, ni 0 ni 2x.
+			const glm::vec3 forward = headPose.orientation * glm::vec3(0, 0, -1);
+			const float measuredYaw = std::atan2(-forward.x, -forward.z);
+			const float expectedYaw = yaw;
+			comprobar(std::abs(std::remainder(measuredYaw - expectedYaw, 6.28318530718f)) < 1e-4f, "yaw virtual aplicado una sola vez");
+
+			// Direccion horizontal de la cabeza con yaw fisico + virtual, con y sin inclinacion vertical.
+			for (const float pitch : {0.0f, 0.6f, -0.6f, 1.45f, -1.45f}) {
+				const glm::quat tilt = glm::angleAxis(yaw, glm::vec3(0, 1, 0)) * glm::angleAxis(pitch, glm::vec3(1, 0, 0));
+				const glm::vec3 flat = vr::space::HorizontalHeadForward(tilt);
+				const glm::vec3 expected(-std::sin(yaw), 0.0f, -std::cos(yaw));
+				comprobar(std::abs(flat.y) < 1e-6f, "mirar arriba o abajo no genera movimiento vertical");
+				comprobar(closeTo(flat, expected), "adelante sigue la mirada horizontal con cualquier inclinacion");
+			}
+			// Mirar exactamente arriba/abajo no invierte ni descontrola la direccion.
+			const glm::quat straightDown = glm::angleAxis(yaw, glm::vec3(0, 1, 0)) * glm::angleAxis(-1.5707963f, glm::vec3(1, 0, 0));
+			comprobar(closeTo(vr::space::HorizontalHeadForward(straightDown), glm::vec3(-std::sin(yaw), 0.0f, -std::cos(yaw))),
+				"mirando hacia abajo se conserva la direccion de avance");
+		}
+
+		// Stick izquierdo en el plano del juego (x derecha, y adelante): cuatro rumbos, atras, lateral y diagonal.
+		const glm::vec2 headings[] = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}};
+		for (const glm::vec2& heading : headings) {
+			const glm::vec2 right(heading.y, -heading.x);
+			const auto near2 = [](const glm::vec2& a, const glm::vec2& b) { return glm::length(a - b) < 1e-5f; };
+			comprobar(near2(gameplay::player::VrMovementVector({0, 1}, heading), heading), "stick adelante avanza hacia la mirada");
+			comprobar(near2(gameplay::player::VrMovementVector({0, -1}, heading), -heading), "stick atras retrocede");
+			comprobar(near2(gameplay::player::VrMovementVector({1, 0}, heading), right), "stick derecha es lateral derecho de la mirada");
+			comprobar(near2(gameplay::player::VrMovementVector({-1, 0}, heading), -right), "stick izquierda es lateral izquierdo de la mirada");
+			comprobar(std::abs(glm::length(gameplay::player::VrMovementVector({1, 1}, heading)) - 1.0f) < 1e-5f,
+				"el movimiento diagonal se normaliza a 1");
+		}
+
+		// Snap turn: 30 grados, solo se acumula yaw; ninguna traslacion de la cabeza.
+		vr::input::SnapTurnState snapNoMove;
+		vr::input::UpdateSnapTurn(snapNoMove, true, 0.0f);
+		float accumulated = 0.0f;
+		for (int i = 0; i < 12; ++i) {
+			accumulated += vr::input::UpdateSnapTurn(snapNoMove, true, 0.9f);
+			vr::input::UpdateSnapTurn(snapNoMove, true, 0.0f);
+		}
+		comprobar(std::abs(std::remainder(accumulated + 2.0f * 3.14159265359f, 6.28318530718f)) < 1e-4f, "12 giros de 30 grados completan 360");
+		const RigPose afterTurns = vr::space::ApplyVirtualRig({head, glm::quat(1, 0, 0, 0)}, head, accumulated, offset);
+		comprobar(closeTo(afterTurns.position, head + offset), "tras 360 grados de snap turn la cabeza no se ha movido");
+		comprobar(std::abs(vr::input::UpdateSnapTurn(snapNoMove, true, 0.5f)) < 1e-6f, "histeresis: 0.5 no dispara giro");
+	}
 
 	// 1) Seleccion del modo: solo es VR si se pidio Y existe la sesion. Nunca "por accidente".
 	comprobar(ChooseGamePlayMode(false, OpenXrState::SessionCreated) == GamePlayMode::Screen, "sin pedir VR se juega en pantalla aunque haya sesion");

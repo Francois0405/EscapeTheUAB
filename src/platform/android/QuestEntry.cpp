@@ -144,15 +144,13 @@ XrPosef WithVirtualYawAboutHead(XrPosef pose, float yaw, const XrPosef& rawHeadP
 	const glm::vec3& playerOffset)
 {
 	if (!std::isfinite(yaw)) return pose;
-	const glm::vec3 pivot(rawHeadPose.position.x + playerOffset.x,
-		rawHeadPose.position.y + playerOffset.y, rawHeadPose.position.z + playerOffset.z);
-	const glm::vec3 position(pose.position.x + playerOffset.x,
-		pose.position.y + playerOffset.y, pose.position.z + playerOffset.z);
-	const glm::vec3 rotated = vr::space::RotatePositionAroundYaw(position, pivot, yaw);
-	pose.position = {rotated.x, rotated.y, rotated.z};
-	const glm::quat orientation(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z);
-	const glm::quat rotatedOrientation = vr::space::RotateOrientationByYaw(orientation, yaw);
-	pose.orientation = {rotatedOrientation.x, rotatedOrientation.y, rotatedOrientation.z, rotatedOrientation.w};
+	const vr::space::RigPose raw{
+		glm::vec3(pose.position.x, pose.position.y, pose.position.z),
+		glm::quat(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z)};
+	const glm::vec3 pivot(rawHeadPose.position.x, rawHeadPose.position.y, rawHeadPose.position.z);
+	const vr::space::RigPose virtualPose = vr::space::ApplyVirtualRig(raw, pivot, yaw, playerOffset);
+	pose.position = {virtualPose.position.x, virtualPose.position.y, virtualPose.position.z};
+	pose.orientation = {virtualPose.orientation.x, virtualPose.orientation.y, virtualPose.orientation.z, virtualPose.orientation.w};
 	return pose;
 }
 
@@ -383,8 +381,7 @@ public:
 			CheckXr(xrLocateViews(session_, &locateInfo, &viewState, static_cast<uint32_t>(views.size()), &viewCount, views.data()), "xrLocateViews", instance_);
 			const XrViewStateFlags headFlags = XR_VIEW_STATE_ORIENTATION_VALID_BIT | XR_VIEW_STATE_ORIENTATION_TRACKED_BIT;
 			if (viewCount == views.size() && (viewState.viewStateFlags & headFlags) == headFlags) {
-				gameViews = views;
-				for (auto& view : gameViews) view.pose = WithYawOffset(view.pose, virtualYawRadians_);
+				gameViews = views;  // raw tracking poses; the virtual rig is applied once, in RenderViews
 				lastGameHeadPose_ = views[0].pose;
 				lastGameHeadPose_.position = {
 					(gameViews[0].pose.position.x + gameViews[1].pose.position.x) * 0.5f,
@@ -980,7 +977,7 @@ private:
 			return;
 		}
 		const glm::quat orientation(headOrientation.w, headOrientation.x, headOrientation.y, headOrientation.z);
-		const glm::vec3 xrForward = glm::mat3_cast(orientation) * glm::vec3(0.0f, 0.0f, -1.0f);
+		const glm::vec3 xrForward = vr::space::HorizontalHeadForward(orientation);
 		glm::vec3 gameForward = sceneRenderer_.XrDirectionToGame(xrForward);
 		gameForward.z = 0.0f;
 		const float forwardLength = glm::length(gameForward);
@@ -1179,10 +1176,8 @@ private:
 		if (!gpuTimerTried_) { gpuTimerTried_ = true; Log(ANDROID_LOG_INFO, gpuTimer_.Initialize() ? "GPU timer: EXT_disjoint_timer_query enabled" : "GPU timer: EXT_disjoint_timer_query unavailable"); }
 		gpuTimer_.Begin();
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
-			XrPosef renderPose = views[eye].pose;
-			renderPose.position.x += playerOffset.x;
-			renderPose.position.y += playerOffset.y;
-			renderPose.position.z += playerOffset.z;
+			// World-space camera for our shaders: virtual yaw about the head plus the physics offset.
+			const XrPosef renderPose = WithVirtualYawAboutHead(views[eye].pose, virtualYawRadians_, lastGameHeadPose_, playerOffset);
 			glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, swapchainImages_[imageIndex].image, 0, static_cast<GLint>(eye));
 			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer_);
 			if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -1208,7 +1203,8 @@ private:
 			}
 
 			projectionViews[eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
-			projectionViews[eye].pose = renderPose;
+			// The compositor reprojects against the real head pose, so it must receive the raw tracked pose.
+			projectionViews[eye].pose = views[eye].pose;
 			projectionViews[eye].fov = views[eye].fov;
 			projectionViews[eye].subImage.swapchain = swapchain_;
 			projectionViews[eye].subImage.imageRect.offset = {0, 0};
