@@ -157,7 +157,21 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 4.7,
       "once": true,
-      "recording_tone": "Cercano, preocupado"
+      "recording_tone": "Cercano, preocupado",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "intro.phone",
@@ -173,7 +187,21 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.3,
       "once": true,
-      "recording_tone": "Curioso"
+      "recording_tone": "Curioso",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "intro.escape",
@@ -189,7 +217,19 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 4.7,
       "once": true,
-      "recording_tone": "Inquieto"
+      "recording_tone": "Inquieto",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              11
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "tutorial.door",
@@ -205,7 +245,21 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.4,
       "once": true,
-      "recording_tone": "Animando"
+      "recording_tone": "Animando",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "tutorial.grab",
@@ -221,7 +275,21 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 4.9,
       "once": true,
-      "recording_tone": "Bromista"
+      "recording_tone": "Bromista",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "tutorial.throw",
@@ -237,7 +305,22 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 5.0,
       "once": true,
-      "recording_tone": "Reproche cómico"
+      "recording_tone": "Reproche cómico",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              0,
+              2,
+              3
+            ],
+            "interval": 0.8
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "tutorial.locked",
@@ -253,7 +336,19 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.0,
       "once": true,
-      "recording_tone": "Sarcástico"
+      "recording_tone": "Sarcástico",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              9
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "tutorial.puzzle",
@@ -269,7 +364,19 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.1,
       "once": true,
-      "recording_tone": "Pensativo"
+      "recording_tone": "Pensativo",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              2
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "tutorial.complete",
@@ -285,7 +392,21 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 4.1,
       "once": true,
-      "recording_tone": "Entusiasta, inseguro"
+      "recording_tone": "Entusiasta, inseguro",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "ambient.academic_01",
@@ -301,7 +422,21 @@
       "cooldown_seconds": 90,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Bromista"
+      "recording_tone": "Bromista",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "ambient.academic_02",
@@ -317,7 +452,19 @@
       "cooldown_seconds": 90,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Seco"
+      "recording_tone": "Seco",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              9
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "ambient.academic_03",
@@ -333,7 +480,25 @@
       "cooldown_seconds": 90,
       "subtitle_duration_seconds": 3.1,
       "once": false,
-      "recording_tone": "Nervioso"
+      "recording_tone": "Nervioso",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              1
+            ]
+          },
+          {
+            "at": 1.5,
+            "variants": [
+              0
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "ambient.academic_04",
@@ -349,7 +514,21 @@
       "cooldown_seconds": 90,
       "subtitle_duration_seconds": 3.1,
       "once": false,
-      "recording_tone": "Bromista"
+      "recording_tone": "Bromista",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "ambient.academic_05",
@@ -365,7 +544,21 @@
       "cooldown_seconds": 90,
       "subtitle_duration_seconds": 3.7,
       "once": false,
-      "recording_tone": "Con falsa confianza"
+      "recording_tone": "Con falsa confianza",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "ambient.academic_06",
@@ -381,7 +574,19 @@
       "cooldown_seconds": 90,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Sarcástico"
+      "recording_tone": "Sarcástico",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              9
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "interaction.grab",
@@ -397,7 +602,21 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Sorprendido y alegre"
+      "recording_tone": "Sorprendido y alegre",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "interaction.held",
@@ -413,7 +632,19 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.5,
       "once": false,
-      "recording_tone": "Impaciente"
+      "recording_tone": "Impaciente",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              9
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "interaction.throw",
@@ -429,7 +660,22 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Protesta fuerte"
+      "recording_tone": "Protesta fuerte",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              0,
+              2,
+              3
+            ],
+            "interval": 0.8
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "interaction.impact",
@@ -445,7 +691,25 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Dolor y protesta"
+      "recording_tone": "Dolor y protesta",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              1
+            ]
+          },
+          {
+            "at": 1.5,
+            "variants": [
+              0
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "interaction.recovery",
@@ -461,7 +725,19 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Recuperándose"
+      "recording_tone": "Recuperándose",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              11
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "interaction.release",
@@ -477,7 +753,21 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Aliviado"
+      "recording_tone": "Aliviado",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "search.wait",
@@ -493,7 +783,21 @@
       "cooldown_seconds": 60,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Llamando sin gritar"
+      "recording_tone": "Llamando sin gritar",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "search.follow",
@@ -509,7 +813,21 @@
       "cooldown_seconds": 60,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Apresurado"
+      "recording_tone": "Apresurado",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "search.lost",
@@ -525,7 +843,25 @@
       "cooldown_seconds": 60,
       "subtitle_duration_seconds": 3.0,
       "once": false,
-      "recording_tone": "Inquieto"
+      "recording_tone": "Inquieto",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              1
+            ]
+          },
+          {
+            "at": 1.5,
+            "variants": [
+              0
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "progress.puzzle_complete",
@@ -541,7 +877,21 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.9,
       "once": true,
-      "recording_tone": "Celebración tímida"
+      "recording_tone": "Celebración tímida",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "progress.key",
@@ -557,7 +907,21 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.0,
       "once": true,
-      "recording_tone": "Animado"
+      "recording_tone": "Animado",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "progress.lab",
@@ -573,7 +937,25 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.0,
       "once": true,
-      "recording_tone": "Susurrado, inquieto"
+      "recording_tone": "Susurrado, inquieto",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              1
+            ]
+          },
+          {
+            "at": 1.5,
+            "variants": [
+              0
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "progress.maze",
@@ -589,7 +971,19 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.0,
       "once": true,
-      "recording_tone": "Sarcástico"
+      "recording_tone": "Sarcástico",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              9
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     },
     {
       "id": "progress.escape",
@@ -605,7 +999,329 @@
       "cooldown_seconds": 15,
       "subtitle_duration_seconds": 3.1,
       "once": true,
-      "recording_tone": "Aliviado"
+      "recording_tone": "Aliviado",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "ambient.terror_uneasy",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/ambient/terror_uneasy.ogg",
+      "text": "Este sitio no me da ninguna confianza...",
+      "language": "es",
+      "priority": 10,
+      "category": "dialogue",
+      "verified": false,
+      "event": "ambient.terror_uneasy",
+      "expression": "scared",
+      "cooldown_seconds": 600,
+      "subtitle_duration_seconds": 3.0,
+      "once": false,
+      "recording_tone": "Inquietante, contenido",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              1
+            ]
+          },
+          {
+            "at": 1.5,
+            "variants": [
+              0
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "ambient.terror_not_here",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/ambient/terror_not_here.ogg",
+      "text": "No deberías estar aquí.",
+      "language": "es",
+      "priority": 10,
+      "category": "dialogue",
+      "verified": false,
+      "event": "ambient.terror_not_here",
+      "expression": "disturbing",
+      "cooldown_seconds": 600,
+      "subtitle_duration_seconds": 3.0,
+      "once": false,
+      "recording_tone": "Inquietante, contenido",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10
+            ]
+          },
+          {
+            "at": 1.2,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.8
+          },
+          {
+            "at": 3.0,
+            "variants": [
+              10
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "ambient.terror_alone",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/ambient/terror_alone.ogg",
+      "text": "¿Seguro que estás solo?",
+      "language": "es",
+      "priority": 10,
+      "category": "dialogue",
+      "verified": false,
+      "event": "ambient.terror_alone",
+      "expression": "disturbing",
+      "cooldown_seconds": 600,
+      "subtitle_duration_seconds": 3.0,
+      "once": false,
+      "recording_tone": "Inquietante, contenido",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10
+            ]
+          },
+          {
+            "at": 1.2,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.8
+          },
+          {
+            "at": 3.0,
+            "variants": [
+              10
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "ambient.terror_heard",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/ambient/terror_heard.ogg",
+      "text": "¿Has escuchado eso?",
+      "language": "es",
+      "priority": 10,
+      "category": "dialogue",
+      "verified": false,
+      "event": "ambient.terror_heard",
+      "expression": "scared",
+      "cooldown_seconds": 600,
+      "subtitle_duration_seconds": 3.0,
+      "once": false,
+      "recording_tone": "Inquietante, contenido",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              1
+            ]
+          },
+          {
+            "at": 1.5,
+            "variants": [
+              0
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "ambient.terror_behind",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/ambient/terror_behind.ogg",
+      "text": "No mires detrás de ti. Es broma... creo.",
+      "language": "es",
+      "priority": 10,
+      "category": "dialogue",
+      "verified": false,
+      "event": "ambient.terror_behind",
+      "expression": "disturbing",
+      "cooldown_seconds": 600,
+      "subtitle_duration_seconds": 3.0,
+      "once": false,
+      "recording_tone": "Inquietante, contenido",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10
+            ]
+          },
+          {
+            "at": 1.2,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.8
+          },
+          {
+            "at": 3.0,
+            "variants": [
+              10
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "ambient.terror_nothing",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/ambient/terror_nothing.ogg",
+      "text": "Tranquilo. Aquí no ha pasado nada. Todavía.",
+      "language": "es",
+      "priority": 10,
+      "category": "dialogue",
+      "verified": false,
+      "event": "ambient.terror_nothing",
+      "expression": "disturbing",
+      "cooldown_seconds": 600,
+      "subtitle_duration_seconds": 3.0,
+      "once": false,
+      "recording_tone": "Inquietante, contenido",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10
+            ]
+          },
+          {
+            "at": 1.2,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.8
+          },
+          {
+            "at": 3.0,
+            "variants": [
+              10
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "ambient.terror_escape",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/ambient/terror_escape.ogg",
+      "text": "Yo sé cómo salir... pero no sé si deberías hacerlo.",
+      "language": "es",
+      "priority": 10,
+      "category": "dialogue",
+      "verified": false,
+      "event": "ambient.terror_escape",
+      "expression": "disturbing",
+      "cooldown_seconds": 600,
+      "subtitle_duration_seconds": 3.4,
+      "once": false,
+      "recording_tone": "Inquietante, contenido",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10
+            ]
+          },
+          {
+            "at": 1.2,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.8
+          },
+          {
+            "at": 3.0,
+            "variants": [
+              10
+            ]
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "ambient.terror_together",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/ambient/terror_together.ogg",
+      "text": "No tengas miedo. Yo estoy contigo.",
+      "language": "es",
+      "priority": 10,
+      "category": "dialogue",
+      "verified": false,
+      "event": "ambient.terror_together",
+      "expression": "talking",
+      "cooldown_seconds": 600,
+      "subtitle_duration_seconds": 3.0,
+      "once": false,
+      "recording_tone": "Inquietante, contenido",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
     }
   ]
 }

@@ -225,7 +225,7 @@ namespace
 		std::string error;
 		Check(manager.LoadFile(ESCAPETHEUAB_SOURCE_DIR "/assets/subtitles/hirity.json", error), "catalogue loads");
 		const auto loadedLines = manager.LineCount();
-		Check(loadedLines == 42, "existing recordings and planned Hirity dialogue load");
+		Check(loadedLines == 50, "existing recordings and planned Hirity dialogue load");
 		Check(!manager.LoadFile("no/existe.json", error) && manager.LineCount() == loadedLines, "missing file keeps catalogue");
 		Check(!manager.LoadJson("{ roto", error) && manager.LineCount() == loadedLines, "invalid JSON keeps catalogue");
 		Check(!manager.LoadJson(R"({"lines":[{"audio":"a","text":"b","segments":[{"start":2,"end":1,"text":"c"}]}]})", error),
@@ -269,6 +269,16 @@ namespace
 		const auto noAudio = [](const std::string&) { return 0u; };
 		const auto missing = [](const std::string&) { return false; };
 		const auto stop = [](unsigned int) {};
+		int face = -1;
+		Check(manager.Trigger("intro.phone", noAudio, suena, stop, false, missing), "silent phrase starts facial sequence");
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence starts on normal");
+		manager.Advance(0.75f);
+		Check(manager.DialogueFace(suena, posicion, face) && face == 12, "facial sequence advances without audio");
+		manager.Advance(20.0f);
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence ends on final expression");
+		manager.Advance(0.4f);
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence returns to normal");
+		manager.ResetDialogue();
 		Check(manager.Trigger("interaction.grab", noAudio, suena, stop, false, missing), "missing recording triggers dialogue");
 		Check(actual() && linea.text == "¡Hola! ¿Me llevas de excursión?" && !linea.verified,
 			"missing recording displays its unverified subtitle");
@@ -301,6 +311,10 @@ namespace
 		Check(manager.Trigger("damage.short", playVoice, suena, stopVoice), "legacy voice uses dialogue scheduler");
 		Check(manager.Trigger("tutorial.door", playVoice, suena, stopVoice), "higher priority interrupts legacy voice");
 		Check(stopped == 1 && sonando.size() == 1, "interruption leaves one voice active");
+		cursor = 0.1f;
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "voiced facial sequence follows its audio cursor");
+		cursor = 0.8f;
+		Check(manager.DialogueFace(suena, posicion, face) && face == 12, "voiced facial sequence follows cursor changes");
 		Check(!manager.Trigger("ambient.cough", playVoice, suena, stopVoice), "ambient cue cannot interrupt tutorial");
 		manager.ResetDialogue(stopVoice);
 		Check(sonando.empty(), "reset stops active voice");

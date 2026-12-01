@@ -48,7 +48,7 @@ namespace game
 		{
 			if (!std::isfinite(delta) || delta <= 0.0f || m_faceRemaining <= 0.0f) return;
 			m_faceRemaining -= delta;
-			if (m_faceRemaining <= 0.0f) m_faceVariant = 9;
+			if (m_faceRemaining <= 0.0f) m_faceVariant = 10;
 		}
 		float TimeSinceRespawn() const { return m_tiempoDesdeReaparicion; }
 
@@ -210,7 +210,7 @@ namespace game
 
 		void Reset()
 		{
-			m_faceVariant = 9;
+			m_faceVariant = 10;
 			m_faceRemaining = 0.0f;
 			m_descubierto = false;
 			m_esperandoAgarrame = false;
@@ -242,7 +242,7 @@ namespace game
 		}
 
 		bool m_descubierto = false;
-		int m_faceVariant = 9;
+		int m_faceVariant = 10;
 		float m_faceRemaining = 0.0f;
 		bool m_esperandoAgarrame = false;
 		bool m_agarrado = false;

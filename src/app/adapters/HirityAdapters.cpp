@@ -13,10 +13,13 @@ namespace
 	game::HiritiAudioTimer hiritiAudioTimer;
 	bool ambientEnabled = true;
 	float voiceVolume = 1.0f;
+	float ambientInterval = 135.0f;
+	bool faceSequenceActive = false;
 }
 
 bool& hirityAmbientEnabled() { return ambientEnabled; }
 float& hirityVoiceVolume() { return voiceVolume; }
+float& hirityAmbientInterval() { return ambientInterval; }
 
 // Contexto prestado a src/gameplay/hirity: el estado sigue siendo de src/app.
 const game::hiriti::HiritiContext& hiritiBindings()
@@ -39,7 +42,12 @@ const game::hiriti::HiritiContext& hiritiBindings()
 				[](unsigned int playback) { return audioManager.isPlaying(playback); },
 				[](unsigned int playback) { audioManager.stopOneShot(playback); }, false,
 				[](const std::string& file) { std::error_code e; return std::filesystem::is_regular_file(file, e); });
-			if (accepted && (id == "damage.short" || id == "damage.long")) hiritiAnimator.ReactFace(1, 2.0f);
+			if (accepted)
+			{
+				if (faceSequenceActive) hiritiAnimator.SetFaceVariant(10);
+				faceSequenceActive = false;
+				if (id == "damage.short" || id == "damage.long") hiritiAnimator.ReactFace(1, 2.0f);
+			}
 		}
 	};
 	return contexto;
@@ -53,8 +61,11 @@ void playHiritiSoundCue(const std::string& ruta, float volumenBase)
 void updateHiritiBehaviour(bool puedeDescubrir, bool puedeProcesarColisiones, float delta)
 {
 	const bool descubierto = hiritiAnimator.IsDiscovered();
+	const bool seguimientoSuspendido = hiritiAnimator.IsFollowSuspended();
 	game::hiriti::UpdateHiriti(hiritiBindings(), puedeDescubrir, puedeProcesarColisiones, delta);
 	if (!descubierto && hiritiAnimator.IsDiscovered()) triggerHirityDialogue("intro.wakeup");
+	if (seguimientoSuspendido && !hiritiAnimator.IsFollowSuspended() && hiritiAnimator.IsDiscovered())
+		triggerHirityDialogue("interaction.recovery");
 }
 
 bool triggerHirityDialogue(const std::string& id, bool force)
@@ -65,12 +76,14 @@ bool triggerHirityDialogue(const std::string& id, bool force)
 		[](const std::string& path) { std::error_code error; return std::filesystem::is_regular_file(path, error); });
 	if (triggered)
 	{
+		faceSequenceActive = false;
 		for (const auto& line : subtitleManager.DialogueLines())
 		{
 			if (line.id != id) continue;
+			if (!line.faceStages.empty()) break;
 			// Local indices correspond to the 13 opt-in capture variants.
-			int face = 9;
-			if (line.expression == "happy") face = 10;
+			int face = 10;
+			if (line.expression == "happy") face = 12;
 			else if (line.expression == "talking") face = 12;
 			else if (line.expression == "angry") face = 0;
 			else if (line.expression == "sad") face = 11;
@@ -87,6 +100,19 @@ bool triggerHirityDialogue(const std::string& id, bool force)
 
 void updateAmbientSound(bool activo, float delta)
 {
-	if (activo) { subtitleManager.Advance(delta); hiritiAnimator.AdvanceFace(delta); }
+	hiritiAudioTimer.SetInterval(ambientInterval);
+	if (activo)
+	{
+		subtitleManager.Advance(delta);
+		hiritiAnimator.AdvanceFace(delta);
+		int face = 10;
+		if (subtitleManager.DialogueFace([](unsigned int id) { return audioManager.isPlaying(id); },
+			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); }, face))
+		{
+			hiritiAnimator.SetFaceVariant(face);
+			faceSequenceActive = true;
+		}
+		else if (faceSequenceActive) { hiritiAnimator.SetFaceVariant(10); faceSequenceActive = false; }
+	}
 	game::hiriti::UpdateAmbientAudio(hiritiBindings(), activo && ambientEnabled, delta);
 }

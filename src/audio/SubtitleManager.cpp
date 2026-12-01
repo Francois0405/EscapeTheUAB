@@ -42,6 +42,28 @@ namespace subtitles
 				l.cooldown = e.value("cooldown_seconds", 0.0f);
 				l.silentDuration = e.value("subtitle_duration_seconds", 4.0f);
 				l.once = e.value("once", false);
+				if (e.contains("face_sequence"))
+				{
+					const auto& seq = e.at("face_sequence");
+					l.faceFinal = seq.value("final", 10);
+					l.faceReturnDelay = seq.value("return_delay", 0.0f);
+					if (l.faceFinal < 0 || l.faceFinal > 12 || !std::isfinite(l.faceReturnDelay) || l.faceReturnDelay < 0)
+					{ error = "secuencia facial no valida en " + l.id; return false; }
+					for (const auto& entry : seq.at("stages"))
+					{
+						FaceStage stage;
+						stage.at = entry.at("at").get<float>();
+						stage.interval = entry.value("interval", 0.6f);
+						stage.variants = entry.at("variants").get<std::vector<int>>();
+						if (!std::isfinite(stage.at) || stage.at < 0 || !std::isfinite(stage.interval) || stage.interval < 0.25f || stage.variants.empty() ||
+							(!l.faceStages.empty() && stage.at <= l.faceStages.back().at) ||
+							std::any_of(stage.variants.begin(), stage.variants.end(), [](int v) { return v < 0 || v > 12; }))
+						{ error = "etapa facial no valida en " + l.id; return false; }
+						l.faceStages.push_back(std::move(stage));
+					}
+					if (l.faceStages.empty() || l.faceStages.front().at != 0.0f)
+					{ error = "secuencia facial debe comenzar en cero: " + l.id; return false; }
+				}
 				if (!std::isfinite(l.cooldown) || l.cooldown < 0 || !std::isfinite(l.silentDuration) || l.silentDuration <= 0)
 				{ error = "duracion o cooldown no valido en " + l.id; return false; }
 				if (e.contains("segments"))
@@ -117,6 +139,7 @@ namespace subtitles
 		const unsigned int previous = dialoguePlayback;
 		if (previous && stop) stop(previous);
 		elapsed = 0; lastPlayed.clear(); playedOnce.clear(); lastId.clear(); dialoguePlayback = 0; dialoguePriority = 0;
+		dialogueKey.clear(); dialogueEnded = -1.0f;
 		active.erase(std::remove_if(active.begin(), active.end(), [previous](const Active& a)
 			{ return !a.playback || (previous && a.playback == previous); }), active.end());
 	}
@@ -140,7 +163,30 @@ namespace subtitles
 		dialoguePlayback = missing ? 0u : play(line->audio);
 		if (!dialoguePlayback) active.push_back({line->audio, 0, line->silentDuration, missing});
 		dialoguePriority = line->priority;
+		dialogueKey = line->audio; dialogueStarted = elapsed; dialogueEnded = -1.0f;
 		lastPlayed[id] = elapsed; playedOnce.insert(id); lastId = id;
+		return true;
+	}
+
+	bool Manager::DialogueFace(const std::function<bool(unsigned int)>& isPlaying,
+		const std::function<float(unsigned int)>& cursorSeconds, int& face)
+	{
+		const auto found = lines.find(dialogueKey);
+		if (found == lines.end() || found->second.faceStages.empty()) return false;
+		const Line& line = found->second;
+		const bool playing = dialoguePlayback ? isPlaying(dialoguePlayback) : elapsed - dialogueStarted < line.silentDuration;
+		if (!playing)
+		{
+			if (dialogueEnded < 0) dialogueEnded = elapsed;
+			face = elapsed - dialogueEnded < line.faceReturnDelay ? line.faceFinal : 10;
+			if (face == 10 && elapsed - dialogueEnded >= line.faceReturnDelay) dialogueKey.clear();
+			return true;
+		}
+		const float t = dialoguePlayback ? std::max(0.0f, cursorSeconds(dialoguePlayback)) : elapsed - dialogueStarted;
+		const FaceStage* stage = &line.faceStages.front();
+		for (const auto& candidate : line.faceStages) if (candidate.at <= t) stage = &candidate; else break;
+		const auto index = static_cast<std::size_t>((t - stage->at) / stage->interval) % stage->variants.size();
+		face = stage->variants[index];
 		return true;
 	}
 

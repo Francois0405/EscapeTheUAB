@@ -151,8 +151,8 @@ void draw_Menu_ImGui()
 			physicsWorld, physicsScene, fallingCubeDemo, networkGame, sceneObjects, animatedObjects,
 			[] { startDemoDoor(); }, [] { toggleOpenXr(); }, retroSettings, subtitleManager,
 			[](const std::string& id, bool force) { return triggerHirityDialogue(id, force); },
-			[] { subtitleManager.ResetDialogue([](unsigned int id) { audioManager.stopOneShot(id); }); }, hiritiAnimator,
-			hirityAmbientEnabled(), hirityVoiceVolume() },
+			[] { subtitleManager.ResetDialogue([](unsigned int id) { audioManager.stopOneShot(id); }); hiritiAnimator.SetFaceVariant(10); }, hiritiAnimator,
+			hirityAmbientEnabled(), hirityVoiceVolume(), hirityAmbientInterval() },
 		// Subtitulos
 		{ subtitleManager, retroSettings, [](unsigned int id) { return audioManager.isPlaying(id); },
 			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); } },

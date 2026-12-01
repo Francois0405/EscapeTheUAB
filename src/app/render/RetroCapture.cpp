@@ -228,6 +228,11 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 		if (actual.charge >= 0.0f) grabSomething();
 		else if (physicsScene->HasGrab()) physicsScene->ReleaseGrab();
 	}
+	if (std::getenv("ENTORNVGI_HIRITY_CAPTURE_VARIANT"))
+	{
+		// Evita que la ayuda contextual tape la boca en las comparativas faciales.
+		currentInteractionTarget = {};
+	}
 	// Presentational fixture only: it sets the already-smoothed HUD state after gameplay update.
 	// It does not alter sprint/throw mechanics or provide gameplay QA.
 	if (actual.stamina >= 0.0f)

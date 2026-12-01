@@ -9,3 +9,4 @@ void updateAmbientSound(bool activo, float delta);
 bool triggerHirityDialogue(const std::string& id, bool force = false);
 bool& hirityAmbientEnabled();
 float& hirityVoiceVolume();
+float& hirityAmbientInterval();

@@ -10,6 +10,12 @@
 
 namespace subtitles
 {
+	struct FaceStage
+	{
+		float at = 0.0f;
+		float interval = 0.6f;
+		std::vector<int> variants;
+	};
 	struct Segment
 	{
 		float start = 0.0f;   // segundos del propio audio
@@ -33,6 +39,9 @@ namespace subtitles
 		float cooldown = 0.0f;
 		float silentDuration = 4.0f;
 		bool once = false;
+		std::vector<FaceStage> faceStages;
+		int faceFinal = 10;
+		float faceReturnDelay = 0.0f;
 	};
 
 	struct Visible
@@ -66,6 +75,8 @@ namespace subtitles
 		void Advance(float delta);
 		std::vector<Line> DialogueLines() const;
 		std::string IdForAudio(const std::string& path) const;
+		bool DialogueFace(const std::function<bool(unsigned int)>& isPlaying,
+			const std::function<float(unsigned int)>& cursorSeconds, int& face);
 		void ResetDialogue(const std::function<void(unsigned int)>& stop = {});
 
 		// Olvida lo que ya no suena y devuelve la linea de mayor prioridad (a igualdad, la mas
@@ -86,5 +97,8 @@ namespace subtitles
 		std::string lastId;
 		unsigned int dialoguePlayback = 0;
 		int dialoguePriority = 0;
+		std::string dialogueKey;
+		float dialogueStarted = 0.0f;
+		float dialogueEnded = -1.0f;
 	};
 }

@@ -128,6 +128,7 @@ namespace runtimeui
 		game::HiritiAnimator& hirityAnimator;
 		bool& hirityAmbientEnabled;
 		float& hirityVoiceVolume;
+		float& hirityAmbientInterval;
 	};
 
 	struct FrameContext
