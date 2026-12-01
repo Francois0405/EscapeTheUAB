@@ -164,6 +164,86 @@ int main()
 		comprobar(std::abs(vr::input::UpdateSnapTurn(snapNoMove, true, 0.5f)) < 1e-6f, "histeresis: 0.5 no dispara giro");
 	}
 
+	// --- VR-LOCO-05: giro suave (smooth turn) ---
+	{
+		using namespace vr::input;
+		const auto degrees = [](float radians) { return radians * 57.29577951f; };
+		TurnSettings settings;  // por defecto: smooth, 90 deg/s, zona muerta 0.15
+		comprobar(settings.mode == TurnMode::Smooth, "el modo por defecto es smooth turn");
+		comprobar(std::abs(settings.smoothDegreesPerSecond - 90.0f) < 1e-6f && std::abs(settings.deadzone - 0.15f) < 1e-6f,
+			"valores por defecto 90 deg/s y zona muerta 0.15");
+
+		// Independencia de la frecuencia: 1 s de deflexion completa da 90 grados a 72 y a 90 Hz (y a 60/120).
+		for (const int hz : {60, 72, 90, 120}) {
+			SnapTurnState st;
+			float total = 0.0f;
+			for (int i = 0; i < hz; ++i) total += UpdateTurn(st, settings, true, 1.0f, 1.0f / hz);
+			comprobar(std::abs(degrees(total) + 90.0f) < 0.01f, "1 s de stick a la derecha gira 90 grados a la derecha, sin depender de los FPS");
+		}
+		// Direccion: derecha => yaw negativo (gira a la derecha); izquierda => positivo.
+		comprobar(SmoothTurnRadians(1.0f, 0.01f, settings) < 0.0f, "stick a la derecha: yaw negativo (giro a la derecha)");
+		comprobar(SmoothTurnRadians(-1.0f, 0.01f, settings) > 0.0f, "stick a la izquierda: yaw positivo (giro a la izquierda)");
+		const glm::quat turnedRight = glm::angleAxis(SmoothTurnRadians(1.0f, 1.0f, settings), glm::vec3(0, 1, 0));
+		comprobar((turnedRight * glm::vec3(0, 0, -1)).x > 0.0f, "girar a la derecha mueve la mirada hacia +X (derecha del jugador)");
+		// Zona muerta y proporcionalidad.
+		comprobar(SmoothTurnRadians(0.15f, 0.1f, settings) == 0.0f && SmoothTurnRadians(-0.10f, 0.1f, settings) == 0.0f,
+			"dentro de la zona muerta no hay giro (sin deriva)");
+		const float half = SmoothTurnRadians(0.575f, 1.0f / 72.0f, settings);
+		const float full = SmoothTurnRadians(1.0f, 1.0f / 72.0f, settings);
+		comprobar(std::abs(half / full - 0.5f) < 1e-4f, "el giro es proporcional a la deflexion analogica tras la zona muerta");
+		// Rango de velocidad.
+		TurnSettings fast = settings; fast.smoothDegreesPerSecond = 500.0f;
+		TurnSettings slow = settings; slow.smoothDegreesPerSecond = 1.0f;
+		comprobar(std::abs(degrees(SmoothTurnRadians(1.0f, 0.05f, fast)) + 9.0f) < 0.01f, "velocidad maxima limitada a 180 deg/s");
+		comprobar(std::abs(degrees(SmoothTurnRadians(1.0f, 0.05f, slow)) + 2.25f) < 0.01f, "velocidad minima limitada a 45 deg/s");
+		// Parada al soltar / perder foco, y entradas invalidas.
+		SnapTurnState st;
+		comprobar(UpdateTurn(st, settings, true, 0.0f, 1.0f / 72.0f) == 0.0f, "stick centrado: el giro se detiene");
+		comprobar(UpdateTurn(st, settings, false, 1.0f, 1.0f / 72.0f) == 0.0f, "sin foco/seguimiento no hay giro");
+		comprobar(SmoothTurnRadians(NAN, 0.01f, settings) == 0.0f && SmoothTurnRadians(1.0f, NAN, settings) == 0.0f, "entradas no finitas no giran");
+		comprobar(std::abs(SmoothTurnRadians(1.0f, 5.0f, settings)) <= std::abs(SmoothTurnRadians(1.0f, 0.1f, settings)) + 1e-6f,
+			"un frame muy largo no produce un salto grande");
+
+		// Ausencia de traslaciones: tras girar de forma continua la cabeza sigue en su sitio y las manos giran con ella.
+		const glm::vec3 head(0.4f, 1.6f, -0.7f), offset(1.0f, 0.0f, 2.0f);
+		float yaw = 0.0f;
+		for (int i = 0; i < 90; ++i) yaw += UpdateTurn(st, settings, true, 1.0f, 1.0f / 90.0f);
+		const vr::space::RigPose h = vr::space::ApplyVirtualRig({head, glm::quat(1, 0, 0, 0)}, head, yaw, offset);
+		comprobar(glm::length(h.position - (head + offset)) < 1e-4f, "giro continuo: la cabeza no se desplaza");
+		const glm::vec3 handRaw = head + glm::vec3(0.25f, -0.35f, -0.45f);
+		const vr::space::RigPose hand = vr::space::ApplyVirtualRig({handRaw, glm::quat(1, 0, 0, 0)}, head, yaw, offset);
+		comprobar(std::abs(glm::length(hand.position - h.position) - glm::length(handRaw - head)) < 1e-4f, "giro continuo: la mano conserva su posicion relativa a la cabeza");
+		comprobar(glm::length((hand.orientation * glm::vec3(0, 0, -1)) - (h.orientation * glm::vec3(0, 0, -1))) < 1e-4f,
+			"giro continuo: el rayo de la mano gira igual que la mirada (sin yaw duplicado)");
+
+		// Giro y avance simultaneos: el avance sigue a la mirada ya girada y el giro no altera la magnitud.
+		const glm::quat gaze = glm::angleAxis(yaw, glm::vec3(0, 1, 0));
+		const glm::vec3 flat = vr::space::HorizontalHeadForward(gaze);
+		const glm::vec2 game2d(flat.x, -flat.z);  // plano horizontal del juego (x derecha, y adelante)
+		const glm::vec2 move = gameplay::player::VrMovementVector({0.0f, 1.0f}, game2d);
+		comprobar(std::abs(glm::length(move) - 1.0f) < 1e-5f && glm::length(move - game2d) < 1e-5f, "avanzar mientras se gira sigue la mirada actual");
+
+		// Snap turn sigue disponible como opcion de confort mediante UpdateTurn.
+		TurnSettings snapSettings; snapSettings.mode = TurnMode::Snap;
+		SnapTurnState snapState;
+		UpdateTurn(snapState, snapSettings, true, 0.0f, 1.0f / 72.0f);
+		comprobar(std::abs(degrees(UpdateTurn(snapState, snapSettings, true, 0.9f, 1.0f / 72.0f)) + 30.0f) < 1e-3f, "snap turn de 30 grados sigue disponible");
+		// Cambiar de snap a smooth no deja el giro armado ni produce un salto.
+		comprobar(UpdateTurn(snapState, settings, true, 0.0f, 1.0f / 72.0f) == 0.0f, "cambiar de modo no produce un giro espurio");
+
+		// Preferencias: ida y vuelta, limites y ciclo de velocidad.
+		TurnSettings saved; saved.mode = TurnMode::Snap; saved.smoothDegreesPerSecond = 135.0f; saved.deadzone = 0.2f;
+		const TurnSettings loaded = ParseTurnSettings(SerializeTurnSettings(saved));
+		comprobar(loaded.mode == TurnMode::Snap && std::abs(loaded.smoothDegreesPerSecond - 135.0f) < 1e-3f && std::abs(loaded.deadzone - 0.2f) < 1e-3f,
+			"las preferencias de giro se guardan y se leen");
+		const TurnSettings clamped = ParseTurnSettings("mode=smooth\nsmooth_degrees_per_second=9999\ndeadzone=-3\n");
+		comprobar(clamped.smoothDegreesPerSecond == 180.0f && clamped.deadzone >= 0.05f, "valores fuera de rango se limitan al leer");
+		comprobar(ParseTurnSettings("basura").mode == TurnMode::Smooth, "un archivo ilegible vuelve a smooth turn por defecto");
+		float speed = 45.0f; float seen[4];
+		for (float& value : seen) { speed = NextSmoothSpeed(speed); value = speed; }
+		comprobar(seen[0] == 90.0f && seen[1] == 135.0f && seen[2] == 180.0f && seen[3] == 45.0f, "el ciclo de velocidad recorre 45, 90, 135, 180");
+	}
+
 	// 1) Seleccion del modo: solo es VR si se pidio Y existe la sesion. Nunca "por accidente".
 	comprobar(ChooseGamePlayMode(false, OpenXrState::SessionCreated) == GamePlayMode::Screen, "sin pedir VR se juega en pantalla aunque haya sesion");
 	comprobar(ChooseGamePlayMode(true, OpenXrState::NoRuntime) == GamePlayMode::Screen, "VR pedido sin runtime: pantalla");

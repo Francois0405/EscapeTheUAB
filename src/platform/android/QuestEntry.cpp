@@ -14,6 +14,7 @@
 #include "src/vr/VrSpaceTransforms.h"
 #include "src/gameplay/player/VrMovement.h"
 #include "src/gameplay/interaction/InteractionRuntime.h"
+#include "src/platform/android/PlatformPaths.h"
 #include "src/platform/android/QuestPerf.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
@@ -27,6 +28,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
+#include <fstream>
+#include <sstream>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -49,7 +53,8 @@ constexpr float kFarPlane = 100.0f;
 struct QuestInputFrame {
 	vr::input::Stick move;
 	bool moveActive{}, turnActive{};
-	float snapTurnRadians{};
+	float turnStickX{};
+	vr::input::ButtonEdges leftStickClick, rightStickClick;
 	vr::input::ButtonEdges leftTrigger, rightTrigger, leftGrip, rightGrip;
 	bool leftTriggerActive{}, rightTriggerActive{}, leftGripActive{}, rightGripActive{};
 	XrPosef aimPose[2]{};
@@ -228,6 +233,7 @@ public:
 
 	void Initialize(android_app* app)
 	{
+		LoadTurnSettings(entornvgi::platform::android::InternalFilesPath(*app));
 		InitializeLoader(app);
 		CreateInstance(app);
 		CreateSystem();
@@ -277,13 +283,6 @@ public:
 
 	bool IsSessionRunning() const { return sessionRunning_; }
 	const QuestInputFrame& Input() const { return input_; }
-	float ConsumeSnapTurnRadians()
-	{
-		const float turn = input_.snapTurnRadians;
-		input_.snapTurnRadians = 0.0f;
-		return turn;
-	}
-
 	bool LoadSceneBundle(const std::string& scenePath, std::string& error)
 	{
 		return sceneRenderer_.Load(scenePath, error);
@@ -356,12 +355,13 @@ public:
 		mark(perfPoll_);
 		handRenderer_.Update(frameState.predictedDisplayTime, appSpace_);
 		mark(perfHands_);
-		virtualYawRadians_ += ConsumeSnapTurnRadians();
 		float deltaSeconds = 0.0f;
 		if (lastDisplayTime_ != 0 && frameState.predictedDisplayTime > lastDisplayTime_)
 			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
 		lastDisplayTime_ = frameState.predictedDisplayTime;
 		deltaSeconds = std::min(deltaSeconds, 0.1f);
+		ApplyTurnPreferenceButtons();
+		virtualYawRadians_ += vr::input::UpdateTurn(snapTurnState_, turnSettings_, input_.turnActive, input_.turnStickX, deltaSeconds);
 
 		std::array<XrCompositionLayerProjectionView, 2> projectionViews{};
 		XrCompositionLayerProjection projectionLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
@@ -485,6 +485,8 @@ public:
 		if (rightControllerSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightControllerSpace_);
 		if (leftAimSpace_ != XR_NULL_HANDLE) xrDestroySpace(leftAimSpace_);
 		if (rightAimSpace_ != XR_NULL_HANDLE) xrDestroySpace(rightAimSpace_);
+		if (leftStickClickAction_ != XR_NULL_HANDLE) xrDestroyAction(leftStickClickAction_);
+		if (rightStickClickAction_ != XR_NULL_HANDLE) xrDestroyAction(rightStickClickAction_);
 		if (leftGripAction_ != XR_NULL_HANDLE) xrDestroyAction(leftGripAction_);
 		if (rightGripAction_ != XR_NULL_HANDLE) xrDestroyAction(rightGripAction_);
 		if (leftTriggerAction_ != XR_NULL_HANDLE) xrDestroyAction(leftTriggerAction_);
@@ -785,6 +787,11 @@ private:
 		createAction(XR_ACTION_TYPE_FLOAT_INPUT, rightHandPath_, "right_trigger", "Right trigger", rightTriggerAction_);
 		createAction(XR_ACTION_TYPE_FLOAT_INPUT, leftHandPath_, "left_grip", "Left grip", leftGripAction_);
 		createAction(XR_ACTION_TYPE_FLOAT_INPUT, rightHandPath_, "right_grip", "Right grip", rightGripAction_);
+		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_stick_click", "Left stick click", leftStickClickAction_);
+		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_stick_click", "Right stick click", rightStickClickAction_);
+		XrPath leftStickClick = XR_NULL_PATH, rightStickClick = XR_NULL_PATH;
+		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/thumbstick/click", &leftStickClick), "xrStringToPath(left stick click)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/thumbstick/click", &rightStickClick), "xrStringToPath(right stick click)", instance_);
 
 		const XrActionSuggestedBinding bindings[]{
 			{leftControllerPoseAction_, leftGripPose},
@@ -792,7 +799,8 @@ private:
 			{leftAimAction_, leftAimPose}, {rightAimAction_, rightAimPose},
 			{leftMoveAction_, leftThumbstick}, {rightTurnAction_, rightThumbstick},
 			{leftTriggerAction_, leftTriggerValue}, {rightTriggerAction_, rightTriggerValue},
-			{leftGripAction_, leftSqueezeValue}, {rightGripAction_, rightSqueezeValue}
+			{leftGripAction_, leftSqueezeValue}, {rightGripAction_, rightSqueezeValue},
+			{leftStickClickAction_, leftStickClick}, {rightStickClickAction_, rightStickClick}
 		};
 		XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
 		suggested.interactionProfile = touchProfile;
@@ -862,13 +870,16 @@ private:
 			input_.aimPose[1], input_.aimTracked[1], "right aim", loggedRightAim_);
 		input_.moveActive = input_.moveActive && controllerPoseValid_[0];
 		input_.turnActive = input_.turnActive && controllerPoseValid_[1];
-		input_.snapTurnRadians = vr::input::UpdateSnapTurn(snapTurnState_, input_.turnActive, rightStick.x);
+		input_.turnStickX = input_.turnActive ? rightStick.x : 0.0f;
+		PollBooleanButton(leftStickClickAction_, leftHandPath_, leftStickClickDown_, input_.leftStickClick);
+		PollBooleanButton(rightStickClickAction_, rightHandPath_, rightStickClickDown_, input_.rightStickClick);
 	}
 
 	void NeutralizeInput()
 	{
 		input_ = {};
 		leftTriggerDown_ = rightTriggerDown_ = leftGripDown_ = rightGripDown_ = false;
+		leftStickClickDown_ = rightStickClickDown_ = false;
 		vr::input::UpdateSnapTurn(snapTurnState_, false, 0.0f);
 		controllerPoseValid_[0] = controllerPoseValid_[1] = false;
 		throwChargeActive_ = false;
@@ -1017,6 +1028,59 @@ private:
 		}
 		output = vr::input::ApplyRadialDeadzone(state.currentState.x, state.currentState.y, 0.15f);
 		return true;
+	}
+
+	void PollBooleanButton(XrAction action, XrPath hand, bool& previous, vr::input::ButtonEdges& output)
+	{
+		XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
+		info.action = action;
+		info.subactionPath = hand;
+		XrActionStateBoolean state{XR_TYPE_ACTION_STATE_BOOLEAN};
+		const XrResult result = xrGetActionStateBoolean(session_, &info, &state);
+		const bool active = XR_SUCCEEDED(result) && state.isActive == XR_TRUE;
+		output = vr::input::UpdateButton(active, active && state.currentState == XR_TRUE, previous);
+	}
+
+	void LoadTurnSettings(const std::string& directory)
+	{
+		turnSettingsPath_ = directory + "/vr_turn_settings.ini";
+		std::ifstream file(turnSettingsPath_);
+		if (file) {
+			std::ostringstream text; text << file.rdbuf();
+			turnSettings_ = vr::input::ParseTurnSettings(text.str());
+		}
+		char message[160];
+		std::snprintf(message, sizeof(message), "Turn preferences: %s, %.0f deg/s, dead zone %.2f%s",
+			turnSettings_.mode == vr::input::TurnMode::Snap ? "snap" : "smooth",
+			turnSettings_.smoothDegreesPerSecond, turnSettings_.deadzone, file ? " (loaded)" : " (defaults)");
+		Log(ANDROID_LOG_INFO, message);
+	}
+
+	void SaveTurnSettings() const
+	{
+		if (turnSettingsPath_.empty()) return;
+		std::ofstream file(turnSettingsPath_, std::ios::trunc);
+		if (file) file << vr::input::SerializeTurnSettings(turnSettings_);
+	}
+
+	// Right stick click: smooth <-> snap. Left stick click: smooth speed 45/90/135/180 deg/s. Persisted.
+	void ApplyTurnPreferenceButtons()
+	{
+		bool changed = false;
+		if (input_.rightStickClick.pressed) {
+			turnSettings_.mode = turnSettings_.mode == vr::input::TurnMode::Smooth ? vr::input::TurnMode::Snap : vr::input::TurnMode::Smooth;
+			changed = true;
+		}
+		if (input_.leftStickClick.pressed) {
+			turnSettings_.smoothDegreesPerSecond = vr::input::NextSmoothSpeed(turnSettings_.smoothDegreesPerSecond);
+			changed = true;
+		}
+		if (!changed) return;
+		SaveTurnSettings();
+		char message[128];
+		std::snprintf(message, sizeof(message), "Turn preferences changed: %s, %.0f deg/s",
+			turnSettings_.mode == vr::input::TurnMode::Snap ? "snap" : "smooth", turnSettings_.smoothDegreesPerSecond);
+		Log(ANDROID_LOG_INFO, message);
 	}
 
 	void PollAnalogButton(XrAction action, XrPath hand, bool& previous, vr::input::ButtonEdges& output, bool& active)
@@ -1250,6 +1314,10 @@ private:
 	vr::input::SnapTurnState snapTurnState_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
 	bool throwChargeActive_{};
+	vr::input::TurnSettings turnSettings_{};
+	std::string turnSettingsPath_;
+	XrAction leftStickClickAction_{XR_NULL_HANDLE}, rightStickClickAction_{XR_NULL_HANDLE};
+	bool leftStickClickDown_{}, rightStickClickDown_{};
 	entornvgi::platform::android::PerfSeries perfPeriod_, perfWait_, perfSim_, perfRender_, perfEnd_, perfGpu_, perfPoll_, perfHands_, perfAnim_, perfInteract_, perfPhysics_, perfNet_;
 	entornvgi::platform::android::PerfClock::time_point perfLastFrameStart_{};
 	entornvgi::platform::android::GpuTimer gpuTimer_;
