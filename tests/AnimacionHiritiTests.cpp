@@ -25,6 +25,36 @@ int main()
 	const glm::vec3 centro(0.0f, 5.0f, 0.0f);
 	const glm::vec3 haciaHiriti(0.0f, 1.0f, 0.0f);
 	game::HiritiAnimator hiriti;
+	game::HiritiAnimator mirada;
+	const glm::vec3 objetivoMirada(3.0f, 0.0f, 1.0f);
+	mirada.UpdateVisualGaze(objetivoMirada, true, false, 0.016f);
+	const auto inicial = mirada.VisualGaze();
+	comprobar(mirada.HasGaze() && glm::dot(inicial * glm::vec3(0, 1, 0), glm::normalize(objetivoMirada)) < 0.9f,
+		"la mirada empieza gradualmente sin giro instantaneo");
+	for (int i = 0; i < 240; ++i) mirada.UpdateVisualGaze(objetivoMirada, true, false, 0.016f);
+	const auto estable = mirada.VisualGaze();
+	comprobar(glm::dot(estable * glm::vec3(0, 1, 0), glm::normalize(objetivoMirada)) > 0.99f,
+		"la mirada converge hacia el objetivo elevado");
+	mirada.UpdateVisualGaze(glm::vec3(-1, 0, 0), true, true, 0.1f);
+	comprobar(mirada.GazeWeight() < 1.0f, "al manipularlo el peso de mirada decrece suavemente");
+	comprobar(std::abs(glm::dot(estable, mirada.VisualGaze())) > 0.99999f,
+		"la manipulacion congela la orientacion visual");
+	mirada.UpdateVisualGaze(glm::vec3(-1, 0, 0), false, false, 0.1f);
+	comprobar(std::abs(glm::dot(estable, mirada.VisualGaze())) > 0.99999f,
+		"sin objetivo se conserva la ultima direccion");
+	for (int i = 0; i < 80; ++i) mirada.UpdateVisualGaze(glm::vec3(0), false, false, 0.1f);
+	comprobar(glm::dot(mirada.VisualGaze() * glm::vec3(0, 1, 0), glm::vec3(0, 1, 0)) > 0.9f,
+		"tras perder el objetivo la mirada retorna suavemente a la orientacion neutral");
+	const auto antesDesactivar = mirada.VisualGaze();
+	mirada.GazeEnabled() = false;
+	mirada.UpdateVisualGaze(glm::vec3(-1, 0, 0), true, false, 0.1f);
+	comprobar(std::abs(glm::dot(antesDesactivar, mirada.VisualGaze())) > 0.99999f,
+		"desactivar mirada detiene la actualizacion visual");
+	mirada.UpdateGazeTarget(7, 0xffff, 0.1f);
+	mirada.UpdateGazeTarget(0xffff, 0xffff, 4.0f);
+	comprobar(mirada.GazeTargetPeer() == 7, "se mantiene el ultimo propietario tras soltar");
+	mirada.UpdateGazeTarget(0xffff, 0xffff, 1.1f);
+	comprobar(mirada.GazeTargetPeer() == 0xffff, "el objetivo vuelve a local tras el intervalo");
 
 	comprobar(!hiriti.Update(false, origen, haciaHiriti, centro, 0.2f),
 		"no se descubre mientras no se permite descubrir");

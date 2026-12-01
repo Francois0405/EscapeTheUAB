@@ -5,6 +5,8 @@
 #include <array>
 #include <cmath>
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <cstdint>
 #include <limits>
 
 namespace game
@@ -37,11 +39,59 @@ namespace game
 
 		bool IsFollowSuspended() const { return m_seguimientoSuspendido; }
 		bool IsDiscovered() const { return m_descubierto; }
+		bool& GazeEnabled() { return m_gazeEnabled; }
+		bool GazeEnabled() const { return m_gazeEnabled; }
+		float& GazeSpeed() { return m_gazeSpeed; }
+		bool& AutomaticExpressions() { return m_automaticExpressions; }
+		bool AutomaticExpressions() const { return m_automaticExpressions; }
+		bool HasGaze() const { return m_hasGaze; }
+		float GazeWeight() const { return m_gazeWeight; }
+		glm::quat VisualGaze() const { return m_gaze; }
+		std::uint16_t GazeTargetPeer() const { return m_gazeTargetPeer; }
+		void SetGazeTargetPeer(std::uint16_t peer) { m_gazeTargetPeer = peer; }
+		void UpdateGazeTarget(std::uint16_t owner, std::uint16_t unassigned, float delta)
+		{
+			if (owner != unassigned) { m_gazeTargetPeer = owner; m_gazePeerHold = 5.0f; }
+			else if (std::isfinite(delta) && delta > 0.0f && m_gazePeerHold > 0.0f)
+			{
+				m_gazePeerHold -= delta;
+				if (m_gazePeerHold <= 0.0f) m_gazeTargetPeer = unassigned;
+			}
+		}
+		// Purely visual rotation: local +Y is the imported face, Z is game up.
+		void UpdateVisualGaze(const glm::vec3& direction, bool targetAvailable, bool frozen, float delta)
+		{
+			if (!std::isfinite(delta) || delta <= 0.0f) return;
+			// Weight eases visual gaze in/out so physics rotation takes over smoothly when held/thrown.
+			const float step = std::min(delta, 0.1f) * 5.0f;
+			const bool apply = m_gazeEnabled && !frozen;
+			m_gazeWeight = apply ? std::min(1.0f, m_gazeWeight + step) : std::max(0.0f, m_gazeWeight - step);
+			if (!apply) return;
+			if (!targetAvailable)
+			{
+				if (!m_hasGaze) return;
+				m_gazeMissing += delta;
+				if (m_gazeMissing > 4.0f)
+					m_gaze = glm::normalize(glm::slerp(m_gaze, glm::quat(1, 0, 0, 0), 1.0f - std::exp(-std::min(delta, 0.1f))));
+				return;
+			}
+			if (!std::isfinite(direction.x) || !std::isfinite(direction.y) || !std::isfinite(direction.z)) return;
+			m_gazeMissing = 0.0f;
+			const float horizontal = glm::length(glm::vec2(direction.x, direction.y));
+			if (horizontal < 1.0e-4f) return;
+			const float yaw = std::atan2(-direction.x, direction.y);
+			const float pitch = std::clamp(std::atan2(direction.z, horizontal), -1.05f, 1.05f);
+			const glm::quat desired = glm::angleAxis(yaw, glm::vec3(0, 0, 1)) * glm::angleAxis(pitch, glm::vec3(1, 0, 0));
+			const float speed = std::isfinite(m_gazeSpeed) ? std::clamp(m_gazeSpeed, 0.1f, 10.0f) : 3.0f;
+			const float blend = 1.0f - std::exp(-speed * std::min(delta, 0.1f));
+			m_gaze = glm::normalize(glm::slerp(m_gaze, desired, blend));
+			m_hasGaze = true;
+		}
 		int FaceVariant() const { return m_faceVariant; }
 		void SetFaceVariant(int value) { m_faceVariant = std::clamp(value, 0, 12); m_faceRemaining = 0.0f; }
 		void ReactFace(int value, float seconds)
 		{
-			if (!std::isfinite(seconds) || seconds <= 0.0f) return;
+			if (!m_automaticExpressions || !std::isfinite(seconds) || seconds <= 0.0f) return;
 			m_faceVariant = std::clamp(value, 0, 12); m_faceRemaining = seconds;
 		}
 		void AdvanceFace(float delta)
@@ -210,6 +260,7 @@ namespace game
 
 		void Reset()
 		{
+			m_gaze = glm::quat(1, 0, 0, 0); m_hasGaze = false; m_gazeWeight = 0.0f; m_gazeTargetPeer = 0xffff; m_gazePeerHold = 0.0f; m_gazeMissing = 0.0f;
 			m_faceVariant = 10;
 			m_faceRemaining = 0.0f;
 			m_descubierto = false;
@@ -243,6 +294,15 @@ namespace game
 
 		bool m_descubierto = false;
 		int m_faceVariant = 10;
+		glm::quat m_gaze = glm::quat(1, 0, 0, 0);
+		bool m_hasGaze = false;
+		float m_gazeWeight = 0.0f;
+		bool m_gazeEnabled = true;
+		bool m_automaticExpressions = true;
+		float m_gazeSpeed = 3.0f;
+		std::uint16_t m_gazeTargetPeer = 0xffff;
+		float m_gazePeerHold = 0.0f;
+		float m_gazeMissing = 0.0f;
 		float m_faceRemaining = 0.0f;
 		bool m_esperandoAgarrame = false;
 		bool m_agarrado = false;

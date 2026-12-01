@@ -148,7 +148,7 @@ namespace game::hiriti
 			networkGame.DynamicOwner(idHiriti) != netgame::kSinDueno;
 		const bool jugadorManipulaHiriti = physicsScene->HeldDynamicObject(indice) || propietarioRed;
 		const bool puedeSeguir = hiritiAnimator.UpdateFollowSuspension(
-			jugadorManipulaHiriti, velocidadHiriti, puedeProcesarColisiones ? delta : 0.0f);
+			jugadorManipulaHiriti, velocidadHiriti, delta);
 		const int varianteDanio = hiritiAnimator.UpdateContact(
 			puedeProcesarColisiones && physicsScene->HasDynamicObjectContact(indice));
 		if (varianteDanio >= 0)
@@ -163,6 +163,32 @@ namespace game::hiriti
 
 		glm::vec3 centro = hiriti->position;
 		physicsScene->DynamicObjectPosition(indice, centro);
+		const net::PeerId owner = networkGame.IsActive() ? networkGame.DynamicOwner(idHiriti) : netgame::kSinDueno;
+		hiritiAnimator.UpdateGazeTarget(owner, netgame::kSinDueno, delta);
+		glm::vec3 ojos(0.0f);
+		bool objetivoDisponible = false;
+		const net::PeerId objetivo = hiritiAnimator.GazeTargetPeer();
+		if (networkGame.IsActive() && objetivo != netgame::kSinDueno && objetivo != networkGame.LocalPeerId())
+		{
+			net::PoseEntry remota;
+			if (networkGame.PoseOfPeer(objetivo, remota)) { ojos = netgame::PositionOfPose(remota.head); objetivoDisponible = true; }
+		}
+		else if (physicsWorld.HasPlayerBody())
+		{
+			ojos = physicsWorld.PlayerFeetPosition() + glm::vec3(0, 0, physicsWorld.PlayerEyeHeight());
+			objetivoDisponible = true;
+		}
+		if (objetivoDisponible && hiritiAnimator.GazeEnabled())
+		{
+			const glm::vec3 haciaOjos = ojos - centro;
+			const float distancia = glm::length(haciaOjos);
+			if (!std::isfinite(distancia) || distancia > 10.0f || distancia < 1.0e-4f)
+				objetivoDisponible = false;
+			else if (physicsScene->DynamicObjectObstacleDistanceOnRay(indice, centro, haciaOjos, distancia) < distancia - 0.6f)
+				objetivoDisponible = false;
+		}
+		hiritiAnimator.UpdateVisualGaze(ojos - centro, objetivoDisponible && hiritiAnimator.IsDiscovered(),
+			jugadorManipulaHiriti || !puedeSeguir, delta);
 		if (grabTraceEnabled())
 		{
 			static double ultimaMuestraHiriti = 0.0;

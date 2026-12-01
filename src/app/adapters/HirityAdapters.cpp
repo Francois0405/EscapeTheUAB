@@ -132,7 +132,8 @@ void updateAmbientSound(bool activo, float delta)
 		subtitleManager.Advance(delta);
 		hiritiAnimator.AdvanceFace(delta);
 		int face = 10;
-		if (subtitleManager.DialogueFace([](unsigned int id) { return audioManager.isPlaying(id); },
+		if (!hiritiAnimator.AutomaticExpressions()) faceSequenceActive = false;
+		else if (subtitleManager.DialogueFace([](unsigned int id) { return audioManager.isPlaying(id); },
 			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); }, face))
 		{
 			hiritiAnimator.SetFaceVariant(face);

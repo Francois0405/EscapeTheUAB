@@ -69,7 +69,17 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 
 	ImGui::Begin("Hirity");
 	int face = context.hirityAnimator.FaceVariant();
-	if (ImGui::SliderInt("Variante local (0-12)", &face, 0, 12)) context.hirityAnimator.SetFaceVariant(face);
+	ImGui::Checkbox("Mirar al jugador", &context.hirityAnimator.GazeEnabled());
+	ImGui::SliderFloat("Velocidad de mirada", &context.hirityAnimator.GazeSpeed(), 0.1f, 10.0f, "%.1f");
+	if (context.hirityAnimator.GazeTargetPeer() == 0xffff)
+		ImGui::TextUnformatted("Objetivo visual: jugador local");
+	else ImGui::Text("Objetivo visual: peer %u", static_cast<unsigned>(context.hirityAnimator.GazeTargetPeer()));
+	ImGui::Checkbox("Expresiones automaticas", &context.hirityAnimator.AutomaticExpressions());
+	if (ImGui::SliderInt("Variante local (0-12)", &face, 0, 12))
+	{
+		context.hirityAnimator.AutomaticExpressions() = false;
+		context.hirityAnimator.SetFaceVariant(face);
+	}
 	ImGui::TextUnformatted("Requiere modelos locales importados; sin ellos se usa Hiriti.obj.");
 	ImGui::Checkbox("Sonidos ambientales de Hirity", &context.hirityAmbientEnabled);
 	ImGui::SliderFloat("Volumen de Hirity", &context.hirityVoiceVolume, 0.0f, 1.0f, "%.2f");
@@ -89,7 +99,11 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 		ImGui::TextWrapped("%s", dialogues[selected].text.c_str());
 		std::error_code error;
 		ImGui::Text("Grabacion: %s", std::filesystem::is_regular_file(dialogues[selected].audio, error) ? "disponible" : "pendiente");
-		if (ImGui::Button("Previsualizar frase")) context.triggerHirityDialogue(dialogues[selected].id, true);
+		if (ImGui::Button("Previsualizar frase"))
+		{
+			context.hirityAnimator.AutomaticExpressions() = true;
+			context.triggerHirityDialogue(dialogues[selected].id, true);
+		}
 	}
 	if (ImGui::Button("Reiniciar historial de dialogos")) context.resetHirityDialogue();
 	ImGui::End();

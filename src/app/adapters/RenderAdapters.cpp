@@ -142,6 +142,8 @@ void dibuixa_Escena()
 		.phoneScale = phoneScale,
 		.sceneObjects = sceneObjects,
 		.hirityFaceVariant = hiritiAnimator.FaceVariant(),
+		.hirityGazeWeight = hiritiAnimator.HasGaze() ? hiritiAnimator.GazeWeight() : 0.0f,
+		.hirityGazeRotation = hiritiAnimator.VisualGaze(),
 		.roomModels = roomModels,
 		.sceneEditor = sceneEditor,
 		.physicsScene = physicsScene,
