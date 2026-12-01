@@ -2,7 +2,7 @@
 
 Actualizado: 2026-12-01. Objetivo de entrega: 2026-12-18. Coordinación local, sin push, PR, publicación ni cambios a `master`.
 
-APK candidato actual del código `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d`: Gradle compiló arm64-v8a tras corregir la interpretación sRGB de texturas de color; firma, manifest, ABI y bundle se verificaron. El APK sigue preservado en `build/quest-artifacts/`. Windows Debug/Release configuraron y compilaron sin trabajo pendiente; CTest terminó 26/26 en ambos. ADB 37.0.3 detecta una Quest pero informa `unauthorized`; no se instala ni arranca hasta que el propietario acepte la clave ADB. La inspección visual, mandos, manos, colisiones y puertas siguen pendientes de prueba física.
+APK actual: se compiló e instaló en la Quest autorizada `app-local-debug-mtl-whitespace-fix.apk` desde HEAD `bcb69ba` más el fix local de referencias OBJ `mtllib` (SHA-256 `b0a3c3bfc54b2cf70ea54b7d4e5684d3fca151190f44fe6f2701f8bae05c2f04`). Carlos reporta en el candidato anterior manos visibles, tirones y texturas ausentes de mesas/pizarra. La nueva instalación cargó la escena según logcat, pero su respuesta visual aún no está confirmada; en esa captura de logs no se observó transición OpenXR `READY`. Locomoción, colisiones, objetos, puerta y puzzle siguen pendientes de resultado manual. Windows Debug/Release y CTest 26/26 se validaron antes del cambio Android-only.
 
 ## Alcance
 

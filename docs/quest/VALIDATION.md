@@ -2,7 +2,7 @@
 
 Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o reporte humano verificable. La preparación del APK, la compilación y la ejecución física son estados separados.
 
-## Comprobación del candidato actual `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d` (2026-12-01)
+## Comprobación del APK sRGB previo `ed0ead3` (2026-12-01)
 
 | Capa | Resultado | Evidencia y límite |
 |---|---|---|
@@ -12,7 +12,22 @@ Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o rep
 | Recursos | PASS — paquete | `packageQuestAssets` incluyó 146 archivos (36,476,389 bytes), bundle SHA-256 `159c1f82b94ea7a4c81be6614131ffda5b5bb1c75916d2e7191be0274b20e971`. Tests `test_package_quest_assets.py`: 2/2; VS project `--check`: 103 fuentes. |
 | Corrección sRGB | COMPILED; VISUAL PENDING | PNG/OBJ diffuse y GLB base color usan `GL_SRGB8_ALPHA8`; OpenXR selecciona sRGB swapchain cuando está disponible. Este ajuste es una corrección basada en las reglas GLES/OpenXR; falta comparar el resultado dentro del visor. |
 | Windows Debug/Release y CTest | PASS — repetido 2026-12-01 | Para el candidato `ed0ead3` (el HEAD posterior `cbd9cdf` solo añade documentación): `run-windows.ps1 -Configuration Debug -BuildDirectory build/q-debug -NoRun` y `... Release ...` completaron con MSVC 19.51/vcpkg, ambos con `ninja: no work to do`; CTest explícito regresó 0 y **26/26** en cada configuración. Incluye `OpenXRTests`, `VistaVRTests`, `PhysicsTests` y `NetJuegoTests`. No se inició la aplicación. |
-| ADB / Quest | PENDIENTE — autorización en visor | ADB 37.0.3 `devices -l` detectó una Quest con estado `unauthorized`. No se consultaron propiedades ni se instaló/arrancó el APK. El propietario debe aceptar el diálogo de depuración USB; imagen, controles, tracking, manos, colisiones, puertas, puzles y estabilidad siguen sin resultado físico. |
+| Quest 3 — instalación/arranque | PASS — runtime inicial | ADB 37.0.3 detectó `Quest_3`; `adb -s <serial> install -r` devolvió `Success` y `am start -n org.escapetheuab.game.local/android.app.NativeActivity` inició la app. A las 19:39 la NativeActivity seguía arriba/en foco. `dumpsys package` mostró `0.1.0-dev`, versionCode 1. Se extrajo el `base.apk` instalado y su SHA-256 coincide byte por byte con el artefacto preservado: `95f90158b9e07d36a82234ac6491140151f52de896afe3dc8d5cd4049bb054b3`. |
+| Quest 3 — OpenXR/GLES/escena | PASS — envío estéreo observado | Logcat: runtime Oculus `210.137.0`, EGL 1.5/GLES 3.2, sesión OpenXR, swapchain de 2 vistas `1680x1760` con 3 imágenes y proyección estéreo enviada. Cargó escena de 149 objetos y 161 colliders Bullet en spawn `(-3.75, -16.65, -3.05)`; cinco texturas PNG informaron carga correcta. Consulta de `AndroidRuntime:E` y `EntornVGI_quest:E` sin líneas. No prueba por sí sola comodidad, fidelidad de materiales ni partida manual. |
+| Captura Quest | EVIDENCIA — revisión humana pendiente | Captura ADB de la salida estéreo: `build/quest-artifacts/quest3-candidate-ed0ead3-20261201.png`, 6,617,498 bytes, SHA-256 `3d1418230b3a4ba6233c284d4791bd232668de04000f9f034ba6a9051d5c96ef`. Se distinguen ambos ojos y el escenario; algunas superficies se ven muy claras. Carlos debe juzgar dentro del visor la iluminación, texturas y legibilidad antes de aceptar Q-110. |
+| Quest 3 — resultado humano del APK sRGB | FALLOS CONFIRMADOS | Carlos informó manos visibles/correctas, imagen entrecortada y texturas de mesas y pizarra ausentes. No indicó resultados de locomoción, giro, colisión, agarre/soltar/lanzamiento, puerta ni puzzle; no se marcan como probados. |
+
+## Sesión actual de hardware (2026-12-01) — corrección OBJ `mtllib`
+
+| Capa | Resultado | Evidencia y límite |
+|---|---|---|
+| Cambio renderer | IMPLEMENTADO | `QuestSceneRenderer.cpp` separa referencias de varios `mtllib` mediante el tokenizer MTL y recorta espacios finales/CRLF en nombres `newmtl` y `usemtl`. Corrige referencias como `mtllib desk.mtl ` y `mtllib table.mtl ` que antes resolvían a rutas inexistentes en Linux/Android. No cambia assets ni la escena. |
+| Android build | PASS | `tools/quest-android-environment.ps1 -ToolchainRoot U:\Android\EscapeTheUAB\QuestNative -BuildApk`; Gradle `BUILD SUCCESSFUL`, CMake recompiló `arm64-v8a`; el empaquetador incluyó 146 archivos y bundle SHA `159c1f82b94ea7a4c81be6614131ffda5b5bb1c75916d2e7191be0274b20e971`. |
+| APK nuevo | PASS — identidad | `build/quest-artifacts/app-local-debug-mtl-whitespace-fix.apk`, `0.1.0-dev`/versionCode 1, 45,633,514 bytes, SHA-256 `b0a3c3bfc54b2cf70ea54b7d4e5684d3fca151190f44fe6f2701f8bae05c2f04`; firma v2 válida, package local. Compilado desde HEAD `bcb69baa5935f46aba134171b95c7c0ef7394bae` más el cambio local de `QuestSceneRenderer.cpp` cuyo SHA-256 es `747ecb5c514460165088914c37ca97f8ce08a921a34cf91661cdb904dd2928f4`. |
+| Instalación Quest 3 | PASS | ADB autorizado; `install -r` devolvió `Success`, NativeActivity lanzada. APK instalado extraído de `pm path`; coincide byte a byte con candidato (mismo SHA y 45,633,514 bytes). Runtime Oculus 210.137.0, EGL 1.5/GLES 3.2; logs muestran sesión/swapchain estéreo `1680x1760`, carga validada de 146 assets, 149 objetos y 161 colliders. |
+| Render y manos — revisión humana | FALLO/PARCIAL | Resultado humano para la versión sRGB inmediatamente anterior: ambas manos se ven bien; imagen entrecortada; mesas y pizarra sin textura. La corrección OBJ debería recuperar los materiales de mesas, pero la respuesta visual tras instalarla aún no se ha recibido. La pizarra tiene otra referencia MTL/PNG y queda pendiente de diagnóstico. |
+| Ciclo OpenXR nuevo | INCOMPLETO | Logcat de la reinstalación muestra inicialización, swapchain y estado de sesión `IDLE`; no capturó en esta consulta una transición `READY` ni eventos frescos de carga de texturas. La instalación/arranque Android no equivale por sí sola a una sesión VR visible estable. No declarar estabilidad ni textura corregida. |
+| Pruebas de juego | PENDIENTE salvo manos | Movimiento, giro derecho, pared, agarrar/soltar/lanzar, puerta y puzzle no fueron reportados. No inferir PASS. |
 
 ## Sesión actual (2026-12-01) — APK de fuentes Quest Native `5382d5a45a9a38bb432f9d4f335a05e6531e2d73`
 

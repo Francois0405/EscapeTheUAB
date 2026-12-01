@@ -70,6 +70,12 @@ std::vector<std::string> SplitMtlArguments(std::string_view text)
 	return arguments;
 }
 
+std::string TrimMtlWhitespace(std::string value)
+{
+	while (!value.empty() && std::isspace(static_cast<unsigned char>(value.back()))) value.pop_back();
+	return value;
+}
+
 std::string MtlMapFilename(std::string_view remainder)
 {
 	const std::vector<std::string> tokens = SplitMtlArguments(remainder);
@@ -213,7 +219,7 @@ std::map<std::string, MaterialData> LoadMtl(const std::filesystem::path& path)
 		std::istringstream stream(line);
 		std::string command;
 		if (!(stream >> command) || command.starts_with('#')) continue;
-		if (command == "newmtl") { std::getline(stream >> std::ws, current); materials.try_emplace(current); }
+		if (command == "newmtl") { std::getline(stream >> std::ws, current); current = TrimMtlWhitespace(std::move(current)); materials.try_emplace(current); }
 		else if (command == "Kd" && !current.empty()) {
 			auto& color = materials[current].diffuse;
 			stream >> color.r >> color.g >> color.b;
@@ -253,8 +259,14 @@ bool LoadObj(const std::filesystem::path& path, ObjModel& model, std::string& er
 		if (command == "v") { glm::vec3 value{}; if (stream >> value.x >> value.y >> value.z) positions.push_back(value); }
 		else if (command == "vn") { glm::vec3 value{}; if (stream >> value.x >> value.y >> value.z) normals.push_back(value); }
 		else if (command == "vt") { glm::vec2 value{}; if (stream >> value.x >> value.y) uvs.push_back(value); }
-		else if (command == "mtllib") { std::string library; std::getline(stream >> std::ws, library); if (!library.empty()) materialLibraries.push_back((path.parent_path() / library).lexically_normal()); }
-		else if (command == "usemtl") std::getline(stream >> std::ws, currentMaterial);
+		else if (command == "mtllib") {
+			std::string libraries;
+			std::getline(stream >> std::ws, libraries);
+			for (const std::string& library : SplitMtlArguments(libraries)) {
+				if (!library.empty()) materialLibraries.push_back((path.parent_path() / library).lexically_normal());
+			}
+		}
+		else if (command == "usemtl") { std::getline(stream >> std::ws, currentMaterial); currentMaterial = TrimMtlWhitespace(std::move(currentMaterial)); }
 		else if (command == "f") {
 			std::vector<Vertex> face;
 			std::string token;

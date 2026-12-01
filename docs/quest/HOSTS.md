@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado actualizado (2026-12-01), código fuente `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d`: APK ARM64 `0.1.0-dev`/versionCode 1, 45,631,562 bytes, SHA-256 `95f90158b9e07d36a82234ac6491140151f52de896afe3dc8d5cd4049bb054b3`; firma v2/manifest/ABI y permiso Meta de hand tracking verificados. El artefacto `build/quest-artifacts/app-local-debug-ed0ead3-srgb-color-textures.apk` añade carga sRGB para PNG/OBJ diffuse y GLB base color. ADB 37.0.3, desde el SDK persistente `U:\Android\EscapeTheUAB\QuestNative`, detecta una Quest con estado `unauthorized`; no se instaló ni arrancó. El propietario debe aceptar el diálogo de depuración USB en el visor. Prueba física pendiente; ver [VALIDATION.md](VALIDATION.md). Cachés persistentes Android/vcpkg externas al worktree; builds específicos en `build/` local.
+Estado actualizado (2026-12-01): Carlos probó físicamente el candidato sRGB y reportó manos correctas, tirones visibles y texturas ausentes en mesas y pizarra. Después se corrigió el recorte de espacios en referencias OBJ `mtllib` y se compiló/instaló otro APK ARM64 en la Quest autorizada. Candidato actual `build/quest-artifacts/app-local-debug-mtl-whitespace-fix.apk`, `0.1.0-dev`/versionCode 1, 45,633,514 bytes, SHA-256 `b0a3c3bfc54b2cf70ea54b7d4e5684d3fca151190f44fe6f2701f8bae05c2f04`; firma v2 válida y copia extraída del visor idéntica. La build enlazó renderer ARM64 y empaquetó 146 recursos. La nueva instalación inició la NativeActivity; logcat observó inicialización OpenXR/swapchain y escena, pero no una transición `READY` en esa consulta. La corrección de mesas y el defecto de pizarra aún requieren revisión visual; locomoción, colisiones, objetos, puerta y puzzle siguen sin resultado manual. Ver [VALIDATION.md](VALIDATION.md). Toolchain/cachés Android y vcpkg persisten fuera del worktree; `build/`, `android/app/build` y `.cxx` son locales.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
@@ -47,10 +47,10 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde la raíz del repositorio, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   APK preservado para esta sesión: `build/quest-artifacts/app-local-debug-ed0ead3-srgb-color-textures.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `95f90158b9e07d36a82234ac6491140151f52de896afe3dc8d5cd4049bb054b3` (45,631,562 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. El sidecar registra el commit `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d` y los hashes de fuentes Android clave. Confirma hash y firma justo antes de instalar.
+   APK preservado actual: `build/quest-artifacts/app-local-debug-mtl-whitespace-fix.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `b0a3c3bfc54b2cf70ea54b7d4e5684d3fca151190f44fe6f2701f8bae05c2f04` (45,633,514 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Fuente: HEAD `bcb69baa5935f46aba134171b95c7c0ef7394bae` más el cambio local de parser en `QuestSceneRenderer.cpp`. Confirma hash y firma justo antes de instalar.
 
    ```bash
-   APK=build/quest-artifacts/app-local-debug-ed0ead3-srgb-color-textures.apk
+   APK=build/quest-artifacts/app-local-debug-mtl-whitespace-fix.apk
    test -f "$APK" && sha256sum "$APK"
    adb -s <serial> install -r "$APK"
    ```
@@ -71,12 +71,12 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 ### Checklist manual breve para el APK actual
 
 - [ ] Arranca sin PC streaming; verificar ambos ojos, seguimiento de cabeza y pausa/reanudación.
-- [ ] Revisar suelo, paredes, texturas y luces; informar zonas lavadas, parpadeos o materiales ausentes.
+- [ ] Revisar suelo, paredes, texturas y luces; informar zonas lavadas, parpadeos o materiales ausentes. Reporte actual: tirones; mesas/pizarra sin textura en APK anterior; el nuevo fix `mtllib` queda pendiente de volver a comprobar.
 - [ ] Moverse con joystick izquierdo: hacia delante relativo al yaw de la cabeza, lateral, diagonal normalizada y sin subir/bajar al mirar.
 - [ ] Girar a saltos de 30° con joystick derecho; anotar mareo, repetición involuntaria o pérdida de orientación.
 - [ ] Caminar contra una pared y confirmar que Bullet impide atravesarla.
 - [ ] Apuntar/usar trigger y grip: agarrar, soltar y lanzar un objeto; probar una puerta y el puzle disponible.
-- [ ] Si el runtime activa `XR_EXT_hand_tracking` y `XR_FB_hand_tracking_mesh`, verificar que se ven las dos manos, su escala/orientación, movimiento de dedos y que aparecen junto a los mandos Touch; si no están disponibles, anotar el mensaje de fallback.
+- [x] Manos visibles: Carlos confirma que se ven bien en la versión anterior. Escala/orientación/dedos y comportamiento tras el nuevo APK quedan sin validar por separado.
 - [ ] Confirmar que trigger y grip responden gradualmente a su umbral, y que perder foco/reanudar no produce liberaciones o lanzamientos falsos.
 - [ ] Jugar 10 minutos: anotar cuelgues, pérdida de tracking, errores visuales, calor o caída de rendimiento.
 - [ ] Al terminar, recoger logcat `EntornVGI_quest`, `OpenXR` y `AndroidRuntime`; registrar SHA del APK instalado y resultado de cada casilla.
