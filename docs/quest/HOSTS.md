@@ -1,6 +1,6 @@
 # Ejecución y recolección de evidencia por host
 
-Estado de esta sesión (2026-12-01): SDK persistente recuperado y APK ARM64 actual compilado. ADB 37.0.3 del SDK recuperado lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores. Windows Debug y Release compilaron desde directorios cortos exclusivos del worktree; CTest pasó 26/26 en ambos. El launcher admite BuildDirectory externo para conservar el arreglo de rutas cortas.
+Estado de esta sesión (2026-12-01, revisión `9a75f14`): SDK persistente recuperado y APK ARM64 actual compilado. ADB 37.0.3 lista cero dispositivos. No se instaló ni arrancó este APK; la evidencia física del 2026-11-30 que sigue abajo corresponde a APKs anteriores. Windows Debug y Release compilaron desde directorios cortos exclusivos del worktree; CTest pasó 26/26 en ambos. El launcher admite BuildDirectory externo para conservar el arreglo de rutas cortas.
 
 Estas instrucciones no habilitan cambios de cuentas, red o dispositivos. No instales herramientas como parte de una prueba. No cambies rutas, interfaces, IP, DNS, gateway, MTU, firewall ni adaptadores. Para la primera partida usa una LAN Wi-Fi convencional autorizada; ADB USB sirve para instalar/depurar y no prueba ENet.
 
@@ -47,7 +47,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 1. Conecta ADB por USB y registra `adb devices -l`. Si está `unauthorized` o no aparece, detente; no reintentes cambiando red ni política.
 2. Desde `android/`, confirma el APK y su hash. Usa el serial exacto confirmado por `adb devices -l` (sustituye `<serial>`):
 
-   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `bb6db04df42bafcaccad0f55d1167c58cc4084c10cbe8ee41d691130de554ccc` (39,718,450 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Comprueba el hash de nuevo antes de instalar; solo corresponde al HEAD registrado en VALIDATION.
+   APK actual para esta sesión: `app/build/outputs/apk/local/debug/app-local-debug.apk`, version `0.1.0-dev` (versionCode 1), SHA-256 `c68286c5c5f41e7b73c3e95ec258428a59b0e2d90e6e7931a8d0d744b703ce28` (43,954,282 bytes). Manifest `org.escapetheuab.game.local`, NativeActivity, ABI `arm64-v8a`; firma de desarrollo v2 verificada. Comprueba el hash de nuevo antes de instalar; solo corresponde al código `9a75f14` registrado en VALIDATION.
 
    ```bash
    APK=app/build/outputs/apk/local/debug/app-local-debug.apk
@@ -76,6 +76,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 - [ ] Girar a saltos de 30° con joystick derecho; anotar mareo, repetición involuntaria o pérdida de orientación.
 - [ ] Caminar contra una pared y confirmar que Bullet impide atravesarla.
 - [ ] Apuntar/usar trigger y grip: agarrar, soltar y lanzar un objeto; probar una puerta y el puzle disponible.
+- [ ] Confirmar que trigger y grip responden gradualmente a su umbral, y que perder foco/reanudar no produce liberaciones o lanzamientos falsos.
 - [ ] Jugar 10 minutos: anotar cuelgues, pérdida de tracking, errores visuales, calor o caída de rendimiento.
 - [ ] Al terminar, recoger logcat `EntornVGI_quest`, `OpenXR` y `AndroidRuntime`; registrar SHA del APK instalado y resultado de cada casilla.
 
