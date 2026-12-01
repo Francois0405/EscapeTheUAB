@@ -104,11 +104,12 @@ if(ANDROID)
 	find_path(ENTORNVGI_STB_INCLUDE_DIR NAMES stb_vorbis.c REQUIRED)
 	add_library(EntornVGI_audio STATIC
 		"${PROJECT_SOURCE_DIR}/src/audio/AudioManager.cpp"
+		"${PROJECT_SOURCE_DIR}/src/audio/SubtitleManager.cpp"
 		"${PROJECT_SOURCE_DIR}/third_party/stb_compat/stb_vorbis_impl.c"
 	)
 	target_include_directories(EntornVGI_audio PUBLIC "${PROJECT_SOURCE_DIR}")
 	target_include_directories(EntornVGI_audio PRIVATE
-		"${PROJECT_SOURCE_DIR}/third_party/miniaudio" "${PROJECT_SOURCE_DIR}/third_party/stb_compat" "${ENTORNVGI_STB_INCLUDE_DIR}")
+		"${PROJECT_SOURCE_DIR}/third_party" "${PROJECT_SOURCE_DIR}/third_party/miniaudio" "${PROJECT_SOURCE_DIR}/third_party/stb_compat" "${ENTORNVGI_STB_INCLUDE_DIR}")
 	target_link_libraries(EntornVGI_audio PUBLIC log dl m)
 	target_compile_features(EntornVGI_audio PUBLIC cxx_std_20)
 	add_library(EntornVGI_hiriti STATIC "${PROJECT_SOURCE_DIR}/src/gameplay/hirity/HiritiRuntime.cpp")

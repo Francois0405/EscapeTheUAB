@@ -123,3 +123,14 @@ Perfil `/interaction_profiles/oculus/touch_controller`. "Validado" solo cuando C
 | Gatillo/grip izquierdos | `left_trigger`, `left_grip` | Sin función de juego asignada | — |
 
 Indicaciones en pantalla (`QuestHud`): panel pequeño bajo la línea de visión (0,24 m por debajo, 0,9 m delante, bloqueado a la cabeza), solo cuando hay una acción relevante: "Gatillo derecho: abrir/cerrar puerta", "Gatillo derecho: mover pieza", "Grip: agarrar", con objeto "Grip: soltar" / "Gatillo (mantener y soltar): lanzar". Tutorial de 4 pasos (girar, moverse, puerta, agarrar), guardado como `vr_tutorial.ini`; la introducción de la silla y el teléfono queda a la espera de master.
+
+## Plan del shader compartido (`phong_shdrML`) — no implementado todavía
+
+Medido: el vertex y fragment shader de escritorio compilan como GLSL ES 3.00 en la Quest. Lo que falta es alimentarlos, y la ruta elegida evita reescribir cada efecto:
+
+1. **Un solo "mundo" para el shader:** el shader asume espacio de juego (Z arriba) para luces, oclusores, tiling y niebla. Quest dibuja en espacio OpenXR (Y arriba); en lugar de convertir cada cosa, se le entregan `modelMatrix` = matriz de modelo del juego y `viewMatrix` = `V_openxr * gameToXr`, de modo que todo el código del shader vea coordenadas de juego, como en escritorio.
+2. **Luces compartidas:** extraer de `src/app/render/SceneLighting.cpp` (`updateSceneLights`: slots 4–16, acento cálido, cono 48°/68°, atenuación 0,018/0,08/1, áreas) una función pura que devuelva los uniformes de luz a partir de `SceneObject`, y que escritorio y Quest consuman (hoy escritorio escribe en el estado global `llumGL`). Slot 0 (relleno frío 0,12/0,15/0,18) y 3 (linterna) se mantienen como en escritorio.
+3. **Material por instancia:** rugosidad → brillo Phong (`4 + (1-r)^4 * 124`), `dirtStrength/Scale/Seed`, tiling de mundo y textura de override: ya vienen del JSON y se pasan igual que en `LegacyVgiSceneRenderer`.
+4. **Niebla:** `uFogDensity` = `RetroSettings::fogDensity` (0,040 en PSX Classic), `uIndirect*` del bloque `indirectLighting` de la escena.
+5. **Oclusores:** UBO `PhongOccludersBlock` (GLES 3.0 lo soporta); la lógica de `updatePhongOccluders` (firma de objetos estáticos → 12 directos + 24 indirectos) pasa a una función pura compartida.
+6. **Despliegue seguro:** el shader propio actual de Quest queda como alternativa; el nuevo se activa por un ajuste de Gráficos (experimental) hasta compararlo con capturas de escritorio y medir 72 Hz (hoy: GPU ≈ 4 ms de 13,89 ms).

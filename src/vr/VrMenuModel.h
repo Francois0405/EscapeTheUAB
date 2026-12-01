@@ -74,7 +74,7 @@ namespace vr::menu
 		switch (page) {
 		case Page::Main:
 			return {button("resume", "Continuar"), button("settings", "Ajustes"), button("multiplayer", "Multijugador"),
-				button("controls", "Controles"), button("quit", "Salir del juego", true)};
+				button("controls", "Controles"), button("quit", "Salir del juego", true), info("update.status", "")};
 		case Page::Settings:
 			return {button("settings.vr", "Realidad virtual"), button("settings.graphics", "Graficos"), button("settings.audio", "Audio"),
 				button("settings.access", "Accesibilidad"), button("back", "Atras")};
@@ -88,7 +88,8 @@ namespace vr::menu
 		case Page::AudioSettings:
 			return {choice("audio.master", "Volumen general"), choice("audio.voices", "Voces y ambiente (Hirity)"), button("back", "Atras")};
 		case Page::AccessibilitySettings:
-			return {choice("acc.textsize", "Tamano del texto"), choice("acc.hints", "Ayudas de interaccion"), choice("acc.tutorial", "Tutorial"),
+			return {choice("acc.subtitles", "Subtitulos"), choice("acc.captions", "Describir sonidos"), choice("acc.textsize", "Tamano del texto"),
+				choice("acc.hints", "Ayudas de interaccion"), choice("acc.tutorial", "Tutorial"),
 				button("acc.tutorial.reset", "Repetir el tutorial"), button("back", "Atras")};
 		case Page::Multiplayer:
 			return {info("net.status", ""), info("net.players", ""), button("net.host", "Crear partida (anfitrion)"),

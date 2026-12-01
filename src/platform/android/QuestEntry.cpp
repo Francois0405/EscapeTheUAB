@@ -18,6 +18,8 @@
 #include "src/platform/android/QuestPerf.h"
 #include "src/platform/android/QuestHud.h"
 #include "src/audio/AudioManager.h"
+#include "src/audio/SubtitleManager.h"
+#include "src/app/update/UpdateCheck.h"
 #include "src/gameplay/player/Teleport.h"
 #include "src/vr/VrMenuModel.h"
 #include "src/ui/RuntimeUiLogic.h"
@@ -305,6 +307,14 @@ public:
 		if (chdir(assetRoot_.c_str()) != 0) { Log(ANDROID_LOG_WARN, "Quest audio: could not enter the asset root"); return; }
 		audioReady_ = audio_.init();
 		ApplyAudioPrefs();
+		if (audioReady_) {
+			std::string error;
+			if (subtitles_.LoadFile("assets/subtitles/hirity.json", error)) {
+				audio_.setPlaybackListener([this](const std::string& path, unsigned int playback, float) { subtitles_.OnPlay(path, playback); });
+				char line[96]; std::snprintf(line, sizeof(line), "Subtitles: shared catalogue loaded (%zu lines)", subtitles_.LineCount());
+				Log(ANDROID_LOG_INFO, line);
+			} else Log(ANDROID_LOG_WARN, ("Subtitles: catalogue not loaded: " + error).c_str());
+		}
 		Log(ANDROID_LOG_INFO, audioReady_ ? "Quest audio ready (shared AudioManager / miniaudio)" : "Quest audio unavailable; Hiriti plays silently");
 	}
 
@@ -466,6 +476,8 @@ public:
 		UpdateTeleport(deltaSeconds);
 		UpdateHud();
 		if (!pauseSim) UpdateHirity(deltaSeconds);
+		UpdateSubtitles();
+		if (menuVisibility_ <= 0.001f) BuildSubtitleCanvas();
 		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_, pauseSim);
 		sample.physics = mark(perfPhysics_);
 		if (networkContext_) {
@@ -1190,6 +1202,62 @@ private:
 		TraceHiriti(deltaSeconds);
 	}
 
+	// Reads the cached update manifest (<files>/update_manifest.json, written by the downloader once the HTTPS
+	// transport exists, or placed by hand for testing) and turns it into a one-line notice for the menu.
+	void RefreshUpdateNotice()
+	{
+		updateNotice_.clear();
+#ifdef ENTORNVGI_VERSION
+		std::ifstream file(privateFilesDir_ + "/update_manifest.json");
+		if (!file) return;
+		std::ostringstream text; text << file.rdbuf();
+		const std::string installed = ENTORNVGI_VERSION;
+		const std::string channel = installed.find('-') != std::string::npos ? "experimental" : "stable";
+		update::Release release; std::string error;
+		if (!update::ParseManifest(text.str(), channel, release, error)) { updateNotice_ = "Actualizaciones: manifiesto no valido"; return; }
+		const update::Status status = update::Evaluate(installed, release);
+		if (status == update::Status::UpToDate) updateNotice_ = std::string("Version al dia (") + installed + ", canal " + channel + ")";
+		else updateNotice_ = std::string(update::StatusText(status)) + ": " + release.version + " (canal " + channel + ")";
+#endif
+	}
+
+	void UpdateSubtitles()
+	{
+		subtitleLines_.clear();
+		if (!subtitlesOn_ || !audioReady_ || menuBlocking_) return;
+		subtitles::Visible visible;
+		const subtitles::Filter filter{captionsOn_, true};
+		if (!subtitles_.Current([this](unsigned int id) { return audio_.isPlaying(id); },
+				[this](unsigned int id) { return audio_.playbackCursorSeconds(id); }, filter, visible)) return;
+		std::string text = visible.speaker.empty() ? visible.text : visible.speaker + ": " + visible.text;
+		if (!visible.verified) text += "  (sin verificar)";
+		// Word wrap to a readable width (56 characters), at most three lines.
+		std::string line;
+		std::istringstream words(text);
+		for (std::string word; words >> word;) {
+			if (!line.empty() && line.size() + 1 + word.size() > 56) { subtitleLines_.push_back(line); line.clear(); }
+			line += (line.empty() ? "" : " ") + word;
+		}
+		if (!line.empty()) subtitleLines_.push_back(line);
+		if (subtitleLines_.size() > 3) subtitleLines_.resize(3);
+	}
+
+	void BuildSubtitleCanvas()
+	{
+		hud_.CanvasBegin();
+		if (subtitleLines_.empty()) return;
+		const float scale = 1.7f, lineHeight = hud_.CanvasLineHeight(scale) + 6.0f;
+		float width = 0.0f;
+		for (const std::string& l : subtitleLines_) width = std::max(width, hud_.CanvasTextWidth(l, scale));
+		const float height = lineHeight * static_cast<float>(subtitleLines_.size()) + 16.0f;
+		hud_.CanvasRect(-width * 0.5f - 18.0f, -height * 0.5f, width * 0.5f + 18.0f, height * 0.5f, glm::vec4(0.02f, 0.03f, 0.05f, 0.78f));
+		float y = -height * 0.5f + 8.0f;
+		for (const std::string& l : subtitleLines_) {
+			hud_.CanvasText(-hud_.CanvasTextWidth(l, scale) * 0.5f, y, l, scale, glm::vec4(0.97f, 0.96f, 0.9f, 1.0f));
+			y += lineHeight;
+		}
+	}
+
 	// Contextual hints use the real bindings (right trigger / grip), never keyboard glyphs.
 	void UpdateHud()
 	{
@@ -1510,6 +1578,7 @@ private:
 
 	void LoadMenuPrefs(const std::string& directory)
 	{
+		privateFilesDir_ = directory;
 		menuPrefsPath_ = directory + "/vr_menu_prefs.ini";
 		std::ifstream file(menuPrefsPath_);
 		std::string line, address;
@@ -1523,6 +1592,8 @@ private:
 			else if (key == "master") masterVolume_ = std::clamp(std::strtof(value.c_str(), nullptr), 0.0f, 1.0f);
 			else if (key == "voices") voiceVolume_ = std::clamp(std::strtof(value.c_str(), nullptr), 0.0f, 1.0f);
 			else if (key == "address") address = value;
+			else if (key == "subtitles") subtitlesOn_ = value != "0";
+			else if (key == "captions") captionsOn_ = value != "0";
 		}
 		if (!address.empty()) menu_.SetAddress(address);
 		hud_.SetTextScale(TextScaleFactor());
@@ -1545,7 +1616,7 @@ private:
 		std::ofstream file(menuPrefsPath_, std::ios::trunc);
 		if (!file) return;
 		file << "pointer=" << pointerMode_ << "\nhints=" << (hintsEnabled_ ? 1 : 0) << "\ntextscale=" << textScaleIndex_
-			<< "\nmaster=" << masterVolume_ << "\nvoices=" << voiceVolume_ << "\naddress=" << menu_.Address() << "\n";
+			<< "\nsubtitles=" << (subtitlesOn_ ? 1 : 0) << "\ncaptions=" << (captionsOn_ ? 1 : 0) << "\nmaster=" << masterVolume_ << "\nvoices=" << voiceVolume_ << "\naddress=" << menu_.Address() << "\n";
 	}
 
 	void ApplyAudioPrefs()
@@ -1579,6 +1650,8 @@ private:
 		if (id == "audio.voices") { std::snprintf(text, sizeof(text), "%.0f %%", voiceVolume_ * 100.0f); return text; }
 		if (id == "acc.textsize") return textScaleIndex_ == 0 ? "Normal" : textScaleIndex_ == 1 ? "Grande" : "Muy grande";
 		if (id == "acc.hints") return hintsEnabled_ ? "Activadas" : "Desactivadas";
+		if (id == "acc.subtitles") return subtitlesOn_ ? "Si" : "No";
+		if (id == "acc.captions") return captionsOn_ ? "Si" : "No";
 		if (id == "acc.tutorial") return tutorialDone_ ? "Completado" : "Activo";
 		return "";
 	}
@@ -1591,6 +1664,7 @@ private:
 			if (!d.endpoint.empty()) text += " (" + d.endpoint + ")";
 			return menuNetMessage_.empty() ? text : text + " | " + menuNetMessage_;
 		}
+		if (id == "update.status") return updateNotice_;
 		if (id == "net.players") {
 			const auto d = networkGame_.GetDiagnosticInfo();
 			char text[96]; std::snprintf(text, sizeof(text), "Jugadores remotos conectados: %zu   Tu numero: %u", d.remotos, static_cast<unsigned>(d.peerLocal));
@@ -1608,6 +1682,8 @@ private:
 		else if (id == "audio.voices") { voiceVolume_ = std::clamp(std::round((voiceVolume_ + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f); ApplyAudioPrefs(); }
 		else if (id == "acc.textsize") { textScaleIndex_ = (textScaleIndex_ + step + 3) % 3; hud_.SetTextScale(TextScaleFactor()); }
 		else if (id == "acc.hints") hintsEnabled_ = !hintsEnabled_;
+		else if (id == "acc.subtitles") subtitlesOn_ = !subtitlesOn_;
+		else if (id == "acc.captions") captionsOn_ = !captionsOn_;
 		else if (id == "acc.tutorial") {
 			tutorialDone_ = !tutorialDone_;
 			std::ofstream file(tutorialPath_, std::ios::trunc);
@@ -1673,6 +1749,7 @@ private:
 	void OpenMenu()
 	{
 		PlaceMenu();
+		RefreshUpdateNotice();
 		menu_.Open();
 		menuHover_ = -1;
 		throwChargeActive_ = false; throwChargeSeconds_ = 0.0f;   // no throw can fire from the menu
@@ -2073,7 +2150,7 @@ private:
 			lastGameHeadPose_.position.y + playerOffset.y, lastGameHeadPose_.position.z + playerOffset.z);
 
 		if (!hudTried_) { hudTried_ = true; if (!hud_.Initialize()) Log(ANDROID_LOG_WARN, "Quest HUD unavailable"); }
-		glm::mat4 hudPanel(1.0f);
+		glm::mat4 hudPanel(1.0f), subtitlePanel(1.0f);
 		glm::vec3 virtualPointerOrigin(0.0f), virtualPointerTip(0.0f);
 		if (pointerValid_) {
 			// Game-space points are already in the virtual world (physics offset + yaw included): to XR render space only.
@@ -2085,6 +2162,8 @@ private:
 			const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
 			hudPanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
 				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.24f, -0.9f));
+			subtitlePanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
+				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.42f, -0.95f));
 		}
 		if (!gpuTimerTried_) { gpuTimerTried_ = true; Log(ANDROID_LOG_INFO, gpuTimer_.Initialize() ? "GPU timer: EXT_disjoint_timer_query enabled" : "GPU timer: EXT_disjoint_timer_query unavailable"); }
 		gpuTimer_.Begin();
@@ -2118,6 +2197,8 @@ private:
 						hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
 							menuRayOrigin_, menuRayTip_, menuPointerOnPanel_, menuHover_ >= 0);
 				}
+				if (menuVisibility_ <= 0.001f && !subtitleLines_.empty())
+					hud_.CanvasDraw(viewProjection, subtitlePanel, 0.0018f * TextScaleFactor(), 1.0f);
 				if (teleportAiming_ && !teleportArcXr_.empty())
 					hud_.DrawArc(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z), teleportArcXr_, teleportResult_.hasHit, teleportResult_.valid);
 				if (pointerValid_ && !menuBlocking_ && (pointerMode_ == 0 || pointerInteractable_))
@@ -2205,6 +2286,11 @@ private:
 	int textScaleIndex_{0};         // 0 normal, 1 large, 2 extra large
 	float masterVolume_{1.0f}, voiceVolume_{1.0f};
 	std::string menuPrefsPath_, menuNetMessage_;
+	// Shared subtitles (SubtitleManager + the desktop catalogue); only the presentation is Quest-specific.
+	subtitles::Manager subtitles_;
+	bool subtitlesOn_{true}, captionsOn_{true};
+	std::vector<std::string> subtitleLines_;
+	std::string privateFilesDir_, updateNotice_;
 	static constexpr int kMenuRows = 8;
 	XrReferenceSpaceType referenceSpaceType_{XR_REFERENCE_SPACE_TYPE_LOCAL};
 	XrVector3f appSpaceOffset_{0.0f, 0.0f, 0.0f};
