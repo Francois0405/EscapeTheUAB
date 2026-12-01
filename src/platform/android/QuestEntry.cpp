@@ -57,7 +57,7 @@ constexpr float kFarPlane = 100.0f;
 struct QuestInputFrame {
 	vr::input::Stick move;
 	bool moveActive{}, turnActive{};
-	float turnStickX{};
+	float turnStickX{}, turnStickY{};
 	vr::input::ButtonEdges leftStickClick, rightStickClick, leftMenu;
 	vr::input::ButtonEdges leftTrigger, rightTrigger, leftGrip, rightGrip;
 	bool leftTriggerActive{}, rightTriggerActive{}, leftGripActive{}, rightGripActive{};
@@ -393,8 +393,16 @@ public:
 			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
 		lastDisplayTime_ = frameState.predictedDisplayTime;
 		deltaSeconds = std::min(deltaSeconds, 0.1f);
-		ApplyTurnPreferenceButtons();
-		virtualYawRadians_ += vr::input::UpdateTurn(snapTurnState_, turnSettings_, input_.turnActive, input_.turnStickX, deltaSeconds);
+		UpdatePreferencesMenu();
+		{
+			const float turnApplied = vr::input::UpdateTurn(snapTurnState_, comfort_.turn, input_.turnActive && !helpVisible_, input_.turnStickX, deltaSeconds);
+			virtualYawRadians_ += turnApplied;
+			TraceTurn(helpVisible_ ? 0.0f : input_.turnStickX, turnApplied, deltaSeconds);
+			const float stickMove = input_.moveActive ? std::min(1.0f, std::hypot(input_.move.x, input_.move.y)) : 0.0f;
+			// A snap step is instantaneous and comfortable by itself: only continuous turning drives the vignette.
+			const float angularVelocity = comfort_.turn.mode == vr::input::TurnMode::Smooth && deltaSeconds > 0.0f ? turnApplied / deltaSeconds : 0.0f;
+			vr::input::UpdateVignette(vignette_, comfort_.vignette, vr::input::ArtificialMotion01(stickMove, angularVelocity), deltaSeconds);
+		}
 
 		std::array<XrCompositionLayerProjectionView, 2> projectionViews{};
 		XrCompositionLayerProjection projectionLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
@@ -932,8 +940,7 @@ private:
 		input_.moveActive = input_.moveActive && controllerPoseValid_[0];
 		input_.turnActive = input_.turnActive && controllerPoseValid_[1];
 		input_.turnStickX = input_.turnActive ? rightStick.x : 0.0f;
-		PollBooleanButton(leftStickClickAction_, leftHandPath_, leftStickClickDown_, input_.leftStickClick);
-		PollBooleanButton(rightStickClickAction_, rightHandPath_, rightStickClickDown_, input_.rightStickClick);
+		input_.turnStickY = input_.turnActive ? rightStick.y : 0.0f;
 		PollBooleanButton(leftMenuAction_, leftHandPath_, leftMenuDown_, input_.leftMenu);
 	}
 
@@ -1161,24 +1168,28 @@ private:
 	void UpdateHud()
 	{
 		using entornvgi::platform::android::HudLine;
-		if (input_.leftMenu.pressed) helpVisible_ = !helpVisible_;
 		std::vector<HudLine> lines;
 		const glm::vec4 white(0.95f, 0.95f, 0.9f, 1.0f), accent(1.0f, 0.82f, 0.35f, 1.0f), dim(0.7f, 0.75f, 0.8f, 1.0f);
 		namespace gi = game::interaction;
 		if (helpVisible_) {
-			lines.push_back({"CONTROLES", accent});
+			lines.push_back({"PREFERENCIAS VR   (Menu: cerrar)", accent});
+			lines.push_back({"Joystick derecho: arriba/abajo elige, izq/der cambia", dim});
+			char row[96];
+			const auto mark = [&](int index) { return menuRow_ == index ? "> " : "  "; };
+			const auto color = [&](int index) { return menuRow_ == index ? accent : white; };
+			std::snprintf(row, sizeof(row), "%sPerfil: %s", mark(0), ProfileName(comfort_.profile));
+			lines.push_back({row, color(0)});
+			std::snprintf(row, sizeof(row), "%sGiro: %s", mark(1), comfort_.turn.mode == vr::input::TurnMode::Snap ? "por saltos (30 grados)" : "suave");
+			lines.push_back({row, color(1)});
+			std::snprintf(row, sizeof(row), "%sVelocidad de giro suave: %.0f grados/s", mark(2), comfort_.turn.smoothDegreesPerSecond);
+			lines.push_back({row, color(2)});
+			std::snprintf(row, sizeof(row), "%sVineta de confort: %.0f%%", mark(3), comfort_.vignette * 100.0f);
+			lines.push_back({row, color(3)});
+			lines.push_back({"", dim});
 			lines.push_back({"Joystick izquierdo: moverse (segun la mirada)", white});
-			lines.push_back({"Joystick derecho: girar", white});
-			lines.push_back({"Gatillo derecho: abrir/cerrar puertas, puzles", white});
-			lines.push_back({"Grip derecho: agarrar y soltar objetos", white});
-			lines.push_back({"Gatillo (con objeto): mantener y soltar = lanzar", white});
-			char prefs[96];
-			std::snprintf(prefs, sizeof(prefs), "Giro: %s %.0f grados/s",
-				turnSettings_.mode == vr::input::TurnMode::Snap ? "por saltos" : "suave", turnSettings_.smoothDegreesPerSecond);
-			lines.push_back({prefs, dim});
-			lines.push_back({"Clic joystick derecho: suave/saltos", dim});
-			lines.push_back({"Clic joystick izquierdo: velocidad de giro", dim});
-			lines.push_back({"Menu (izquierdo): cerrar esta ayuda", dim});
+			lines.push_back({"Gatillo derecho: puertas y puzles", white});
+			lines.push_back({"Grip derecho: agarrar y soltar", white});
+			lines.push_back({"Gatillo con objeto: mantener y soltar = lanzar", white});
 		} else if (physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
 			lines.push_back({"Grip: soltar", accent});
 			lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
@@ -1206,7 +1217,7 @@ private:
 				if (file) file << "done=1\n";
 				Log(ANDROID_LOG_INFO, "Tutorial completed");
 			}
-			if (!lines.empty()) lines.push_back({"Menu (izquierdo): ayuda de controles", dim});
+			if (!lines.empty()) lines.push_back({"Menu (izquierdo): preferencias y controles", dim});
 		}
 		hud_.SetLines(std::move(lines));
 	}
@@ -1288,46 +1299,121 @@ private:
 		output = vr::input::UpdateButton(active, active && state.currentState == XR_TRUE, previous);
 	}
 
+	static const char* ProfileName(vr::input::ComfortProfile profile)
+	{
+		switch (profile) {
+		case vr::input::ComfortProfile::Comfort: return "Confort";
+		case vr::input::ComfortProfile::Free: return "Libre";
+		case vr::input::ComfortProfile::Custom: return "Personalizado";
+		default: return "Equilibrado";
+		}
+	}
+
+	void LogComfort(const char* prefix) const
+	{
+		char message[200];
+		std::snprintf(message, sizeof(message), "%s: profile=%s turn=%s speed=%.0f deg/s deadzone=%.2f vignette=%.0f%%",
+			prefix, ProfileName(comfort_.profile), comfort_.turn.mode == vr::input::TurnMode::Snap ? "snap" : "smooth",
+			comfort_.turn.smoothDegreesPerSecond, comfort_.turn.deadzone, comfort_.vignette * 100.0f);
+		Log(ANDROID_LOG_INFO, message);
+	}
+
 	void LoadTurnSettings(const std::string& directory)
 	{
 		turnSettingsPath_ = directory + "/vr_turn_settings.ini";
 		std::ifstream file(turnSettingsPath_);
+		comfort_ = vr::input::ProfileSettings(vr::input::ComfortProfile::Balanced);
 		if (file) {
 			std::ostringstream text; text << file.rdbuf();
-			turnSettings_ = vr::input::ParseTurnSettings(text.str());
+			comfort_ = vr::input::ParseComfortSettings(text.str());
 		}
-		char message[160];
-		std::snprintf(message, sizeof(message), "Turn preferences: %s, %.0f deg/s, dead zone %.2f%s",
-			turnSettings_.mode == vr::input::TurnMode::Snap ? "snap" : "smooth",
-			turnSettings_.smoothDegreesPerSecond, turnSettings_.deadzone, file ? " (loaded)" : " (defaults)");
-		Log(ANDROID_LOG_INFO, message);
+		LogComfort(file ? "Comfort preferences (loaded)" : "Comfort preferences (defaults)");
 	}
 
 	void SaveTurnSettings() const
 	{
 		if (turnSettingsPath_.empty()) return;
 		std::ofstream file(turnSettingsPath_, std::ios::trunc);
-		if (file) file << vr::input::SerializeTurnSettings(turnSettings_);
+		if (file) file << vr::input::SerializeComfortSettings(comfort_);
 	}
 
-	// Right stick click: smooth <-> snap. Left stick click: smooth speed 45/90/135/180 deg/s. Persisted.
-	void ApplyTurnPreferenceButtons()
+	void AdjustPreference(int step)
 	{
-		bool changed = false;
-		if (input_.rightStickClick.pressed) {
-			turnSettings_.mode = turnSettings_.mode == vr::input::TurnMode::Smooth ? vr::input::TurnMode::Snap : vr::input::TurnMode::Smooth;
-			changed = true;
+		using namespace vr::input;
+		switch (menuRow_) {
+		case 0: {
+			const ComfortProfile order[] = {ComfortProfile::Comfort, ComfortProfile::Balanced, ComfortProfile::Free};
+			int index = 1;
+			for (int i = 0; i < 3; ++i) if (comfort_.profile == order[i]) index = i;
+			if (comfort_.profile == ComfortProfile::Custom) index = step > 0 ? 0 : 2;
+			index = (index + step + 3) % 3;
+			comfort_ = ProfileSettings(order[index]);
+			break;
 		}
-		if (input_.leftStickClick.pressed) {
-			turnSettings_.smoothDegreesPerSecond = vr::input::NextSmoothSpeed(turnSettings_.smoothDegreesPerSecond);
-			changed = true;
+		case 1:
+			comfort_.turn.mode = comfort_.turn.mode == TurnMode::Smooth ? TurnMode::Snap : TurnMode::Smooth;
+			comfort_.profile = ComfortProfile::Custom;
+			break;
+		case 2:
+			comfort_.turn.smoothDegreesPerSecond = std::clamp(comfort_.turn.smoothDegreesPerSecond + 15.0f * step,
+				TurnSettings::kMinSpeed, TurnSettings::kMaxSpeed);
+			comfort_.profile = ComfortProfile::Custom;
+			break;
+		default:
+			comfort_.vignette = std::clamp(std::round((comfort_.vignette + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f);
+			comfort_.profile = ComfortProfile::Custom;
+			break;
 		}
-		if (!changed) return;
 		SaveTurnSettings();
-		char message[128];
-		std::snprintf(message, sizeof(message), "Turn preferences changed: %s, %.0f deg/s",
-			turnSettings_.mode == vr::input::TurnMode::Snap ? "snap" : "smooth", turnSettings_.smoothDegreesPerSecond);
-		Log(ANDROID_LOG_INFO, message);
+		LogComfort("Comfort preferences changed");
+	}
+
+	// Preferences live inside the Menu panel: right stick up/down picks a row, left/right changes it. The
+	// sticks no longer toggle anything by clicking, so pressing them while moving cannot alter settings.
+	void UpdatePreferencesMenu()
+	{
+		if (input_.leftMenu.pressed) helpVisible_ = !helpVisible_;
+		if (!helpVisible_) {
+			menuStickX_.Update(false, 0.0f); menuStickY_.Update(false, 0.0f);
+			return;
+		}
+		const int vertical = menuStickY_.Update(input_.turnActive, -input_.turnStickY);
+		if (vertical) menuRow_ = (menuRow_ + vertical + 4) % 4;
+		const int horizontal = menuStickX_.Update(input_.turnActive, input_.turnStickX);
+		if (horizontal) AdjustPreference(horizontal);
+	}
+
+	// Measurement of the virtual turn (VR-LOCO-06): what the stick gave, what the dead zone left, and the
+	// angular speed actually applied, averaged over the frames where the stick was deflected.
+	void TraceTurn(float rawX, float appliedYawRadians, float deltaSeconds)
+	{
+		namespace vi = vr::input;
+		const float magnitude = std::min(std::abs(rawX), 1.0f);
+		const float dz = comfort_.turn.deadzone;
+		const float scaled = magnitude <= dz ? 0.0f : (magnitude - dz) / (1.0f - dz);
+		turnTraceTimer_ += deltaSeconds;
+		if (magnitude > 0.05f) {
+			++turnTraceFrames_;
+			turnTraceRawMax_ = std::max(turnTraceRawMax_, magnitude);
+			turnTraceScaledSum_ += scaled;
+			turnTraceYawSum_ += std::abs(appliedYawRadians);
+			turnTraceDtSum_ += deltaSeconds;
+			turnTraceDtMax_ = std::max(turnTraceDtMax_, deltaSeconds);
+		}
+		if (turnTraceTimer_ < 2.0f) return;
+		turnTraceTimer_ = 0.0f;
+		if (turnTraceFrames_ > 0) {
+			char line[300];
+			std::snprintf(line, sizeof(line),
+				"Turn trace: stick raw max %.2f, after dead zone avg %.2f, configured %.0f deg/s (%s), effective %.1f deg/s over %u frames, dt avg %.4f max %.4f s, focused=%d tracked=%d menu=%d",
+				turnTraceRawMax_, turnTraceScaledSum_ / turnTraceFrames_, comfort_.turn.smoothDegreesPerSecond,
+				comfort_.turn.mode == vi::TurnMode::Snap ? "snap" : "smooth",
+				turnTraceDtSum_ > 0.0f ? turnTraceYawSum_ * 57.29578f / turnTraceDtSum_ : 0.0f, turnTraceFrames_,
+				turnTraceDtSum_ / turnTraceFrames_, turnTraceDtMax_,
+				sessionState_ == XR_SESSION_STATE_FOCUSED ? 1 : 0, input_.turnActive ? 1 : 0, helpVisible_ ? 1 : 0);
+			Log(ANDROID_LOG_INFO, line);
+		}
+		turnTraceFrames_ = 0; turnTraceRawMax_ = turnTraceScaledSum_ = turnTraceYawSum_ = turnTraceDtSum_ = turnTraceDtMax_ = 0.0f;
 	}
 
 	void PollAnalogButton(XrAction action, XrPath hand, bool& previous, vr::input::ButtonEdges& output, bool& active)
@@ -1518,6 +1604,11 @@ private:
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
 				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr);
 				handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+				{
+					float cx = 0.0f, cy = 0.0f;
+					vr::input::VignetteCenterNdc(views[eye].fov.angleLeft, views[eye].fov.angleRight, views[eye].fov.angleUp, views[eye].fov.angleDown, cx, cy);
+					hud_.DrawVignette(cx, cy, vignette_.value);
+				}
 				if (pointerValid_)
 					hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
 						virtualPointerOrigin, virtualPointerTip, pointerHasCursor_, pointerInteractable_);
@@ -1579,7 +1670,12 @@ private:
 	vr::input::SnapTurnState snapTurnState_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
 	bool throwChargeActive_{};
-	vr::input::TurnSettings turnSettings_{};
+	vr::input::ComfortSettings comfort_{};
+	vr::input::StickStepper menuStickX_, menuStickY_;
+	vr::input::VignetteState vignette_;
+	int menuRow_{0};
+	float turnTraceTimer_{}, turnTraceRawMax_{}, turnTraceScaledSum_{}, turnTraceYawSum_{}, turnTraceDtSum_{}, turnTraceDtMax_{};
+	uint32_t turnTraceFrames_{};
 	std::string turnSettingsPath_;
 	XrAction leftStickClickAction_{XR_NULL_HANDLE}, rightStickClickAction_{XR_NULL_HANDLE};
 	bool leftStickClickDown_{}, rightStickClickDown_{}, leftMenuDown_{};

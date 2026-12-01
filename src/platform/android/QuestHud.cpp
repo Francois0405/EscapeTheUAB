@@ -36,6 +36,25 @@ out vec4 outColor;
 void main() { outColor = vec4(vColor.rgb, vColor.a * texture(uAtlas, vUv).r); })";
 
 struct HudVertex { float x, y, u, v; uint8_t r, g, b, a; };
+constexpr char kVignetteVertex[] = R"(#version 300 es
+out vec2 vNdc;
+void main() {
+    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    vNdc = p * 2.0 - 1.0;
+    gl_Position = vec4(vNdc, 0.0, 1.0);
+})";
+constexpr char kVignetteFragment[] = R"(#version 300 es
+precision mediump float;
+in vec2 vNdc;
+uniform vec2 uCenter;
+uniform float uIntensity;
+out vec4 outColor;
+void main() {
+    float r = length(vNdc - uCenter);
+    float inner = mix(1.45, 0.45, clamp(uIntensity, 0.0, 1.0));
+    float alpha = smoothstep(inner, inner + 0.55, r) * 0.95;
+    outColor = vec4(0.0, 0.0, 0.0, alpha);
+})";
 struct PointerVertex { glm::vec3 position; glm::vec4 color; };
 
 constexpr char kPointerVertex[] = R"(#version 300 es
@@ -75,6 +94,8 @@ struct QuestHud::Impl {
 	GLint mvp{-1}, scale{-1}, sampler{-1};
 	GLuint pointerProgram{}, pointerVao{}, pointerVbo{};
 	GLint pointerViewProjection{-1};
+	GLuint vignetteProgram{}, vignetteVao{};
+	GLint vignetteCenter{-1}, vignetteIntensity{-1};
 	std::vector<HudVertex> vertices;
 };
 
@@ -146,6 +167,24 @@ bool QuestHud::Initialize()
 			glBindBuffer(GL_ARRAY_BUFFER, 0);
 		}
 	}
+	{
+		const GLuint vvs = Compile(GL_VERTEX_SHADER, kVignetteVertex), vfs = Compile(GL_FRAGMENT_SHADER, kVignetteFragment);
+		if (vvs && vfs) {
+			impl_->vignetteProgram = glCreateProgram();
+			glAttachShader(impl_->vignetteProgram, vvs); glAttachShader(impl_->vignetteProgram, vfs);
+			glLinkProgram(impl_->vignetteProgram);
+			GLint ok = GL_FALSE;
+			glGetProgramiv(impl_->vignetteProgram, GL_LINK_STATUS, &ok);
+			if (ok != GL_TRUE) { glDeleteProgram(impl_->vignetteProgram); impl_->vignetteProgram = 0; }
+		}
+		if (vvs) glDeleteShader(vvs);
+		if (vfs) glDeleteShader(vfs);
+		if (impl_->vignetteProgram) {
+			impl_->vignetteCenter = glGetUniformLocation(impl_->vignetteProgram, "uCenter");
+			impl_->vignetteIntensity = glGetUniformLocation(impl_->vignetteProgram, "uIntensity");
+			glGenVertexArrays(1, &impl_->vignetteVao);
+		}
+	}
 	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest HUD ready (ImGui font atlas %dx%d)", width, height);
 	return true;
 }
@@ -153,6 +192,8 @@ bool QuestHud::Initialize()
 void QuestHud::Shutdown()
 {
 	if (!impl_) return;
+	if (impl_->vignetteVao) glDeleteVertexArrays(1, &impl_->vignetteVao);
+	if (impl_->vignetteProgram) glDeleteProgram(impl_->vignetteProgram);
 	if (impl_->pointerVbo) glDeleteBuffers(1, &impl_->pointerVbo);
 	if (impl_->pointerVao) glDeleteVertexArrays(1, &impl_->pointerVao);
 	if (impl_->pointerProgram) glDeleteProgram(impl_->pointerProgram);
@@ -214,6 +255,24 @@ void QuestHud::Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWor
 	glBindVertexArray(0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindTexture(GL_TEXTURE_2D, 0);
+	glUseProgram(0);
+	if (depth) glEnable(GL_DEPTH_TEST);
+	if (!blend) glDisable(GL_BLEND);
+}
+
+void QuestHud::DrawVignette(float centerX, float centerY, float intensity)
+{
+	if (!impl_ || !impl_->vignetteProgram || !(intensity > 0.004f)) return;
+	const GLboolean depth = glIsEnabled(GL_DEPTH_TEST), blend = glIsEnabled(GL_BLEND);
+	glDisable(GL_DEPTH_TEST);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glUseProgram(impl_->vignetteProgram);
+	glUniform2f(impl_->vignetteCenter, centerX, centerY);
+	glUniform1f(impl_->vignetteIntensity, intensity);
+	glBindVertexArray(impl_->vignetteVao);
+	glDrawArrays(GL_TRIANGLES, 0, 3);
+	glBindVertexArray(0);
 	glUseProgram(0);
 	if (depth) glEnable(GL_DEPTH_TEST);
 	if (!blend) glDisable(GL_BLEND);

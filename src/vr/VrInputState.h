@@ -147,6 +147,113 @@ namespace vr::input
 		return SanitizeTurnSettings(settings);
 	}
 
+	// ---- Comfort (VR-COMFORT-01) -------------------------------------------------------------------
+	// Profiles follow Meta's locomotion guidance: comfort = snap turn + strong vignette, balanced = smooth
+	// turn + moderate vignette, free = faster smooth turn without vignette. Changing a single value in the
+	// preferences menu marks the profile as Custom.
+	enum class ComfortProfile { Comfort, Balanced, Free, Custom };
+
+	struct ComfortSettings
+	{
+		ComfortProfile profile{ComfortProfile::Balanced};
+		TurnSettings turn{};
+		float vignette{0.45f};   // 0 = off, 1 = strongest
+	};
+
+	inline ComfortSettings ProfileSettings(ComfortProfile profile)
+	{
+		ComfortSettings settings;
+		settings.profile = profile;
+		switch (profile) {
+		case ComfortProfile::Comfort:
+			settings.turn.mode = TurnMode::Snap; settings.turn.smoothDegreesPerSecond = 90.0f; settings.vignette = 0.75f; break;
+		case ComfortProfile::Free:
+			settings.turn.mode = TurnMode::Smooth; settings.turn.smoothDegreesPerSecond = 120.0f; settings.vignette = 0.0f; break;
+		case ComfortProfile::Balanced:
+		case ComfortProfile::Custom:
+		default:
+			settings.turn.mode = TurnMode::Smooth; settings.turn.smoothDegreesPerSecond = 90.0f; settings.vignette = 0.45f; break;
+		}
+		return settings;
+	}
+
+	inline ComfortSettings SanitizeComfortSettings(ComfortSettings settings)
+	{
+		settings.turn = SanitizeTurnSettings(settings.turn);
+		if (!std::isfinite(settings.vignette)) settings.vignette = 0.45f;
+		settings.vignette = std::clamp(settings.vignette, 0.0f, 1.0f);
+		return settings;
+	}
+
+	inline std::string SerializeComfortSettings(const ComfortSettings& settings)
+	{
+		const char* profile = settings.profile == ComfortProfile::Comfort ? "comfort"
+			: settings.profile == ComfortProfile::Free ? "free" : settings.profile == ComfortProfile::Custom ? "custom" : "balanced";
+		std::ostringstream out;
+		out << "profile=" << profile << '\n' << SerializeTurnSettings(settings.turn) << "vignette=" << settings.vignette << '\n';
+		return out.str();
+	}
+
+	// Files written before profiles existed (no "profile=" line) hold values that may come from accidental
+	// stick clicks, so they are ignored and the balanced defaults apply.
+	inline ComfortSettings ParseComfortSettings(const std::string& text)
+	{
+		const auto position = text.find("profile=");
+		if (position == std::string::npos) return ProfileSettings(ComfortProfile::Balanced);
+		ComfortSettings settings;
+		const std::string value = text.substr(position + 8, text.find('\n', position) == std::string::npos ? std::string::npos : text.find('\n', position) - position - 8);
+		settings.profile = value.rfind("comfort", 0) == 0 ? ComfortProfile::Comfort : value.rfind("free", 0) == 0 ? ComfortProfile::Free
+			: value.rfind("custom", 0) == 0 ? ComfortProfile::Custom : ComfortProfile::Balanced;
+		settings.turn = ParseTurnSettings(text);
+		const auto vignette = text.find("vignette=");
+		settings.vignette = vignette == std::string::npos ? 0.45f : std::strtof(text.c_str() + vignette + 9, nullptr);
+		return SanitizeComfortSettings(settings);
+	}
+
+	// Edge-triggered stick for menus: +1 / -1 once per deflection, re-armed when the stick returns near centre.
+	struct StickStepper
+	{
+		bool waitingForCenter{true};
+		int Update(bool active, float value)
+		{
+			if (!active || !std::isfinite(value)) { waitingForCenter = true; return 0; }
+			if (waitingForCenter) { if (std::abs(value) <= 0.3f) waitingForCenter = false; return 0; }
+			if (std::abs(value) < 0.7f) return 0;
+			waitingForCenter = true;
+			return value > 0.0f ? 1 : -1;
+		}
+	};
+
+	// How "artificial" the current motion is, 0..1: stick translation or virtual turning only. Physical head
+	// motion never contributes, so the vignette does not react to the player moving their own head.
+	inline float ArtificialMotion01(float stickMagnitude, float virtualYawRadiansPerSecond)
+	{
+		const float move = std::isfinite(stickMagnitude) ? std::clamp(stickMagnitude, 0.0f, 1.0f) : 0.0f;
+		const float turn = std::isfinite(virtualYawRadiansPerSecond)
+			? std::clamp(std::abs(virtualYawRadiansPerSecond) / 1.5707963f, 0.0f, 1.0f) : 0.0f;  // 90 deg/s = full
+		return std::max(move, turn);
+	}
+
+	// Smooth fade: quick in (~0.15 s), slow out (~0.7 s) so it disappears progressively after stopping.
+	struct VignetteState { float value{0.0f}; };
+	inline float UpdateVignette(VignetteState& state, float strength, float motion01, float deltaSeconds)
+	{
+		const float target = std::clamp(strength, 0.0f, 1.0f) * std::clamp(motion01, 0.0f, 1.0f);
+		if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) return state.value;
+		const float tau = target > state.value ? 0.15f : 0.7f;
+		state.value += (target - state.value) * (1.0f - std::exp(-std::min(deltaSeconds, 0.1f) / tau));
+		if (state.value < 5.0e-3f && target == 0.0f) state.value = 0.0f;
+		return state.value;
+	}
+
+	// Optical centre of an asymmetric OpenXR frustum in NDC (the vignette must be centred on each eye's axis).
+	inline void VignetteCenterNdc(float angleLeft, float angleRight, float angleUp, float angleDown, float& x, float& y)
+	{
+		const float tl = std::tan(angleLeft), tr = std::tan(angleRight), tu = std::tan(angleUp), td = std::tan(angleDown);
+		x = (tr - tl) != 0.0f ? -(tr + tl) / (tr - tl) : 0.0f;
+		y = (tu - td) != 0.0f ? -(tu + td) / (tu - td) : 0.0f;
+	}
+
 	inline Stick ApplyRadialDeadzone(float x, float y, float deadzone)
 	{
 		if (!std::isfinite(x) || !std::isfinite(y)) return {};

@@ -32,6 +32,8 @@ public:
 	void Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld);
 	// Controller pointer: thin translucent ray from `origin` to `tip` plus a pixel-plus cursor at `tip`
 	// when `hasCursor`. All positions are in the render world. Warm yellow when `interactable`.
+	// Comfort vignette: black peripheral fade centred on the eye's optical axis (NDC), drawn per eye.
+	void DrawVignette(float centerX, float centerY, float intensity);
 	void DrawPointer(const glm::mat4& viewProjection, const glm::vec3& eye, const glm::vec3& origin,
 		const glm::vec3& tip, bool hasCursor, bool interactable);
 

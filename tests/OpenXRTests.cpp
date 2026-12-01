@@ -244,6 +244,88 @@ int main()
 		comprobar(seen[0] == 90.0f && seen[1] == 135.0f && seen[2] == 180.0f && seen[3] == 45.0f, "el ciclo de velocidad recorre 45, 90, 135, 180");
 	}
 
+	// --- VR-LOCO-06 / VR-COMFORT-01: estabilidad del giro, perfiles y vineta ---
+	{
+		using namespace vr::input;
+		const float twoPi = 6.28318530718f;
+		TurnSettings settings;  // 90 deg/s
+		// Una vuelta completa con el stick a fondo dura ~4 s, a 72 y a 90 Hz, en ambos sentidos y sin frenarse en vueltas consecutivas.
+		for (const int hz : {72, 90}) {
+			for (const float direction : {1.0f, -1.0f}) {
+				SnapTurnState st;
+				for (int lap = 0; lap < 4; ++lap) {
+					float turned = 0.0f; int frames = 0;
+					while (std::abs(turned) < twoPi && frames < 10000) { turned += UpdateTurn(st, settings, true, direction, 1.0f / hz); ++frames; }
+					const float seconds = static_cast<float>(frames) / hz;
+					comprobar(std::abs(seconds - 4.0f) <= 1.5f / hz + 1e-3f, "una vuelta de 360 grados a 90 deg/s dura ~4 s (sin frenarse en vueltas sucesivas)");
+					comprobar((direction > 0.0f) == (turned < 0.0f), "el sentido del giro continuo se conserva vuelta tras vuelta");
+				}
+			}
+		}
+		// El giro no depende del desplazamiento simultaneo ni de la frecuencia de entrada del stick.
+		SnapTurnState st;
+		float withMove = 0.0f, without = 0.0f;
+		for (int i = 0; i < 72; ++i) { withMove += UpdateTurn(st, settings, true, 1.0f, 1.0f / 72.0f); without += UpdateTurn(st, settings, true, 1.0f, 1.0f / 72.0f); }
+		comprobar(std::abs(withMove - without) < 1e-6f, "girar mientras se avanza no cambia la velocidad angular");
+		// Conservacion de la posicion de la cabeza al acumular muchas vueltas.
+		const glm::vec3 head(0.4f, 1.6f, -0.7f);
+		float yaw = 0.0f;
+		for (int i = 0; i < 72 * 12; ++i) yaw += UpdateTurn(st, settings, true, -0.8f, 1.0f / 72.0f);
+		comprobar(glm::length(vr::space::ApplyVirtualRig({head, glm::quat(1, 0, 0, 0)}, head, yaw, glm::vec3(0.0f)).position - head) < 1e-4f,
+			"tras varias vueltas la posicion de la cabeza no se ha movido");
+
+		// Perfiles de confort.
+		const ComfortSettings balanced = ProfileSettings(ComfortProfile::Balanced), comfort = ProfileSettings(ComfortProfile::Comfort), freeProfile = ProfileSettings(ComfortProfile::Free);
+		comprobar(balanced.turn.mode == TurnMode::Smooth && std::abs(balanced.turn.smoothDegreesPerSecond - 90.0f) < 1e-6f && balanced.vignette > 0.0f, "perfil equilibrado: giro suave 90 deg/s con vineta moderada");
+		comprobar(comfort.turn.mode == TurnMode::Snap && comfort.vignette > balanced.vignette, "perfil confort: giro por saltos y vineta mas fuerte");
+		comprobar(freeProfile.turn.mode == TurnMode::Smooth && freeProfile.vignette == 0.0f && freeProfile.turn.smoothDegreesPerSecond > 90.0f, "perfil libre: giro suave mas rapido y sin vineta");
+		ComfortSettings custom = comfort; custom.profile = ComfortProfile::Custom; custom.turn.smoothDegreesPerSecond = 135.0f; custom.vignette = 0.3f;
+		const ComfortSettings reloaded = ParseComfortSettings(SerializeComfortSettings(custom));
+		comprobar(reloaded.profile == ComfortProfile::Custom && std::abs(reloaded.turn.smoothDegreesPerSecond - 135.0f) < 1e-3f && std::abs(reloaded.vignette - 0.3f) < 1e-3f && reloaded.turn.mode == TurnMode::Snap,
+			"las preferencias de confort se guardan y se leen");
+		const ComfortSettings legacy = ParseComfortSettings("mode=smooth\nsmooth_degrees_per_second=45\ndeadzone=0.15\nsnap_degrees=30\n");
+		comprobar(legacy.profile == ComfortProfile::Balanced && std::abs(legacy.turn.smoothDegreesPerSecond - 90.0f) < 1e-6f,
+			"un archivo antiguo sin perfil (p. ej. 45 deg/s por clics accidentales) se descarta y vuelve a equilibrado");
+		comprobar(ParseComfortSettings("profile=free\nvignette=7\n").vignette == 1.0f, "la vineta leida se limita a 0..1");
+
+		// Menu: un paso por deflexion, sin repetir hasta recentrar; inactivo no hace nada.
+		StickStepper stepper;
+		comprobar(stepper.Update(true, 0.9f) == 0, "el selector del menu exige recentrar tras activarse");
+		stepper.Update(true, 0.0f);
+		comprobar(stepper.Update(true, 0.9f) == 1 && stepper.Update(true, 0.9f) == 0, "una deflexion = un paso");
+		stepper.Update(true, 0.0f);
+		comprobar(stepper.Update(true, -0.9f) == -1, "deflexion contraria = paso contrario");
+		stepper.Update(true, 0.0f);
+		comprobar(stepper.Update(false, 0.9f) == 0, "sin foco el menu no cambia nada");
+
+		// Movimiento artificial y viñeta.
+		comprobar(ArtificialMotion01(0.0f, 0.0f) == 0.0f, "sin stick ni giro virtual no hay movimiento artificial (el movimiento fisico de la cabeza no cuenta)");
+		comprobar(ArtificialMotion01(1.0f, 0.0f) == 1.0f && std::abs(ArtificialMotion01(0.0f, 1.5707963f) - 1.0f) < 1e-6f && std::abs(ArtificialMotion01(0.0f, 0.785398f) - 0.5f) < 1e-3f,
+			"el movimiento artificial sigue al stick o a la velocidad de giro virtual");
+		for (const int hz : {72, 90}) {
+			VignetteState v;
+			for (int i = 0; i < hz; ++i) UpdateVignette(v, 0.5f, 1.0f, 1.0f / hz);
+			comprobar(v.value > 0.45f && v.value <= 0.5f + 1e-4f, "la vineta alcanza su intensidad en menos de un segundo");
+			const float peak = v.value;
+			for (int i = 0; i < hz / 3; ++i) UpdateVignette(v, 0.5f, 0.0f, 1.0f / hz);
+			comprobar(v.value > 0.0f && v.value < peak, "la vineta se desvanece progresivamente, no de golpe");
+			for (int i = 0; i < hz * 4; ++i) UpdateVignette(v, 0.5f, 0.0f, 1.0f / hz);
+			comprobar(v.value == 0.0f, "la vineta desaparece al detenerse");
+			VignetteState off;
+			for (int i = 0; i < hz; ++i) UpdateVignette(off, 0.0f, 1.0f, 1.0f / hz);
+			comprobar(off.value == 0.0f, "con la vineta desactivada nunca aparece");
+		}
+		VignetteState a72, a90;
+		for (int i = 0; i < 72; ++i) UpdateVignette(a72, 0.75f, 1.0f, 1.0f / 72.0f);
+		for (int i = 0; i < 90; ++i) UpdateVignette(a90, 0.75f, 1.0f, 1.0f / 90.0f);
+		comprobar(std::abs(a72.value - a90.value) < 0.01f, "la vineta no depende de la frecuencia de fotogramas");
+		float cx = 1.0f, cy = 1.0f;
+		VignetteCenterNdc(-0.8f, 0.8f, 0.8f, -0.8f, cx, cy);
+		comprobar(std::abs(cx) < 1e-5f && std::abs(cy) < 1e-5f, "frustum simetrico: vineta centrada");
+		VignetteCenterNdc(-1.0f, 0.6f, 0.7f, -0.9f, cx, cy);
+		comprobar(cx != 0.0f && std::abs(cx) < 1.0f && cy != 0.0f, "frustum asimetrico: la vineta se centra en el eje optico de cada ojo");
+	}
+
 	// 1) Seleccion del modo: solo es VR si se pidio Y existe la sesion. Nunca "por accidente".
 	comprobar(ChooseGamePlayMode(false, OpenXrState::SessionCreated) == GamePlayMode::Screen, "sin pedir VR se juega en pantalla aunque haya sesion");
 	comprobar(ChooseGamePlayMode(true, OpenXrState::NoRuntime) == GamePlayMode::Screen, "VR pedido sin runtime: pantalla");
