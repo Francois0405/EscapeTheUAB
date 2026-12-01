@@ -17,6 +17,7 @@
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
 #include "src/physics/PhysicsScene.h"
 #include "src/animation/GlbAnimatedObjects.h"
+#include "src/networking/session/NetworkSessionRuntime.h"
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
 #include <enet/enet.h>
@@ -276,34 +277,45 @@ public:
 	{
 		const SceneData& scene = sceneRenderer_.Scene();
 		if (!scene.spawn.presente) { error = "The Quest scene has no playerSpawn."; return false; }
-		if (!physicsScene_.Create(scene.objetos, sceneRenderer_.AnimatedScene(), scene.animados, error)) return false;
-		const bool hasSlidingPuzzle = std::any_of(scene.objetos.begin(), scene.objetos.end(),
-			[](const SceneObject& object) { return object.puzzle.tipo == physics::PuzzleType::SlidingPuzzle; });
-		if (hasSlidingPuzzle) {
-			slidingPuzzle_ = std::make_unique<SlidingPuzzleObj>(sceneRenderer_.SceneForGameplay().objetos, physicsScene_);
-			if (!slidingPuzzle_->iniciar()) {
-				Log(ANDROID_LOG_WARN, "Quest sliding puzzle initialization failed; puzzle pieces remain non-interactive");
-				slidingPuzzle_.reset();
-			}
+		physicsScene_ = std::make_unique<physics::PhysicsScene>(physicsWorld_);
+		if (!physicsScene_->Create(scene.objetos, sceneRenderer_.AnimatedScene(), scene.animados, error)) {
+			physicsScene_.reset();
+			return false;
 		}
+		InitializeSlidingPuzzle();
 		glm::vec3 feet, groundNormal;
 		if (!physicsWorld_.ValidatePlayerSpawn(scene.spawn.pies, feet, groundNormal, error)) {
 			slidingPuzzle_.reset();
-			physicsScene_.ClearBodies();
+			physicsScene_->ClearBodies();
 			return false;
 		}
 		(void)groundNormal;
 		if (!physicsWorld_.CreatePlayerBody(feet)) {
 			error = "Bullet could not create the Quest player capsule.";
 			slidingPuzzle_.reset();
-			physicsScene_.ClearBodies();
+			physicsScene_->ClearBodies();
 			return false;
 		}
 		spawnFeet_ = feet;
 		gameplayReady_ = true;
+		CreateNetworkContext();
 		__android_log_print(ANDROID_LOG_INFO, kLogTag, "Quest shared Bullet gameplay ready: %d scene colliders, spawn (%.2f, %.2f, %.2f)",
-			physicsScene_.BodyCount(), feet.x, feet.y, feet.z);
+			physicsScene_->BodyCount(), feet.x, feet.y, feet.z);
 		return true;
+	}
+
+	void StartNetwork(const netgame::NetworkConfig& config)
+	{
+		if (!networkContext_) {
+			Log(ANDROID_LOG_WARN, "Quest network session requested before shared gameplay was ready");
+			return;
+		}
+		netgame::session::StartSession(*networkContext_, config);
+	}
+
+	void StopNetwork()
+	{
+		if (networkContext_) netgame::session::StopSession(*networkContext_);
 	}
 
 	std::size_t SceneObjectCount() const { return sceneRenderer_.ObjectCount(); }
@@ -345,6 +357,20 @@ public:
 				gameViews = views;
 				for (auto& view : gameViews) view.pose = WithYawOffset(view.pose, virtualYawRadians_);
 				lastGameHeadOrientation_ = gameViews[0].pose.orientation;
+				lastGameHeadPose_ = gameViews[0].pose;
+				lastGameHeadPose_.position = {
+					(gameViews[0].pose.position.x + gameViews[1].pose.position.x) * 0.5f,
+					(gameViews[0].pose.position.y + gameViews[1].pose.position.y) * 0.5f,
+					(gameViews[0].pose.position.z + gameViews[1].pose.position.z) * 0.5f};
+				lastHeadGamePosition_ = sceneRenderer_.XrPositionToGame(
+					glm::vec3(lastGameHeadPose_.position.x, lastGameHeadPose_.position.y, lastGameHeadPose_.position.z) + PlayerOffsetXr());
+				const glm::quat headRotation(lastGameHeadPose_.orientation.w, lastGameHeadPose_.orientation.x,
+					lastGameHeadPose_.orientation.y, lastGameHeadPose_.orientation.z);
+				lastHeadGameForward_ = sceneRenderer_.XrDirectionToGame(
+					glm::mat3_cast(headRotation) * glm::vec3(0, 0, -1));
+				lastHeadGameForward_.z = 0.0f;
+				const float forwardLength = glm::length(lastHeadGameForward_);
+				if (forwardLength > 1e-5f && std::isfinite(forwardLength)) lastHeadGameForward_ /= forwardLength;
 				headOrientationValid_ = true;
 				viewsLocated = true;
 			}
@@ -352,6 +378,10 @@ public:
 		sceneRenderer_.Update(deltaSeconds);
 		UpdateControllerInteraction(deltaSeconds);
 		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_);
+		if (networkContext_) {
+			networkTimeSeconds_ += deltaSeconds;
+			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
+		}
 		if (viewsLocated) {
 			RenderViews(frameState.predictedDisplayTime, gameViews, projectionViews);
 			projectionLayer.space = appSpace_;
@@ -375,10 +405,12 @@ public:
 
 	void Shutdown()
 	{
+		StopNetwork();
+		networkContext_.reset();
 		if (display_ != EGL_NO_DISPLAY && context_ != EGL_NO_CONTEXT) {
 			eglMakeCurrent(display_, surface_, surface_, context_);
 			physicsWorld_.RemovePlayerBody();
-			physicsScene_.ClearBodies();
+			if (physicsScene_) physicsScene_->ClearBodies();
 			handRenderer_.Shutdown();
 			sceneRenderer_.Release();
 			if (vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
@@ -425,6 +457,100 @@ public:
 	}
 
 private:
+	void CreateNetworkContext()
+	{
+		networkContext_ = std::make_unique<netgame::session::SessionContext>(netgame::session::SessionContext{
+			sceneRenderer_.SceneForGameplay().objetos, physicsScene_, physicsWorld_, networkGame_,
+			sceneRenderer_.AnimatedSceneForGameplay(), networkDoors_, networkSessionState_,
+			[this](net::PoseEntry& pose) { return CaptureQuestNetworkPose(pose); },
+			[this] { return lastHeadGamePosition_; },
+			[this] { return lastHeadGameForward_; },
+			[this] { return physicsWorld_.PlayerFeetPosition(); },
+			[this] { return sceneRenderer_.SceneName(); },
+			[this](std::string& error, bool authority) { return RebuildQuestPhysics(error, authority); },
+			[this] { return gameplayReady_ && sessionState_ == XR_SESSION_STATE_FOCUSED; },
+			[this](glm::vec3& origin, glm::vec3& direction) { QuestLookRay(origin, direction); },
+			[] { return false; },
+			[](const char* event, uint32_t id, net::PeerId peer, net::PeerId owner,
+				const glm::vec3& position, const glm::vec3& point, const char* detail)
+			{
+				__android_log_print(ANDROID_LOG_INFO, kLogTag,
+					"Network grab %s id=%u peer=%u owner=%u at=(%.2f,%.2f,%.2f) detail=%s",
+					event, id, static_cast<unsigned>(peer), static_cast<unsigned>(owner),
+					position.x, position.y, position.z, detail ? detail : "");
+			},
+			[] {},
+			[](float) {}
+		});
+	}
+
+	bool RebuildQuestPhysics(std::string& error, bool physicsAuthority)
+	{
+		if (!gameplayReady_) return true;
+		auto replacement = std::make_unique<physics::PhysicsScene>(physicsWorld_);
+		if (!replacement->Create(sceneRenderer_.SceneForGameplay().objetos,
+			sceneRenderer_.AnimatedSceneForGameplay(), sceneRenderer_.SceneForGameplay().animados,
+			error, physicsAuthority)) return false;
+		slidingPuzzle_.reset();
+		physicsScene_ = std::move(replacement);
+		InitializeSlidingPuzzle();
+		return true;
+	}
+
+	net::Transform7 NetworkTransformFromQuestPose(XrPosef pose) const
+	{
+		pose = WithYawOffset(pose, virtualYawRadians_);
+		const glm::vec3 xrPosition(pose.position.x, pose.position.y, pose.position.z);
+		const glm::vec3 position = sceneRenderer_.XrPositionToGame(xrPosition + PlayerOffsetXr());
+		const glm::quat xrOrientation(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z);
+		const glm::mat3 rotation = glm::mat3_cast(glm::normalize(xrOrientation));
+		const glm::vec3 right = glm::normalize(sceneRenderer_.XrDirectionToGame(rotation * glm::vec3(1, 0, 0)));
+		const glm::vec3 forward = glm::normalize(sceneRenderer_.XrDirectionToGame(rotation * glm::vec3(0, 0, -1)));
+		const glm::vec3 up = glm::normalize(sceneRenderer_.XrDirectionToGame(rotation * glm::vec3(0, 1, 0)));
+		return netgame::ToTransform(position, glm::normalize(glm::quat_cast(glm::mat3(right, forward, up))));
+	}
+
+	bool CaptureQuestNetworkPose(net::PoseEntry& output) const
+	{
+		if (!headOrientationValid_ || !input_.aimTracked[0] || !input_.aimTracked[1]) return false;
+		output = net::PoseEntry{};
+		output.head = NetworkTransformFromQuestPose(lastGameHeadPose_);
+		output.leftHand = NetworkTransformFromQuestPose(input_.aimPose[0]);
+		output.rightHand = NetworkTransformFromQuestPose(input_.aimPose[1]);
+		return netgame::IsValidTransform(output.head) && netgame::IsValidTransform(output.leftHand) &&
+			netgame::IsValidTransform(output.rightHand);
+	}
+
+	void QuestLookRay(glm::vec3& origin, glm::vec3& direction) const
+	{
+		if (input_.aimTracked[1]) {
+			const XrPosef aim = WithYawOffset(input_.aimPose[1], virtualYawRadians_);
+			origin = sceneRenderer_.XrPositionToGame(glm::vec3(aim.position.x, aim.position.y, aim.position.z) + PlayerOffsetXr());
+			const glm::quat orientation(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
+			direction = sceneRenderer_.XrDirectionToGame(glm::mat3_cast(orientation) * glm::vec3(0, 0, -1));
+		} else {
+			origin = lastHeadGamePosition_;
+			direction = lastHeadGameForward_;
+		}
+		const float length = glm::length(direction);
+		if (length > 1e-5f && std::isfinite(length)) direction /= length;
+	}
+
+	void InitializeSlidingPuzzle()
+	{
+		slidingPuzzle_.reset();
+		if (!physicsScene_) return;
+		const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+		const bool hasSlidingPuzzle = std::any_of(objects.begin(), objects.end(),
+			[](const SceneObject& object) { return object.puzzle.tipo == physics::PuzzleType::SlidingPuzzle; });
+		if (!hasSlidingPuzzle) return;
+		slidingPuzzle_ = std::make_unique<SlidingPuzzleObj>(sceneRenderer_.SceneForGameplay().objetos, *physicsScene_);
+		if (!slidingPuzzle_->iniciar()) {
+			Log(ANDROID_LOG_WARN, "Quest sliding puzzle initialization failed; puzzle pieces remain non-interactive");
+			slidingPuzzle_.reset();
+		}
+	}
+
 	void InitializeLoader(android_app* app)
 	{
 		PFN_xrInitializeLoaderKHR initializeLoader = nullptr;
@@ -688,16 +814,16 @@ private:
 		controllerPoseValid_[0] = controllerPoseValid_[1] = false;
 		throwChargeActive_ = false;
 		throwChargeSeconds_ = 0.0f;
-		if (gameplayReady_ && physicsScene_.HasGrab()) physicsScene_.ReleaseGrab();
+		if (gameplayReady_ && physicsScene_ && physicsScene_->HasGrab()) physicsScene_->ReleaseGrab();
 	}
 
 	void UpdateControllerInteraction(float deltaSeconds)
 	{
-		if (!gameplayReady_) return;
+		if (!gameplayReady_ || !physicsScene_) return;
 		if (!headOrientationValid_ || !input_.aimTracked[1]) {
 			throwChargeActive_ = false;
 			throwChargeSeconds_ = 0.0f;
-			if (physicsScene_.HasGrab()) physicsScene_.ReleaseGrab();
+			if (physicsScene_->HasGrab()) physicsScene_->ReleaseGrab();
 			return;
 		}
 
@@ -711,27 +837,36 @@ private:
 		if (!std::isfinite(directionLength) || directionLength < 1.0e-5f) return;
 		direction /= directionLength;
 
-		if (input_.rightGrip.pressed && !physicsScene_.HasGrab()) {
+		if (input_.rightGrip.pressed && !physicsScene_->HasGrab()) {
 			const auto target = game::interaction::FindWorldTarget(sceneRenderer_.Scene().objetos,
-				physicsScene_, physicsWorld_, sceneRenderer_.AnimatedSceneForGameplay(), origin, direction);
+				*physicsScene_, physicsWorld_, sceneRenderer_.AnimatedSceneForGameplay(), origin, direction);
 			if (target.kind == game::interaction::WorldTargetKind::DynamicObject &&
 				!IsSlidingPuzzlePiece(target.objectIndex))
-				physicsScene_.HoldDynamicObject(target.objectIndex, origin, direction);
+				physicsScene_->HoldDynamicObject(target.objectIndex, origin, direction);
 		}
 
 		if (input_.rightTrigger.pressed) {
-			if (!physicsScene_.HasGrab()) {
+			if (!physicsScene_->HasGrab()) {
 				const auto target = game::interaction::FindWorldTarget(sceneRenderer_.Scene().objetos,
-					physicsScene_, physicsWorld_, sceneRenderer_.AnimatedSceneForGameplay(), origin, direction);
+					*physicsScene_, physicsWorld_, sceneRenderer_.AnimatedSceneForGameplay(), origin, direction);
 				if (target.kind == game::interaction::WorldTargetKind::DynamicObject &&
 					IsSlidingPuzzlePiece(target.objectIndex)) {
 					if (slidingPuzzle_) slidingPuzzle_->intentarMoverObjeto(target.objectIndex);
 				} else if (target.kind == game::interaction::WorldTargetKind::DynamicObject &&
-					physicsScene_.HoldDynamicObject(target.objectIndex, origin, direction)) {
+					physicsScene_->HoldDynamicObject(target.objectIndex, origin, direction)) {
 					throwChargeActive_ = true;
 					throwChargeSeconds_ = 0.0f;
-				} else if (target.kind == game::interaction::WorldTargetKind::AnimatedObject && target.animatedObject)
-					glb::ToggleDoor(*target.animatedObject);
+				} else if (target.kind == game::interaction::WorldTargetKind::AnimatedObject && target.animatedObject) {
+					if (networkGame_.IsOnline() && networkGame_.IsClient()) {
+						size_t doorIndex = 0;
+						if (networkDoors_ && networkDoors_->IndexOf(target.animatedObject, doorIndex))
+							networkGame_.InterceptDoor(doorIndex);
+						else
+							Log(ANDROID_LOG_WARN, "Quest network door was not in the host-synchronized scene; local toggle suppressed");
+					} else {
+						glb::ToggleDoor(*target.animatedObject);
+					}
+				}
 			} else {
 				throwChargeActive_ = true;
 				throwChargeSeconds_ = 0.0f;
@@ -743,7 +878,7 @@ private:
 		if (throwChargeActive_ && input_.rightTrigger.released) {
 			const float charge = game::interaction::ThrowChargeFraction(throwChargeSeconds_);
 			const glm::vec3 speed = direction * game::interaction::ThrowSpeed(charge);
-			if (physicsScene_.HasGrab()) physicsScene_.ThrowGrab(speed);
+			if (physicsScene_->HasGrab()) physicsScene_->ThrowGrab(speed);
 			throwChargeActive_ = false;
 			throwChargeSeconds_ = 0.0f;
 		}
@@ -752,11 +887,11 @@ private:
 			throwChargeActive_ = false;
 			throwChargeSeconds_ = 0.0f;
 		}
-		if (input_.rightGrip.released && physicsScene_.HasGrab()) physicsScene_.ReleaseGrab();
-		if (!input_.rightGripActive && !input_.rightTriggerActive && physicsScene_.HasGrab())
-			physicsScene_.ReleaseGrab();
-		else if (physicsScene_.HasGrab() && (input_.rightGrip.down || throwChargeActive_))
-			physicsScene_.UpdateGrab(origin, direction);
+		if (input_.rightGrip.released && physicsScene_->HasGrab()) physicsScene_->ReleaseGrab();
+		if (!input_.rightGripActive && !input_.rightTriggerActive && physicsScene_->HasGrab())
+			physicsScene_->ReleaseGrab();
+		else if (physicsScene_->HasGrab() && (input_.rightGrip.down || throwChargeActive_))
+			physicsScene_->UpdateGrab(origin, direction);
 	}
 
 	void UpdateGameplay(float deltaSeconds, const XrQuaternionf& headOrientation)
@@ -764,7 +899,7 @@ private:
 		if (!gameplayReady_) return;
 		if (!headOrientationValid_) {
 			physicsWorld_.SetPlayerVelocity(glm::vec3(0.0f));
-			physicsScene_.SyncKinematics(sceneRenderer_.AnimatedScene());
+			physicsScene_->SyncKinematics(sceneRenderer_.AnimatedScene());
 			physicsWorld_.Update(deltaSeconds);
 			return;
 		}
@@ -780,7 +915,7 @@ private:
 			? glm::vec2(input_.move.x, input_.move.y) : glm::vec2(0.0f),
 			glm::vec2(gameForward.x, gameForward.y));
 		physicsWorld_.SetPlayerVelocity(glm::vec3(movement * 2.4f, 0.0f));
-		physicsScene_.SyncKinematics(sceneRenderer_.AnimatedScene());
+		physicsScene_->SyncKinematics(sceneRenderer_.AnimatedScene());
 		physicsWorld_.Update(deltaSeconds);
 	}
 
@@ -981,7 +1116,7 @@ private:
 			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 			if (sceneRenderer_.IsLoaded()) {
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
-				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? &physicsScene_ : nullptr);
+				sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr);
 				handRenderer_.Draw(viewProjection, playerOffset);
 			} else {
 				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));
@@ -1041,8 +1176,12 @@ private:
 	XrPosef controllerPoses_[2]{};
 	bool controllerPoseValid_[2]{};
 	physics::PhysicsWorld physicsWorld_;
-	physics::PhysicsScene physicsScene_{physicsWorld_};
+	std::unique_ptr<physics::PhysicsScene> physicsScene_;
 	std::unique_ptr<SlidingPuzzleObj> slidingPuzzle_;
+	netgame::NetworkGame networkGame_;
+	std::unique_ptr<netgame::GlbDoors> networkDoors_;
+	netgame::session::SessionRuntimeState networkSessionState_;
+	std::unique_ptr<netgame::session::SessionContext> networkContext_;
 	glm::vec3 spawnFeet_{};
 	bool gameplayReady_{};
 	EGLDisplay display_{EGL_NO_DISPLAY};
@@ -1060,6 +1199,10 @@ private:
 	GLint mvpLocation_{-1};
 	XrTime lastDisplayTime_{};
 	XrQuaternionf lastGameHeadOrientation_{0.0f, 0.0f, 0.0f, 1.0f};
+	XrPosef lastGameHeadPose_{{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f}};
+	glm::vec3 lastHeadGamePosition_{0.0f};
+	glm::vec3 lastHeadGameForward_{0.0f, 1.0f, 0.0f};
+	double networkTimeSeconds_{};
 	bool headOrientationValid_{};
 	float virtualYawRadians_{};
 	bool handTrackingExtensionsEnabled_{};

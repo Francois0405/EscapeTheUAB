@@ -31,10 +31,11 @@ flowchart LR
   Shared --> QRender[Quest GLES renderer]
   DAdapter --> DNet[NetworkGame + ENet]
   DNet <-->|UDP 7777, protocol v2| Host[Desktop host: authority]
-  QAdapter -. ENet linked, client integration pending .-> QNet[Quest multiplayer client]
+  QAdapter --> QNet[Quest shared NetworkSessionRuntime]
+  QNet -. session runtime is wired; no Quest connect UI yet .-> DNet
 ```
 
-Las plataformas comparten lógica y datos de juego donde los módulos existentes lo permiten. Cada adaptador aporta ventana/ciclo de vida, entrada y renderer. El host desktop conserva la autoridad multijugador. Android ya compila `NetGame.cpp` y `NetworkSessionRuntime.cpp` como bibliotecas estáticas ARM64, pero `QuestEntry.cpp` todavía no instancia `NetworkGame` ni llama al runtime: la app activa solo inicializa ENet y no conecta con el host ni replica poses, puertas u objetos. La conexión Quest del diagrama es una integración pendiente, no una capacidad implementada.
+Las plataformas comparten lógica y datos de juego donde los módulos existentes lo permiten. Cada adaptador aporta ventana/ciclo de vida, entrada y renderer. El host desktop conserva la autoridad multijugador. Quest ya instancia `NetworkGame`, crea `SessionContext`, obtiene poses solo con tracking válido y ejecuta `UpdateSession()` por frame. La interacción de puertas pasa por la autoridad cuando existe una sesión cliente. Sin una interfaz para proporcionar IP/rol e iniciar sesión, no hay una ruta de usuario para conectar; LAN Quest–Mac/Windows, replicación visible y reconexión no están validadas.
 
 ## Bibliotecas y referencias externas
 
@@ -54,13 +55,13 @@ Las versiones son evidencia de la configuración/build local de esta revisión, 
 
 - `src/gameplay/`, `src/physics/`, `src/scene/` y `src/networking/`: reglas, objetos, interacciones, colisiones y protocolo/autoridad del juego. Las bibliotecas no implementan estas reglas académicas.
 - `src/vr/OpenXRManager.cpp` y `src/vr/VrView.h`: integración OpenXR desktop con el estado/render path existente.
-- `src/platform/android/QuestEntry.cpp`: NativeActivity, sesión OpenXR Android, acciones/bindings, poses y puente a los módulos compartidos.
+- `src/platform/android/QuestEntry.cpp`: NativeActivity, sesión OpenXR Android, acciones/bindings, poses y puente a física, interacciones y `NetworkSessionRuntime` compartidos.
 - `src/platform/android/QuestHandRenderer.*`: código propio que solicita la malla articulada al runtime mediante OpenXR, actualiza el skinning y la dibuja en GLES. Solo se habilita si están disponibles las extensiones requeridas; el seguimiento simultáneo con mandos Touch depende de la extensión Meta opcional. No contiene geometría provisional ni modelos redistribuidos.
 - `src/platform/android/QuestSceneRenderer.cpp` y `QuestAssets.cpp`: renderer GLES3 y carga/paquete de recursos Quest. Este renderer es un adaptador GLES propio, no una implementación completa del renderer desktop.
 - `src/rendering/GlbModel.*`: adaptación de datos GLB que requiere el renderer compartido, incluyendo materiales, UV y bytes de imágenes embebidas.
 - `tools/package_quest_assets.py`, Gradle y CMake Android: empaquetado y construcción del APK local.
 
-El APK actual contiene GLES/GLB y los cambios de bindings, locomoción e interacciones compilados. Sin dispositivo conectado, no se puede afirmar que la iluminación, input, colisiones o puertas se vean y respondan correctamente en la Quest. ENet está presente como dependencia nativa; el cliente multijugador Quest sigue pendiente.
+El APK conservado `app-local-debug-dd1c903-network-runtime.apk` contiene el runtime compartido de red enlazado junto con GLES/GLB, Bullet y bindings/locomoción/interacciones. Es `localDebug`, version `0.1.0-dev`, firmado con clave de desarrollo. Su metadata registra SHA-256, bytes y el commit base más el estado de dos archivos modificados; no representa una fuente limpia identificada por un commit. Sin dispositivo conectado, no se puede afirmar que la iluminación, input, colisiones, manos o puertas se vean y respondan correctamente en la Quest. El cliente LAN aún no se puede iniciar desde la app porque falta la UI de conexión.
 
 ## Alternativas evaluadas
 
@@ -68,13 +69,13 @@ El APK actual contiene GLES/GLB y los cambios de bindings, locomoción e interac
 - **Reemplazar Bullet, ENet, GLM o cgltf:** descartado; ya proporcionan exactamente física, transporte, matemática y parsing que el código requiere.
 - **Adoptar `SampleXrFramework` entero:** no se justifica en esta fase. El proyecto ya tiene lifecycle OpenXR y render loop NativeActivity/GLES enlazados con sus módulos. Se consulta el framework y las muestras Meta como referencia para corregir integración de input/manos. Reemplazar el loop ahora ampliaría el riesgo; cualquier pieza reutilizada debe evaluarse por licencia, dependencias e integración incremental.
 - **Copiar `hello_xr` como el juego:** descartado. Sirve de referencia para la secuencia OpenXR y diagnóstico mínimo; no sustituye escena, renderer, física, juego ni networking.
-- **Modelo de manos empaquetado:** descartado para este spike. No se encontró un modelo propio con licencia de redistribución comprobada; se solicita la malla que el runtime de Quest entrega a través de la extensión OpenXR de Meta, conforme al contrato de runtime. La implementación es específica del proyecto y no reutiliza el renderer de `SampleXrFramework`.
+- **Modelo de manos empaquetado:** no se añade en este spike porque no se encontró un modelo propio con licencia de redistribución comprobada. Se solicita la malla que el runtime de Quest entrega a través de extensiones OpenXR de Meta; el renderer/skinning GLES es código propio y aún necesita validación física. La implementación no reutiliza el renderer de `SampleXrFramework`.
 
 ## Límites actuales
 
 - Ventana/renderer desktop y NativeActivity/GLES son específicos de plataforma; el objetivo es compartir gameplay, no forzar un renderer idéntico.
-- APK local Debug con firma de desarrollo; no es distribución.
+- APK local Debug con firma de desarrollo; no es distribución. El artefacto preservado y sus metadatos están en `build/quest-artifacts/`.
 - `assets/licenses/README.md` conserva recursos con derechos unresolved. No publicar APK/paquete con esos recursos hasta completar revisión.
 - El renderer de manos compila, pero el runtime del Quest debe anunciar las extensiones y aún falta validar su escala, orientación, animación y coste en el visor. No se ha incorporado código/modelos de Meta.
-- Multijugador Android no implementado: el transporte ENet está enlazado, pero falta crear la sesión compartida, UI VR de endpoint/estado, pose local/remota y aplicar replicación autoritativa de puertas/objetos. No se ha probado LAN Quest–Mac ni Quest–Windows.
+- Multijugador Android parcial: se crea la sesión compartida, se envían poses rastreadas, corre `UpdateSession()` y las puertas consultan la autoridad. Falta UI VR de IP/rol/estado, iniciar y verificar una sesión desde la app, comprobar visualmente poses/objetos/puertas replicados y probar LAN Quest–Mac/Windows.
 - Cualquier reutilización futura de Meta OpenXR SDK debe fijar tag/commit y documentar el acuerdo de licencia aplicable.
