@@ -37,6 +37,19 @@ namespace game
 
 		bool IsFollowSuspended() const { return m_seguimientoSuspendido; }
 		bool IsDiscovered() const { return m_descubierto; }
+		int FaceVariant() const { return m_faceVariant; }
+		void SetFaceVariant(int value) { m_faceVariant = std::clamp(value, 0, 12); m_faceRemaining = 0.0f; }
+		void ReactFace(int value, float seconds)
+		{
+			if (!std::isfinite(seconds) || seconds <= 0.0f) return;
+			m_faceVariant = std::clamp(value, 0, 12); m_faceRemaining = seconds;
+		}
+		void AdvanceFace(float delta)
+		{
+			if (!std::isfinite(delta) || delta <= 0.0f || m_faceRemaining <= 0.0f) return;
+			m_faceRemaining -= delta;
+			if (m_faceRemaining <= 0.0f) m_faceVariant = 9;
+		}
 		float TimeSinceRespawn() const { return m_tiempoDesdeReaparicion; }
 
 		static glm::vec3 ComputeFollowDirection(const glm::vec3& posicionHiriti,
@@ -197,6 +210,8 @@ namespace game
 
 		void Reset()
 		{
+			m_faceVariant = 9;
+			m_faceRemaining = 0.0f;
 			m_descubierto = false;
 			m_esperandoAgarrame = false;
 			m_agarrado = false;
@@ -227,6 +242,8 @@ namespace game
 		}
 
 		bool m_descubierto = false;
+		int m_faceVariant = 9;
+		float m_faceRemaining = 0.0f;
 		bool m_esperandoAgarrame = false;
 		bool m_agarrado = false;
 		float m_tiempoDesdeDescubrimiento = 0.0f;

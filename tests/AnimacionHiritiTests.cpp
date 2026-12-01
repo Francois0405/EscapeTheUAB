@@ -142,6 +142,16 @@ int main()
 		"reiniciar Hiriti limpia el cooldown antes de cambiar o reinicializar la escena");
 
 	game::HiritiAudioTimer temporizadorAudio;
+	game::HiritiAnimator cara;
+	cara.ReactFace(4, 2.0f);
+	cara.AdvanceFace(1.0f);
+	comprobar(cara.FaceVariant() == 4, "la reaccion visual permanece durante su intervalo");
+	cara.AdvanceFace(1.0f);
+	comprobar(cara.FaceVariant() == 9, "la reaccion visual vuelve a la variante normal");
+	cara.ReactFace(2, 1.0f);
+	cara.SetFaceVariant(12);
+	cara.AdvanceFace(2.0f);
+	comprobar(cara.FaceVariant() == 12, "la seleccion manual permanece hasta una nueva reaccion");
 	comprobar(temporizadorAudio.Update(true, 134.0f) == game::HiritiAudioTimer::AudioEvent::None &&
 		temporizadorAudio.Update(true, 1.0f) == game::HiritiAudioTimer::AudioEvent::Ambient,
 		"el sonido ambiente espera 135 segundos de PLAY");

@@ -209,6 +209,22 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 		if (const char* dust = std::getenv("ENTORNVGI_RETRO_DUST"))
 			retroSettings.dustParticles = std::string(dust) == "1";
 		stereoTestMode = actual.stereo;
+		// Captura opt-in de presentacion: mueve solo la camara, no el cuerpo de Hiriti.
+		if (const char* variante = std::getenv("ENTORNVGI_HIRITY_CAPTURE_VARIANT"))
+		{
+			const int indice = std::clamp(std::atoi(variante), 0, 12);
+			hiritiAnimator.SetFaceVariant(indice);
+			for (std::size_t i = 0; i < sceneObjects.size(); ++i)
+			{
+				if (sceneObjects[i].id != "hiriti") continue;
+				glm::vec3 centro = sceneObjects[i].position;
+				physicsScene->DynamicObjectPosition(static_cast<int>(i), centro);
+				opvN.x = centro.x; opvN.y = centro.y + 0.9f; opvN.z = centro.z;
+				n[0] = centro.x; n[1] = centro.y; n[2] = centro.z;
+				physicsWorld.TeleportPlayer(glm::vec3(opvN.x, opvN.y, opvN.z - physicsWorld.PlayerEyeHeight()));
+				break;
+			}
+		}
 		if (actual.charge >= 0.0f) grabSomething();
 		else if (physicsScene->HasGrab()) physicsScene->ReleaseGrab();
 	}

@@ -11,7 +11,12 @@
 namespace
 {
 	game::HiritiAudioTimer hiritiAudioTimer;
+	bool ambientEnabled = true;
+	float voiceVolume = 1.0f;
 }
+
+bool& hirityAmbientEnabled() { return ambientEnabled; }
+float& hirityVoiceVolume() { return voiceVolume; }
 
 // Contexto prestado a src/gameplay/hirity: el estado sigue siendo de src/app.
 const game::hiriti::HiritiContext& hiritiBindings()
@@ -30,10 +35,11 @@ const game::hiriti::HiritiContext& hiritiBindings()
 		[](const std::string& path, float volume) {
 			const auto id = subtitleManager.IdForAudio(path);
 			if (id.empty()) return;
-			subtitleManager.Trigger(id, [volume](const std::string& file) { return audioManager.playOneShot(file, volume); },
+			const bool accepted = subtitleManager.Trigger(id, [volume](const std::string& file) { return audioManager.playOneShot(file, volume * voiceVolume); },
 				[](unsigned int playback) { return audioManager.isPlaying(playback); },
 				[](unsigned int playback) { audioManager.stopOneShot(playback); }, false,
 				[](const std::string& file) { std::error_code e; return std::filesystem::is_regular_file(file, e); });
+			if (accepted && (id == "damage.short" || id == "damage.long")) hiritiAnimator.ReactFace(1, 2.0f);
 		}
 	};
 	return contexto;
@@ -53,14 +59,34 @@ void updateHiritiBehaviour(bool puedeDescubrir, bool puedeProcesarColisiones, fl
 
 bool triggerHirityDialogue(const std::string& id, bool force)
 {
-	return subtitleManager.Trigger(id, [](const std::string& path) { return audioManager.playOneShot(path); },
+	const bool triggered = subtitleManager.Trigger(id, [](const std::string& path) { return audioManager.playOneShot(path, voiceVolume); },
 		[](unsigned int playback) { return audioManager.isPlaying(playback); },
 		[](unsigned int playback) { audioManager.stopOneShot(playback); }, force,
 		[](const std::string& path) { std::error_code error; return std::filesystem::is_regular_file(path, error); });
+	if (triggered)
+	{
+		for (const auto& line : subtitleManager.DialogueLines())
+		{
+			if (line.id != id) continue;
+			// Local indices correspond to the 13 opt-in capture variants.
+			int face = 9;
+			if (line.expression == "happy") face = 10;
+			else if (line.expression == "talking") face = 12;
+			else if (line.expression == "angry") face = 0;
+			else if (line.expression == "sad") face = 11;
+			else if (line.expression == "bored") face = 9;
+			else if (line.expression == "scared" || line.expression == "pain") face = 1;
+			else if (line.expression == "focused") face = 2;
+			else if (line.expression == "disturbing") face = 4;
+			hiritiAnimator.ReactFace(face, line.silentDuration);
+			break;
+		}
+	}
+	return triggered;
 }
 
 void updateAmbientSound(bool activo, float delta)
 {
-	if (activo) subtitleManager.Advance(delta);
-	game::hiriti::UpdateAmbientAudio(hiritiBindings(), activo, delta);
+	if (activo) { subtitleManager.Advance(delta); hiritiAnimator.AdvanceFace(delta); }
+	game::hiriti::UpdateAmbientAudio(hiritiBindings(), activo && ambientEnabled, delta);
 }

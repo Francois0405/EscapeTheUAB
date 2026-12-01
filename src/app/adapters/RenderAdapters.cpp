@@ -141,6 +141,7 @@ void dibuixa_Escena()
 		.phoneOBJ = phoneOBJ,
 		.phoneScale = phoneScale,
 		.sceneObjects = sceneObjects,
+		.hirityFaceVariant = hiritiAnimator.FaceVariant(),
 		.roomModels = roomModels,
 		.sceneEditor = sceneEditor,
 		.physicsScene = physicsScene,

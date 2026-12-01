@@ -125,6 +125,9 @@ namespace runtimeui
 		subtitles::Manager& hirityDialogues;
 		std::function<bool(const std::string&, bool)> triggerHirityDialogue;
 		std::function<void()> resetHirityDialogue;
+		game::HiritiAnimator& hirityAnimator;
+		bool& hirityAmbientEnabled;
+		float& hirityVoiceVolume;
 	};
 
 	struct FrameContext

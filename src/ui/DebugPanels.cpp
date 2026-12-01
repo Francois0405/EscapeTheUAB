@@ -11,6 +11,7 @@
 #include "src/animation/DoorAnimation.h"
 #include "src/animation/GlbAnimatedObjects.h"
 #include "src/audio/SubtitleManager.h"
+#include "src/gameplay/hirity/HiritiAnimation.h"
 #include "src/gameplay/player/FpsMovement.h"
 #include "src/networking/replication/Game/SceneNetworkState.h"
 #include "src/networking/replication/NetGame.h"
@@ -67,7 +68,11 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 	ImGui::End();
 
 	ImGui::Begin("Hirity");
-	ImGui::TextUnformatted("Modelo actual: expresiones visuales pendientes de integracion.");
+	int face = context.hirityAnimator.FaceVariant();
+	if (ImGui::SliderInt("Variante local (0-12)", &face, 0, 12)) context.hirityAnimator.SetFaceVariant(face);
+	ImGui::TextUnformatted("Requiere modelos locales importados; sin ellos se usa Hiriti.obj.");
+	ImGui::Checkbox("Sonidos ambientales de Hirity", &context.hirityAmbientEnabled);
+	ImGui::SliderFloat("Volumen de Hirity", &context.hirityVoiceVolume, 0.0f, 1.0f, "%.2f");
 	const auto dialogues = context.hirityDialogues.DialogueLines();
 	static int selected = 0;
 	if (!dialogues.empty())

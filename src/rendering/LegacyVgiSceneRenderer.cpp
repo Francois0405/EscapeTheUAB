@@ -119,6 +119,11 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			const SceneObject& obj = ctx.sceneObjects[i];
 			if (!ctx.sceneEditor.IsObjectVisible(i)) continue;   // visibilidad TEMPORAL de la vista de edicion
 			auto it = ctx.roomModels.find(obj.modelo);
+			if (obj.id == "hiriti" && !ctx.sceneEditor.IsEnabled())
+			{
+				const auto alternativa = ctx.roomModels.find("hirity-local/" + std::to_string(ctx.hirityFaceVariant));
+				if (alternativa != ctx.roomModels.end()) it = alternativa;
+			}
 
 			if (it == ctx.roomModels.end())
 				continue;
