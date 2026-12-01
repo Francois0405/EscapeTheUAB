@@ -27,6 +27,17 @@ Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o rep
 | Generación VS | PASS | `python tools/generate_vs_project.py --build-dir build/q-debug` sincronizó la salida, y `--check` posterior pasó (103 fuentes). |
 | Smoke de lógica VR | PASS LIMITADO | `OpenXRTests` cubre giro de 30°, deadzone y umbral analógico con neutralización al perder foco; OpenXRManager compila Debug/Release. Sin runtime/mandos desktop presentes, la sugerencia y lectura efectiva de profiles no está comprobada. |
 | Quest física | BLOCKED | ADB 37.0.3 desde el SDK externo; `adb devices -l` listó cero dispositivos. APK actual no instalado ni arrancado; el registro del 2026-11-30 es evidencia de un artefacto anterior. |
+
+## Revalidación desde HEAD `9c961607b67c446743c59b82666f300c47b18eaf` (2026-12-01)
+
+| Área | Comando / artefacto | Resultado |
+|---|---|---|
+| APK ARM64 | `tools/quest-android-environment.ps1 -ToolchainRoot U:\Android\EscapeTheUAB\QuestNative -BuildApk`, con `VCPKG_ROOT` persistente | Gradle `BUILD SUCCESSFUL`; 35 tareas, 3 ejecutadas y resto up-to-date. APK recompilado idéntico al artefacto preservado: 45,627,922 bytes, SHA-256 `adade8fe191bf768b5fa0c851424514bd7f265adcb38c076cf30b24134a7f04e`. Firma APK v2 y manifiesto/package comprobados otra vez. |
+| Windows Debug | `run-windows.ps1 -Configuration Debug -BuildDirectory build\q-debug -NoRun` | PASS, configuración y compilación incremental con MSVC/vcpkg existentes. No se inició el juego. |
+| Windows Release | `run-windows.ps1 -Configuration Release -BuildDirectory build\q-release -NoRun` | PASS, configuración y compilación incremental con MSVC/vcpkg existentes. No se inició el juego. |
+| CTest Debug / Release | `ctest.exe --test-dir build/q-debug|q-release --output-on-failure` | 26/26 PASS en Debug y 26/26 PASS en Release, incluidas `OpenXRTests`, `VistaVRTests`, `PhysicsTests` y `NetJuegoTests`. |
+| Empaquetador / proyectos VS | `python -m unittest discover -s tests -p test_package_quest_assets.py -v`; `python tools/generate_vs_project.py --check --build-dir build/q-debug` | Empaquetador 2/2 PASS; proyectos VS: 103 fuentes, sincronizados. |
+| ADB | `U:\Android\EscapeTheUAB\QuestNative\android-sdk\platform-tools\adb.exe devices -l` | Cero dispositivos. No se instaló ni arrancó el APK; sin nueva evidencia física. |
 | Mac / LAN | BLOCKED | Sin Mac ni Quest conectados; no hubo prueba LAN. |
 
 Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan el APK actual automáticamente. Para el APK actual, consultar también [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md). Windows Debug/Release se recompilaron y CTest pasó 26/26 en cada configuración después de los cambios en el parser GLB compartido. El renderer GLES solo se compila en Android.
