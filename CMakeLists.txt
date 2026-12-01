@@ -100,6 +100,23 @@ if(ANDROID)
 	target_include_directories(EntornVGI_imgui_font PUBLIC "${PROJECT_SOURCE_DIR}/third_party/imgui")
 	target_compile_features(EntornVGI_imgui_font PUBLIC cxx_std_20)
 	target_compile_definitions(EntornVGI_imgui_font PUBLIC IMGUI_DISABLE_DEMO_WINDOWS)
+	# Shared audio (miniaudio + stb_vorbis) and Hiriti behaviour: the same sources as the desktop game.
+	find_path(ENTORNVGI_STB_INCLUDE_DIR NAMES stb_vorbis.c REQUIRED)
+	add_library(EntornVGI_audio STATIC
+		"${PROJECT_SOURCE_DIR}/src/audio/AudioManager.cpp"
+		"${PROJECT_SOURCE_DIR}/third_party/stb_compat/stb_vorbis_impl.c"
+	)
+	target_include_directories(EntornVGI_audio PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_include_directories(EntornVGI_audio PRIVATE
+		"${PROJECT_SOURCE_DIR}/third_party/miniaudio" "${PROJECT_SOURCE_DIR}/third_party/stb_compat" "${ENTORNVGI_STB_INCLUDE_DIR}")
+	target_link_libraries(EntornVGI_audio PUBLIC log dl m)
+	target_compile_features(EntornVGI_audio PUBLIC cxx_std_20)
+	add_library(EntornVGI_hiriti STATIC "${PROJECT_SOURCE_DIR}/src/gameplay/hirity/HiritiRuntime.cpp")
+	target_include_directories(EntornVGI_hiriti PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_link_libraries(EntornVGI_hiriti PUBLIC EntornVGI_audio EntornVGI_network_game EntornVGI_physics)
+	target_compile_features(EntornVGI_hiriti PUBLIC cxx_std_20)
+	target_compile_definitions(EntornVGI_hiriti PRIVATE GLM_ENABLE_EXPERIMENTAL)
+
 	set(ANDROID_NATIVE_APP_GLUE_DIR "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
 	if(NOT EXISTS "${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c")
 		message(FATAL_ERROR "Android NDK native_app_glue is missing: ${ANDROID_NATIVE_APP_GLUE_DIR}")
@@ -128,6 +145,7 @@ if(ANDROID)
 		EntornVGI_physics
 		EntornVGI_interaction_queries
 		EntornVGI_interaction_runtime
+		EntornVGI_hiriti
 		EntornVGI_imgui_font
 		EntornVGI_sliding_puzzle
 		EntornVGI_network_session

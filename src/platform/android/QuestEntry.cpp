@@ -17,6 +17,9 @@
 #include "src/platform/android/PlatformPaths.h"
 #include "src/platform/android/QuestPerf.h"
 #include "src/platform/android/QuestHud.h"
+#include "src/audio/AudioManager.h"
+#include "src/gameplay/hirity/HiritiRuntime.h"
+#include <unistd.h>
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
@@ -286,6 +289,17 @@ public:
 
 	bool IsSessionRunning() const { return sessionRunning_; }
 	const QuestInputFrame& Input() const { return input_; }
+	void SetAssetRoot(const std::string& root) { assetRoot_ = root; }
+
+	// Hiriti and the ambient layer use the desktop paths ("assets/audio/..."): the staged bundle keeps that layout.
+	void StartAudio()
+	{
+		if (audioReady_ || assetRoot_.empty()) return;
+		if (chdir(assetRoot_.c_str()) != 0) { Log(ANDROID_LOG_WARN, "Quest audio: could not enter the asset root"); return; }
+		audioReady_ = audio_.init();
+		Log(ANDROID_LOG_INFO, audioReady_ ? "Quest audio ready (shared AudioManager / miniaudio)" : "Quest audio unavailable; Hiriti plays silently");
+	}
+
 	bool LoadSceneBundle(const std::string& scenePath, std::string& error)
 	{
 		return sceneRenderer_.Load(scenePath, error);
@@ -426,6 +440,7 @@ public:
 		UpdateControllerInteraction(deltaSeconds);
 		sample.interact = mark(perfInteract_);
 		UpdateHud();
+		UpdateHirity(deltaSeconds);
 		UpdateGameplay(deltaSeconds, lastGameHeadOrientation_);
 		sample.physics = mark(perfPhysics_);
 		if (networkContext_) {
@@ -505,6 +520,7 @@ public:
 			if (physicsScene_) physicsScene_->ClearBodies();
 			handRenderer_.Shutdown();
 			hud_.Shutdown();
+			if (audioReady_) { audio_.shutdown(); audioReady_ = false; }
 			sceneRenderer_.Release();
 			if (vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
 			if (vertexBuffer_) glDeleteBuffers(1, &vertexBuffer_);
@@ -1020,9 +1036,47 @@ private:
 			},
 			[this] { return networkTimeSeconds_; },
 			[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
-			[] {},
-			[](float) {}
+			[this] {
+				hiritiAnimator_.DiscoverByInteraction();
+				if (hiritiAnimator_.MarkGrabbed() && audioReady_)
+					game::hiriti::PlayHiritiSound(MakeHiritiContext(), "assets/audio/hirity/story/lohashechobien.ogg");
+			},
+			[this](float charge) { hiritiAnimator_.MarkThrownByPlayer(charge); }
 		};
+	}
+
+	game::hiriti::HiritiContext MakeHiritiContext()
+	{
+		return game::hiriti::HiritiContext{
+			audio_, hiritiAnimator_, hiritiAudioTimer_, sceneRenderer_.SceneForGameplay().objetos, physicsScene_, physicsWorld_,
+			networkGame_, hiritiFollowEnabled_, hiritiStopDistance_, hiritiMaxSpeed_,
+			[this](glm::vec3& origin, glm::vec3& direction) {
+				const glm::quat q(lastGameHeadPose_.orientation.w, lastGameHeadPose_.orientation.x, lastGameHeadPose_.orientation.y, lastGameHeadPose_.orientation.z);
+				const glm::quat virtualQ = vr::space::RotateOrientationByYaw(q, virtualYawRadians_);
+				origin = lastHeadGamePosition_;
+				direction = sceneRenderer_.XrDirectionToGame(virtualQ * glm::vec3(0.0f, 0.0f, -1.0f));
+			},
+			[this] { return glm::vec2(lastHeadGameForward_.x, lastHeadGameForward_.y); },
+			[this] { return gameClockSeconds_; },
+			[] { return false; },
+			[](const std::string&) {},
+			[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {}
+		};
+	}
+
+	void UpdateHirity(float deltaSeconds)
+	{
+		if (!gameplayReady_ || !physicsScene_) return;
+		gameClockSeconds_ += deltaSeconds;
+		if (!audioReady_) StartAudio();
+		if (audioReady_ && headOrientationValid_) {
+			const glm::quat q(lastGameHeadPose_.orientation.w, lastGameHeadPose_.orientation.x, lastGameHeadPose_.orientation.y, lastGameHeadPose_.orientation.z);
+			const glm::vec3 forward = sceneRenderer_.XrDirectionToGame(vr::space::RotateOrientationByYaw(q, virtualYawRadians_) * glm::vec3(0, 0, -1));
+			audio_.updateListener(lastHeadGamePosition_.x, lastHeadGamePosition_.y, lastHeadGamePosition_.z, forward.x, forward.y, forward.z);
+		}
+		const auto context = MakeHiritiContext();
+		game::hiriti::UpdateHiriti(context, headOrientationValid_, true, deltaSeconds);
+		game::hiriti::UpdateAmbientAudio(context, headOrientationValid_, deltaSeconds);
 	}
 
 	// Contextual hints use the real bindings (right trigger / grip), never keyboard glyphs.
@@ -1431,6 +1485,14 @@ private:
 	XrAction leftMenuAction_{XR_NULL_HANDLE};
 	entornvgi::platform::android::QuestHud hud_;
 	bool hudTried_{}, helpVisible_{};
+	AudioManager audio_;
+	bool audioReady_{};
+	game::HiritiAnimator hiritiAnimator_;
+	game::HiritiAudioTimer hiritiAudioTimer_;
+	bool hiritiFollowEnabled_{false};
+	float hiritiStopDistance_{1.8f}, hiritiMaxSpeed_{2.4f};
+	double gameClockSeconds_{};
+	std::string assetRoot_;
 	game::interaction::InteractionTarget hintTarget_{};
 	// Tutorial progress (persisted as done=1 once all four steps were completed once).
 	bool tutorialDone_{}, tutorialTurned_{}, tutorialMoved_{}, tutorialDoorUsed_{}, tutorialGrabbed_{};
@@ -1568,6 +1630,7 @@ extern "C" void android_main(android_app* app)
 				if (assetStagingThread.joinable()) assetStagingThread.join();
 				if (assetError.empty()) {
 					std::string sceneError;
+					xr.SetAssetRoot(assetBundle.rootPath);
 					if (xr.LoadSceneBundle(assetBundle.scenePath, sceneError)) {
 						__android_log_print(ANDROID_LOG_INFO, kLogTag, "Quest scene loaded: %zu objects (OBJ and animated GLB)",
 							xr.SceneObjectCount());

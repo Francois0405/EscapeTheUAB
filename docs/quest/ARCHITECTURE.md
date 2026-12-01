@@ -106,3 +106,21 @@ Plan por hitos pequeños (sin segundo renderer ni migración del motor):
 3. **Post-proceso retro en VR:** dither/cuantización/viñeta como paso por ojo solo tras validarlo en estéreo (regla de AGENTS.md); resolución interna del perfil Quest.
 4. **Cargador común de materiales/texturas** (MTL, `material.cpp`) y caché de recursos GPU, sustituyendo el parser MTL/OBJ propio de Android.
 5. Evaluación de dependencias: ninguna es necesaria para el hito 1 (glslang/SPIRV-Cross solo si aparecen más incompatibilidades GLSL; bgfx/ANGLE/gl4es/SDL implican migrar el motor y no se justifican con el compilador GLES ya aceptando nuestro GLSL).
+
+## Controles Quest (auditoría de bindings, 2026-12-01)
+
+Perfil `/interaction_profiles/oculus/touch_controller`. "Validado" solo cuando Carlos ha visto la acción en el visor; "Código" = el binding llega a la función compartida (y se registra en logcat), pero falta la comprobación manual.
+
+| Entrada | Acción OpenXR | Efecto en el juego (código compartido) | Estado |
+|---|---|---|---|
+| Joystick izquierdo | `move_stick` (vector2) | `VrMovementVector` + `HorizontalHeadForward`, física Bullet | Validado (movimiento) |
+| Joystick derecho (horizontal) | `turn_stick` (vector2) | `vr::input::UpdateTurn`: giro suave (defecto) o 30° por saltos | Validado (suave) |
+| Clic joystick derecho | `right_stick_click` | Alterna suave/saltos, guarda `vr_turn_settings.ini` | Código |
+| Clic joystick izquierdo | `left_stick_click` | Velocidad de giro 45/90/135/180 °/s, guarda | Validado (cambió a 180 °/s) |
+| Gatillo derecho | `right_trigger` (float, umbral 0,55) | `InteractionRuntime::Interact`: abrir/cerrar puerta, mover pieza del puzle, agarrar; mantenido con objeto = carga de lanzamiento | Código (puertas sin confirmar por Carlos) |
+| Grip derecho | `right_grip` | Agarrar objeto suelto; al soltar el grip se suelta | Código |
+| Soltar gatillo con objeto | — | `ThrowChargedObject` (lanzamiento) | Código |
+| Menú (izquierdo) | `left_menu` (`menu/click`) | Alterna el panel de ayuda de controles y preferencias de giro | Código |
+| Gatillo/grip izquierdos | `left_trigger`, `left_grip` | Sin función de juego asignada | — |
+
+Indicaciones en pantalla (`QuestHud`): panel pequeño bajo la línea de visión (0,24 m por debajo, 0,9 m delante, bloqueado a la cabeza), solo cuando hay una acción relevante: "Gatillo derecho: abrir/cerrar puerta", "Gatillo derecho: mover pieza", "Grip: agarrar", con objeto "Grip: soltar" / "Gatillo (mantener y soltar): lanzar". Tutorial de 4 pasos (girar, moverse, puerta, agarrar), guardado como `vr_tutorial.ini`; la introducción de la silla y el teléfono queda a la espera de master.

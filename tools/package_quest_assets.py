@@ -85,6 +85,14 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
                     raise ValueError(f"MTL map has no filename: {asset}")
                 pending.append(_safe_asset(root, asset.parent, filename))
 
+    # Hiriti audio and subtitles are loaded by path at runtime (not referenced from the scene JSON).
+    for runtime_dir in ("audio/hirity", "subtitles"):
+        base = root / runtime_dir
+        if base.is_dir():
+            for extra in sorted(base.rglob("*")):
+                if extra.is_file():
+                    seen.add(extra.resolve(strict=True))
+
     # Desktop GLSL shared with the Quest GLES renderer (compiled there through a GLES preamble).
     for shader_name in ("phong_shdrML.vert", "phong_shdrML.frag"):
         shader = root / "shaders" / shader_name
