@@ -11,6 +11,7 @@
 #include "src/platform/android/QuestHandRenderer.h"
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/vr/VrInputState.h"
+#include "src/vr/VrSpaceTransforms.h"
 #include "src/gameplay/player/VrMovement.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
@@ -131,10 +132,9 @@ Mat4 ViewFromPose(const XrPosef& pose)
 XrPosef WithYawOffset(XrPosef pose, float yaw)
 {
 	if (!std::isfinite(yaw)) return pose;
-	const float c = std::cos(yaw * 0.5f), s = std::sin(yaw * 0.5f);
-	const XrQuaternionf q = pose.orientation;
-	pose.orientation = {c * q.x + s * q.z, c * q.y + s * q.w,
-		c * q.z - s * q.x, c * q.w - s * q.y};
+	const glm::quat orientation(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z);
+	const glm::quat rotated = vr::space::RotateOrientationByYaw(orientation, yaw);
+	pose.orientation = {rotated.x, rotated.y, rotated.z, rotated.w};
 	return pose;
 }
 
@@ -142,16 +142,15 @@ XrPosef WithVirtualYawAboutHead(XrPosef pose, float yaw, const XrPosef& rawHeadP
 	const glm::vec3& playerOffset)
 {
 	if (!std::isfinite(yaw)) return pose;
-	const float c = std::cos(yaw), s = std::sin(yaw);
 	const glm::vec3 pivot(rawHeadPose.position.x + playerOffset.x,
 		rawHeadPose.position.y + playerOffset.y, rawHeadPose.position.z + playerOffset.z);
 	const glm::vec3 position(pose.position.x + playerOffset.x,
 		pose.position.y + playerOffset.y, pose.position.z + playerOffset.z);
-	const glm::vec3 relative = position - pivot;
-	const glm::vec3 rotated(c * relative.x + s * relative.z, relative.y,
-		-s * relative.x + c * relative.z);
-	pose.position = {pivot.x + rotated.x, pivot.y + rotated.y, pivot.z + rotated.z};
-	pose = WithYawOffset(pose, yaw);
+	const glm::vec3 rotated = vr::space::RotatePositionAroundYaw(position, pivot, yaw);
+	pose.position = {rotated.x, rotated.y, rotated.z};
+	const glm::quat orientation(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z);
+	const glm::quat rotatedOrientation = vr::space::RotateOrientationByYaw(orientation, yaw);
+	pose.orientation = {rotatedOrientation.x, rotatedOrientation.y, rotatedOrientation.z, rotatedOrientation.w};
 	return pose;
 }
 

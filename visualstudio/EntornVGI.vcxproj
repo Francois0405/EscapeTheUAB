@@ -302,6 +302,7 @@
     <ClInclude Include="..\src\vr\OpenXRManager.h" />
     <ClInclude Include="..\src\vr\StereoView.h" />
     <ClInclude Include="..\src\vr\VrInputState.h" />
+    <ClInclude Include="..\src\vr\VrSpaceTransforms.h" />
     <ClInclude Include="..\src\vr\VrView.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -729,6 +729,9 @@
     <ClInclude Include="..\src\vr\VrInputState.h">
       <Filter>src\vr</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\vr\VrSpaceTransforms.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\vr\VrView.h">
       <Filter>src\vr</Filter>
     </ClInclude>

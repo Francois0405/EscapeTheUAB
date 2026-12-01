@@ -48,6 +48,12 @@ APK preservado en `build/quest-artifacts/app-local-debug-6c1f386-handtracking-ma
 ## Alineación de snap turn en poses Quest (2026-12-01)
 
 `QuestEntry` conserva la pose raw de cabeza y aplica una única rotación yaw sobre el pivot de cabeza a aim poses, rayos de interacción y pose local de red. `QuestHandRenderer` aplica esa misma rotación a posiciones/normales de la malla skinned, después del offset Bullet. Gradle `BUILD SUCCESSFUL` con compilación C++ ARM64; `apksigner` v2 y `aapt` verifican paquete/permiso/feature. APK preservado en `build/quest-artifacts/app-local-debug-474bf7b-yaw-pose-alignment.apk`, version `0.1.0-dev`, 45,629,226 bytes, SHA-256 `8a27c46be92631df4b9d7b35bd326de13810540df243a231b1fa08939dcfd83a`. Solo está compilado; no se ha probado giro, raycast o manos en un visor.
+
+## Helper compartido y prueba de yaw (2026-12-01)
+
+La rotación de posición/orientación se extrajo a `src/vr/VrSpaceTransforms.h`; `QuestEntry` usa el helper y `tests/OpenXRTests.cpp` verifica posición de mando alrededor del pivot, invariancia del pivot de cabeza y orientación de aim con yaw de 90 grados. `OpenXRTests.exe` y CTest pasan en Debug y Release (26/26 cada configuración). `python tools/generate_vs_project.py --check --build-dir build/q-debug` informa 103 fuentes sincronizadas.
+
+Android se recompiló después de modificar el helper; el objeto `QuestEntry.cpp.o` tiene timestamp posterior a `QuestEntry.cpp` y `VrSpaceTransforms.h`. Gradle `BUILD SUCCESSFUL`; el APK verifica firma v2, package y hand tracking opcional. Artefacto preservado: `build/quest-artifacts/app-local-debug-10a8ca3-shared-yaw-tests.apk`, version `0.1.0-dev`, 45,631,562 bytes, SHA-256 `bafa2c56a9820191d3068420e14c82fa0558bac92b9b9b7da96db1d7e320518f`. ADB lista cero dispositivos, así que no hay validación en visor.
 | Mac / LAN | BLOCKED | Sin Mac ni Quest conectados; no hubo prueba LAN. |
 
 Los datos de builds y Quest que aparecen debajo son evidencia histórica de sus SHA/artefactos indicados; no validan el APK actual automáticamente. Para el APK actual, consultar también [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md). Windows Debug/Release se recompilaron y CTest pasó 26/26 en cada configuración después de los cambios en el parser GLB compartido. El renderer GLES solo se compila en Android.

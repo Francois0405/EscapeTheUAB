@@ -12,6 +12,7 @@
 // -----------------------------------------------------------------------------
 #include "src/vr/OpenXRManager.h"
 #include "src/vr/VrInputState.h"
+#include "src/vr/VrSpaceTransforms.h"
 
 #include <cmath>
 #include <iostream>
@@ -60,6 +61,17 @@ int main()
 	const vr::input::Stick forward = vr::input::ApplyRadialDeadzone(0.0f, 1.0f, 0.15f);
 	comprobar(std::abs(forward.x) < 1e-5f && std::abs(forward.y - 1.0f) < 1e-5f,
 		"stick hacia delante conserva magnitud normalizada");
+	const float halfTurn = 1.57079632679f;
+	const glm::vec3 yawPivot(1.0f, 2.0f, 3.0f);
+	const glm::vec3 yawPoint = vr::space::RotatePositionAroundYaw(yawPivot + glm::vec3(1, 0, 0), yawPivot, halfTurn);
+	comprobar(glm::length(yawPoint - (yawPivot + glm::vec3(0, 0, -1))) < 1e-5f,
+		"yaw virtual rota posicion de mando alrededor del pivot de cabeza");
+	comprobar(glm::length(vr::space::RotatePositionAroundYaw(yawPivot, yawPivot, halfTurn) - yawPivot) < 1e-5f,
+		"yaw virtual conserva la posicion de cabeza en el pivot");
+	const glm::quat yawOrientation = vr::space::RotateOrientationByYaw(glm::quat(1, 0, 0, 0), halfTurn);
+	const glm::vec3 yawForward = yawOrientation * glm::vec3(0, 0, -1);
+	comprobar(glm::length(yawForward - glm::vec3(-1, 0, 0)) < 1e-5f,
+		"yaw virtual rota orientacion de aim en la misma convencion que la posicion");
 	vr::input::SnapTurnState snap;
 	const float thirtyDegrees = 0.5235987756f;
 	comprobar(vr::input::UpdateSnapTurn(snap, true, 0.9f) == 0.0f,
