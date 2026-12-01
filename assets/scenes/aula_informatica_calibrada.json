@@ -750,92 +750,6 @@
       ]
     },
     {
-      "id": "laberinto_sala3_pared_01",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        4.699999809265137,
-        10.774999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        1.125,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "laberinto_sala3_pared_02",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        6.099999904632568,
-        16.399999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.399999976158142,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
       "id": "laberinto_sala3_pared_03",
       "material": {
         "dirtScale": 0.44999998807907104,
@@ -863,8 +777,8 @@
         "type": "static"
       },
       "position": [
-        3.299999952316284,
-        9.649999618530273,
+        2.1167702674865723,
+        8.241999626159668,
         -1.600000023841858
       ],
       "rotation": [
@@ -873,9 +787,9 @@
         0.0
       ],
       "scale": [
-        1.399999976158142,
+        2.199218988418579,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499999284744263
       ]
     },
     {
@@ -906,51 +820,8 @@
         "type": "static"
       },
       "position": [
-        1.899999976158142,
-        10.774999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        1.125,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "laberinto_sala3_pared_05",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        3.299999952316284,
-        14.149999618530273,
+        6.555149555206299,
+        9.73819351196289,
         -1.600000023841858
       ],
       "rotation": [
@@ -959,9 +830,9 @@
         0.0
       ],
       "scale": [
-        1.399999976158142,
+        1.125,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499999284744263
       ]
     },
     {
@@ -992,19 +863,19 @@
         "type": "static"
       },
       "position": [
-        3.299999952316284,
-        16.399999618530273,
+        6.521999835968018,
+        18.642120361328125,
         -1.600000023841858
       ],
       "rotation": [
         0.0,
         0.0,
-        0.0
+        90.0
       ],
       "scale": [
-        1.399999976158142,
+        2.355151653289795,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499975442886353
       ]
     },
     {
@@ -1035,8 +906,8 @@
         "type": "static"
       },
       "position": [
-        3.299999952316284,
-        18.649999618530273,
+        0.6055024862289429,
+        18.668582916259766,
         -1.600000023841858
       ],
       "rotation": [
@@ -1045,9 +916,9 @@
         0.0
       ],
       "scale": [
-        1.399999976158142,
+        4.992609024047852,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499999284744263
       ]
     },
     {
@@ -1078,8 +949,8 @@
         "type": "static"
       },
       "position": [
-        -0.8999999761581421,
-        8.524999618530273,
+        -0.8687890768051147,
+        8.968900680541992,
         -1.600000023841858
       ],
       "rotation": [
@@ -1088,9 +959,9 @@
         90.0
       ],
       "scale": [
-        1.125,
+        1.828812837600708,
         0.15000000596046448,
-        1.4500000476837158
+        1.449999451637268
       ]
     },
     {
@@ -1121,8 +992,8 @@
         "type": "static"
       },
       "position": [
-        0.5,
-        11.899999618530273,
+        5.950229644775391,
+        7.843269348144531,
         -1.600000023841858
       ],
       "rotation": [
@@ -1131,9 +1002,9 @@
         0.0
       ],
       "scale": [
-        1.399999976158142,
+        0.8075467944145203,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499999284744263
       ]
     },
     {
@@ -1164,8 +1035,8 @@
         "type": "static"
       },
       "position": [
-        0.5,
-        14.149999618530273,
+        0.5440000295639038,
+        15.413684844970703,
         -1.600000023841858
       ],
       "rotation": [
@@ -1174,9 +1045,9 @@
         0.0
       ],
       "scale": [
-        1.399999976158142,
+        1.3320000171661377,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499996900558472
       ]
     },
     {
@@ -1207,8 +1078,8 @@
         "type": "static"
       },
       "position": [
-        -0.8999999761581421,
-        15.274999618530273,
+        0.5356768369674683,
+        20.40390968322754,
         -1.600000023841858
       ],
       "rotation": [
@@ -1217,52 +1088,9 @@
         90.0
       ],
       "scale": [
-        1.125,
+        0.6000000238418579,
         0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "laberinto_sala3_pared_12",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        -0.8999999761581421,
-        17.524999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        1.125,
-        0.15000000596046448,
-        1.4500000476837158
+        1.449999451637268
       ]
     },
     {
@@ -1293,8 +1121,8 @@
         "type": "static"
       },
       "position": [
-        -2.299999952316284,
-        9.649999618530273,
+        -4.570351600646973,
+        9.78524398803711,
         -1.600000023841858
       ],
       "rotation": [
@@ -1303,9 +1131,9 @@
         0.0
       ],
       "scale": [
-        1.399999976158142,
+        2.6534488201141357,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499998092651367
       ]
     },
     {
@@ -1336,8 +1164,8 @@
         "type": "static"
       },
       "position": [
-        -3.700000047683716,
-        10.774999618530273,
+        -7.382826805114746,
+        9.984333992004395,
         -1.600000023841858
       ],
       "rotation": [
@@ -1346,9 +1174,9 @@
         90.0
       ],
       "scale": [
-        1.125,
+        1.0,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499998092651367
       ]
     },
     {
@@ -1379,8 +1207,8 @@
         "type": "static"
       },
       "position": [
-        -2.299999952316284,
-        14.149999618530273,
+        -0.5659242868423462,
+        14.222451210021973,
         -1.600000023841858
       ],
       "rotation": [
@@ -1389,9 +1217,9 @@
         0.0
       ],
       "scale": [
-        1.399999976158142,
+        3.4635555744171143,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499998092651367
       ]
     },
     {
@@ -1422,8 +1250,8 @@
         "type": "static"
       },
       "position": [
-        -2.299999952316284,
-        16.399999618530273,
+        -5.7227396965026855,
+        17.638011932373047,
         -1.600000023841858
       ],
       "rotation": [
@@ -1465,19 +1293,19 @@
         "type": "static"
       },
       "position": [
-        -3.700000047683716,
-        19.774999618530273,
+        -6.339122772216797,
+        18.66900062561035,
         -1.600000023841858
       ],
       "rotation": [
         0.0,
         0.0,
-        90.0
+        0.0
       ],
       "scale": [
-        1.125,
+        1.370237946510315,
         0.15000000596046448,
-        1.4500000476837158
+        1.4499998092651367
       ]
     },
     {
@@ -1508,8 +1336,8 @@
         "type": "static"
       },
       "position": [
-        -6.5,
-        10.774999618530273,
+        -8.644110679626465,
+        10.035786628723145,
         -1.600000023841858
       ],
       "rotation": [
@@ -1518,9 +1346,9 @@
         90.0
       ],
       "scale": [
-        1.125,
+        1.6448776721954346,
         0.15000000596046448,
-        1.4500000476837158
+        1.449999213218689
       ]
     },
     {
@@ -1551,8 +1379,8 @@
         "type": "static"
       },
       "position": [
-        -6.5,
-        13.024999618530273,
+        -8.149999618530273,
+        14.870405197143555,
         -1.600000023841858
       ],
       "rotation": [
@@ -1561,52 +1389,9 @@
         90.0
       ],
       "scale": [
-        1.125,
+        1.8423274755477905,
         0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "laberinto_sala3_pared_20",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        -6.5,
-        17.524999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        1.125,
-        0.15000000596046448,
-        1.4500000476837158
+        1.449998140335083
       ]
     },
     {
@@ -1637,8 +1422,8 @@
         "type": "static"
       },
       "position": [
-        -6.5,
-        19.774999618530273,
+        -7.849999904632568,
+        19.0,
         -1.600000023841858
       ],
       "rotation": [
@@ -1647,52 +1432,9 @@
         90.0
       ],
       "scale": [
-        1.125,
+        1.998306393623352,
         0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "laberinto_sala3_pared_22",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        -9.149999618530273,
-        8.524999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        1.125,
-        0.15000000596046448,
-        1.4500000476837158
+        1.4499986171722412
       ]
     },
     {
@@ -1723,8 +1465,8 @@
         "type": "static"
       },
       "position": [
-        -7.824999809265137,
-        11.899999618530273,
+        -8.090059280395508,
+        16.85662269592285,
         -1.600000023841858
       ],
       "rotation": [
@@ -1733,52 +1475,9 @@
         0.0
       ],
       "scale": [
-        1.3250000476837158,
+        1.3740265369415283,
         0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "laberinto_sala3_pared_24",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        -9.149999618530273,
-        13.024999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        1.125,
-        0.15000000596046448,
-        1.4500000476837158
+        1.4499999284744263
       ]
     },
     {
@@ -1809,8 +1508,8 @@
         "type": "static"
       },
       "position": [
-        -10.475000381469727,
-        16.399999618530273,
+        -11.297296524047852,
+        16.83080291748047,
         -1.600000023841858
       ],
       "rotation": [
@@ -1819,52 +1518,9 @@
         0.0
       ],
       "scale": [
-        1.3250000476837158,
+        0.7058668732643127,
         0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "laberinto_sala3_pared_26",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        6.099999904632568,
-        11.899999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.399999976158142,
-        0.15000000596046448,
-        1.4500000476837158
+        1.4499999284744263
       ]
     },
     {
@@ -1895,8 +1551,8 @@
         "type": "static"
       },
       "position": [
-        -3.700000047683716,
-        13.024999618530273,
+        4.156294345855713,
+        10.258729934692383,
         -1.600000023841858
       ],
       "rotation": [
@@ -1905,95 +1561,9 @@
         90.0
       ],
       "scale": [
-        1.125,
+        1.8711082935333252,
         0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "laberinto_sala3_pared_28",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        -6.5,
-        15.274999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        1.125,
-        0.15000000596046448,
-        1.4500000476837158
-      ]
-    },
-    {
-      "id": "laberinto_sala3_pared_29",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        0.5,
-        18.649999618530273,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.399999976158142,
-        0.15000000596046448,
-        1.4500000476837158
+        1.4499989748001099
       ]
     }
   ],
@@ -2404,8 +1974,8 @@
         "type": "static"
       },
       "position": [
-        -9.149999618530273,
-        18.649999618530273,
+        -10.0,
+        19.0,
         -0.23999999463558197
       ],
       "rotation": [
@@ -2414,7 +1984,7 @@
         0.0
       ],
       "scale": [
-        0.9999996423721313,
+        0.9999993443489075,
         0.9999997019767761,
         1.0
       ]
@@ -2624,8 +2194,8 @@
         "type": "bouncy"
       },
       "position": [
-        11.17489242553711,
-        -20.101573944091797,
+        -8.500509262084961,
+        0.5403432846069336,
         -2.5
       ],
       "rotation": [
@@ -4904,57 +4474,6 @@
       ]
     },
     {
-      "id": "sala_recompensa_pedestal",
-      "model": "../models/escape_pack/lab/counter_counter/counter_counter.obj",
-      "physics": {
-        "halfSize": [
-          0.3100000023841858,
-          0.3840000033378601,
-          0.3479999899864197
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.3479999899864197
-        ],
-        "type": "static"
-      },
-      "position": [
-        -9.149999618530273,
-        18.649999618530273,
-        -3.049999952316284
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.600000023841858,
-        1.600000023841858,
-        1.2999999523162842
-      ]
-    },
-    {
-      "id": "objetivo_sala_recompensa",
-      "model": "../models/escape_pack/scifi/Prop_Computer.obj",
-      "position": [
-        -9.149999618530273,
-        18.649999618530273,
-        -2.140000104904175
-      ],
-      "rotation": [
-        90.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.4000000059604645,
-        0.4000000059604645,
-        0.4000000059604645
-      ]
-    },
-    {
       "id": "obj_tauler",
       "model": "../models/tauler.obj",
       "position": [
@@ -5547,6 +5066,1317 @@
         0.8110699653625488,
         0.699999988079071,
         0.6999997496604919
+      ]
+    },
+    {
+      "id": "obj_Prop_Crate3",
+      "model": "../models/escape_pack/scifi/Prop_Crate3.obj",
+      "physics": {
+        "halfSize": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -10.0,
+        19.0,
+        -1.5921783447265625
+      ],
+      "rotation": [
+        103.66340637207031,
+        2.272146701812744,
+        -23.43495750427246
+      ],
+      "scale": [
+        0.24999991059303284,
+        0.2499999701976776,
+        0.24999985098838806
+      ]
+    },
+    {
+      "id": "obj_Prop_Fan_Small",
+      "model": "../models/escape_pack/scifi/Prop_Fan_Small.obj",
+      "physics": {
+        "halfSize": [
+          0.8384175300598145,
+          0.20086149871349335,
+          0.8384169936180115
+        ],
+        "offset": [
+          -4.76837158203125e-07,
+          0.18655051290988922,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -10.0,
+        19.0,
+        -3.035688877105713
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.9999995231628418,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_1",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -9.846582412719727,
+        15.04332160949707,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.75,
+        0.17254738509655,
+        1.4499998092651367
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_19_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -10.741500854492188,
+        12.546426773071289,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        4.144283294677734,
+        0.15000000596046448,
+        1.4499969482421875
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_19_copy_1",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -8.122407913208008,
+        8.2415132522583,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        2.7700836658477783,
+        0.15000000596046448,
+        1.4499998092651367
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_2",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -10.089595794677734,
+        9.557853698730469,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.5,
+        0.15000000596046448,
+        1.4499999284744263
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_19_copy_2",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -7.9297356605529785,
+        11.838461875915527,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.8943264484405518,
+        0.15000000596046448,
+        1.4499998092651367
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -4.23438835144043,
+        19.317380905151367,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.5,
+        0.15000000596046448,
+        1.4499982595443726
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -3.607130765914917,
+        19.958580017089844,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        3.2422072887420654,
+        0.15000000596046448,
+        1.4499995708465576
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -4.18236780166626,
+        15.92977523803711,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.8545284271240234,
+        0.15000000596046448,
+        1.4499989748001099
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        2.66740083694458,
+        19.95586585998535,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.987222671508789,
+        0.15000000596046448,
+        1.4499995708465576
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        5.287287712097168,
+        8.934785842895508,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.9503045678138733,
+        0.15000000596046448,
+        1.449997901916504
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_04_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        7.020615577697754,
+        11.244762420654297,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.6499999761581421,
+        0.15000000596046448,
+        1.449999451637268
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_27_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        3.26143217086792,
+        10.193225860595703,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4499998092651367
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_27_copy_copy_1_copy_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        1.199416995048523,
+        9.217267036437988,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.9210515022277832,
+        0.15000000596046448,
+        1.449999451637268
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -3.0,
+        16.685684204101563,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4499989748001099
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -1.8179999589920044,
+        16.685684204101563,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4499988555908203
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -0.6359999775886536,
+        16.68568229675293,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4499989748001099
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        0.5460000038146973,
+        16.68568229675293,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.125,
+        0.15000000596046448,
+        1.4499989748001099
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -5.908209323883057,
+        16.058940887451172,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.573427438735962,
+        0.15000000596046448,
+        1.4499990940093994
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_1",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        6.521528244018555,
+        13.180054664611816,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.7868915796279907,
+        0.15000000596046448,
+        1.449998378753662
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_1_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        2.1721889972686768,
+        12.29952621459961,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        3.2160747051239014,
+        0.15000000596046448,
+        1.4499989748001099
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_1_copy_1",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        4.156000137329102,
+        14.323014259338379,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.874135971069336,
+        0.15000000596046448,
+        1.4499987363815308
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_1_copy_2",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -7.321998596191406,
+        13.377381324768066,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.3884682655334473,
+        0.15000000596046448,
+        1.4499975442886353
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_1_copy_2_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -5.044246196746826,
+        13.38598346710205,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.3880000114440918,
+        0.15000000596046448,
+        1.4499973058700562
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_1_copy_2_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -6.183659553527832,
+        14.915573120117188,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.288984775543213,
+        0.15000000596046448,
+        1.4499987363815308
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_1_copy_2_copy_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -6.184000015258789,
+        12.979747772216797,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.0,
+        0.15000000596046448,
+        1.4499986171722412
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_1_copy_2_copy_copy_copy_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -2.610772132873535,
+        8.241999626159668,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.6013675928115845,
+        0.15000000596046448,
+        1.4499984979629517
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_1_copy_2_copy_copy_copy_copy_1",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -6.184000015258789,
+        11.197443008422852,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.5,
+        0.15000000596046448,
+        1.4499982595443726
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_copy_copy_1",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        1.7280000448226929,
+        17.04447364807129,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.4812216758728027,
+        0.15000000596046448,
+        1.449996829032898
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_10_copy",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -2.8583810329437256,
+        15.413999557495117,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.1820000410079956,
+        0.15000000596046448,
+        1.4499996900558472
       ]
     }
   ],
