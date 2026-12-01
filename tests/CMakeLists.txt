@@ -181,6 +181,11 @@ target_include_directories(VrMenuTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(VrMenuTests PRIVATE cxx_std_20)
 add_test(NAME VrMenuTests COMMAND VrMenuTests)
 
+add_executable(UpdateCheckTests UpdateCheckTests.cpp)
+target_include_directories(UpdateCheckTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(UpdateCheckTests PRIVATE cxx_std_20)
+add_test(NAME UpdateCheckTests COMMAND UpdateCheckTests)
+
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(GLEW REQUIRED)

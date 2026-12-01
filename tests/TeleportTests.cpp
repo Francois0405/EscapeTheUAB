@@ -127,6 +127,20 @@ int main()
 	}
 	check(doorsChecked >= 1, "at least one door crossing was verified in both states");
 
+	// 5) Regression (independent audit): a barrier that only the knee or head ray touches still blocks the jump.
+	{
+		gameplay::player::TeleportQueries synthetic;
+		synthetic.validateFeet = [](const glm::vec3& c, glm::vec3& adjusted) { adjusted = c; return true; };
+		const glm::vec3 from(0, 0, 0), to(3, 0, 0);
+		glm::vec3 out;
+		synthetic.segmentHit = [](const glm::vec3&, const glm::vec3&, glm::vec3&) { return false; };
+		check(gameplay::player::ValidateTeleportTarget(synthetic, config, from, to, out), "with nothing in the way the jump is accepted");
+		synthetic.segmentHit = [](const glm::vec3& a, const glm::vec3&, glm::vec3& hit) { hit = a; return a.z < 0.5f; };
+		check(!gameplay::player::ValidateTeleportTarget(synthetic, config, from, to, out), "a low barrier (knee ray) blocks the jump");
+		synthetic.segmentHit = [](const glm::vec3& a, const glm::vec3&, glm::vec3& hit) { hit = a; return a.z > 1.4f; };
+		check(!gameplay::player::ValidateTeleportTarget(synthetic, config, from, to, out), "an overhead obstruction (head ray) blocks the jump");
+	}
+
 	if (failures == 0) std::cout << "TeleportTests: PASS\n";
 	return failures;
 }

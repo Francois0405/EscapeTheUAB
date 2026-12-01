@@ -62,10 +62,13 @@ namespace gameplay::player
 		if (glm::length(horizontal) > config.maxRange) return false;
 		if (!queries.validateFeet(landing, adjustedFeet)) return false;
 		if (std::abs(adjustedFeet.z - playerFeet.z) > config.maxStep) return false;
-		const glm::vec3 from = playerFeet + glm::vec3(0.0f, 0.0f, config.chestHeight);
-		const glm::vec3 to = adjustedFeet + glm::vec3(0.0f, 0.0f, config.chestHeight);
-		glm::vec3 blocker;
-		if (queries.segmentHit(from, to, blocker)) return false;   // wall, closed door or obstacle in the way
+		// Three clearance rays (knee, chest, head) so low barriers and overhead obstructions block the jump too.
+		for (const float height : {0.3f, config.chestHeight, 1.6f}) {
+			const glm::vec3 from = playerFeet + glm::vec3(0.0f, 0.0f, height);
+			const glm::vec3 to = adjustedFeet + glm::vec3(0.0f, 0.0f, height);
+			glm::vec3 blocker;
+			if (queries.segmentHit(from, to, blocker)) return false;   // wall, closed door or obstacle in the way
+		}
 		return true;
 	}
 

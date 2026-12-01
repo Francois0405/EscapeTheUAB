@@ -392,6 +392,7 @@ public:
 		auto lap = perf::PerfClock::now();
 		auto mark = [&](perf::PerfSeries& series) { const auto now = perf::PerfClock::now(); const double ms = perf::MsBetween(lap, now); series.Add(ms); lap = now; return ms; };
 		perf::FrameSample sample;
+		ApplyRecenter();   // before ANY pose is sampled, so hands, eyes and network poses share one space
 		PollControllerPoses(frameState.predictedDisplayTime);
 		sample.poll = mark(perfPoll_);
 		handRenderer_.Update(frameState.predictedDisplayTime, appSpace_);
@@ -419,7 +420,6 @@ public:
 		uint32_t layerCount = 0;
 		std::array<XrView, 2> gameViews{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
 		bool viewsLocated = false;
-		ApplyRecenter();
 		if (frameState.shouldRender) {
 			headOrientationValid_ = false;
 			XrViewState viewState{XR_TYPE_VIEW_STATE};
@@ -456,7 +456,11 @@ public:
 		lap = perf::PerfClock::now();
 		if (!pauseSim) sceneRenderer_.Update(deltaSeconds);
 		sample.anim = mark(perfAnim_);
-		if (!menuBlocking_) UpdateControllerInteraction(deltaSeconds); else { pointerValid_ = false; throwChargeActive_ = false; throwChargeSeconds_ = 0.0f; }
+		if (!menuBlocking_) UpdateControllerInteraction(deltaSeconds); else {
+			pointerValid_ = false; throwChargeActive_ = false; throwChargeSeconds_ = 0.0f;
+			// A grip released while the menu is up must still release the object (host or LAN client path included).
+			if (gameplayReady_ && physicsScene_ && !input_.rightGrip.down) ReleaseHeldObject();
+		}
 		sample.interact = mark(perfInteract_);
 		if (comfort_.seated && !autoRecentered_ && headOrientationValid_ && gameplayReady_) { autoRecentered_ = true; recenterRequested_ = true; }
 		UpdateTeleport(deltaSeconds);
@@ -1398,9 +1402,18 @@ private:
 	void UpdateTeleport(float deltaSeconds)
 	{
 		const bool teleportMode = comfort_.locomotion == vr::input::LocomotionMode::Teleport;
+		if (menuBlocking_ && fadePhase_ == FadePhase::Out) fadePhase_ = FadePhase::In;   // a pending warp never completes through the menu
 		if (fadePhase_ == FadePhase::Out) {
 			fadeAlpha_ = std::min(1.0f, fadeAlpha_ + deltaSeconds / 0.12f);
 			if (fadeAlpha_ >= 1.0f) {
+				// The world may have changed during the fade (a door moved, an object rolled in): check again.
+				glm::vec3 adjusted;
+				if (!gameplay::player::ValidateTeleportTarget(MakeTeleportQueries(), gameplay::player::TeleportConfig{}, physicsWorld_.PlayerFeetPosition(), teleportPendingFeet_, adjusted)) {
+					Log(ANDROID_LOG_INFO, "Teleport cancelled: destination no longer valid after the fade");
+					fadePhase_ = FadePhase::In;
+					return;
+				}
+				teleportPendingFeet_ = adjusted;
 				physicsWorld_.TeleportPlayer(teleportPendingFeet_);
 				char line[160];
 				std::snprintf(line, sizeof(line), "Teleport: moved to (%.2f, %.2f, %.2f)", teleportPendingFeet_.x, teleportPendingFeet_.y, teleportPendingFeet_.z);
@@ -1415,7 +1428,9 @@ private:
 			input_.aimTracked[0] && input_.moveActive && fadePhase_ == FadePhase::None;
 		// Hysteresis: start aiming past 0.6, keep aiming until the stick falls below 0.3 (that is the release).
 		const bool pushing = canAim && (input_.move.y > 0.6f || (teleportAiming_ && input_.move.y >= 0.3f));
-		const bool released = teleportAiming_ && !pushing;
+		const bool trackingLost = teleportAiming_ && !canAim;                  // losing tracking/focus/menu cancels, never commits
+		const bool released = teleportAiming_ && canAim && !pushing;           // only a tracked stick release commits
+		if (trackingLost) Log(ANDROID_LOG_INFO, "Teleport aim cancelled (tracking, focus or menu)");
 		if (released && teleportResult_.valid) {
 			teleportPendingFeet_ = teleportResult_.feet;
 			fadePhase_ = FadePhase::Out;
@@ -1517,7 +1532,10 @@ private:
 		bindings.adjust = [this](const std::string& id, int step) { MenuAdjust(id, step); };
 		bindings.activate = [this](const std::string& id) { MenuActivate(id); };
 		bindings.enabled = [this](const std::string& id) { return MenuEnabled(id); };
-		bindings.addressValid = [](const std::string& address) { std::string host, error; uint16_t port = 0; return netgame::ParseEndpoint(address, host, port, error); };
+		bindings.addressValid = [](const std::string& address) {
+			const std::string full = address.find(':') == std::string::npos ? address + ":" + std::to_string(netgame::kPuertoPorDefecto) : address;
+			std::string host, error; uint16_t port = 0; return netgame::ParseEndpoint(full, host, port, error);
+		};
 		menu_.SetBindings(std::move(bindings));
 	}
 
@@ -1717,8 +1735,8 @@ private:
 		if (menuCloseGuard_ && !menu_.IsOpen()) {
 			menuGuardSeconds_ += deltaSeconds;
 			const bool neutral = !input_.rightTrigger.down && !input_.rightGrip.down && !input_.rightA.down && !input_.rightB.down &&
-				std::abs(input_.turnStickX) < 0.3f && std::abs(input_.turnStickY) < 0.3f && std::hypot(input_.move.x, input_.move.y) < 0.3f;
-			if ((neutral && menuVisibility_ <= 0.0f) || menuGuardSeconds_ > 2.0f) menuCloseGuard_ = false;
+				std::abs(input_.turnStickX) < comfort_.turn.deadzone && std::abs(input_.turnStickY) < comfort_.turn.deadzone && std::hypot(input_.move.x, input_.move.y) < 0.15f;
+			if (neutral && menuVisibility_ <= 0.0f) menuCloseGuard_ = false;   // no timeout: held input stays ignored until released
 		}
 		menuBlocking_ = menu_.IsOpen() || menuVisibility_ > 0.001f || menuCloseGuard_;
 		menuPointerOnPanel_ = false;
@@ -1853,6 +1871,14 @@ private:
 			} else {
 				centered(cx, cy, row.label, menu_.CurrentPage() == vm::Page::Connect ? 1.9f : 2.1f, textColor);
 			}
+		}
+		{
+#ifdef ENTORNVGI_VERSION
+			const std::string versionText = std::string("EscapeTheUAB ") + ENTORNVGI_VERSION + " (" + ENTORNVGI_COMMIT + ")  |  canal: local";
+#else
+			const std::string versionText = "EscapeTheUAB (version desconocida)";
+#endif
+			centered(0.0f, kMenuHeight * 0.5f - 62.0f, versionText, 1.2f, glm::vec4(dim.r, dim.g, dim.b, 0.8f));
 		}
 		centered(0.0f, kMenuHeight * 0.5f - 34.0f, "Apunta y pulsa el gatillo derecho   |   B: atras   |   Menu: continuar", 1.35f, dim);
 	}

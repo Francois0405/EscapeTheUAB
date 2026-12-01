@@ -2,6 +2,7 @@ plugins {
     id "com.android.application"
 }
 
+def gameVersionName = "0.1.0-dev"   // single source: APK versionName, in-game footer and the update manifest
 def questRepoRoot = rootProject.projectDir.parentFile
 def questAssetsOutput = layout.buildDirectory.dir("generated/questAssets")
 def questPython = System.getProperty("os.name").toLowerCase().contains("windows") ? "python" : "python3"
@@ -37,7 +38,7 @@ android {
     defaultConfig {
         applicationId "org.escapetheuab.game.local"
         versionCode 1
-        versionName "0.1.0-dev"
+        versionName gameVersionName
         minSdk 32
         targetSdk 34
         ndk { abiFilters "arm64-v8a" }
@@ -49,6 +50,7 @@ android {
                     "-DVCPKG_MANIFEST_MODE=ON",
                     "-DANDROID_ABI=arm64-v8a",
                     "-DANDROID_PLATFORM=android-28",
+                    "-DENTORNVGI_VERSION=${gameVersionName}",
                     // The local APK is debug-signed but its native code must be optimized: CMake "Debug" built
                     // glm/Bullet/renderer at -O0 (hand skinning alone cost ~14 ms/frame).
                     "-DCMAKE_BUILD_TYPE=Release"

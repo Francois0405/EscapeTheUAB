@@ -155,6 +155,15 @@ if(ANDROID)
 		android
 		log
 	)
+	if(NOT DEFINED ENTORNVGI_VERSION)
+		set(ENTORNVGI_VERSION "0.0.0-unknown")
+	endif()
+	execute_process(COMMAND git rev-parse --short HEAD WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+		OUTPUT_VARIABLE ENTORNVGI_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+	if(NOT ENTORNVGI_COMMIT)
+		set(ENTORNVGI_COMMIT "unknown")
+	endif()
+	target_compile_definitions(EntornVGI_quest PRIVATE ENTORNVGI_VERSION="${ENTORNVGI_VERSION}" ENTORNVGI_COMMIT="${ENTORNVGI_COMMIT}")
 	set_target_properties(EntornVGI_quest PROPERTIES
 		OUTPUT_NAME "EntornVGI_quest"
 	)

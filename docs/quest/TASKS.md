@@ -14,4 +14,7 @@ Estados: IMPLEMENTED_UNVERIFIED · BUILD_PASS · TEST_PASS · HARDWARE_PASS · P
 | PARITY-04 | Rendimiento del nuevo pipeline | TODO (línea base actual: P99 14,7–14,95 ms, GPU ~4 ms, CPU ~2 ms) |
 | PARITY-05 | Auditoría de gameplay compartido | PARTIAL: puzle, puertas, Hirity, interacción, teletransporte y menú comparten código; faltan misiones/llaves/introducción (pendientes de master / `feat/hirity-character`) |
 | PARITY-06 | Subtítulos compartidos | TODO (audio y catálogo ya empaquetados) |
-| BUILD-01..03 | Compilación única, CI, comprobación de actualizaciones | TODO |
+| BUILD-01 | Una orden por plataforma (`tools/build.py`, `docs/BUILD.md`) | IMPLEMENTED_UNVERIFIED (Windows y Quest compilados con las órdenes equivalentes; macOS sin equipo) |
+| BUILD-02 | GitHub Actions (Windows, macOS, Quest, manifiesto; publicación protegida) | IMPLEMENTED_UNVERIFIED: YAML válido, nunca ejecutado en GitHub |
+| BUILD-03 | Comprobación de actualizaciones | PARTIAL: lógica y manifiesto con tests; falta el transporte HTTPS y el aviso |
+| AUDIT-01 | Auditoría independiente (Codex) | HECHA para el menú/teletransporte (6 de 7 hallazgos corregidos); pendiente para shader, subtítulos y red |
