@@ -12,7 +12,6 @@
 #include "src/physics/PhysicsScene.h"
 #include "src/physics/PhysicsWorld.h"
 #include "src/scene/SceneLoader.h"
-#include "src/vr/OpenXRManager.h"
 
 #include <cstdint>
 #include <functional>
@@ -44,11 +43,10 @@ namespace netgame::session
 		glb::AnimatedScene& animatedObjects;
 		std::unique_ptr<GlbDoors>& networkDoors;
 		SessionRuntimeState& state;
-		const vr::OpenXrManager& xr;
-		const vr::XrPose& headPose;		// pose del visor del ultimo fotograma VR
-		const bool& hasHeadPose;
 
-		// Servicios que siguen en src/app (camara, escena, entrada, diagnostico y Hirity)
+		// Adaptador de plataforma: produce la pose que se publica en la sesión.
+		std::function<bool(net::PoseEntry&)> localPose;
+		// Servicios que siguen en src/app/plataforma (escena, entrada, diagnóstico y Hirity)
 		std::function<glm::vec3()> eyePosition;
 		std::function<glm::vec3()> viewForward;	// punto mirado menos ojos, sin normalizar
 		std::function<glm::vec3()> bodyFeetPosition;

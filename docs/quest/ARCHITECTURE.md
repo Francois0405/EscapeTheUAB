@@ -34,7 +34,7 @@ flowchart LR
   QAdapter -. ENet linked, client integration pending .-> QNet[Quest multiplayer client]
 ```
 
-Las plataformas comparten lógica y datos de juego donde los módulos existentes lo permiten. Cada adaptador aporta ventana/ciclo de vida, entrada y renderer. El host desktop conserva la autoridad multijugador. En el HEAD actual, Android compila y enlaza ENet pero `QuestEntry.cpp` solo llama `enet_initialize()`/`enet_deinitialize()`: no instancia `NetworkGame`, no conecta con el host y no replica poses, puertas ni objetos. La conexión Quest del diagrama es una integración pendiente, no una capacidad implementada.
+Las plataformas comparten lógica y datos de juego donde los módulos existentes lo permiten. Cada adaptador aporta ventana/ciclo de vida, entrada y renderer. El host desktop conserva la autoridad multijugador. Android ya compila `NetGame.cpp` y `NetworkSessionRuntime.cpp` como bibliotecas estáticas ARM64, pero `QuestEntry.cpp` todavía no instancia `NetworkGame` ni llama al runtime: la app activa solo inicializa ENet y no conecta con el host ni replica poses, puertas u objetos. La conexión Quest del diagrama es una integración pendiente, no una capacidad implementada.
 
 ## Bibliotecas y referencias externas
 

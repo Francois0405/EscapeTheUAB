@@ -22,6 +22,11 @@ if(ANDROID)
 	endif()
 	find_package(glm CONFIG REQUIRED)
 	find_package(Bullet CONFIG REQUIRED)
+	find_package(Threads REQUIRED)
+	set(REPO_ROOT "${PROJECT_SOURCE_DIR}")
+	set(ENTORNVGI_ENABLE_NETWORK ON)
+	set(ENTORNVGI_REQUIRE_ENET ON)
+	add_subdirectory("${PROJECT_SOURCE_DIR}/src/networking/transport" "${CMAKE_BINARY_DIR}/src/networking/transport")
 	add_library(EntornVGI_bullet INTERFACE)
 	target_include_directories(EntornVGI_bullet SYSTEM INTERFACE ${BULLET_INCLUDE_DIRS})
 	target_link_libraries(EntornVGI_bullet INTERFACE ${BULLET_LIBRARIES})
@@ -46,6 +51,22 @@ if(ANDROID)
 	target_link_libraries(EntornVGI_physics PUBLIC glm::glm EntornVGI_bullet EntornVGI_scene_loader EntornVGI_animated_glb)
 	target_compile_features(EntornVGI_physics PUBLIC cxx_std_20)
 	target_compile_definitions(EntornVGI_physics PRIVATE GLM_ENABLE_EXPERIMENTAL)
+	add_library(EntornVGI_network_game STATIC "${PROJECT_SOURCE_DIR}/src/networking/replication/NetGame.cpp")
+	target_include_directories(EntornVGI_network_game PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_link_libraries(EntornVGI_network_game PUBLIC EntornVGI_network glm::glm)
+	target_compile_features(EntornVGI_network_game PUBLIC cxx_std_20)
+	target_compile_definitions(EntornVGI_network_game PRIVATE GLM_ENABLE_EXPERIMENTAL)
+	add_library(EntornVGI_network_session STATIC "${PROJECT_SOURCE_DIR}/src/networking/session/NetworkSessionRuntime.cpp")
+	target_include_directories(EntornVGI_network_session PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_link_libraries(EntornVGI_network_session PUBLIC
+		EntornVGI_network_game
+		EntornVGI_animated_glb
+		EntornVGI_physics
+		glm::glm
+		Threads::Threads
+	)
+	target_compile_features(EntornVGI_network_session PUBLIC cxx_std_20)
+	target_compile_definitions(EntornVGI_network_session PRIVATE GLM_ENABLE_EXPERIMENTAL)
 	add_library(EntornVGI_interaction_queries STATIC
 		"${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp"
 	)
@@ -87,6 +108,7 @@ if(ANDROID)
 		EntornVGI_physics
 		EntornVGI_interaction_queries
 		EntornVGI_sliding_puzzle
+		EntornVGI_network_session
 		glm::glm
 		GLESv3
 		EGL

@@ -22,7 +22,23 @@ const netgame::session::SessionContext& sessionBindings()
 {
 	static const netgame::session::SessionContext contexto{
 		sceneObjects, physicsScene, physicsWorld, networkGame, animatedObjects, networkDoors, networkSessionState,
-		openXrManager, lastVrHead, hasVrHead,
+		[](net::PoseEntry& pose)
+		{
+			const glm::vec3 ojos(static_cast<float>(opvN.x), static_cast<float>(opvN.y), static_cast<float>(opvN.z));
+			const glm::vec3 frente(static_cast<float>(n[0] - opvN.x), static_cast<float>(n[1] - opvN.y), static_cast<float>(n[2] - opvN.z));
+			if (openXrManager.IsSessionRunning() && hasVrHead)
+			{
+				const glm::vec3 pies = physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : feetPositionFromCamera();
+				const vr::Anchor anclaje = vr::PlayerAnchor(pies, frente,
+					openXrManager.ReferenceSpaceHandle() == vr::ReferenceSpaceKind::Floor, physicsWorld.PlayerEyeHeight());
+				vr::XrPose izquierda, derecha;
+				const bool hayIzquierda = openXrManager.ControllerAimPose(0, izquierda);
+				const bool hayDerecha = openXrManager.ControllerAimPose(1, derecha);
+				if (netgame::PoseFromVr(lastVrHead, hayIzquierda ? &izquierda : nullptr,
+					hayDerecha ? &derecha : nullptr, anclaje, pose)) return true;
+			}
+			return netgame::PoseFromDesktop(ojos, frente, pose);
+		},
 		[] { return glm::vec3(static_cast<float>(opvN.x), static_cast<float>(opvN.y), static_cast<float>(opvN.z)); },
 		[] { return glm::vec3(static_cast<float>(n[0] - opvN.x), static_cast<float>(n[1] - opvN.y), static_cast<float>(n[2] - opvN.z)); },
 		[] { return physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : feetPositionFromCamera(); },
