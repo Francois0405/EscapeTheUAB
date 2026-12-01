@@ -130,8 +130,10 @@ namespace game::hiriti
 		if (hiriti == sceneObjects.end())
 		{
 			hiritiAnimator.Reset();
+			hiritiFollowPlayerEnabled = false;
 			return;
 		}
+		hiritiFollowPlayerEnabled = hiritiAnimator.IsDiscovered();
 
 		if (puedeDescubrir && hiritiAnimator.UpdateGrabMe(delta))
 			PlayHiritiSound(context, "assets/audio/hirity/story/agarrame.ogg");
@@ -239,6 +241,7 @@ namespace game::hiriti
 		// La primera mirada dispara el saludo y el impulso inicial.
 		if (hiritiAnimator.Update(puedeDescubrir, origen, direccion, centro, radioHiriti(*hiriti)))
 		{
+			hiritiFollowPlayerEnabled = true;
 			static std::mt19937 generador(std::random_device{}());
 			static std::uniform_int_distribution<int> probabilidadGallego(1, 5);
 			const char* saludo = probabilidadGallego(generador) == 1
@@ -257,25 +260,18 @@ namespace game::hiriti
 	void UpdateAmbientAudio(const HiritiContext& context, bool activo, float delta)
 	{
 		auto& hiritiAudioTimer = context.hiritiAudioTimer;
-		auto& hiritiFollowPlayerEnabled = context.hiritiFollowEnabled;
-
 		static std::mt19937 generador(std::random_device{}());
-		static std::uniform_int_distribution<int> tipoAmbiente(0, 1);
-		static std::uniform_int_distribution<int> tipoBuscando(0, 1);
-		if (!activo) hiritiFollowPlayerEnabled = false;
+		static int ultimoAmbiente = -1;
 		switch (hiritiAudioTimer.Update(activo, delta))
 		{
 		case game::HiritiAudioTimer::AudioEvent::Ambient:
-			hiritiFollowPlayerEnabled = false;
-			PlayHiritiSound(context, tipoAmbiente(generador) == 0
+			if (ultimoAmbiente < 0) ultimoAmbiente = std::uniform_int_distribution<int>(0, 1)(generador);
+			else ultimoAmbiente = 1 - ultimoAmbiente;
+			PlayHiritiSound(context, ultimoAmbiente == 0
 				? "assets/audio/hirity/ambient/cough.ogg"
 				: "assets/audio/hirity/ambient/pasosfuertes.ogg");
 			break;
 		case game::HiritiAudioTimer::AudioEvent::Searching:
-			hiritiFollowPlayerEnabled = true;
-			PlayHiritiSound(context, tipoBuscando(generador) == 0
-				? "assets/audio/hirity/searching/heydondeestashirity.ogg"
-				: "assets/audio/hirity/searching/venaquihirity.ogg");
 			break;
 		case game::HiritiAudioTimer::AudioEvent::None:
 			break;

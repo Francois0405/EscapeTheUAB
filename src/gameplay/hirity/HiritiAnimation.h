@@ -36,6 +36,7 @@ namespace game
 		}
 
 		bool IsFollowSuspended() const { return m_seguimientoSuspendido; }
+		bool IsDiscovered() const { return m_descubierto; }
 		float TimeSinceRespawn() const { return m_tiempoDesdeReaparicion; }
 
 		static glm::vec3 ComputeFollowDirection(const glm::vec3& posicionHiriti,
