@@ -161,6 +161,7 @@ uniform sampler2D uTexture;
 uniform bool uHasTexture;
 uniform bool uWorldTiling;
 uniform vec2 uTileSize;
+uniform mat4 uXrToGame;  // world tiling must use game coordinates (Z up), as phong_shdrML.vert does
 uniform int uLightCount;
 uniform vec4 uLightPosition[MAX_LIGHTS];
 uniform vec4 uLightColor[MAX_LIGHTS];
@@ -169,11 +170,12 @@ void main() {
     vec3 normal = normalize(vWorldNormal);
     vec2 uv = vUv;
     if (uWorldTiling) {
-        vec3 n = abs(normal);
+        vec3 p = (uXrToGame * vec4(vWorldPosition, 1.0)).xyz;
+        vec3 n = abs(mat3(uXrToGame) * normal);
         vec2 tile = max(uTileSize, vec2(0.1));
-        if (n.z >= n.x && n.z >= n.y) uv = vWorldPosition.xy / tile;
-        else if (n.x >= n.y) uv = vWorldPosition.yz / tile;
-        else uv = vWorldPosition.xz / tile;
+        if (n.z >= n.x && n.z >= n.y) uv = p.xy / tile;
+        else if (n.x >= n.y) uv = p.yz / tile;
+        else uv = p.xz / tile;
     }
     vec4 base = uBaseColor;
     if (uHasTexture) base *= texture(uTexture, uv);
@@ -334,7 +336,7 @@ glm::mat4 ObjectMatrix(const SceneObject& object)
 
 struct QuestSceneRenderer::Impl {
 	GLuint program{};
-	GLint viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
+	GLint xrToGame{-1}, viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
 	std::array<GLint, kMaxLights> lightPositions{}, lightColors{};
 	std::unordered_map<std::string, ObjModel> models;
 	std::unordered_map<std::string, GLuint> textures;
@@ -575,6 +577,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	impl->hasTexture = glGetUniformLocation(impl->program, "uHasTexture");
 	impl->worldTiling = glGetUniformLocation(impl->program, "uWorldTiling");
 	impl->tileSize = glGetUniformLocation(impl->program, "uTileSize");
+	impl->xrToGame = glGetUniformLocation(impl->program, "uXrToGame");
 	impl->lightCount = glGetUniformLocation(impl->program, "uLightCount");
 	for (int i = 0; i < kMaxLights; ++i) {
 		const std::string positionName = "uLightPosition[" + std::to_string(i) + "]";
@@ -780,6 +783,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r, impl_->lights[i].color.g, impl_->lights[i].color.b, 1.0f);
 	}
 	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
+	{ const glm::mat4 xrToGame = glm::inverse(gameToXr_); glUniformMatrix4fv(impl_->xrToGame, 1, GL_FALSE, glm::value_ptr(xrToGame)); }
 	glActiveTexture(GL_TEXTURE0);
 	glUniform1i(impl_->texture, 0);
 	GLuint boundTexture = ~0u;

@@ -329,6 +329,7 @@ public:
 			return false;
 		}
 		spawnFeet_ = feet;
+		StartAudio();  // during load, so the first frame does not pay for the audio device
 		gameplayReady_ = true;
 		CreateNetworkContext();
 		__android_log_print(ANDROID_LOG_INFO, kLogTag, "Quest shared Bullet gameplay ready: %d scene colliders, spawn (%.2f, %.2f, %.2f)",
