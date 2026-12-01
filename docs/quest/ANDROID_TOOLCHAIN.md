@@ -1,6 +1,6 @@
 # Entorno Android local para Quest
 
-## Estado actual (2026-12-01, HEAD `2d946b0` + árbol Q-110 local)
+## Estado actual (2026-12-01, commit `10790f609ab2df2a33ca7bece760339e87b6292d`)
 
 - Toolchain persistente instalado fuera de cualquier worktree, en una raíz local elegida al invocar `-ToolchainRoot`. SDK, NDK, CMake, Platform Tools y Command-line Tools viven bajo `android-sdk/`; cachés compartidas en `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries`. `android/app/build` y `android/app/.cxx` siguen siendo específicos del worktree.
 - JDK 17.0.20+8 reutilizado desde la caché existente de Gradle. Sin cambios globales a PATH, JAVA_HOME ni configuración del sistema.
@@ -9,7 +9,7 @@
 - APK actual: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, versionCode `1`, versionName `0.1.0-dev`, 44,011,602 bytes; SHA-256 `728548fc0f676bb7d0fda57af73a5fdee745af73e88eedd57f16a5c477269501`.
 - Manifest `org.escapetheuab.game.local`, NativeActivity, minSdk 32, targetSdk 34, ABI `arm64-v8a`; `apksigner verify` PASS con esquema v2 y certificado Android Debug. Incluye `libEntornVGI_quest.so` y `libopenxr_loader.so`; el enlace Android usa Bullet ARM64, ENet estático y OpenXR loader; el empaquetador incluyó 146 archivos (36,476,389 bytes) de la escena calibrada actual.
 - La verificación de firma v2 correspondió a la build exitosa del APK actual. `Get-FileHash` volvió a confirmar el digest indicado. ADB Platform Tools 37.0.3 lista cero dispositivos. Este APK no se instaló ni ejecutó; evidencia física pendiente.
-- Los cambios de código Q-110 fueron compilados, pero el commit no se pudo crear porque Git no obtuvo permiso para `.git/worktrees/feature-quest-native-multiplatform/index.lock`. El APK corresponde al HEAD indicado más cuatro archivos modificados; consultar [VALIDATION.md](VALIDATION.md). Windows Debug/Release y CTest 26/26 por configuración se ejecutaron; las suites GLB se repitieron después del parser compartido.
+- El commit Q-110 se creó inmediatamente después del build; no se modificó código entre build y commit, por lo que la fuente del APK coincide con su contenido. Un rebuild adicional solicitado luego no llegó a Gradle: Windows negó crear el mapeo `subst` temporal. Windows Debug/Release y CTest 26/26 por configuración se ejecutaron; las suites GLB se repitieron después del parser compartido.
 
 ## Alcance de la evidencia histórica
 
