@@ -540,8 +540,8 @@ private:
 		XrPath rightGripPose = XR_NULL_PATH;
 		XrPath leftAimPose = XR_NULL_PATH, rightAimPose = XR_NULL_PATH;
 		XrPath leftThumbstick = XR_NULL_PATH, rightThumbstick = XR_NULL_PATH;
-		XrPath leftTriggerClick = XR_NULL_PATH, rightTriggerClick = XR_NULL_PATH;
-		XrPath leftSqueezeClick = XR_NULL_PATH, rightSqueezeClick = XR_NULL_PATH;
+		XrPath leftTriggerValue = XR_NULL_PATH, rightTriggerValue = XR_NULL_PATH;
+		XrPath leftSqueezeValue = XR_NULL_PATH, rightSqueezeValue = XR_NULL_PATH;
 		CheckXr(xrStringToPath(instance_, "/interaction_profiles/oculus/touch_controller", &touchProfile), "xrStringToPath(Touch profile)", instance_);
 		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/grip/pose", &leftGripPose), "xrStringToPath(left grip pose)", instance_);
 		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/grip/pose", &rightGripPose), "xrStringToPath(right grip pose)", instance_);
@@ -549,10 +549,10 @@ private:
 		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/aim/pose", &rightAimPose), "xrStringToPath(right aim pose)", instance_);
 		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/thumbstick", &leftThumbstick), "xrStringToPath(left thumbstick)", instance_);
 		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/thumbstick", &rightThumbstick), "xrStringToPath(right thumbstick)", instance_);
-		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/trigger/click", &leftTriggerClick), "xrStringToPath(left trigger)", instance_);
-		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/trigger/click", &rightTriggerClick), "xrStringToPath(right trigger)", instance_);
-		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/squeeze/click", &leftSqueezeClick), "xrStringToPath(left squeeze)", instance_);
-		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/squeeze/click", &rightSqueezeClick), "xrStringToPath(right squeeze)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/trigger/value", &leftTriggerValue), "xrStringToPath(left trigger value)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/trigger/value", &rightTriggerValue), "xrStringToPath(right trigger value)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/squeeze/value", &leftSqueezeValue), "xrStringToPath(left squeeze value)", instance_);
+		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/squeeze/value", &rightSqueezeValue), "xrStringToPath(right squeeze value)", instance_);
 
 		XrActionCreateInfo actionInfo{XR_TYPE_ACTION_CREATE_INFO};
 		actionInfo.actionType = XR_ACTION_TYPE_POSE_INPUT;
@@ -579,18 +579,18 @@ private:
 		createAction(XR_ACTION_TYPE_VECTOR2F_INPUT, rightHandPath_, "turn_stick", "Turn stick", rightTurnAction_);
 		createAction(XR_ACTION_TYPE_POSE_INPUT, leftHandPath_, "left_aim_pose", "Left aim pose", leftAimAction_);
 		createAction(XR_ACTION_TYPE_POSE_INPUT, rightHandPath_, "right_aim_pose", "Right aim pose", rightAimAction_);
-		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_trigger", "Left trigger", leftTriggerAction_);
-		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_trigger", "Right trigger", rightTriggerAction_);
-		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, leftHandPath_, "left_grip", "Left grip", leftGripAction_);
-		createAction(XR_ACTION_TYPE_BOOLEAN_INPUT, rightHandPath_, "right_grip", "Right grip", rightGripAction_);
+		createAction(XR_ACTION_TYPE_FLOAT_INPUT, leftHandPath_, "left_trigger", "Left trigger", leftTriggerAction_);
+		createAction(XR_ACTION_TYPE_FLOAT_INPUT, rightHandPath_, "right_trigger", "Right trigger", rightTriggerAction_);
+		createAction(XR_ACTION_TYPE_FLOAT_INPUT, leftHandPath_, "left_grip", "Left grip", leftGripAction_);
+		createAction(XR_ACTION_TYPE_FLOAT_INPUT, rightHandPath_, "right_grip", "Right grip", rightGripAction_);
 
 		const XrActionSuggestedBinding bindings[]{
 			{leftControllerPoseAction_, leftGripPose},
 			{rightControllerPoseAction_, rightGripPose},
 			{leftAimAction_, leftAimPose}, {rightAimAction_, rightAimPose},
 			{leftMoveAction_, leftThumbstick}, {rightTurnAction_, rightThumbstick},
-			{leftTriggerAction_, leftTriggerClick}, {rightTriggerAction_, rightTriggerClick},
-			{leftGripAction_, leftSqueezeClick}, {rightGripAction_, rightSqueezeClick}
+			{leftTriggerAction_, leftTriggerValue}, {rightTriggerAction_, rightTriggerValue},
+			{leftGripAction_, leftSqueezeValue}, {rightGripAction_, rightSqueezeValue}
 		};
 		XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
 		suggested.interactionProfile = touchProfile;
@@ -646,10 +646,10 @@ private:
 		input_.moveActive = PollStick(leftMoveAction_, leftHandPath_, input_.move);
 		vr::input::Stick rightStick;
 		input_.turnActive = PollStick(rightTurnAction_, rightHandPath_, rightStick);
-		PollButton(leftTriggerAction_, leftHandPath_, leftTriggerDown_, input_.leftTrigger, input_.leftTriggerActive);
-		PollButton(rightTriggerAction_, rightHandPath_, rightTriggerDown_, input_.rightTrigger, input_.rightTriggerActive);
-		PollButton(leftGripAction_, leftHandPath_, leftGripDown_, input_.leftGrip, input_.leftGripActive);
-		PollButton(rightGripAction_, rightHandPath_, rightGripDown_, input_.rightGrip, input_.rightGripActive);
+		PollAnalogButton(leftTriggerAction_, leftHandPath_, leftTriggerDown_, input_.leftTrigger, input_.leftTriggerActive);
+		PollAnalogButton(rightTriggerAction_, rightHandPath_, rightTriggerDown_, input_.rightTrigger, input_.rightTriggerActive);
+		PollAnalogButton(leftGripAction_, leftHandPath_, leftGripDown_, input_.leftGrip, input_.leftGripActive);
+		PollAnalogButton(rightGripAction_, rightHandPath_, rightGripDown_, input_.rightGrip, input_.rightGripActive);
 		PollTrackedPose(leftControllerPoseAction_, leftHandPath_, leftControllerSpace_, displayTime,
 			controllerPoses_[0], controllerPoseValid_[0], "left grip", loggedLeftControllerPose_);
 		PollTrackedPose(rightControllerPoseAction_, rightHandPath_, rightControllerSpace_, displayTime,
@@ -794,16 +794,15 @@ private:
 		return true;
 	}
 
-	void PollButton(XrAction action, XrPath hand, bool& previous, vr::input::ButtonEdges& output, bool& active)
+	void PollAnalogButton(XrAction action, XrPath hand, bool& previous, vr::input::ButtonEdges& output, bool& active)
 	{
 		XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
 		info.action = action;
 		info.subactionPath = hand;
-		XrActionStateBoolean state{XR_TYPE_ACTION_STATE_BOOLEAN};
-		const XrResult result = xrGetActionStateBoolean(session_, &info, &state);
+		XrActionStateFloat state{XR_TYPE_ACTION_STATE_FLOAT};
+		const XrResult result = xrGetActionStateFloat(session_, &info, &state);
 		active = XR_SUCCEEDED(result) && state.isActive == XR_TRUE;
-		output = vr::input::UpdateButton(active,
-			state.currentState == XR_TRUE, previous);
+		output = vr::input::UpdateAnalogButton(active, state.currentState, previous);
 	}
 
 	void PollTrackedPose(XrAction action, XrPath handPath, XrSpace handSpace, XrTime displayTime,

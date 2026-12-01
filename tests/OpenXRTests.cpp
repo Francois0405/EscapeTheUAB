@@ -46,6 +46,14 @@ int main()
 	wasDown = true;
 	const vr::input::ButtonEdges released = vr::input::UpdateButton(true, false, wasDown);
 	comprobar(released.released && !released.down, "liberacion rastreada genera el borde de lanzamiento");
+	wasDown = false;
+	const vr::input::ButtonEdges analogIdle = vr::input::UpdateAnalogButton(true, 0.4f, wasDown);
+	comprobar(!analogIdle.down && !analogIdle.pressed, "gatillo analogico por debajo del umbral no pulsa");
+	const vr::input::ButtonEdges analogPressed = vr::input::UpdateAnalogButton(true, 0.7f, wasDown);
+	comprobar(analogPressed.down && analogPressed.pressed, "gatillo analogico sobre el umbral produce pulsacion");
+	const vr::input::ButtonEdges analogInactive = vr::input::UpdateAnalogButton(false, 1.0f, wasDown);
+	comprobar(!analogInactive.down && !analogInactive.released && !wasDown,
+		"gatillo analogico inactivo reinicia sin simular liberacion");
 
 	const vr::input::Stick centered = vr::input::ApplyRadialDeadzone(0.1f, 0.1f, 0.15f);
 	comprobar(centered.x == 0.0f && centered.y == 0.0f, "stick dentro de la deadzone queda neutral");

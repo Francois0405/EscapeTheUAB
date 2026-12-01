@@ -24,6 +24,16 @@ namespace vr::input
 		return edges;
 	}
 
+	// Touch exposes trigger and squeeze as scalar values. Convert them to stable
+	// button edges while preserving the inactive-action reset semantics.
+	inline ButtonEdges UpdateAnalogButton(bool active, float value, bool& previous, float threshold = 0.55f)
+	{
+		if (!std::isfinite(value)) active = false;
+		if (!std::isfinite(threshold)) threshold = 0.55f;
+		threshold = std::clamp(threshold, 0.0f, 1.0f);
+		return UpdateButton(active, active && value >= threshold, previous);
+	}
+
 	struct Stick
 	{
 		float x{};
