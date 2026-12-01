@@ -57,6 +57,20 @@ namespace vr
 		return plano / largo;
 	}
 
+	// Heading after head yaw, expressed in the game plane. Pitch never contributes vertical motion.
+	inline glm::vec3 ForwardFromXrOrientation(const glm::quat& orientation, const glm::vec3& anchorForward)
+	{
+		const glm::vec3 base = HorizontalForward(anchorForward);
+		const float orientationLengthSquared = orientation.w * orientation.w + orientation.x * orientation.x +
+			orientation.y * orientation.y + orientation.z * orientation.z;
+		if (!(orientationLengthSquared > 1e-8f) || !std::isfinite(orientationLengthSquared)) return base;
+		const glm::vec3 xrForward = glm::normalize(orientation) * glm::vec3(0.0f, 0.0f, -1.0f);
+		const glm::vec3 right = glm::cross(base, glm::vec3(0.0f, 0.0f, 1.0f));
+		const glm::vec3 planar = base * -xrForward.z + right * xrForward.x;
+		const float length = glm::length(planar);
+		return length > 1e-4f && std::isfinite(length) ? planar / length : base;
+	}
+
 	// Anclaje a partir del jugador. 'pies' = posición de sus pies; 'espacioSuelo' = true si el espacio de
 	// referencia es STAGE (el origen está en el suelo), false si es LOCAL (el origen está a la altura de los ojos).
 	inline Anchor PlayerAnchor(const glm::vec3& pies, const glm::vec3& direccionCamara, bool espacioSuelo,

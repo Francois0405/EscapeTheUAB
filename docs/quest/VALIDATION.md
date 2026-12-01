@@ -2,7 +2,7 @@
 
 Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o reporte humano verificable. La preparación del APK, la compilación y la ejecución física son estados separados.
 
-## Sesión actual (2026-12-01) — base de la sesión y cambios Q-110 sin compilar
+## Sesión actual (2026-12-01) — referencia y cambios locales sin build completo
 
 | Capa | Resultado | Evidencia y límite |
 |---|---|---|
@@ -13,6 +13,8 @@ Actualizado: 2026-12-01. Ninguna celda se marca PASS sin artefacto, salida o rep
 | Herramientas encontradas | PARCIAL | VS 2026/CMake/Ninja y vcpkg están presentes. JDK 17.0.20.8 existe en sistema, pero no sustituye al Android SDK/NDK que faltan. No se instalaron herramientas. |
 | Tests Q-110 | PASS | `python -m unittest discover -s tests -p test_package_quest_assets.py -v`: 2/2. `git diff --check`: PASS. |
 | Cambios Q-110 | PENDIENTE DE BUILD | Empaquetador, prueba unitaria y parser `map_Kd` GLES modificados después del merge; estos cambios aún no tienen build Android asociado. |
+| Cambios Q-120 | PENDIENTE DE BUILD/TEST C++ | Manager OpenXR ahora invalida stick/gatillos sin sync/acción activa; movimiento del stick se ancla al yaw horizontal de la cabeza. Se añadieron tests a `VistaVRTests`/`OpenXRTests`, pero esos binarios no se pudieron compilar por el bloqueo vcpkg. |
+| Smoke de lógica VR | PASS LIMITADO | MSVC compiló y ejecutó un fixture temporal de `VrInputState.h` (press/release/inactive y deadzone). No compila ni valida `OpenXRManager.cpp`, `PlayerRuntime.cpp` o `MainLoop.cpp`. |
 | Quest física | BLOCKED | ADB 37.0.3 ejecutado desde scrcpy; `adb devices -l` listó cero dispositivos. Esta sesión no instaló ni arrancó APK. |
 | Mac / LAN | BLOCKED | Sin Mac ni Quest conectados; no hubo prueba LAN. |
 

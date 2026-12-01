@@ -104,15 +104,14 @@ namespace gameplay::player
 		return true;
 	}
 
-	void moveFpsPlayer(PlayerContext& context, GLFWwindow* window, double speed, double stickX = 0.0, double stickY = 0.0)
+	void moveFpsPlayer(PlayerContext& context, GLFWwindow* window, double speed, double stickX, double stickY,
+		const glm::vec2* stickForwardOverride)
 	{
 		const double dx = context.lookAt[0] - context.cameraOrigin.x;
 		const double dy = context.lookAt[1] - context.cameraOrigin.y;
 		const double length = sqrt(dx * dx + dy * dy);
-		if (length == 0.0) return;
-
-		const double forwardX = dx / length;
-		const double forwardY = dy / length;
+		const double forwardX = length > 0.0 ? dx / length : 0.0;
+		const double forwardY = length > 0.0 ? dy / length : 1.0;
 		// Vector derecha en el plano XY coherente con W/S/A/D de tu función
 		const double rightX = forwardY;
 		const double rightY = -forwardX;
@@ -125,12 +124,12 @@ namespace gameplay::player
 		if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) inputRight += 1.0;
 		if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) inputRight -= 1.0;
 
-		// Suma el stick del mando (aplicando zona muerta en tu lector de OpenXR)
-		inputForward += stickY;
-		inputRight += stickX;
-
-		const double moveX = forwardX * inputForward + rightX * inputRight;
-		const double moveY = forwardY * inputForward + rightY * inputRight;
+		const glm::vec2 stickForward = stickForwardOverride
+			? glm::normalize(*stickForwardOverride)
+			: glm::vec2(static_cast<float>(forwardX), static_cast<float>(forwardY));
+		const glm::vec2 stickRight(stickForward.y, -stickForward.x);
+		const double moveX = forwardX * inputForward + rightX * inputRight + stickForward.x * stickY + stickRight.x * stickX;
+		const double moveY = forwardY * inputForward + rightY * inputRight + stickForward.y * stickY + stickRight.y * stickX;
 
 		const double distance = sqrt(moveX * moveX + moveY * moveY);
 		if (distance == 0.0) return;

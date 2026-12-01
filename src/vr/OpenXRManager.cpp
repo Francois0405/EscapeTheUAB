@@ -1,6 +1,7 @@
 // OpenXRManager.cpp
 // Ver OpenXRManager.h para el alcance (Etapas A, B y C).
 #include "src/vr/OpenXRManager.h"
+#include "src/vr/VrInputState.h"
 
 #ifdef ENTORNVGI_HAS_OPENXR
 
@@ -80,6 +81,8 @@ namespace vr
 		XrEnvironmentBlendMode mezcla = XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
 		std::vector<CadenaOjo> ojos;
 		std::vector<XrView> vistas;
+		glm::quat headOrientation{1.0f, 0.0f, 0.0f, 0.0f};
+		bool headOrientationValid = false;
 
 		bool fotogramaAbierto = false;                  // xrBeginFrame hecho, falta xrEndFrame
 		bool vistasValidas = false;                     // xrLocateViews dio poses utilizables este fotograma
@@ -92,6 +95,8 @@ namespace vr
 
 		bool gatilloAnterior = false;
 		bool gatilloActual = false;
+		bool actionsSynced = false;
+		bool loggedActionSyncFailure = false;
 		bool triggerPressedNow = false;
 		bool triggerReleasedNow = false;
 		bool gatilloIzqAnterior = false;
@@ -530,7 +535,7 @@ namespace vr
 		outY = 0.0f;
 
 		if (!impl || !IsSessionRunning() || impl->sesion == XR_NULL_HANDLE ||
-			impl->moveStickAction == XR_NULL_HANDLE)
+			!IsFocused() || !impl->actionsSynced || impl->moveStickAction == XR_NULL_HANDLE)
 			return;
 
 		XrActionStateGetInfo getInfo{ XR_TYPE_ACTION_STATE_GET_INFO };
@@ -541,18 +546,17 @@ namespace vr
 		if (XR_FAILED(xrGetActionStateVector2f(impl->sesion, &getInfo, &state)) || !state.isActive)
 			return;
 
-		const float x = state.currentState.x;
-		const float y = state.currentState.y;
-		const float mag = std::sqrt(x * x + y * y);
-		if (mag <= deadzone)
-			return;
+		const input::Stick stick = input::ApplyRadialDeadzone(state.currentState.x, state.currentState.y, deadzone);
+		outX = stick.x;
+		outY = stick.y;
+	}
 
-		const float clampedMag = std::min(mag, 1.0f);
-		const float scaledMag = (clampedMag - deadzone) / (1.0f - deadzone);
-		const float invMag = scaledMag / mag;
-
-		outX = x * invMag;
-		outY = y * invMag;
+	bool OpenXrManager::GetHeadForward(const glm::vec3& anchorForward, glm::vec3& outForward) const
+	{
+		outForward = vr::HorizontalForward(anchorForward);
+		if (!impl || !IsFocused() || !impl->headOrientationValid) return false;
+		outForward = vr::ForwardFromXrOrientation(impl->headOrientation, anchorForward);
+		return true;
 	}
 
 	OpenXrManager::OpenXrManager() : impl(std::make_unique<Impl>()) {}
@@ -603,6 +607,7 @@ namespace vr
 		impl->aimAction = XR_NULL_HANDLE;
 		impl->controllerPoseValid[0] = false;
 		impl->controllerPoseValid[1] = false;
+		impl->actionsSynced = false;
 		impl->triggerReleasedNow = false;
 		impl->grabAction = XR_NULL_HANDLE;
 		impl->actionSet = XR_NULL_HANDLE;
@@ -619,6 +624,7 @@ namespace vr
 		impl->estadoSesion = XR_SESSION_STATE_UNKNOWN;
 		impl->sesionIniciada = false;
 		impl->vistasValidas = false;
+		impl->headOrientationValid = false;
 		if (estado != OpenXrState::Disabled && estado != OpenXrState::NotCompiled) { estado = OpenXrState::Disabled; mensaje = "OpenXR desactivado."; }
 	}
 
@@ -685,6 +691,7 @@ namespace vr
 		impl->gatilloIzqRecienPulsado = false;
 		impl->triggerPressedNow = false;
 		impl->triggerReleasedNow = false;
+		impl->actionsSynced = false;
 		if (impl->instancia == XR_NULL_HANDLE) return;
 
 		XrEventDataBuffer evento = { XR_TYPE_EVENT_DATA_BUFFER };
@@ -694,6 +701,7 @@ namespace vr
 			{
 				const auto* cambio = reinterpret_cast<const XrEventDataSessionStateChanged*>(&evento);
 				impl->estadoSesion = cambio->state;
+				impl->headOrientationValid = false;
 				std::cout << "[OpenXR] estado de la sesion: " << NombreSesion(cambio->state) << std::endl;
 				switch (cambio->state)
 				{
@@ -744,36 +752,40 @@ namespace vr
 
 			if (XR_SUCCEEDED(xrSyncActions(impl->sesion, &syncInfo)))
 			{
+				impl->actionsSynced = true;
 				XrActionStateGetInfo getInfoIzq = { XR_TYPE_ACTION_STATE_GET_INFO };
 				getInfoIzq.action = impl->grabAction;
 				getInfoIzq.subactionPath = impl->rutaManos[0]; // Mano izquierda (0)
 
 				XrActionStateBoolean estadoBoolIzq = { XR_TYPE_ACTION_STATE_BOOLEAN };
-				bool pulsadoIzquierda = false;
-				if (XR_SUCCEEDED(xrGetActionStateBoolean(impl->sesion, &getInfoIzq, &estadoBoolIzq)))
-				{
-					if (estadoBoolIzq.isActive && estadoBoolIzq.currentState == XR_TRUE)
-						pulsadoIzquierda = true;
-				}
-				impl->gatilloIzqRecienPulsado = (pulsadoIzquierda && !impl->gatilloIzqAnterior);
-				impl->gatilloIzqAnterior = pulsadoIzquierda;
+				const XrResult leftResult = xrGetActionStateBoolean(impl->sesion, &getInfoIzq, &estadoBoolIzq);
+				const input::ButtonEdges leftEdges = input::UpdateButton(
+					XR_SUCCEEDED(leftResult) && estadoBoolIzq.isActive == XR_TRUE,
+					estadoBoolIzq.currentState == XR_TRUE, impl->gatilloIzqAnterior);
+				impl->gatilloIzqRecienPulsado = leftEdges.pressed;
 
 				XrActionStateGetInfo getInfo = { XR_TYPE_ACTION_STATE_GET_INFO };
 				getInfo.action = impl->grabAction;
 				getInfo.subactionPath = impl->rutaManos[1]; // SOLO mano derecha (1)
 
 				XrActionStateBoolean estadoBool = { XR_TYPE_ACTION_STATE_BOOLEAN };
-				bool pulsadoDerecha = false;
-				if (XR_SUCCEEDED(xrGetActionStateBoolean(impl->sesion, &getInfo, &estadoBool)))
-				{
-					if (estadoBool.isActive && estadoBool.currentState == XR_TRUE)
-						pulsadoDerecha = true;
+				const XrResult rightResult = xrGetActionStateBoolean(impl->sesion, &getInfo, &estadoBool);
+				const input::ButtonEdges rightEdges = input::UpdateButton(
+					XR_SUCCEEDED(rightResult) && estadoBool.isActive == XR_TRUE,
+					estadoBool.currentState == XR_TRUE, impl->gatilloAnterior);
+				impl->gatilloActual = rightEdges.down;
+				impl->triggerPressedNow = rightEdges.pressed;
+				impl->triggerReleasedNow = rightEdges.released;
+			}
+			else
+			{
+				if (!impl->loggedActionSyncFailure) {
+					std::cerr << "[OpenXR] xrSyncActions fallo; se neutraliza la entrada hasta la siguiente sincronizacion valida.\n";
+					impl->loggedActionSyncFailure = true;
 				}
-
-				impl->gatilloActual = pulsadoDerecha;
-				impl->triggerPressedNow = (impl->gatilloActual && !impl->gatilloAnterior);
-				impl->triggerReleasedNow = (!impl->gatilloActual && impl->gatilloAnterior);
-				impl->gatilloAnterior = impl->gatilloActual;
+				impl->gatilloActual = false;
+				impl->gatilloAnterior = false;
+				impl->gatilloIzqAnterior = false;
 			}
 		}
 		else
@@ -798,6 +810,7 @@ namespace vr
 		impl->fotogramaAbierto = true;
 		impl->tiempoPrediccion = estadoFotograma.predictedDisplayTime;
 		impl->vistasValidas = false;
+		impl->headOrientationValid = false;
 		for (CadenaOjo& o : impl->ojos) o.dibujada = false;
 
 		if (!estadoFotograma.shouldRender) return FrameResult::SinRender;
@@ -829,6 +842,9 @@ namespace vr
 		const XrViewStateFlags necesarias = XR_VIEW_STATE_POSITION_VALID_BIT | XR_VIEW_STATE_ORIENTATION_VALID_BIT;
 		if (XR_FAILED(r) || (estadoVistas.viewStateFlags & necesarias) != necesarias || cuantas != impl->vistas.size())
 			return FrameResult::SinRender;   // sin seguimiento valido este fotograma: se envia vacio
+		impl->headOrientation = glm::normalize(glm::quat(impl->vistas[0].pose.orientation.w,
+			impl->vistas[0].pose.orientation.x, impl->vistas[0].pose.orientation.y, impl->vistas[0].pose.orientation.z));
+		impl->headOrientationValid = true;
 		impl->vistasValidas = true;
 		return FrameResult::Render;
 	}
@@ -967,6 +983,11 @@ namespace vr
 	bool OpenXrManager::ControllerAimPose(int, XrPose&) const { return false; }
 	bool OpenXrManager::LeftTriggerJustPressed() const { return false; }
 	void OpenXrManager::GetLeftThumbstick(float& outX, float& outY, float) const { outX = 0.0f; outY = 0.0f; }
+	bool OpenXrManager::GetHeadForward(const glm::vec3& anchorForward, glm::vec3& outForward) const
+	{
+		outForward = vr::HorizontalForward(anchorForward);
+		return false;
+	}
 
 	OpenXrState OpenXrManager::SetActive(GLFWwindow*, int, int)
 	{

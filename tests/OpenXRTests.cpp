@@ -11,7 +11,9 @@
 // version de OpenGL aceptada por Quest Link, bucle de fotogramas.
 // -----------------------------------------------------------------------------
 #include "src/vr/OpenXRManager.h"
+#include "src/vr/VrInputState.h"
 
+#include <cmath>
 #include <iostream>
 
 using namespace vr;
@@ -33,6 +35,24 @@ namespace
 
 int main()
 {
+	bool wasDown = false;
+	const vr::input::ButtonEdges pressed = vr::input::UpdateButton(true, true, wasDown);
+	comprobar(pressed.down && pressed.pressed && !pressed.released, "action activa genera un borde de pulsacion");
+	const vr::input::ButtonEdges inactive = vr::input::UpdateButton(false, false, wasDown);
+	comprobar(!inactive.down && !inactive.pressed && !inactive.released && !wasDown,
+		"action inactiva reinicia sin simular liberacion");
+	const vr::input::ButtonEdges reconnected = vr::input::UpdateButton(true, false, wasDown);
+	comprobar(!reconnected.released, "reconectar una action no genera un lanzamiento falso");
+	wasDown = true;
+	const vr::input::ButtonEdges released = vr::input::UpdateButton(true, false, wasDown);
+	comprobar(released.released && !released.down, "liberacion rastreada genera el borde de lanzamiento");
+
+	const vr::input::Stick centered = vr::input::ApplyRadialDeadzone(0.1f, 0.1f, 0.15f);
+	comprobar(centered.x == 0.0f && centered.y == 0.0f, "stick dentro de la deadzone queda neutral");
+	const vr::input::Stick forward = vr::input::ApplyRadialDeadzone(0.0f, 1.0f, 0.15f);
+	comprobar(std::abs(forward.x) < 1e-5f && std::abs(forward.y - 1.0f) < 1e-5f,
+		"stick hacia delante conserva magnitud normalizada");
+
 	// 1) Seleccion del modo: solo es VR si se pidio Y existe la sesion. Nunca "por accidente".
 	comprobar(ChooseGamePlayMode(false, OpenXrState::SessionCreated) == GamePlayMode::Screen, "sin pedir VR se juega en pantalla aunque haya sesion");
 	comprobar(ChooseGamePlayMode(true, OpenXrState::NoRuntime) == GamePlayMode::Screen, "VR pedido sin runtime: pantalla");

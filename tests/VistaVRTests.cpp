@@ -69,6 +69,11 @@ int main()
 		const glm::mat4 mundo = EyeWorld(pose, a);
 		const glm::vec3 delanteOjo = glm::vec3(mundo * glm::vec4(0, 0, -1, 0));   // hacia donde mira el ojo
 		comprobar(casi(delanteOjo, glm::vec3(-1, 0, 0)), "girar a la izquierda mirando a +Y -> se mira hacia -X");
+		comprobar(casi(ForwardFromXrOrientation(pose.orientacion, a.adelante), glm::vec3(-1, 0, 0)),
+			"el stick avanza hacia el yaw horizontal de la cabeza");
+		const glm::quat mirandoArriba = glm::angleAxis(PI / 2.0f, glm::vec3(1, 0, 0));
+		comprobar(casi(ForwardFromXrOrientation(mirandoArriba, a.adelante), glm::vec3(0, 1, 0)),
+			"mirar arriba no añade componente vertical al avance");
 		comprobar(casi(glm::vec3(mundo * glm::vec4(0, 1, 0, 0)), glm::vec3(0, 0, 1)), "arriba de la cabeza sigue siendo +Z");
 	}
 

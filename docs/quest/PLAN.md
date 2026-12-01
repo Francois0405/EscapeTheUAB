@@ -15,7 +15,7 @@ Contratos invariables: protocolo ENet v2 y host autoritativo, claves/IDs JSON, n
 | Checkout | Worktree Orca de Quest, rama `feature/quest-native-multiplatform`; limpio antes del merge y cambios Q-110 |
 | HEAD de inicio | `808328e80a42c7b665afb1c6e2ec37a2eca34a3b` |
 | SHA auditada previa | `5a2ee8c8e9d426ab4dcb78ba833ff50224437150` |
-| Worktrees | raíz `master` en Z:, `feat-retro-visual-polish` y checkout Quest; no se eliminaron ni editaron los otros. Al inicio Retro estaba en `7ff09af`; después se observó en `8653b99` con cambios locales, mientras Quest permanece en `7ff09af`. |
+| Worktrees | `git worktree list` mostró el checkout `master` en Z: y este checkout Quest. No se editaron otros worktrees ni ramas. |
 | Referencias | Antes de integrar: Quest `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`, `origin/master=731506f55f13fa0214ce7251d768bc545e398fba`; `git rev-list --left-right --count HEAD...origin/master` dio `9 22`. |
 | Fetch remoto | No se pudo actualizar: `git ls-remote` falló al conectar con GitHub por el proxy local (`127.0.0.1:443`). Los SHA anteriores son referencias locales verificadas, no una lectura remota en esta sesión. |
 | Integración de master | Merge local `b0d8671df86a1eccb12e658a0d5ba887803b3deb` de `origin/master` en Quest; grafo posterior `10 0`. Sin cambios a la rama `master` ni a otros worktrees. |
@@ -34,11 +34,12 @@ Contratos invariables: protocolo ENet v2 y host autoritativo, claves/IDs JSON, n
 | Q-001 Codex worker (`ctx_f81e5f3b75ea`) | `7ff09af` | `docs/quest/POC.md` | Khronos `hello_xr`, OpenXR loader/AAR; checklist manual Quest | PASS documental; 1.1.65 propuesto; `git diff --check` limpio según worker; no build/ADB/hardware; archivo revisado e integrado en esta rama |
 | Q-002 Codex worker (`ctx_5c5c8bf862da`) | `7ff09af` | `docs/quest/BASELINE.md` | Windows no-run, CTest, generador VS; handoff Mac M1 | Debug y Release compilan tras resolver vcpkg con caché local; ambos CTest 21/25; generador VS regenerado y `--check` PASS; Mac pendiente. |
 | Q-010 Coordinador | `a5f446c` | Android Gradle/CMake/vcpkg/toolchain | SDK34, Build Tools34, NDK27.3, CMake3.30.5, OpenXR Prefab1.1.65 y ENet ARM64 | APK compilado; manifest/ELF/firma verificados en [ANDROID_TOOLCHAIN.md](ANDROID_TOOLCHAIN.md); prueba física pendiente |
-| Q-011 Coordinador | `a5f446c` | `src/platform/android/QuestEntry.cpp`, scripts Quest | NativeActivity/EGL/GLES, ENet lifecycle, rutas app-private, ADB explícito | Compiló en APK ARM64. `tools/quest.py --self-test` 4/4; no Quest conectada ni instalación/arranque físico |
+| Q-011 Coordinador | `a5f446c` | `src/platform/android/QuestEntry.cpp`, scripts Quest | NativeActivity/EGL/GLES, ENet lifecycle, rutas app-private, ADB explícito | El APK previo compiló; ejecución física posterior del 2026-11-30 documentada en VALIDATION. No valida el HEAD actual. |
 | Q-003 Coordinador + equipo | `7ff09af` | registro/docs únicamente | Confirmar derechos, escena/puzle realmente funcional y responsable humano | BLOCKED: auditoría local encuentra en `aula_informatica_calibrada.json` 4 puertas animadas y 58 objetos; la red tiene sincronización autoritativa de puertas, pero no se identificó un puzle cooperativo completo que podamos asegurar. La licencia de la escena/modelos está unresolved y falta aprobación del equipo. |
 | G0 | — | — | muestra oficial ejecutada en Quest y ruta Mac viable | BLOCKED: no hay hardware Mac/Quest; no declarar XR autónomo |
 | Q-100 | `808328e` | Docs Quest, refs locales, reproducción | Merge local `b0d8671`; remote no refrescable; Android/Windows build bloqueados por toolchain/caché; sin hardware conectado. |
 | Q-110 | `b0d8671` | Empaquetador Quest y pruebas Python | Cursores de assets/opciones MTL separados; parseo de nombres MTL con comillas; se limpia el bundle generado. Dos pruebas Python PASS. Render visual/GLES en headset pendiente. |
+| Q-120 | `9159a9d` | `OpenXRManager`, `VrView`, movimiento compartido | Cambios locales implementados: acciones sin sync/inactivas ya no mantienen el stick ni simulan soltar; el stick desktop usa yaw horizontal de la cabeza y teclado conserva el yaw de cámara. Añadidos casos a VistaVR/OpenXR tests; integración aún sin build. Grip, giro snap y el cliente Quest siguen pendientes. |
 | G1 | — | — | APK ARM64 compilado y arrancando autónomo, ENet/OpenXR enlazados, reinstalación/persistencia en Quest | PARCIAL histórico: APKs previos sí compilaron y se probaron en Quest, pero no hay APK del HEAD/merge actual ni visor conectado ahora; G1 no está superado para esta base. |
 
 Los estados PASS se limitan a evidencia explícita; “implemented”, “compiled”, “automated” y “manual” se reportan por separado. Q-010/Q-011 y sus resultados están en [VALIDATION.md](VALIDATION.md). La solicitud actual autoriza el commit local de este trabajo.
@@ -61,7 +62,7 @@ Los estados PASS se limitan a evidencia explícita; “implemented”, “compil
 - **B-004 derechos y puzle:** ver [assets/licenses/README.md](../../assets/licenses/README.md); varios modelos/audio no tienen derechos determinados. El equipo debe elegir escena y contenido redistribuible.
 - **Q-003 evidencia preliminar:** `python -c` leyendo `assets/scenes/aula_informatica_calibrada.json` encontró cuatro entradas animadas tipo puerta y 58 objetos; `docs/MULTIJUGADOR_LAN.md` y `NetGameLogic.h` describen puertas sincronizadas por el host. Eso prueba mecanismo replicable, no un puzle cooperativo verificado ni derechos de distribución. No se cambió la escena.
 - **B-005 protocolo/semántica:** `sceneId` no garantiza hash semántico de escena; misma build y mismo `gameplayContentHash` requeridos en demo. No cambiar protocolo v2 para resolverlo en esta fase.
-- **B-006 residuos de prueba Q-011:** tres directorios temporales vacíos quedaron en el worktree del worker. El auto-review rechazó `Remove-Item` porque la instrucción del repositorio no autoriza borrar recursos; no se repitió la operación ni se tocaron otros worktrees. Se conservan hasta una instrucción autorizada de limpieza.
+- **Nota histórica Q-011:** el auto-review rechazó limpiar tres directorios temporales del worktree de aquel worker. El propietario retiró después los worktrees antiguos; no se intentó limpiar ni inspeccionar sus restos desde este checkout.
 - **B-007 Windows build actual:** Debug/Release no llegan a compilar por los errores vcpkg del preflight. El dato histórico 21/25 pertenece a un build anterior y no valida esta base.
 
 ## Consolidación histórica (2026-11-29)
@@ -76,6 +77,8 @@ Los estados PASS se limitan a evidencia explícita; “implemented”, “compil
 ## Ejecución actual (2026-12-01)
 
 - SHA inicial: `808328e80a42c7b665afb1c6e2ec37a2eca34a3b`. SHA tras merge: `b0d8671df86a1eccb12e658a0d5ba887803b3deb` (`origin/master=731506f...` local). El merge modificó únicamente esta rama.
+- Commit Q-110: `9159a9d` (`fix(quest): preserve packaged scene material textures`); parser MTL GLES y empaquetador incluidos. El parser C++ aún no tiene build Android asociado.
+- Q-120 sobre `9159a9d`: sincronización/foco y estado activo del stick/gatillo controlan la entrada desktop; locomoción del stick sigue yaw de cabeza, teclado continúa con yaw de cámara. No se ha compilado el manager ni corrido las pruebas C++ del repo. Grip, giro snap, Android y gameplay compartido siguen pendientes.
 - El escenario de master contiene spawn actualizado, 37 elementos de arquitectura, 107 objetos, 5 animados y 16 instancias declaradas del sliding puzzle. Esto es evidencia de datos presentes, no de interacción VR funcional.
 - La reproducción Android no inició: falta `build/android-toolchain/jdk`; el APK anterior no existe en este checkout. El build Debug y Release de Windows falló antes de configurar MSVC por el acceso de vcpkg a CMake/stdin; no se ejecutó CTest.
 - `tools/package_quest_assets.py` y `tests/test_package_quest_assets.py`: 2/2 pruebas Python pasan. Cubren referencia MTL con `-o`/nombre entre comillas y limpieza de assets generados viejos.

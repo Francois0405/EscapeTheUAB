@@ -94,7 +94,11 @@ bool spawnPhysicsPlayer()
 }
 
 // Convierte las teclas WASD en una velocidad horizontal DEL MUNDO (sin tocar la posición).
-void moveFirstPersonPlayer(GLFWwindow* window, double velocidadJugador,double stickX = 0.0, double stickY = 0.0){gameplay::player::moveFpsPlayer(playerBindings(), window, velocidadJugador, stickX, stickY);}
+void moveFirstPersonPlayer(GLFWwindow* window, double velocidadJugador, double stickX, double stickY,
+	const glm::vec2* stickForward)
+{
+	gameplay::player::moveFpsPlayer(playerBindings(), window, velocidadJugador, stickX, stickY, stickForward);
+}
 
 // Después de simular: la cámara va a donde está la cápsula (conservando hacia dónde mira).
 // Si NO estamos en modo FPS (cámaras de depuración), ocurre lo contrario: la cápsula sigue a la

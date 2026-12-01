@@ -72,6 +72,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 
 		// Poll for and process events
 		glfwPollEvents();
+		openXrManager.ProcessEvents();
 
 		// 2. Sincronizar la pausa interna del motor (libera/captura el ratón automáticamente)
 		fpsPaused = (currentGameState != GAME_STATE_PLAYING);
@@ -94,13 +95,21 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				playerSpawnCrouchPending || (controlPosturaActivo && ctrlPulsado), deltaPostura);
 
 			// Movimiento WASD
-			// Movimiento WASD + OpenXR Thumbstick
+			// Teclado conserva el yaw de cámara; el stick VR sigue el yaw horizontal de la cabeza.
 			physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
 			{
 				float stickX = 0.0f;
 				float stickY = 0.0f;
 				if (openXrManager.IsSessionRunning())
 					openXrManager.GetLeftThumbstick(stickX, stickY);
+				glm::vec2 stickForward;
+				const glm::vec3 cameraForward(static_cast<float>(n[0] - opvN.x),
+					static_cast<float>(n[1] - opvN.y), static_cast<float>(n[2] - opvN.z));
+				glm::vec3 headForward;
+				const bool hasHeadForward = openXrManager.GetHeadForward(cameraForward, headForward);
+				if (hasHeadForward) stickForward = glm::vec2(headForward.x, headForward.y);
+				const glm::vec2* stickForwardOverride = openXrManager.IsSessionRunning() && hasHeadForward
+					? &stickForward : nullptr;
 
 				const bool vrMovePressed = (stickX * stickX + stickY * stickY) > 0.0001f;
 
@@ -113,7 +122,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				entrada.crouchRatio = physicsWorld.CrouchFraction();
 				const float speed = playerMovement.Update(static_cast<float>(delta), entrada);
 				if (entrada.activo)
-					moveFirstPersonPlayer(window, speed, stickX, stickY);
+					moveFirstPersonPlayer(window, speed, stickX, stickY, stickForwardOverride);
 				staminaBar.Update(static_cast<float>(delta), playerMovement.StaminaFraction(), playerMovement.IsSprinting());
 			}
 
@@ -126,8 +135,6 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			const auto inicioAnimacion = std::chrono::steady_clock::now();
 			glb::UpdateAnimatedObjects(animatedObjects, animacionPausada ? 0.0f : static_cast<float>(delta));
 			if (renderMetrics::enabled) renderMetrics::animacionMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicioAnimacion).count();
-			openXrManager.ProcessEvents();
-
 			if (openXrManager.IsSessionRunning() && fpsInputActive())
 			{
 				if (openXrManager.GatilloRecienPulsado())
