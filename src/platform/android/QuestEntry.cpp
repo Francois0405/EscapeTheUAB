@@ -14,6 +14,7 @@
 #include "src/vr/VrSpaceTransforms.h"
 #include "src/gameplay/player/VrMovement.h"
 #include "src/gameplay/interaction/InteractionRuntime.h"
+#include "src/platform/android/QuestPerf.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
@@ -339,9 +340,16 @@ public:
 
 	void RenderFrame()
 	{
+		namespace perf = entornvgi::platform::android;
+		const auto frameStart = perf::PerfClock::now();
+		if (perfLastFrameStart_ != perf::PerfClock::time_point{})
+			{ const double period = perf::MsBetween(perfLastFrameStart_, frameStart); perfPeriod_.Add(period); if (period > 20.8) ++perfMissed_; }
+		perfLastFrameStart_ = frameStart;
 		XrFrameWaitInfo waitInfo{XR_TYPE_FRAME_WAIT_INFO};
 		XrFrameState frameState{XR_TYPE_FRAME_STATE};
 		CheckXr(xrWaitFrame(session_, &waitInfo, &frameState), "xrWaitFrame", instance_);
+		const auto afterWait = perf::PerfClock::now();
+		perfWait_.Add(perf::MsBetween(frameStart, afterWait));
 		XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
 		CheckXr(xrBeginFrame(session_, &beginInfo), "xrBeginFrame", instance_);
 		PollControllerPoses(frameState.predictedDisplayTime);
@@ -400,6 +408,8 @@ public:
 			networkTimeSeconds_ += deltaSeconds;
 			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
 		}
+		const auto beforeRender = perf::PerfClock::now();
+		perfSim_.Add(perf::MsBetween(afterWait, beforeRender));
 		if (viewsLocated) {
 			RenderViews(frameState.predictedDisplayTime, gameViews, projectionViews);
 			projectionLayer.space = appSpace_;
@@ -413,12 +423,35 @@ public:
 			}
 		}
 
+		const auto afterRender = perf::PerfClock::now();
+		perfRender_.Add(perf::MsBetween(beforeRender, afterRender));
 		XrFrameEndInfo endInfo{XR_TYPE_FRAME_END_INFO};
 		endInfo.displayTime = frameState.predictedDisplayTime;
 		endInfo.environmentBlendMode = blendMode_;
 		endInfo.layerCount = layerCount;
 		endInfo.layers = layerCount ? layers : nullptr;
 		CheckXr(xrEndFrame(session_, &endInfo), "xrEndFrame", instance_);
+		perfEnd_.Add(perf::MsBetween(afterRender, perf::PerfClock::now()));
+		LogPerfWindow();
+	}
+
+	// One line every ~2 s at 72 Hz. cpu = sim + render submission; "missed" counts frame periods
+	// above 1.5 x the 13.89 ms budget (a dropped vsync at 72 Hz).
+	void LogPerfWindow()
+	{
+		if (perfPeriod_.count < 144) return;
+		const auto& c = sceneRenderer_.Counters();
+		double gpuAvg = perfGpu_.Average();
+		__android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest",
+			"Quest perf: frames=%u period avg %.2f max %.2f ms (missed>20.8: %u) | wait %.2f/%.2f | sim %.2f/%.2f | render-cpu %.2f/%.2f | end %.2f/%.2f | gpu %s%.2f/%.2f (n=%u) | draws=%u tris=%u binds=%u objs=%u | tex %.0f MB",
+			perfPeriod_.count, perfPeriod_.Average(), perfPeriod_.max, perfMissed_,
+			perfWait_.Average(), perfWait_.max, perfSim_.Average(), perfSim_.max,
+			perfRender_.Average(), perfRender_.max, perfEnd_.Average(), perfEnd_.max,
+			gpuTimer_.Available() ? "" : "n/a ", gpuAvg, perfGpu_.max, perfGpu_.count,
+			c.drawCalls, c.triangles, c.textureBinds, c.objectsDrawn,
+			static_cast<double>(sceneRenderer_.TextureBytes()) / 1048576.0);
+		perfPeriod_.Reset(); perfWait_.Reset(); perfSim_.Reset(); perfRender_.Reset(); perfEnd_.Reset(); perfGpu_.Reset();
+		perfMissed_ = 0;
 	}
 
 	void Shutdown()
@@ -1132,6 +1165,8 @@ private:
 		const glm::vec3 yawPivot(lastGameHeadPose_.position.x + playerOffset.x,
 			lastGameHeadPose_.position.y + playerOffset.y, lastGameHeadPose_.position.z + playerOffset.z);
 
+		if (!gpuTimerTried_) { gpuTimerTried_ = true; Log(ANDROID_LOG_INFO, gpuTimer_.Initialize() ? "GPU timer: EXT_disjoint_timer_query enabled" : "GPU timer: EXT_disjoint_timer_query unavailable"); }
+		gpuTimer_.Begin();
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
 			XrPosef renderPose = views[eye].pose;
 			renderPose.position.x += playerOffset.x;
@@ -1169,6 +1204,8 @@ private:
 			projectionViews[eye].subImage.imageRect.extent = {static_cast<int32_t>(width_), static_cast<int32_t>(height_)};
 			projectionViews[eye].subImage.imageArrayIndex = eye;
 		}
+		gpuTimer_.End();
+		{ double gpuMs = 0.0; if (gpuTimer_.Collect(gpuMs)) perfGpu_.Add(gpuMs); }
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 		glFlush();
 		XrSwapchainImageReleaseInfo releaseInfo{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
@@ -1206,6 +1243,11 @@ private:
 	vr::input::SnapTurnState snapTurnState_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
 	bool throwChargeActive_{};
+	entornvgi::platform::android::PerfSeries perfPeriod_, perfWait_, perfSim_, perfRender_, perfEnd_, perfGpu_;
+	entornvgi::platform::android::PerfClock::time_point perfLastFrameStart_{};
+	entornvgi::platform::android::GpuTimer gpuTimer_;
+	bool gpuTimerTried_{};
+	uint32_t perfMissed_{};
 	bool interactionDebugPanels_{};
 	game::interaction::InteractionTarget interactionTarget_{};
 	glm::vec3 interactionRayOrigin_{0.0f};

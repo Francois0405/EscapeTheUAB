@@ -2,6 +2,7 @@
 
 #include "src/scene/SceneLoader.h"
 #include "src/animation/GlbAnimatedObjects.h"
+#include "src/platform/android/QuestPerf.h"
 
 #include <filesystem>
 #include <memory>
@@ -25,6 +26,8 @@ public:
 	void Draw(const glm::mat4& viewProjection, const ::physics::PhysicsScene* physicsScene = nullptr);
 	void Release();
 	[[nodiscard]] bool IsLoaded() const { return loaded_; }
+	[[nodiscard]] RenderCounters& Counters() { return counters_; }
+	[[nodiscard]] uint64_t TextureBytes() const;
 	[[nodiscard]] std::size_t ObjectCount() const { return scene_.objetos.size() + animated_.objetos.size(); }
 	[[nodiscard]] const SceneSpawn& Spawn() const { return scene_.spawn; }
 	[[nodiscard]] const SceneData& Scene() const { return scene_; }
@@ -44,6 +47,7 @@ private:
 	std::filesystem::path scenePath_;
 	glm::mat4 gameToXr_{1.0f};
 	bool loaded_{};
+	RenderCounters counters_{};
 };
 
 } // namespace entornvgi::platform::android

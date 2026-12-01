@@ -334,18 +334,24 @@ struct QuestSceneRenderer::Impl {
 	std::unordered_map<const glb::GlbPrimitive*, GpuGlbPrimitive> glbPrimitives;
 	std::filesystem::path sceneDirectory;
 	std::vector<GpuLight> lights;
+	uint64_t textureBytes{};
+	double textureDecodeMs{}, textureUploadMs{};
 
 	GLuint LoadTexture(const std::filesystem::path& path)
 	{
 		const std::string key = path.string();
 		if (auto found = textures.find(key); found != textures.end()) return found->second;
 		int width = 0, height = 0, channels = 0;
+		const auto decodeStart = PerfClock::now();
 		stbi_uc* pixels = stbi_load(key.c_str(), &width, &height, &channels, STBI_rgb_alpha);
+		const double decodeMs = MsBetween(decodeStart, PerfClock::now());
+		textureDecodeMs += decodeMs;
 		if (!pixels) {
 			__android_log_print(ANDROID_LOG_WARN, kTag, "Quest GLES texture decode failed: %s", path.filename().string().c_str());
 			textures.emplace(key, 0);
 			return 0;
 		}
+		const auto uploadStart = PerfClock::now();
 		GLuint name = 0;
 		glGenTextures(1, &name);
 		glBindTexture(GL_TEXTURE_2D, name);
@@ -368,8 +374,13 @@ struct QuestSceneRenderer::Impl {
 			textures.emplace(key, 0);
 			return 0;
 		}
-		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES texture ready: %s (%dx%d, %d channels)",
-			path.filename().string().c_str(), width, height, channels);
+		glFinish();  // attribute the upload cost to this texture in the load log
+		const double uploadMs = MsBetween(uploadStart, PerfClock::now());
+		textureUploadMs += uploadMs;
+		const uint64_t bytes = static_cast<uint64_t>(width) * height * 4 * 4 / 3;  // RGBA8 plus full mip chain
+		textureBytes += bytes;
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES texture ready: %s (%dx%d, %d channels, %.1f MB, decode %.0f ms, upload %.0f ms)",
+			path.filename().string().c_str(), width, height, channels, bytes / 1048576.0, decodeMs, uploadMs);
 		stbi_image_free(pixels);
 		textures.emplace(key, name);
 		return name;
@@ -406,6 +417,7 @@ struct QuestSceneRenderer::Impl {
 			return 0;
 		}
 		glbTextures.emplace(&image, name);
+		textureBytes += static_cast<uint64_t>(width) * height * 4 * 4 / 3;
 		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES GLB texture ready (%dx%d, %d channels)", width, height, channels);
 		return name;
 	}
@@ -441,6 +453,7 @@ QuestSceneRenderer::~QuestSceneRenderer() { Release(); }
 bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::string& error)
 {
 	if (loaded_) { error = "Quest scene renderer is already loaded"; return false; }
+	const auto loadStart = PerfClock::now();
 	auto impl = std::make_unique<Impl>();
 	std::string shaderError;
 	const GLuint vertex = Compile(GL_VERTEX_SHADER, kVertexShader, shaderError);
@@ -488,6 +501,8 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 			impl->lights.push_back({position, object.luz.color * object.luz.intensidad});
 		}
 	}
+	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest load perf: scene JSON + %zu OBJ models parsed at %.0f ms",
+		impl->models.size(), MsBetween(loadStart, PerfClock::now()));
 	for (const SceneAnimatedObject& object : loadedScene.animados) {
 		const auto modelPath = (impl->sceneDirectory / object.modelo).lexically_normal();
 		if (!glb::AddAnimatedObject(animated_, object.id, modelPath.string(), object.position, object.yawDegrees, error)) {
@@ -545,6 +560,9 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		[](const auto& entry) { return entry.second != 0; });
 	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES OBJ textures preloaded: %zu ready, %zu failed",
 		loadedTextureCount, impl->textures.size() - loadedTextureCount);
+	__android_log_print(ANDROID_LOG_INFO, kTag,
+		"Quest load perf: textures %.1f MB GPU (RGBA8+mips), decode %.0f ms, upload %.0f ms, total Load %.0f ms",
+		impl->textureBytes / 1048576.0, impl->textureDecodeMs, impl->textureUploadMs, MsBetween(loadStart, PerfClock::now()));
 
 	const glm::vec3 look = loadedScene.spawn.direccion;
 	const float yaw = glm::atan(look.y, look.x);
@@ -583,6 +601,7 @@ glm::vec3 QuestSceneRenderer::XrPositionToGame(const glm::vec3& position) const
 void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::PhysicsScene* physicsScene)
 {
 	if (!loaded_ || !impl_) return;
+	counters_.Reset();
 	glUseProgram(impl_->program);
 	glUniform1i(impl_->lightCount, static_cast<GLint>(impl_->lights.size()));
 	for (std::size_t i = 0; i < impl_->lights.size(); ++i) {
@@ -602,6 +621,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		const glm::mat4 worldModel = gameToXr_ * gameModel;
 		glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(worldModel));
 		glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
+		++counters_.objectsDrawn;
 		const bool overrideTexture = object.material.presente && !object.material.textura.empty();
 		for (const Batch& batch : found->second.batches) {
 			GLuint textureName = 0;
@@ -617,6 +637,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			glUniform1i(impl_->texture, 0);
 			glBindVertexArray(batch.vao);
 			glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
+			++counters_.drawCalls; ++counters_.textureBinds; counters_.triangles += static_cast<uint32_t>(batch.vertexCount / 3);
 		}
 	}
 	for (const glb::AnimatedObject& object : animated_.objetos) {
@@ -638,11 +659,14 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 				glUniform1i(impl_->texture, 0);
 				glBindVertexArray(gpu.vao);
 				glDrawElements(GL_TRIANGLES, gpu.indexCount, GL_UNSIGNED_INT, nullptr);
+				++counters_.drawCalls; ++counters_.textureBinds; counters_.triangles += static_cast<uint32_t>(gpu.indexCount / 3);
 			}
 		}
 	}
 	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);
 }
+
+uint64_t QuestSceneRenderer::TextureBytes() const { return impl_ ? impl_->textureBytes : 0; }
 
 void QuestSceneRenderer::Release()
 {
