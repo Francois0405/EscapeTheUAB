@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import shlex
 import sys
@@ -103,9 +104,36 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
     return PurePosixPath(*scene_rel.parts).as_posix(), sorted(seen, key=lambda path: path.relative_to(root).as_posix().casefold())
 
 
-def package(root: Path, scene: Path, output: Path) -> dict:
+LOCAL_FACES_DIR = "models/hirity-local"
+
+
+def collect_local_hirity_faces(faces_dir: Path) -> list[Path]:
+    """Files of the opt-in, licence-pending Hirity face set (face_NN.obj/.mtl and the PNGs they reference)."""
+    faces_dir = faces_dir.resolve(strict=True)
+    files: list[Path] = []
+    for index in range(13):
+        obj = faces_dir / f"face_{index:02d}.obj"
+        if not obj.is_file():
+            raise ValueError(f"local Hirity face set is incomplete: {obj.name} is missing")
+        files.append(obj)
+        mtl = faces_dir / f"face_{index:02d}.mtl"
+        if not mtl.is_file():
+            raise ValueError(f"local Hirity face set is incomplete: {mtl.name} is missing")
+        files.append(mtl)
+        for raw in mtl.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = raw.strip().split(None, 1)
+            if len(parts) == 2 and parts[0].lower() == "map_kd":
+                texture = faces_dir / parts[1].strip()
+                if not texture.is_file():
+                    raise ValueError(f"local Hirity face texture is missing: {parts[1].strip()}")
+                files.append(texture)
+    return sorted(set(files))
+
+
+def package(root: Path, scene: Path, output: Path, local_hirity_faces: Path | None = None) -> dict:
     root = root.resolve(strict=True)
     scene_path, assets = collect_assets(root, scene)
+    extra = collect_local_hirity_faces(local_hirity_faces) if local_hirity_faces else []
     entries = []
     bundle_hash = hashlib.sha256()
     quest_root = output / "quest"
@@ -113,8 +141,8 @@ def package(root: Path, scene: Path, output: Path) -> dict:
     if files_root.exists():
         shutil.rmtree(files_root)
     files_root.mkdir(parents=True, exist_ok=True)
-    for source in assets:
-        relative = source.relative_to(root).as_posix()
+    for source, relative_override in [(a, None) for a in assets] + [(f, f"{LOCAL_FACES_DIR}/{f.name}") for f in extra]:
+        relative = relative_override or source.relative_to(root).as_posix()
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
         size = source.stat().st_size
         entries.append({"path": relative, "size": size, "sha256": digest})
@@ -130,6 +158,9 @@ def package(root: Path, scene: Path, output: Path) -> dict:
         "bundleSha256": bundle_hash.hexdigest(),
         "assets": entries,
     }
+    if extra:
+        # Marks a local test bundle: it must never be distributed (third-party licence pending).
+        index["localOnlyHirityFaces"] = True
     index_path = output / "quest" / "asset-index.json"
     index_path.parent.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -141,12 +172,17 @@ def main() -> int:
     parser.add_argument("--asset-root", type=Path, default=Path("assets"))
     parser.add_argument("--scene", type=Path, default=Path("assets/scenes/aula_informatica_calibrada.json"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--local-hirity-faces", type=Path,
+                        default=Path(os.environ["ENTORNVGI_HIRITY_LOCAL_FACES"]) if os.environ.get("ENTORNVGI_HIRITY_LOCAL_FACES") else None,
+                        help="Opt-in: include the local Hirity face set (see tools/setup_hirity_faces.py). Local test bundles only.")
     args = parser.parse_args()
     try:
-        result = package(args.asset_root, args.scene, args.output)
+        result = package(args.asset_root, args.scene, args.output, args.local_hirity_faces)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"Quest asset packaging failed: {exc}", file=sys.stderr)
         return 1
+    if args.local_hirity_faces:
+        print("WARNING: LOCAL TEST BUNDLE with licence-pending Hirity faces: do not distribute this APK.")
     print(f"Packaged {result['count']} files ({result['bytes']} bytes), scene={result['scene']}, bundle SHA-256={result['bundleSha256']}")
     return 0
 

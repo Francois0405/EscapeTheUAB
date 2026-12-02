@@ -1,6 +1,7 @@
 #pragma once
 
 #include "src/scene/SceneLoader.h"
+#include <glm/gtc/quaternion.hpp>
 #include "src/animation/GlbAnimatedObjects.h"
 #include "src/platform/android/QuestPerf.h"
 
@@ -29,6 +30,11 @@ public:
 		const glm::mat4* projection = nullptr, const glm::mat4* view = nullptr);
 	// Selects the shared desktop shader (phong_shdrML). Ignored if it failed to compile/link.
 	void SetSharedShader(bool enabled) { sharedShader_ = enabled; }
+	// Hirity presentation from the shared HiritiAnimator: face variant (0-12) and visual gaze. Only has an effect
+	// when the opt-in local face set was packaged; otherwise the original Hiriti.obj is drawn.
+	void SetHirityPresentation(int faceVariant, float gazeWeight, const glm::quat& gazeRotation)
+	{ hirityFace_ = faceVariant; hirityGazeWeight_ = gazeWeight; hirityGaze_ = gazeRotation; }
+	[[nodiscard]] bool HirityFacesLoaded() const { return hirityFacesLoaded_; }
 	[[nodiscard]] bool SharedShaderAvailable() const;
 	[[nodiscard]] bool SharedShaderActive() const { return sharedShader_ && SharedShaderAvailable(); }
 	void Release();
@@ -56,6 +62,10 @@ private:
 	glm::mat4 gameToXr_{1.0f};
 	bool loaded_{};
 	bool sharedShader_{};
+	int hirityFace_{10};
+	float hirityGazeWeight_{0.0f};
+	glm::quat hirityGaze_{1.0f, 0.0f, 0.0f, 0.0f};
+	bool hirityFacesLoaded_{};
 	void DrawShared(const glm::mat4& projection, const glm::mat4& view, const ::physics::PhysicsScene* physicsScene);
 	RenderCounters counters_{};
 };

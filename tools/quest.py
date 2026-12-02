@@ -87,6 +87,10 @@ def execute(args, execute=run) -> None:
     apk = Path(args.apk) if args.apk else DEFAULT_APK
     if not apk.is_absolute():
         apk = ROOT / apk
+    if getattr(args, "local_hirity_faces", None):
+        # Read by tools/package_quest_assets.py inside the Gradle task. Local test builds only.
+        os.environ["ENTORNVGI_HIRITY_LOCAL_FACES"] = str(Path(args.local_hirity_faces).resolve())
+        print("WARNING: local test build with licence-pending Hirity faces; do not distribute this APK.")
 
     # A build failure exits before inspecting, installing, or launching any APK.
     if not args.install_only:
@@ -121,6 +125,8 @@ def parser() -> argparse.ArgumentParser:
     modes.add_argument("--install-only", action="store_true", help="Install an existing APK without building or launching.")
     result.add_argument("--no-run", action="store_true", help="Build and install, but do not launch.")
     result.add_argument("--serial", help="ADB serial to use; required when device selection is ambiguous.")
+    result.add_argument("--local-hirity-faces", metavar="DIR",
+                        help="Opt-in local test build: package the git-ignored Hirity face set (tools/setup_hirity_faces.py). Never distribute that APK.")
     result.add_argument("--logcat", action="store_true", help="Follow EntornVGI_quest Android log output after launch.")
     result.add_argument("--apk", help="APK path (default: android/app/build/outputs/apk/local/debug/app-local-debug.apk).")
     result.add_argument("--self-test", action="store_true", help=argparse.SUPPRESS)

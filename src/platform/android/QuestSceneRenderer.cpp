@@ -2,6 +2,7 @@
 #include "src/physics/PhysicsScene.h"
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/HirityGaze.h"
 
 #include <GLES3/gl3.h>
 #define STBI_NO_PKM
@@ -372,7 +373,9 @@ struct QuestSceneRenderer::Impl {
 	std::vector<GpuLight> lights;
 	struct DrawItem { const ObjModel* model; std::size_t objectIndex; GLuint overrideTexture; bool hasOverride;
 		// Parametric walls with doors/windows are drawn as generated sections (same as desktop and physics).
-		std::vector<glm::mat4> sectionMatrices; };
+		std::vector<glm::mat4> sectionMatrices;
+		// Hiriti only: the optional local face variants (null when that set was not packaged).
+		std::array<const ObjModel*, 13> hirityFaces{}; };
 	std::vector<DrawItem> drawItems;
 	uint64_t textureBytes{};
 	double textureDecodeMs{}, textureUploadMs{};
@@ -729,6 +732,28 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 			impl->lights.push_back({position, object.luz.color * object.luz.intensidad});
 		}
 	}
+	// Opt-in local test set (licence pending, never part of a normal bundle): models/hirity-local/face_NN.obj.
+	{
+		const auto facesDirectory = (impl->sceneDirectory / ".." / "models" / "hirity-local").lexically_normal();
+		int loadedFaces = 0;
+		for (int index = 0; index < 13; ++index) {
+			char name[32];
+			std::snprintf(name, sizeof(name), "face_%02d.obj", index);
+			const auto path = facesDirectory / name;
+			std::error_code ec;
+			if (!std::filesystem::is_regular_file(path, ec)) continue;
+			ObjModel model; std::string faceError;
+			if (!LoadObj(path, model, faceError)) {
+				__android_log_print(ANDROID_LOG_WARN, kTag, "Hirity face %d not loaded: %s", index, faceError.c_str());
+				continue;
+			}
+			impl->models.emplace("hirity-local/" + std::to_string(index), std::move(model));
+			++loadedFaces;
+		}
+		hirityFacesLoaded_ = loadedFaces == 13;
+		if (loadedFaces > 0) __android_log_print(ANDROID_LOG_INFO, kTag, "Hirity: local face models %d/13 loaded (LOCAL TEST BUILD)", loadedFaces);
+		else __android_log_print(ANDROID_LOG_INFO, kTag, "Hirity: original model (sphere); no local faces packaged");
+	}
 	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest load perf: scene JSON + %zu OBJ models parsed at %.0f ms",
 		impl->models.size(), MsBetween(loadStart, PerfClock::now()));
 	for (const SceneAnimatedObject& object : loadedScene.animados) {
@@ -808,7 +833,12 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		const bool hasOverride = object.material.presente && !object.material.textura.empty();
 		const GLuint overrideTexture = hasOverride
 			? impl->LoadTexture((impl->sceneDirectory / object.material.textura).lexically_normal()) : 0;
-		Impl::DrawItem item{&found->second, i, overrideTexture, hasOverride, {}};
+		Impl::DrawItem item{&found->second, i, overrideTexture, hasOverride, {}, {}};
+		if (object.id == "hiriti")
+			for (int variant = 0; variant < 13; ++variant) {
+				const auto face = impl->models.find("hirity-local/" + std::to_string(variant));
+				if (face != impl->models.end()) item.hirityFaces[static_cast<std::size_t>(variant)] = &face->second;
+			}
 		if (object.pared.presente && !object.pared.aperturas.empty()) {
 			std::vector<SceneWallSection> sections;
 			std::string wallError;
@@ -948,9 +978,14 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	GLuint boundTexture = ~0u;
 	for (const auto& item : impl_->drawItems) {
 		const SceneObject& object = scene_.objetos[item.objectIndex];
-		const glm::mat4 gameModel = physicsScene
+		glm::mat4 gameModel = physicsScene
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
 			: ObjectMatrix(object);
+		const ObjModel* drawModel = item.model;
+		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {
+			drawModel = face;
+			gameModel = rendering::BlendHirityGaze(gameModel, hirityGaze_, hirityGazeWeight_);
+		}
 		++counters_.objectsDrawn;
 		const glm::vec2 tile = item.hasOverride ? object.material.tileSize : glm::vec2(1.0f);
 		glUniform1i(impl_->worldTiling, item.hasOverride ? GL_TRUE : GL_FALSE);
@@ -959,7 +994,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		for (std::size_t instance = 0; instance < instances; ++instance) {
 			const glm::mat4 worldModel = gameToXr_ * (item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance]);
 			glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(worldModel));
-			for (const Batch& batch : item.model->batches) {
+			for (const Batch& batch : drawModel->batches) {
 				const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
 				glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
 				glUniform4f(impl_->color, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
@@ -1019,7 +1054,12 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	glUniform1i(ph.materialEmissionFlag, GL_TRUE);
 	for (const auto& item : impl_->drawItems) {
 		const SceneObject& object = scene_.objetos[item.objectIndex];
-		const glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
+		glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
+		const ObjModel* drawModel = item.model;
+		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {
+			drawModel = face;
+			gameModel = rendering::BlendHirityGaze(gameModel, hirityGaze_, hirityGazeWeight_);
+		}
 		++counters_.objectsDrawn;
 		glUniform1i(ph.worldTiling, object.material.presente ? GL_TRUE : GL_FALSE);
 		glUniform2f(ph.worldTileSize, object.material.tileSize.x, object.material.tileSize.y);
@@ -1031,7 +1071,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		for (std::size_t instance = 0; instance < instances; ++instance) {
 			const glm::mat4& model = item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance];
 			glUniformMatrix4fv(ph.model, 1, GL_FALSE, glm::value_ptr(model));
-			for (const Batch& batch : item.model->batches) {
+			for (const Batch& batch : drawModel->batches) {
 				const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
 				glUniform1i(ph.textur, textureName ? GL_TRUE : GL_FALSE);
 				glUniform4f(ph.matEmission, batch.emission.r, batch.emission.g, batch.emission.b, 1.0f);
