@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -11,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+import zipfile
 from unittest.mock import Mock, patch
 
 
@@ -36,6 +39,11 @@ def run(command: list[str], *, capture: bool = False, check: bool = True):
 
 def adb_path() -> str:
     value = shutil.which("adb")
+    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    if not value and sdk:
+        candidate = Path(sdk) / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
+        if candidate.is_file():
+            value = str(candidate)
     if not value:
         raise QuestError("adb was not found. Install Android platform-tools yourself and add adb to PATH.")
     return value
@@ -53,6 +61,29 @@ def gradle_command(platform_name: str | None = None) -> list[str]:
     return ["sh", str(wrapper), "-p", str(ANDROID_DIR), ":app:assembleLocalDebug"]
 
 
+def check_build_environment() -> None:
+    root = os.environ.get("ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT")
+    if root and not (os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")):
+        os.environ["ANDROID_HOME"] = str(Path(root) / "android-sdk")
+    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+    missing = []
+    java = Path(os.environ["JAVA_HOME"]) / "bin" / ("java.exe" if os.name == "nt" else "java") if os.environ.get("JAVA_HOME") else None
+    if not ((java and java.is_file()) or shutil.which("java")):
+        missing.append("JDK 17 (JAVA_HOME or PATH)")
+    if not sdk:
+        missing.append("Android SDK (ANDROID_HOME or ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT)")
+    else:
+        for part in ("platforms/android-34", "build-tools/34.0.0", "ndk/27.3.13750724", "cmake/3.30.5", "platform-tools"):
+            if not (Path(sdk) / part).is_dir():
+                missing.append(f"Android SDK {part}")
+    vcpkg = os.environ.get("VCPKG_ROOT")
+    if not vcpkg or not (Path(vcpkg) / "scripts/buildsystems/vcpkg.cmake").is_file():
+        missing.append("vcpkg (VCPKG_ROOT)")
+    if missing:
+        raise QuestError("Missing dependencies: " + ", ".join(missing) + ". See docs/quest/ANDROID_TOOLCHAIN.md; nothing was installed.")
+    print(f"Android SDK: {sdk}; Gradle: project wrapper; JDK: {java or shutil.which('java')}", flush=True)
+
+
 def app_id() -> str:
     candidates = [ANDROID_DIR / "app" / "build.gradle", ANDROID_DIR / "app" / "build.gradle.kts"]
     for path in candidates:
@@ -65,7 +96,7 @@ def app_id() -> str:
     raise QuestError("Cannot determine Android application id from android/app/build.gradle(.kts).")
 
 
-def select_device(adb: str, serial: str | None, execute=run) -> str:
+def select_device(adb: str, serial: str | None, execute=run) -> str | None:
     result = execute([adb, "devices"], capture=True)
     devices = []
     for line in (result.stdout or "").splitlines()[1:]:
@@ -78,9 +109,43 @@ def select_device(adb: str, serial: str | None, execute=run) -> str:
             raise QuestError(f"Requested serial '{serial}' is not uniquely connected and authorized (state: {states or 'missing'}).")
         return serial
     online = [name for name, state in devices if state == "device"]
+    if not online and not devices:
+        return None
+    if not online and any(state == "unauthorized" for _, state in devices):
+        raise QuestError("ADB device unauthorized: accept the USB debugging prompt inside the headset.")
     if len(online) != 1:
-        raise QuestError(f"Expected exactly one authorized ADB device, found {len(online)}. Pass --serial explicitly.")
+        raise QuestError(f"Expected exactly one authorized ADB device, found {len(online)}. Pass --device explicitly.")
     return online[0]
+
+
+def verify_apk(apk: Path) -> None:
+    """Check every packaged asset against the index and its current source."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from package_quest_assets import collect_assets
+    _, sources = collect_assets(ROOT / "assets", ROOT / "assets/scenes/aula_informatica_calibrada.json")
+    expected = {p.relative_to((ROOT / "assets").resolve()).as_posix() for p in sources}
+    with zipfile.ZipFile(apk) as archive:
+        index = json.loads(archive.read("assets/quest/asset-index.json"))
+        present = {entry["path"] for entry in index["assets"] if not entry["path"].startswith("models/hirity-local/")}
+        if expected != present:
+            raise QuestError(f"APK asset set differs from current sources: missing={sorted(expected - present)}, extra={sorted(present - expected)}")
+        indexed = set()
+        for entry in index["assets"]:
+            name = "assets/quest/assets/" + entry["path"]
+            indexed.add(name)
+            data = archive.read(name)
+            if len(data) != entry["size"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
+                raise QuestError(f"APK asset hash mismatch: {entry['path']}")
+            source = ROOT / "assets" / entry["path"]
+            if not entry["path"].startswith("models/hirity-local/"):
+                if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != entry["sha256"]:
+                    raise QuestError(f"APK asset differs from source: {entry['path']}")
+        actual = {name for name in archive.namelist() if name.startswith("assets/quest/assets/") and not name.endswith("/")}
+        if actual != indexed:
+            raise QuestError("APK asset index does not match packaged files")
+        if "lib/arm64-v8a/libEntornVGI_quest.so" not in archive.namelist():
+            raise QuestError("APK is missing the ARM64 game library")
+    print(f"Verified APK assets and ARM64 library: {apk}")
 
 
 def execute(args, execute=run) -> None:
@@ -94,9 +159,16 @@ def execute(args, execute=run) -> None:
 
     # A build failure exits before inspecting, installing, or launching any APK.
     if not args.install_only:
+        if execute is run:
+            check_build_environment()
+        if args.clean:
+            clean = gradle_command()
+            clean[-1] = "clean"
+            execute(clean)
         execute(gradle_command())
         if not apk.is_file():
             raise QuestError(f"Build completed but APK was not found: {apk}")
+        verify_apk(apk)
         if args.no_install:
             print(f"Build complete: {apk}")
             return
@@ -106,8 +178,19 @@ def execute(args, execute=run) -> None:
     if args.no_install:
         raise QuestError("--no-install cannot be combined with --install-only")
 
-    adb = adb_path()
+    try:
+        adb = adb_path()
+    except QuestError:
+        if args.install_only or args.serial:
+            raise
+        print(f"ADB not found; APK ready for later installation: {apk}")
+        return
     chosen = select_device(adb, args.serial, execute)
+    if chosen is None:
+        if args.install_only or args.serial:
+            raise QuestError("No authorized ADB device connected.")
+        print(f"No ADB device connected; APK ready for later installation: {apk}")
+        return
     execute([adb, "-s", chosen, "install", "-r", str(apk)])
     if args.install_only or args.no_run:
         print(f"Installed {apk} on {chosen}")
@@ -121,10 +204,11 @@ def execute(args, execute=run) -> None:
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     modes = result.add_mutually_exclusive_group()
-    modes.add_argument("--no-install", action="store_true", help="Build only; do not contact ADB.")
+    modes.add_argument("--no-install", "--build-only", action="store_true", help="Build only; do not contact ADB.")
     modes.add_argument("--install-only", action="store_true", help="Install an existing APK without building or launching.")
-    result.add_argument("--no-run", action="store_true", help="Build and install, but do not launch.")
-    result.add_argument("--serial", help="ADB serial to use; required when device selection is ambiguous.")
+    result.add_argument("--no-run", "--no-launch", action="store_true", help="Build and install, but do not launch.")
+    result.add_argument("--serial", "--device", help="ADB serial to use; required when device selection is ambiguous.")
+    result.add_argument("--clean", action="store_true", help="Clean Gradle outputs before building.")
     result.add_argument("--local-hirity-faces", metavar="DIR",
                         help="Opt-in local test build: package the git-ignored Hirity face set (tools/setup_hirity_faces.py). Never distribute that APK.")
     result.add_argument("--logcat", action="store_true", help="Follow EntornVGI_quest Android log output after launch.")
@@ -179,7 +263,7 @@ def main() -> int:
         return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
     try:
         execute(args)
-    except QuestError as error:
+    except (QuestError, OSError, zipfile.BadZipFile, KeyError, ValueError) as error:
         print(f"quest: error: {error}", file=sys.stderr)
         return 1
     return 0

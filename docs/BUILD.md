@@ -11,6 +11,10 @@ Una orden por plataforma. Todas reutilizan los lanzadores existentes y no instal
 
 `--test` ejecuta CTest (Windows/macOS) o los tests del empaquetador de assets (Quest). Los lanzadores originales siguen funcionando (`run-windows.cmd`, `run-macos.sh`, `run-quest.ps1`).
 
+Para desarrollo Quest usa `run-quest.cmd` en Windows o `./run-quest.sh` en macOS/Linux. Ambos aceptan `--build-only`, `--install-only`, `--no-launch`, `--device SERIAL` y `--clean`; también se conservan los nombres anteriores `--no-install`, `--no-run` y `--serial`. Sin dispositivo conectado, la compilación deja el APK preparado. Con varios dispositivos indica el serial explícitamente; si aparece `unauthorized`, acepta la depuración en el visor. La instalación usa `adb install -r`, conserva datos si la firma es compatible y no desinstala ante errores.
+
+Define `JAVA_HOME`, `ANDROID_HOME` (o `ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT` apuntando al directorio que contiene `android-sdk`) y `VCPKG_ROOT` con instalaciones existentes. No se instalan toolchains. Gradle regenera los recursos desde `assets/` en cada build; el lanzador verifica el índice y los hashes del APK frente a los archivos actuales y comprueba la biblioteca ARM64. Las caras de licencia pendiente solo se incluyen mediante `--local-hirity-faces DIR`; ese APK es exclusivamente para pruebas locales y no debe distribuirse.
+
 ## Requisitos
 
 - Windows: Visual Studio 2022+/MSVC, CMake, Ninja y `VCPKG_ROOT` (ver `README.md`).

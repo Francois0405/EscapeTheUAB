@@ -181,3 +181,9 @@ Al recibir pruebas humanas, guardar aquí fecha, SHA exacto, dispositivo/modelo 
 | Recursos con licencia | PASS | 0 entradas `hirity-local`/`verity` en el APK; `build/` ignorado por Git. |
 | Scripts | PASS | `test_package_quest_assets`, `test_release_manifest`; `generate_vs_project.py --check` al día (104 fuentes). |
 | Quest física, LAN, macOS, 72 Hz | PENDIENTE (hardware) | Ver [LAN_TEST_PLAN.md](LAN_TEST_PLAN.md). El APK estable anterior sigue en el worktree Quest (`build/quest-artifacts/`, p. ej. `app-local-debug-dd0a6a3-shared-shader.apk`). |
+# Consolidación 2026-12-02 — estado parcial
+
+- Carlos confirma que vio al jugador de PC desde Quest. Esta observación no verifica la sesión híbrida LAN/Tailscale, las expresiones de Hirity ni los cambios posteriores del escenario.
+- `origin/master` hasta `81b87a4` integrado localmente; contiene cambios del laberinto y materiales. APK ARM64 compilado con el entorno Android existente, índice de 168 recursos y bundle `7f842e502ac42c729ce7e11cff8d5c19dd072b0d30940aa7ef73417e93ea4d06`. Firma v2 verificada; APK SHA-256 `6a1b5386f68f58e60afddd501cbc2b5b72de11537c1a307f6e11fdc3f13703a3`. No instalado ni ejecutado en visor: ADB no detectó dispositivos.
+- Tests Python: seis del empaquetador y cuatro del lanzador. CTest Release 32/32 sobre binarios ya existentes; no equivale a compilar el checkout actual. La configuración Windows Debug intentó preparar CMake mediante vcpkg y falló por permisos; quedan pendientes nuevas compilaciones Debug y Release.
+- Pendientes: ejecución completa de `run-quest` con el entorno persistente (la invocación directa falló al configurar Gradle/vcpkg), actualización conservando datos en visor, validación visual de las caras y fallback, fingerprints reales, multijugador híbrido, macOS y rendimiento VR. No publicar ni retirar worktrees hasta resolverlos y preservar sus archivos locales.

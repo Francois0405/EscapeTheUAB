@@ -81,6 +81,25 @@ class QuestAssetPackagingTests(unittest.TestCase):
         self.assertFalse(stale.exists())
         self.assertTrue((output / "quest" / "assets" / "models" / "diffuse map.png").is_file())
 
+    def test_repack_tracks_scene_shader_and_removed_runtime_asset(self):
+        shader = self.root / "shaders" / "phong_shdrML.frag"
+        shader.parent.mkdir()
+        shader.write_text("first", encoding="utf-8")
+        voice = self.root / "audio" / "hirity" / "old.ogg"
+        voice.parent.mkdir(parents=True)
+        voice.write_bytes(b"old")
+        output = self.temp / "generated"
+        before = package(self.root, self.scene, output)
+        self.scene.write_text(json.dumps({"objects": [{"model": "../models/model.obj", "id": "new"}]}), encoding="utf-8")
+        shader.write_text("second", encoding="utf-8")
+        voice.unlink()
+        after = package(self.root, self.scene, output)
+        bundled = output / "quest" / "assets"
+        self.assertNotEqual(before["bundleSha256"], after["bundleSha256"])
+        self.assertEqual(self.scene.read_bytes(), (bundled / "scenes" / "test.json").read_bytes())
+        self.assertEqual(shader.read_bytes(), (bundled / "shaders" / shader.name).read_bytes())
+        self.assertFalse((bundled / "audio" / "hirity" / "old.ogg").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

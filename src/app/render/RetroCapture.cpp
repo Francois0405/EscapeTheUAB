@@ -213,6 +213,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 		if (const char* variante = std::getenv("ENTORNVGI_HIRITY_CAPTURE_VARIANT"))
 		{
 			const int indice = std::clamp(std::atoi(variante), 0, 12);
+			hiritiAnimator.AutomaticExpressions() = false;   // comparativa fija: el dialogo no cambia la variante
 			hiritiAnimator.SetFaceVariant(indice);
 			hiritiAnimator.DiscoverByInteraction();   // la mirada solo actua sobre un Hirity descubierto
 			for (std::size_t i = 0; i < sceneObjects.size(); ++i)
