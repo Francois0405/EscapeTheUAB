@@ -37,6 +37,9 @@ int main()
 			"peso uno aplica la rotacion de mirada");
 	}
 	game::HiritiAnimator mirada;
+	mirada.UpdateVisualGaze(glm::vec3(0), false, false, 1.0f);
+	comprobar(!mirada.HasGaze() && mirada.GazeWeight() == 0.0f,
+		"sin objetivo inicial no se activa la orientacion visual");
 	const glm::vec3 objetivoMirada(3.0f, 0.0f, 1.0f);
 	mirada.UpdateVisualGaze(objetivoMirada, true, false, 0.016f);
 	const auto inicial = mirada.VisualGaze();

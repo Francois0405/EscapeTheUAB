@@ -48,6 +48,8 @@ namespace game
 		float GazeWeight() const { return m_gazeWeight; }
 		glm::quat VisualGaze() const { return m_gaze; }
 		std::uint16_t GazeTargetPeer() const { return m_gazeTargetPeer; }
+		bool GazeTargetAvailable() const { return m_gazeTargetAvailable; }
+		void SetGazeTargetAvailable(bool available) { m_gazeTargetAvailable = available; }
 		void SetGazeTargetPeer(std::uint16_t peer) { m_gazeTargetPeer = peer; }
 		void UpdateGazeTarget(std::uint16_t owner, std::uint16_t unassigned, float delta)
 		{
@@ -64,7 +66,7 @@ namespace game
 			if (!std::isfinite(delta) || delta <= 0.0f) return;
 			// Weight eases visual gaze in/out so physics rotation takes over smoothly when held/thrown.
 			const float step = std::min(delta, 0.1f) * 5.0f;
-			const bool apply = m_gazeEnabled && !frozen;
+			const bool apply = m_gazeEnabled && !frozen && (m_hasGaze || targetAvailable);
 			m_gazeWeight = apply ? std::min(1.0f, m_gazeWeight + step) : std::max(0.0f, m_gazeWeight - step);
 			if (!apply) return;
 			if (!targetAvailable)
@@ -260,7 +262,7 @@ namespace game
 
 		void Reset()
 		{
-			m_gaze = glm::quat(1, 0, 0, 0); m_hasGaze = false; m_gazeWeight = 0.0f; m_gazeTargetPeer = 0xffff; m_gazePeerHold = 0.0f; m_gazeMissing = 0.0f;
+			m_gaze = glm::quat(1, 0, 0, 0); m_hasGaze = false; m_gazeWeight = 0.0f; m_gazeTargetPeer = 0xffff; m_gazePeerHold = 0.0f; m_gazeMissing = 0.0f; m_gazeTargetAvailable = false;
 			m_faceVariant = 10;
 			m_faceRemaining = 0.0f;
 			m_descubierto = false;
@@ -303,6 +305,7 @@ namespace game
 		std::uint16_t m_gazeTargetPeer = 0xffff;
 		float m_gazePeerHold = 0.0f;
 		float m_gazeMissing = 0.0f;
+		bool m_gazeTargetAvailable = false;
 		float m_faceRemaining = 0.0f;
 		bool m_esperandoAgarrame = false;
 		bool m_agarrado = false;

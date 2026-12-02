@@ -72,8 +72,9 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 	ImGui::Checkbox("Mirar al jugador", &context.hirityAnimator.GazeEnabled());
 	ImGui::SliderFloat("Velocidad de mirada", &context.hirityAnimator.GazeSpeed(), 0.1f, 10.0f, "%.1f");
 	if (context.hirityAnimator.GazeTargetPeer() == 0xffff)
-		ImGui::TextUnformatted("Objetivo visual: jugador local");
-	else ImGui::Text("Objetivo visual: peer %u", static_cast<unsigned>(context.hirityAnimator.GazeTargetPeer()));
+		ImGui::Text("Objetivo visual: jugador local (%s)", context.hirityAnimator.GazeTargetAvailable() ? "disponible" : "no disponible");
+	else ImGui::Text("Objetivo visual: peer %u (%s)", static_cast<unsigned>(context.hirityAnimator.GazeTargetPeer()),
+		context.hirityAnimator.GazeTargetAvailable() ? "disponible" : "no disponible");
 	ImGui::Checkbox("Expresiones automaticas", &context.hirityAnimator.AutomaticExpressions());
 	if (ImGui::SliderInt("Variante local (0-12)", &face, 0, 12))
 	{

@@ -187,7 +187,8 @@ namespace game::hiriti
 			else if (physicsScene->DynamicObjectObstacleDistanceOnRay(indice, centro, haciaOjos, distancia) < distancia - 0.6f)
 				objetivoDisponible = false;
 		}
-		hiritiAnimator.UpdateVisualGaze(ojos - centro, objetivoDisponible && hiritiAnimator.IsDiscovered(),
+		hiritiAnimator.SetGazeTargetAvailable(objetivoDisponible);
+		hiritiAnimator.UpdateVisualGaze(ojos - centro, objetivoDisponible,
 			jugadorManipulaHiriti || !puedeSeguir, delta);
 		if (grabTraceEnabled())
 		{
