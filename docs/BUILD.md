@@ -15,6 +15,8 @@ Para desarrollo Quest usa `run-quest.cmd` en Windows o `./run-quest.sh` en macOS
 
 Define `JAVA_HOME`, `ANDROID_HOME` (o `ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT` apuntando al directorio que contiene `android-sdk`) y `VCPKG_ROOT` con instalaciones existentes. No se instalan toolchains. Gradle regenera los recursos desde `assets/` en cada build; el lanzador verifica el índice y los hashes del APK frente a los archivos actuales y comprueba la biblioteca ARM64. Las caras de licencia pendiente solo se incluyen mediante `--local-hirity-faces DIR`; ese APK es exclusivamente para pruebas locales y no debe distribuirse.
 
+En Windows el lanzador también busca un JDK 17 existente en la caché de Gradle cuando no se ha definido `JAVA_HOME`. Con `ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT`, reutiliza las cachés `caches/gradle`, `caches/vcpkg-downloads` y `caches/vcpkg-binaries` si existen, y configura el NDK para vcpkg en el proceso. Los valores explícitos del entorno tienen prioridad. Para las compilaciones Windows, las variables `VCPKG_DOWNLOADS` y `VCPKG_DEFAULT_BINARY_CACHE` pueden apuntar a esas mismas cachés existentes cuando el acceso a la caché predeterminada esté restringido.
+
 ## Requisitos
 
 - Windows: Visual Studio 2022+/MSVC, CMake, Ninja y `VCPKG_ROOT` (ver `README.md`).
