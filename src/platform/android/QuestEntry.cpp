@@ -9,6 +9,7 @@
 #include <glm/gtx/quaternion.hpp>
 #include "src/platform/android/QuestAssets.h"
 #include "src/platform/android/QuestHandRenderer.h"
+#include "src/platform/android/QuestAvatarRenderer.h"
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/vr/VrInputState.h"
 #include "src/vr/VrSpaceTransforms.h"
@@ -1169,6 +1170,14 @@ private:
 		};
 	}
 
+	// Remote players (shared interpolation + shared wire avatar geometry); the local player is never drawn.
+	void DrawRemotePlayers(const glm::mat4& viewProjection)
+	{
+		if (!networkGame_.IsActive()) return;
+		avatarRenderer_.Draw(viewProjection, networkGame_.RemotePlayersToDraw(networkTimeSeconds_),
+			[this](const glm::vec3& p) { return sceneRenderer_.GamePositionToXr(p); });
+	}
+
 	void ObserveTutorial(game::tutorial::Event event)
 	{
 		const bool wasComplete = tutorialState_.Prompt(game::tutorial::Platform::QuestControllers) == nullptr;
@@ -2291,12 +2300,14 @@ private:
 					glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
 					handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+					DrawRemotePlayers(viewProjection);
 					glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
 					glViewport(0, 0, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
 					hud_.DrawFullscreenTexture(sceneColor_[eye]);   // NEAREST enlargement: crisp PSX pixels
 				} else {
 					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
 					handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+					DrawRemotePlayers(viewProjection);
 				}
 				{
 					float cx = 0.0f, cy = 0.0f;
@@ -2429,6 +2440,7 @@ private:
 	AudioManager audio_;
 	bool audioReady_{};
 	game::HiritiAnimator hiritiAnimator_;
+	entornvgi::platform::android::QuestAvatarRenderer avatarRenderer_;
 	game::HiritiAudioTimer hiritiAudioTimer_;
 	game::hiriti::HiritiDirector hiritiDirector_{subtitles_, audio_, hiritiAnimator_};
 	bool hiritiFollowEnabled_{false};

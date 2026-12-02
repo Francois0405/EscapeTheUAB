@@ -269,6 +269,7 @@
     <ClInclude Include="..\src\physics\PhysicsWorld.h" />
     <ClInclude Include="..\src\platform\android\PlatformPaths.h" />
     <ClInclude Include="..\src\platform\android\QuestAssets.h" />
+    <ClInclude Include="..\src\platform\android\QuestAvatarRenderer.h" />
     <ClInclude Include="..\src\platform\android\QuestHandRenderer.h" />
     <ClInclude Include="..\src\platform\android\QuestHud.h" />
     <ClInclude Include="..\src\platform\android\QuestPerf.h" />
