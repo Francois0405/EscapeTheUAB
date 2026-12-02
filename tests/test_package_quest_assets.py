@@ -30,6 +30,19 @@ class QuestAssetPackagingTests(unittest.TestCase):
         self.assertIn(self.texture.resolve(), assets)
         self.assertEqual({self.scene.resolve(), self.model.resolve(), self.material.resolve(), self.texture.resolve()}, set(assets))
 
+    def test_hidden_placeholder_files_are_not_indexed(self):
+        dialogue = self.root / "audio" / "hirity" / "dialogue" / "intro"
+        dialogue.mkdir(parents=True)
+        (dialogue / ".gitkeep").write_bytes(b"")
+        voice = self.root / "audio" / "hirity" / "ambient" / "cough.ogg"
+        voice.parent.mkdir(parents=True)
+        voice.write_bytes(b"ogg")
+
+        _, assets = collect_assets(self.root, self.scene)
+
+        self.assertNotIn((dialogue / ".gitkeep").resolve(), assets)
+        self.assertIn(voice.resolve(), assets)
+
     def test_packaging_removes_stale_generated_assets(self):
         output = self.temp / "generated"
         stale = output / "quest" / "assets" / "old" / "obsolete.png"

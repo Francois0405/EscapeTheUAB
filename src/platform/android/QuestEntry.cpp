@@ -2556,7 +2556,7 @@ extern "C" void android_main(android_app* app)
 				assetError = exception.what();
 			}
 			if (!staged) {
-				Log(ANDROID_LOG_ERROR, "Quest scene assets could not be staged; retaining XR cube fallback");
+				__android_log_print(ANDROID_LOG_ERROR, kLogTag, "Quest scene assets could not be staged (%s); retaining XR cube fallback", assetError.c_str());
 			} else {
 				__android_log_print(ANDROID_LOG_INFO, kLogTag,
 					"Quest asset bundle staged and SHA-256 verified: %zu files, %.12s",

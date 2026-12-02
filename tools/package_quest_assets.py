@@ -90,7 +90,8 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
         base = root / runtime_dir
         if base.is_dir():
             for extra in sorted(base.rglob("*")):
-                if extra.is_file():
+                # Android's asset packager drops dot-files (e.g. .gitkeep placeholders), so never index them.
+                if extra.is_file() and not extra.name.startswith("."):
                     seen.add(extra.resolve(strict=True))
 
     # Desktop GLSL shared with the Quest GLES renderer (compiled there through a GLES preamble).
