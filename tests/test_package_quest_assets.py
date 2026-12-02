@@ -43,32 +43,25 @@ class QuestAssetPackagingTests(unittest.TestCase):
         self.assertNotIn((dialogue / ".gitkeep").resolve(), assets)
         self.assertIn(voice.resolve(), assets)
 
-    def test_local_hirity_faces_are_opt_in_and_marked_local_only(self):
-        faces = self.temp / "faces"
+    def test_hirity_faces_and_materials_are_packaged_from_assets(self):
+        faces = self.root / "models" / "hirity"
         faces.mkdir()
+        self.scene.write_text(json.dumps({"objects": [{"id": "hiriti", "model": "../models/model.obj"}]}), encoding="utf-8")
         for index in range(13):
             (faces / f"face_{index:02d}.obj").write_text(f"mtllib face_{index:02d}.mtl\n", encoding="utf-8")
             (faces / f"face_{index:02d}.mtl").write_text(f"newmtl m\nmap_Kd image_{index:02d}.png\n", encoding="utf-8")
             (faces / f"image_{index:02d}.png").write_bytes(b"png")
 
-        plain = package(self.root, self.scene, self.temp / "plain")
-        local = package(self.root, self.scene, self.temp / "local", faces)
+        package(self.root, self.scene, self.temp / "output")
+        output = self.temp / "output" / "quest" / "assets" / "models" / "hirity"
+        self.assertEqual((output / "face_10.obj").read_bytes(), (faces / "face_10.obj").read_bytes())
+        self.assertEqual(len(list(output.glob("*.obj"))), 13)
+        self.assertEqual(len(list(output.glob("*.png"))), 13)
 
-        plain_index = json.loads((self.temp / "plain" / "quest" / "asset-index.json").read_text(encoding="utf-8"))
-        local_index = json.loads((self.temp / "local" / "quest" / "asset-index.json").read_text(encoding="utf-8"))
-        self.assertNotIn("localOnlyHirityFaces", plain_index)
-        self.assertFalse(any("hirity-local" in entry["path"] for entry in plain_index["assets"]))
-        self.assertTrue(local_index["localOnlyHirityFaces"])
-        self.assertTrue((self.temp / "local" / "quest" / "assets" / "models" / "hirity-local" / "face_10.obj").is_file())
-        self.assertEqual(plain["count"] + 39, local["count"])
-        self.assertNotEqual(plain["bundleSha256"], local["bundleSha256"])
-
-    def test_incomplete_local_face_set_is_rejected(self):
-        faces = self.temp / "faces"
-        faces.mkdir()
-        (faces / "face_00.obj").write_text("", encoding="utf-8")
-        with self.assertRaises(ValueError):
-            package(self.root, self.scene, self.temp / "bad", faces)
+    def test_incomplete_hirity_face_set_is_rejected(self):
+        self.scene.write_text(json.dumps({"objects": [{"id": "hiriti", "model": "../models/model.obj"}]}), encoding="utf-8")
+        with self.assertRaises(FileNotFoundError):
+            package(self.root, self.scene, self.temp / "bad")
 
     def test_packaging_removes_stale_generated_assets(self):
         output = self.temp / "generated"

@@ -145,7 +145,7 @@ def verify_apk(apk: Path) -> None:
     expected = {p.relative_to((ROOT / "assets").resolve()).as_posix() for p in sources}
     with zipfile.ZipFile(apk) as archive:
         index = json.loads(archive.read("assets/quest/asset-index.json"))
-        present = {entry["path"] for entry in index["assets"] if not entry["path"].startswith("models/hirity-local/")}
+        present = {entry["path"] for entry in index["assets"]}
         if expected != present:
             raise QuestError(f"APK asset set differs from current sources: missing={sorted(expected - present)}, extra={sorted(present - expected)}")
         indexed = set()
@@ -156,9 +156,8 @@ def verify_apk(apk: Path) -> None:
             if len(data) != entry["size"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
                 raise QuestError(f"APK asset hash mismatch: {entry['path']}")
             source = ROOT / "assets" / entry["path"]
-            if not entry["path"].startswith("models/hirity-local/"):
-                if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != entry["sha256"]:
-                    raise QuestError(f"APK asset differs from source: {entry['path']}")
+            if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != entry["sha256"]:
+                raise QuestError(f"APK asset differs from source: {entry['path']}")
         actual = {name for name in archive.namelist() if name.startswith("assets/quest/assets/") and not name.endswith("/")}
         if actual != indexed:
             raise QuestError("APK asset index does not match packaged files")
@@ -171,11 +170,6 @@ def execute(args, execute=run) -> None:
     apk = Path(args.apk) if args.apk else DEFAULT_APK
     if not apk.is_absolute():
         apk = ROOT / apk
-    if getattr(args, "local_hirity_faces", None):
-        # Read by tools/package_quest_assets.py inside the Gradle task. Local test builds only.
-        os.environ["ENTORNVGI_HIRITY_LOCAL_FACES"] = str(Path(args.local_hirity_faces).resolve())
-        print("WARNING: local test build with licence-pending Hirity faces; do not distribute this APK.")
-
     # A build failure exits before inspecting, installing, or launching any APK.
     if not args.install_only:
         if execute is run:
@@ -228,8 +222,6 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--no-run", "--no-launch", action="store_true", help="Build and install, but do not launch.")
     result.add_argument("--serial", "--device", help="ADB serial to use; required when device selection is ambiguous.")
     result.add_argument("--clean", action="store_true", help="Clean Gradle outputs before building.")
-    result.add_argument("--local-hirity-faces", metavar="DIR",
-                        help="Opt-in local test build: package the git-ignored Hirity face set (tools/setup_hirity_faces.py). Never distribute that APK.")
     result.add_argument("--logcat", action="store_true", help="Follow EntornVGI_quest Android log output after launch.")
     result.add_argument("--apk", help="APK path (default: android/app/build/outputs/apk/local/debug/app-local-debug.apk).")
     result.add_argument("--self-test", action="store_true", help=argparse.SUPPRESS)

@@ -732,9 +732,9 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 			impl->lights.push_back({position, object.luz.color * object.luz.intensidad});
 		}
 	}
-	// Opt-in local test set (licence pending, never part of a normal bundle): models/hirity-local/face_NN.obj.
+	// Las expresiones comparten los recursos oficiales con escritorio.
 	{
-		const auto facesDirectory = (impl->sceneDirectory / ".." / "models" / "hirity-local").lexically_normal();
+		const auto facesDirectory = (impl->sceneDirectory / ".." / "models" / "hirity").lexically_normal();
 		int loadedFaces = 0;
 		for (int index = 0; index < 13; ++index) {
 			char name[32];
@@ -747,12 +747,11 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 				__android_log_print(ANDROID_LOG_WARN, kTag, "Hirity face %d not loaded: %s", index, faceError.c_str());
 				continue;
 			}
-			impl->models.emplace("hirity-local/" + std::to_string(index), std::move(model));
+			impl->models.emplace("hirity/" + std::to_string(index), std::move(model));
 			++loadedFaces;
 		}
 		hirityFacesLoaded_ = loadedFaces == 13;
-		if (loadedFaces > 0) __android_log_print(ANDROID_LOG_INFO, kTag, "Hirity: local face models %d/13 loaded (LOCAL TEST BUILD)", loadedFaces);
-		else __android_log_print(ANDROID_LOG_INFO, kTag, "Hirity: original model (sphere); no local faces packaged");
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Hirity: face models %d/13 loaded", loadedFaces);
 	}
 	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest load perf: scene JSON + %zu OBJ models parsed at %.0f ms",
 		impl->models.size(), MsBetween(loadStart, PerfClock::now()));
@@ -836,7 +835,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		Impl::DrawItem item{&found->second, i, overrideTexture, hasOverride, {}, {}};
 		if (object.id == "hiriti")
 			for (int variant = 0; variant < 13; ++variant) {
-				const auto face = impl->models.find("hirity-local/" + std::to_string(variant));
+				const auto face = impl->models.find("hirity/" + std::to_string(variant));
 				if (face != impl->models.end()) item.hirityFaces[static_cast<std::size_t>(variant)] = &face->second;
 			}
 		if (object.pared.presente && !object.pared.aperturas.empty()) {

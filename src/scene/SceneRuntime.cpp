@@ -84,29 +84,28 @@ namespace scene::runtime
 			obj.modelo = clave;
 			objetosValidos.push_back(std::move(obj));
 		}
-		// Recurso de pruebas local opt-in: nunca forma parte de los assets distribuidos.
-		if (const char* carpeta = std::getenv("ENTORNVGI_HIRITY_LOCAL_FACES"))
+		// Las trece expresiones son recursos compartidos de escritorio y Quest.
 		{
+			const auto carpeta = (ruta.parent_path() / ".." / "models" / "hirity").lexically_normal();
 			int cargadas = 0;
 			for (int i = 0; i < 13; ++i)
 			{
 				char nombre[32];
 				std::snprintf(nombre, sizeof(nombre), "face_%02d.obj", i);
-				const auto path = std::filesystem::path(carpeta) / nombre;
+				const auto path = carpeta / nombre;
 				if (!std::filesystem::is_regular_file(path)) continue;
 				auto modelo = std::make_unique<COBJModel>();
 				std::string rutaEditable = path.string();
 				if (modelo->LoadModel(rutaEditable.data()) == 0)
 				{
-					nuevosModelos.emplace("hirity-local/" + std::to_string(i), std::move(modelo));
+					nuevosModelos.emplace("hirity/" + std::to_string(i), std::move(modelo));
 					++cargadas;
 				}
 				else modelo->netejaTextures_OBJ();
 			}
-			std::cout << "Hirity: caras locales " << cargadas << "/13 cargadas desde " << carpeta
+			std::cout << "Hirity: caras " << cargadas << "/13 cargadas desde " << carpeta
 				<< (cargadas == 13 ? "" : " (INCOMPLETO: las variantes que faltan usan el modelo original)") << '\n';
 		}
-		else std::cout << "Hirity: modelo original (esfera). Caras locales sin configurar; ver tools/setup_hirity_faces.py\n";
 
 		// 3) Objetos animados GLB de la lista "animated", también temporales.
 		glb::AnimatedScene nuevosAnimados;

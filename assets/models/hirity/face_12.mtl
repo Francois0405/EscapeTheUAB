@@ -1,0 +1,16 @@
+newmtl mat_0
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+Ns 1
+d 1
+illum 2
+map_Kd image_21.png
+newmtl mat_1
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+Ns 1
+d 1
+illum 2
+map_Kd image_01.png

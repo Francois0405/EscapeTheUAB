@@ -1,5 +1,9 @@
 # Hirity: estado de integración
 
+## Recursos oficiales (2 de diciembre de 2026)
+
+Carlos confirma que ha verificado que la licencia de **Verity More Faces**, de **Verity ANIMATES** ([@IDK-KWI](https://sketchfab.com/IDK-KWI)), permite incorporarlo y distribuirlo con EscapeTheUAB. Las 13 conversiones OBJ/MTL y sus texturas están en `assets/models/hirity/`, compartidas por escritorio y Quest; la variante 10 es la predeterminada. Se cargan sin variables de entorno. Ver [el registro de procedencia](../assets/licenses/README.md). El historial siguiente describe pruebas anteriores a esta decisión y sus limitaciones de entonces.
+
 ## Compilación Windows
 
 En esta rama se configuraron directorios exclusivos `build/hirity-debug` y `build/hirity-release` con los presets Windows y `cmake --preset <preset> -B <directorio>`, desde una sesión MSVC x64. vcpkg restauró las dependencias de su caché. Los directorios son independientes del trabajo de Quest.

@@ -7,9 +7,7 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
     [string]$BuildDirectory,
-    [switch]$NoRun,
-    # Opt-in: use the local, git-ignored Hirity face models (see tools/setup_hirity_faces.py). Never distributed.
-    [switch]$HirityFaces
+    [switch]$NoRun
 )
 
 $ErrorActionPreference = 'Stop'
@@ -109,11 +107,6 @@ try {
         Write-Host '[EscapeTheUAB] Compilacion completada (sin ejecutar).' -ForegroundColor Green
     } else {
         Write-Host '[EscapeTheUAB] Iniciando juego recien compilado...' -ForegroundColor Green
-        if ($HirityFaces) {
-            $faces = Join-Path $repoRoot 'local\hirityaces'
-            if (-not (Test-Path -LiteralPath (Join-Path $faces 'face_10.obj'))) { throw "Faltan las caras locales de Hirity. Ejecuta: python tools/setup_hirity_faces.py" }
-            $env:ENTORNVGI_HIRITY_LOCAL_FACES = $faces
-        }
         & $exe
         if ($LASTEXITCODE -ne 0) { throw "El juego termino con codigo $LASTEXITCODE." }
     }

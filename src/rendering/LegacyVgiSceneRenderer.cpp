@@ -123,7 +123,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			bool localHirity = false;
 			if (obj.id == "hiriti" && !ctx.sceneEditor.IsEnabled())
 			{
-				const auto alternativa = ctx.roomModels.find("hirity-local/" + std::to_string(ctx.hirityFaceVariant));
+				const auto alternativa = ctx.roomModels.find("hirity/" + std::to_string(ctx.hirityFaceVariant));
 				if (alternativa != ctx.roomModels.end()) { it = alternativa; localHirity = true; }
 			}
 

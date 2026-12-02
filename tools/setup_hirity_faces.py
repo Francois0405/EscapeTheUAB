@@ -1,16 +1,13 @@
 #!/usr/bin/env python3
-"""Prepare the local-only Hirity face models (third-party, licence pending) for test builds.
+"""Recreate the Hirity face models from the original Verity archive.
 
 Usage:
   python tools/setup_hirity_faces.py [--zip PATH] [--out DIR]
 
 The ZIP is the original "Verity More Faces" archive. It is searched, in order, at --zip,
 $ENTORNVGI_HIRITY_ZIP and local/hirity/*.zip. The converted OBJ/MTL/PNG set (13 variants) is written to
---out (default local/hirity/faces). `local/` is git-ignored: nothing here is committed or packaged unless a
-build is asked for it explicitly:
-  desktop : .\run-windows.ps1 -HirityFaces            (sets ENTORNVGI_HIRITY_LOCAL_FACES for that run)
-  Quest   : python tools/quest.py --local-hirity-faces local/hirity/faces
-No absolute path of any worktree is stored or required.
+--out (default local/hirity/faces). The official runtime resources already live in
+assets/models/hirity; this script is only needed to reproduce the conversion.
 """
 import argparse
 import os
@@ -64,7 +61,7 @@ def main():
         print("Incomplete face set, missing: " + ", ".join(sorted(set(missing))), file=sys.stderr)
         return 1
     print(f"OK: 13 face variants and {textures} texture references in {out}")
-    print(f"Desktop: set ENTORNVGI_HIRITY_LOCAL_FACES={out}  (or run-windows.ps1 -HirityFaces)")
+    print("The game automatically loads the official models in assets/models/hirity/.")
     return 0
 
 

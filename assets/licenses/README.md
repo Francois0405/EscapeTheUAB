@@ -1,5 +1,9 @@
 # Procedencia y derechos de los assets
 
+## Hirity: Verity More Faces
+
+Las variantes en `assets/models/hirity/` son conversiones de **Verity More Faces**, de **Verity ANIMATES** ([@IDK-KWI](https://sketchfab.com/IDK-KWI)). Carlos confirmó el 2 de diciembre de 2026 que verificó la licencia y que permite incorporar y distribuir el modelo con EscapeTheUAB. La denominación exacta de la licencia y el enlace específico al modelo no se han proporcionado; no se atribuye aquí una licencia concreta.
+
 Revisado el 2026-11-26. Esto es un registro de evidencias, no un dictamen legal.
 
 ## Verificados: mismo contenido que el publicado por el origen
