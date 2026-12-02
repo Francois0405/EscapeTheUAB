@@ -245,7 +245,8 @@ static void DrawSubtitles(const SubtitleContext& context, bool heldObjectHud)
 	if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
 
 	std::string texto = linea.speaker.empty() ? linea.text : linea.speaker + ": " + linea.text;
-	if (linea.recordingPending) texto += "  (grabacion pendiente)";
+	// «Grabacion pendiente» es informacion de desarrollo: el jugador solo ve el subtitulo silencioso.
+	if (linea.recordingPending) { if (context.developerOverlay) texto += "  (grabacion pendiente)"; }
 	else if (!linea.verified) texto += "  (sin verificar)";
 	ImFont* fuente = ImGui::GetFont();
 	// 26 px a 1080p; ProggyClean mide 13 px, asi que el doble mantiene los pixeles nitidos.

@@ -405,3 +405,6 @@ imgui.ini
 
 # Ajustes graficos locales de cada jugador
 retro_settings.ini
+
+# Third-party assets with pending license: local test material only, never committed or distributed
+/local/

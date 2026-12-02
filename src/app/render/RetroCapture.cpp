@@ -214,14 +214,22 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 		{
 			const int indice = std::clamp(std::atoi(variante), 0, 12);
 			hiritiAnimator.SetFaceVariant(indice);
+			hiritiAnimator.DiscoverByInteraction();   // la mirada solo actua sobre un Hirity descubierto
 			for (std::size_t i = 0; i < sceneObjects.size(); ++i)
 			{
 				if (sceneObjects[i].id != "hiriti") continue;
 				glm::vec3 centro = sceneObjects[i].position;
 				physicsScene->DynamicObjectPosition(static_cast<int>(i), centro);
-				opvN.x = centro.x; opvN.y = centro.y + 0.9f; opvN.z = centro.z;
+				// Camara a 0,9 m por el primer lado libre (la escena del laberinto tiene paredes cerca de Hirity).
+				glm::vec3 lado(0.0f, 1.0f, 0.0f);
+				for (const glm::vec3& candidato : { glm::vec3(0, 1, 0), glm::vec3(0, -1, 0), glm::vec3(1, 0, 0), glm::vec3(-1, 0, 0) })
+					if (physicsScene->DynamicObjectObstacleDistanceOnRay(static_cast<int>(i), centro, candidato, 1.3f) >= 1.3f) { lado = candidato; break; }
+				opvN.x = centro.x + lado.x * 0.9f; opvN.y = centro.y + lado.y * 0.9f; opvN.z = centro.z;
 				n[0] = centro.x; n[1] = centro.y; n[2] = centro.z;
 				physicsWorld.TeleportPlayer(glm::vec3(opvN.x, opvN.y, opvN.z - physicsWorld.PlayerEyeHeight()));
+				// El mundo esta congelado en la captura: se simula la convergencia de la mirada hacia la camara.
+				const glm::vec3 haciaOjos = glm::vec3(static_cast<float>(opvN.x), static_cast<float>(opvN.y), static_cast<float>(opvN.z)) - centro;
+				for (int paso = 0; paso < 120; ++paso) hiritiAnimator.UpdateVisualGaze(haciaOjos, true, false, 0.05f);
 				break;
 			}
 		}

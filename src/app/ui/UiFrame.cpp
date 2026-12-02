@@ -156,7 +156,7 @@ void draw_Menu_ImGui()
 			hirityAmbientEnabled(), hirityVoiceVolume(), hirityAmbientInterval(), [] { resetGameplayTutorial(); } },
 		// Subtitulos
 		{ subtitleManager, retroSettings, [](unsigned int id) { return audioManager.isPlaying(id); },
-			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); } },
+			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); }, showDebugPanels },
 		(c_fons.r < 0.5) || (c_fons.g < 0.5) || (c_fons.b < 0.5),
 		showDebugPanels, showFpsCounter,
 		drawLegacyImGuiWindows,

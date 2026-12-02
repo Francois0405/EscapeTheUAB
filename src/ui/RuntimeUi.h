@@ -68,6 +68,7 @@ namespace runtimeui
 		const retro::Settings& settings;
 		std::function<bool(unsigned int)> isPlaying;
 		std::function<float(unsigned int)> cursorSeconds;
+		const bool& developerOverlay;   // F1: solo entonces se anota «grabacion pendiente» en el subtitulo
 	};
 
 	struct MultiplayerContext

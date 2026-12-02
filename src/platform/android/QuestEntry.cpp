@@ -1296,7 +1296,8 @@ private:
 		if (!subtitles_.Current([this](unsigned int id) { return audio_.isPlaying(id); },
 				[this](unsigned int id) { return audio_.playbackCursorSeconds(id); }, filter, visible)) return;
 		std::string text = visible.speaker.empty() ? visible.text : visible.speaker + ": " + visible.text;
-		if (!visible.verified) text += "  (sin verificar)";
+		// Pending recordings are development information: players just read the silent subtitle.
+		if (!visible.verified && !visible.recordingPending) text += "  (sin verificar)";
 		// Word wrap to a readable width (56 characters), at most three lines.
 		std::string line;
 		std::istringstream words(text);
