@@ -147,8 +147,8 @@ add_executable(SharedInteractionRuntimeTests
 	SharedInteractionRuntimeTests.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
-	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/SlidingPuzzle.cpp
-	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/SlidingPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
 )
 target_include_directories(SharedInteractionRuntimeTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_definitions(SharedInteractionRuntimeTests PRIVATE GLM_ENABLE_EXPERIMENTAL)
