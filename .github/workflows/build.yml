@@ -1,0 +1,163 @@
+# Multiplatform build: Windows x64, macOS arm64 and Meta Quest (Android arm64 APK).
+#
+# - Runs on pushes to master and to experimental/** (the test channel for Quest APKs), on pull requests,
+#   and on demand.
+# - Produces workflow ARTIFACTS only. Nothing is published: the `publish` job below needs a manual
+#   workflow_dispatch with `publish: true` AND approval of the protected `release` environment.
+# - Provenance: every artifact name carries the game version and the commit; manifest.json records the
+#   SHA-256 of each package (tools/release_manifest.py), which the in-game update check verifies.
+name: build
+
+on:
+  push:
+    branches: [master, "experimental/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Manifest channel for this run"
+        type: choice
+        options: [experimental, stable]
+        default: experimental
+      publish:
+        description: "Publish to GitHub Pages (requires approval of the release environment)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite"
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+      commit: ${{ steps.v.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          python3 tools/build.py version | awk '{print "name="$1"\ncommit="$2}' >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}
+      - name: Build Release and run CTest
+        shell: pwsh
+        run: python tools/build.py windows --release --test
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/dist | Out-Null
+          Compress-Archive -Path build/windows-release/bin/* -DestinationPath "build/dist/EscapeTheUAB-windows-${{ needs.version.outputs.name }}-${{ needs.version.outputs.commit }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: build/dist/*.zip
+          if-no-files-found: error
+
+  macos:
+    needs: version
+    runs-on: macos-14   # Apple silicon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .vcpkg-cache
+          key: vcpkg-macos-${{ hashFiles('vcpkg.json') }}
+      - name: Install build tools
+        run: brew install cmake ninja
+      - name: Build Release and run CTest
+        run: |
+          export VCPKG_ROOT="$VCPKG_INSTALLATION_ROOT"
+          python3 tools/build.py macos --release --test
+      - name: Package
+        run: |
+          mkdir -p build/dist
+          ditto -c -k --keepParent build/macos-release/bin "build/dist/EscapeTheUAB-macos-${{ needs.version.outputs.name }}-${{ needs.version.outputs.commit }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: build/dist/*.zip
+          if-no-files-found: error
+
+  quest:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install the pinned SDK/NDK/CMake (same versions as docs/quest/ANDROID_TOOLCHAIN.md)
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.3.13750724" "cmake;3.30.5"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .vcpkg-cache
+            ~/.gradle/caches
+          key: quest-${{ hashFiles('vcpkg.json', 'android/**/*.gradle') }}
+      - name: Build APK (Release-optimised native code, debug-signed)
+        env:
+          VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+        run: |
+          git clone --depth 1 https://github.com/microsoft/vcpkg "$VCPKG_ROOT"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          python3 tools/build.py quest --test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quest-arm64-apk
+          path: build/dist/*.apk
+          if-no-files-found: error
+
+  manifest:
+    needs: [version, windows, macos, quest]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Build manifest.json (hashes computed from the artifacts)
+        run: |
+          channel="${{ inputs.channel || (github.ref == 'refs/heads/master' && 'stable' || 'experimental') }}"
+          python3 tools/release_manifest.py --channel "$channel" \
+            --version "${{ needs.version.outputs.name }}" --commit "${{ needs.version.outputs.commit }}" \
+            --artifact windows-x64="$(ls artifacts/windows-x64/*.zip)" \
+            --artifact macos-arm64="$(ls artifacts/macos-arm64/*.zip)" \
+            --artifact quest-arm64="$(ls artifacts/quest-arm64-apk/*.apk)" \
+            --out manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifest
+          path: manifest.json
+
+  publish:
+    # Never runs automatically. Requires: manual dispatch with publish=true + reviewers approving `release`.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+    needs: manifest
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4

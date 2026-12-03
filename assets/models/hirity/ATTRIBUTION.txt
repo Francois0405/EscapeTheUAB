@@ -1,0 +1,4 @@
+Hirity face models are adapted from "Verity More Faces" by Verity ANIMATES
+(@IDK-KWI), https://sketchfab.com/IDK-KWI.
+Carlos confirmed on 2026-12-02 that he verified the licence permits inclusion
+and distribution with EscapeTheUAB. See assets/licenses/README.md.
