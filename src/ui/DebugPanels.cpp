@@ -19,6 +19,7 @@
 #include "src/physics/PhysicsWorld.h"
 #include "src/rendering/RenderMetrics.h"
 #include "src/rendering/RetroSettings.h"
+#include "src/scene/ObjTextureCache.h"
 #include "src/scene/SceneLoader.h"
 #include "src/vr/OpenXRManager.h"
 
@@ -121,6 +122,14 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 		if (ImGui::Button("Rellenar estamina")) playerMovement.Reset();
 		ImGui::Checkbox("Mostrar FPS en esquina superior derecha", &showFpsCounter);
 		ImGui::Checkbox("Renderizado optimizado (frustum culling)", &optimizedRendering);
+		const auto textureCache = scene::objtextures::GetCacheStats();
+		ImGui::Text("Cache OBJ: aciertos %llu | fallos %llu | errores de carga %llu",
+			static_cast<unsigned long long>(textureCache.hits),
+			static_cast<unsigned long long>(textureCache.misses),
+			static_cast<unsigned long long>(textureCache.loadFailures));
+		ImGui::Text("Texturas unicas: %zu | referencias: %zu | memoria estimada: %.1f MiB",
+			textureCache.uniqueLoaded, textureCache.activeReferences,
+			static_cast<double>(textureCache.estimatedBytes) / (1024.0 * 1024.0));
 		ImGui::Checkbox("Instrumentacion de render", &renderMetrics::enabled);
 		if (renderMetrics::enabled)
 		{

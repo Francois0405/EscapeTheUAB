@@ -181,6 +181,10 @@ InteractionTarget currentInteractionTarget;
 
 std::string activeSceneName;
 
+std::filesystem::path hirityFacesDirectory;
+
+std::array<bool, 13> hirityFaceLoadAttempted{};
+
 SceneSpawn activeSceneSpawn;
 
 float sceneIndirectIntensity = 0.16f;

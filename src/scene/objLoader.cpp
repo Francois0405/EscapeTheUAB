@@ -13,6 +13,7 @@
 
 #include "framework.h"
 #include "objLoader.h"
+#include "src/scene/ObjTextureCache.h"
 #include "src/rendering/UniformCache.h"
 #include "src/rendering/RenderMetrics.h"
 #include "src/rendering/ObjMeshOptimization.h"
@@ -23,8 +24,10 @@
 #include <cstdlib>
 #include <cctype>
 #include <filesystem>
+#include <iostream>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 
 // ---------------------------------------------------------------------------
 // Resolucion de rutas portable (macOS/Linux distinguen mayusculas, usan '/'
@@ -33,10 +36,177 @@
 namespace {
 namespace fs = std::filesystem;
 
+struct CachedObjTexture
+{
+	GLuint id = 0;
+	std::size_t references = 0;
+	std::uint64_t estimatedBytes = 0;
+};
+
+struct ObjTextureCacheState
+{
+	std::unordered_map<std::string, CachedObjTexture> texturesByPath;
+	std::unordered_map<GLuint, std::string> keysByTextureId;
+	scene::objtextures::CacheStats stats;
+};
+
+ObjTextureCacheState& GetObjTextureCache()
+{
+	static ObjTextureCacheState cache;
+	return cache;
+}
+
 std::string LowerStr(std::string v)
 {
 	for (char& c : v) c = (char)std::tolower((unsigned char)c);
 	return v;
+}
+
+bool NormalizeObjTexturePath(const char* filename, fs::path& normalizedPath, std::string& key)
+{
+	if (filename == nullptr || filename[0] == '\0') return false;
+	std::error_code ec;
+	const fs::path input(filename);
+	const fs::path absolute = fs::absolute(input, ec);
+	normalizedPath = (ec ? input : absolute).lexically_normal();
+	key = normalizedPath.generic_string();
+	if (key.empty()) return false;
+#ifdef _WIN32
+	key = LowerStr(std::move(key));
+#endif
+	return true;
+}
+
+std::uint64_t EstimateObjTextureBytes(GLuint textureId)
+{
+	GLint previousTexture = 0;
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+	glBindTexture(GL_TEXTURE_2D, textureId);
+
+	std::uint64_t bytes = 0;
+	for (GLint level = 0; level < 32; ++level)
+	{
+		GLint width = 0;
+		GLint height = 0;
+		glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_WIDTH, &width);
+		glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_HEIGHT, &height);
+		if (width <= 0 || height <= 0) break;
+
+		GLint compressed = GL_FALSE;
+		glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_COMPRESSED, &compressed);
+		if (compressed == GL_TRUE)
+		{
+			GLint imageBytes = 0;
+			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_COMPRESSED_IMAGE_SIZE, &imageBytes);
+			if (imageBytes > 0) bytes += static_cast<std::uint64_t>(imageBytes);
+		}
+		else
+		{
+			GLint redBits = 0, greenBits = 0, blueBits = 0, alphaBits = 0;
+			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_RED_SIZE, &redBits);
+			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_GREEN_SIZE, &greenBits);
+			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_BLUE_SIZE, &blueBits);
+			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_ALPHA_SIZE, &alphaBits);
+			const GLint bitsPerPixel = redBits + greenBits + blueBits + alphaBits;
+			const std::uint64_t bytesPerPixel = bitsPerPixel > 0
+				? static_cast<std::uint64_t>((bitsPerPixel + 7) / 8) : 4;
+			bytes += static_cast<std::uint64_t>(width) * static_cast<std::uint64_t>(height) * bytesPerPixel;
+		}
+
+		if (width == 1 && height == 1) break;
+	}
+
+	glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
+	return bytes;
+}
+
+GLuint AcquireObjTexture(const char* filename)
+{
+	auto& cache = GetObjTextureCache();
+	fs::path normalizedPath;
+	std::string key;
+	if (!NormalizeObjTexturePath(filename, normalizedPath, key))
+	{
+		++cache.stats.misses;
+		++cache.stats.loadFailures;
+		std::cerr << "Ruta de textura OBJ vacia o invalida.\n";
+		return 0;
+	}
+
+	const auto cached = cache.texturesByPath.find(key);
+	if (cached != cache.texturesByPath.end())
+	{
+		++cache.stats.hits;
+		++cached->second.references;
+		++cache.stats.activeReferences;
+		glBindTexture(GL_TEXTURE_2D, cached->second.id);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		return cached->second.id;
+	}
+
+	++cache.stats.misses;
+	const std::string uploadPath = normalizedPath.string();
+	FILE* file = nullptr;
+	if (fopen_s(&file, uploadPath.c_str(), "rb") != 0)
+	{
+		++cache.stats.loadFailures;
+		std::cerr << "No se pudo abrir la textura OBJ: " << uploadPath << '\n';
+		return 0;
+	}
+	fclose(file);
+
+	const GLuint textureId = SOIL_load_OGL_texture(
+		uploadPath.c_str(),
+		SOIL_LOAD_AUTO,
+		SOIL_CREATE_NEW_ID,
+		SOIL_FLAG_MIPMAPS | SOIL_FLAG_DDS_LOAD_DIRECT | SOIL_FLAG_INVERT_Y);
+	if (textureId == 0)
+	{
+		++cache.stats.loadFailures;
+		std::cerr << "SOIL no pudo cargar la textura OBJ: " << uploadPath << '\n';
+		return 0;
+	}
+
+	glBindTexture(GL_TEXTURE_2D, textureId);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+	const std::uint64_t estimatedBytes = EstimateObjTextureBytes(textureId);
+	cache.texturesByPath.emplace(key, CachedObjTexture{ textureId, 1, estimatedBytes });
+	cache.keysByTextureId.emplace(textureId, key);
+	++cache.stats.activeReferences;
+	++cache.stats.uniqueLoaded;
+	cache.stats.estimatedBytes += estimatedBytes;
+	return textureId;
+}
+
+void ReleaseObjTexture(GLuint textureId)
+{
+	if (textureId == 0) return;
+	auto& cache = GetObjTextureCache();
+	const auto key = cache.keysByTextureId.find(textureId);
+	if (key == cache.keysByTextureId.end())
+	{
+		std::cerr << "No se encontro la textura OBJ " << textureId << " en la cache al liberarla.\n";
+		return;
+	}
+	const auto cached = cache.texturesByPath.find(key->second);
+	if (cached == cache.texturesByPath.end() || cached->second.references == 0)
+	{
+		std::cerr << "Referencia invalida para la textura OBJ " << textureId << ".\n";
+		return;
+	}
+
+	--cached->second.references;
+	--cache.stats.activeReferences;
+	if (cached->second.references != 0) return;
+
+	glDeleteTextures(1, &cached->second.id);
+	cache.stats.estimatedBytes -= cached->second.estimatedBytes;
+	--cache.stats.uniqueLoaded;
+	cache.texturesByPath.erase(cached);
+	cache.keysByTextureId.erase(key);
 }
 
 // Busca "name" dentro de "dir" ignorando mayusculas/minusculas.
@@ -111,6 +281,11 @@ std::string ResolveAssetPath(const std::string& baseDir, std::string name)
 	return original;
 }
 } // namespace
+
+scene::objtextures::CacheStats scene::objtextures::GetCacheStats()
+{
+	return GetObjTextureCache().stats;
+}
 
 
 // OBJ File string indentifiers
@@ -242,7 +417,7 @@ int _stdcall COBJModel::LoadModel(char* szFileName)
 		{
 			for (unsigned int materialIndex = 0; materialIndex < OBJInfo.iMaterialCount; ++materialIndex)
 				if (pMaterials[materialIndex].iTextureID != 0)
-					glDeleteTextures(1, &pMaterials[materialIndex].iTextureID);
+					ReleaseObjTexture(pMaterials[materialIndex].iTextureID);
 		}
 		delete[] pMaterials;
 		return errorCode;
@@ -1425,60 +1600,7 @@ static int CompareFaceByMaterial(const void *Arg1, const void *Arg2)
 
 int COBJModel::LoadTexture2(const char szFileName[_MAX_PATH])
 {
-////////////////////////////////////////////////////////////////////////
-// Load a texture and return its ID
-////////////////////////////////////////////////////////////////////////
-
-	FILE *file=NULL;
-	int err;
-	unsigned int iTexture = 0;
-
-	
-// Open the image file for reading
-// file=fopen(filename,"r");					// Funci� Visual Studio 6.0
-   err=fopen_s(&file,szFileName,"r");			// Funci� Visual 2005
-
-// If the file is empty (or non existent) print an error and return false
-// if (file == NULL)
-   if (err!=0)
-	 {	//	printf("Could not open file '%s'.\n",filename) ;
-	    return false ;
-	}
-
-// Close the image file
- fclose(file);
-
-// SOIL_load_OGL_texture: Funci� que llegeix la imatge del fitxer filename
-//				si �s compatible amb els formats SOIL (BMP,JPG,GIF,TIF,TGA,etc.)
-//				i defineix la imatge com a textura OpenGL retornant l'identificador 
-//				de textura OpenGL.
- iTexture = SOIL_load_OGL_texture
-	 (	 szFileName,
-		SOIL_LOAD_AUTO,
-		SOIL_CREATE_NEW_ID,
-		SOIL_FLAG_MIPMAPS | SOIL_FLAG_DDS_LOAD_DIRECT | SOIL_FLAG_INVERT_Y
-	 );
-
-
-// If execution arrives here it means that all went well. Return true
- 
-// Make the texture the current one
-	glBindTexture(GL_TEXTURE_2D, iTexture);
-
-// Build mip-maps
-	glTexParameteri(
-		GL_TEXTURE_2D,
-		GL_TEXTURE_MIN_FILTER,
-		GL_LINEAR_MIPMAP_LINEAR
-	);
-
-	glTexParameteri(
-		GL_TEXTURE_2D,
-		GL_TEXTURE_MAG_FILTER,
-		GL_LINEAR
-	);
-	
-	return iTexture;
+	return static_cast<int>(AcquireObjTexture(szFileName));
 }
 
 void _stdcall COBJModel::DrawModel(int prim_Id)
@@ -1549,7 +1671,7 @@ void _stdcall COBJModel::netejaTextures_OBJ()
 	{
 		if (vMaterials[i].iTextureID)
 		{
-			glDeleteTextures(1, &vMaterials[i].iTextureID);
+			ReleaseObjTexture(vMaterials[i].iTextureID);
 			vMaterials[i].iTextureID = 0;
 		}
 	}

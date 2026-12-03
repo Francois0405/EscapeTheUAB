@@ -1,5 +1,7 @@
 #include "framework.h"
 #include "objLoader.h"
+#include "src/scene/HirityFaceModelLoader.h"
+#include "src/scene/ObjTextureCache.h"
 #include "src/rendering/GlbDrawing.h"
 #include <SOIL2.h>
 
@@ -1019,6 +1021,108 @@ int main()
         }
         phone.netejaTextures_OBJ();
         phone.netejaVAOList_OBJ();
+    }
+    {
+        const fs::path scifi = fs::path(ESCAPETHEUAB_SOURCE_DIR) /
+            "assets/models/escape_pack/scifi";
+        const auto before = scene::objtextures::GetCacheStats();
+        auto first = std::make_unique<COBJModel>();
+        auto second = std::make_unique<COBJModel>();
+        std::string firstPath = (scifi / "Prop_Cable_1.obj").string();
+        std::string aliasedSecondPath = (scifi / ".." / "scifi" / "Prop_Cable_3.obj").string();
+        const bool firstLoaded = first->LoadModel(firstPath.data()) == 0;
+        const auto afterFirst = scene::objtextures::GetCacheStats();
+        const bool secondLoaded = second->LoadModel(aliasedSecondPath.data()) == 0;
+        const auto afterSecond = scene::objtextures::GetCacheStats();
+
+        if (!firstLoaded || !secondLoaded ||
+            afterFirst.misses - before.misses != 2 ||
+            afterFirst.uniqueLoaded - before.uniqueLoaded != 2 ||
+            afterFirst.estimatedBytes <= before.estimatedBytes ||
+            afterSecond.hits - afterFirst.hits != 2 ||
+            afterSecond.misses != afterFirst.misses ||
+            afterSecond.uniqueLoaded != afterFirst.uniqueLoaded ||
+            afterSecond.activeReferences - before.activeReferences != 4 ||
+            afterSecond.estimatedBytes != afterFirst.estimatedBytes)
+        {
+            std::cerr << "FALLO: las rutas normalizadas deben compartir las dos texturas MTL de los cables.\n";
+            ++failures;
+        }
+
+        GLint sharedTextureId = 0;
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &sharedTextureId);
+        first->netejaTextures_OBJ();
+        const auto afterFirstRelease = scene::objtextures::GetCacheStats();
+        if (afterFirstRelease.uniqueLoaded != afterSecond.uniqueLoaded ||
+            afterFirstRelease.estimatedBytes != afterSecond.estimatedBytes ||
+            afterFirstRelease.activeReferences - before.activeReferences != 2 ||
+            (firstLoaded && secondLoaded &&
+                (sharedTextureId == 0 || glIsTexture(static_cast<GLuint>(sharedTextureId)) != GL_TRUE)))
+        {
+            std::cerr << "FALLO: liberar un modelo no debe retirar texturas aun referenciadas por otro.\n";
+            ++failures;
+        }
+        second->netejaTextures_OBJ();
+        const auto afterSecondRelease = scene::objtextures::GetCacheStats();
+        if (afterSecondRelease.uniqueLoaded != before.uniqueLoaded ||
+            afterSecondRelease.activeReferences != before.activeReferences ||
+            afterSecondRelease.estimatedBytes != before.estimatedBytes ||
+            (firstLoaded && secondLoaded &&
+                glIsTexture(static_cast<GLuint>(sharedTextureId)) == GL_TRUE))
+        {
+            std::cerr << "FALLO: liberar el ultimo modelo debe vaciar sus entradas de cache.\n";
+            ++failures;
+        }
+        first->netejaVAOList_OBJ();
+        second->netejaVAOList_OBJ();
+    }
+    {
+        const fs::path faces = fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/models/hirity";
+        std::unordered_map<std::string, std::unique_ptr<COBJModel>> models;
+        std::array<bool, 13> attempted{};
+        const auto before = scene::objtextures::GetCacheStats();
+
+        if (!scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, 10) ||
+            models.size() != 1 || !models.contains("hirity/10") || !attempted[10] ||
+            std::count(attempted.begin(), attempted.end(), true) != 1)
+        {
+            std::cerr << "FALLO: al inicio solo debe cargarse la expresion seleccionada.\n";
+            ++failures;
+        }
+
+        for (int variant = 0; variant < 13; ++variant)
+        {
+            if (!scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, variant) ||
+                !models.contains("hirity/" + std::to_string(variant)) ||
+                !attempted[static_cast<std::size_t>(variant)])
+            {
+                std::cerr << "FALLO: no se pudo cargar la variante facial " << variant << ".\n";
+                ++failures;
+            }
+        }
+        const auto loadedCount = models.size();
+        const auto loadedStats = scene::objtextures::GetCacheStats();
+        if (loadedCount != 13 ||
+            !scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, 10) ||
+            models.size() != loadedCount ||
+            scene::objtextures::GetCacheStats().activeReferences != loadedStats.activeReferences)
+        {
+            std::cerr << "FALLO: las variantes ya cargadas deben reutilizarse sin adquirir texturas otra vez.\n";
+            ++failures;
+        }
+
+        for (auto& [key, model] : models)
+        {
+            (void)key;
+            model->netejaTextures_OBJ();
+            model->netejaVAOList_OBJ();
+        }
+        models.clear();
+        if (scene::objtextures::GetCacheStats().activeReferences != before.activeReferences)
+        {
+            std::cerr << "FALLO: liberar todas las variantes debe liberar sus referencias a texturas.\n";
+            ++failures;
+        }
     }
     {
         const fs::path assets = fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/models/escape_pack";

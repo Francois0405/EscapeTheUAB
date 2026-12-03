@@ -211,6 +211,7 @@ endif()
 add_executable(ObjLoaderTests
 	ObjLoaderTests.cpp
 	${PROJECT_SOURCE_DIR}/src/scene/objLoader.cpp
+	${PROJECT_SOURCE_DIR}/src/scene/HirityFaceModelLoader.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/ObjMeshOptimization.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/GlbDrawing.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/glut_geometry.cpp
