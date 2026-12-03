@@ -21,6 +21,7 @@
 #include "src/physics/PhysicsScene.h"
 #include "src/ui/RuntimeUiLogic.h"
 #include "src/ui/UiScale.h"
+#include "src/platform/SystemUsageMetrics.h"
 #include "src/audio/SubtitleManager.h"
 #include "src/rendering/RetroSettings.h"
 
@@ -29,6 +30,7 @@ namespace runtimeui
 namespace
 {
 float uiScale = 1.0f;
+platform::SystemUsageSampler systemUsageSampler;
 
 // Barra de estamina: se dibuja en la lista de primer plano de ImGui (no es una ventana: no recibe raton ni toma el foco).
 // Aparece al correr o mientras no esta llena y se desvanece sola. Solo se ve en la ventana, nunca dentro del visor VR.
@@ -376,19 +378,41 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 
 	context.drawEditor(static_cast<int>(ImGui::GetIO().DisplaySize.x), static_cast<int>(ImGui::GetIO().DisplaySize.y));
 
-	if (context.hud.isFpsMode() && context.showFpsCounter)
+	if (context.hud.isFpsMode() && context.fpsOverlayMode != FpsOverlayMode::Off)
 	{
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		const bool advanced = context.fpsOverlayMode == FpsOverlayMode::Advanced;
+		const platform::SystemUsageSnapshot* usage =
+			advanced ? &systemUsageSampler.Update() : nullptr;
 		ImGui::SetNextWindowPos(
-			ImVec2(viewport->Pos.x + viewport->Size.x - 12.0f, viewport->Pos.y + 12.0f),
-			ImGuiCond_Always, ImVec2(1.0f, 0.0f));
-		ImGui::SetNextWindowBgAlpha(0.7f);
+			ImVec2(viewport->WorkPos.x + 12.0f, viewport->WorkPos.y + 12.0f),
+			ImGuiCond_Always);
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
 			ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
 			ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs;
+		ImGui::SetNextWindowBgAlpha(0.88f);
 		if (ImGui::Begin("FPS Overlay", nullptr, flags))
-			ImGui::Text("FPS: %.0f", ImGui::GetIO().Framerate);
+			ImGui::Text("FPS  %.0f", ImGui::GetIO().Framerate);
 		ImGui::End();
+
+		if (advanced)
+		{
+			ImGui::SetNextWindowPos(
+				ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 12.0f,
+					viewport->WorkPos.y + 12.0f),
+				ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+			ImGui::SetNextWindowBgAlpha(0.88f);
+			if (ImGui::Begin("System Usage Overlay", nullptr, flags))
+			{
+				if (usage->cpuAvailable) ImGui::Text("CPU sistema  %.0f%%", usage->cpuPercent);
+				else ImGui::TextUnformatted("CPU sistema  N/D");
+				if (usage->gpuAvailable) ImGui::Text("GPU adaptador  %.0f%%", usage->gpuPercent);
+				else ImGui::TextUnformatted("GPU adaptador  N/D");
+				if (usage->memoryAvailable) ImGui::Text("RAM sistema  %.0f%%", usage->memoryPercent);
+				else ImGui::TextUnformatted("RAM sistema  N/D");
+			}
+			ImGui::End();
+		}
 	}
 
 	// Rendering ImGui Menus (src/app submits the draw data after the PS1 scene pass).

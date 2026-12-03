@@ -10,7 +10,9 @@
 - **Diagnóstico:** instrumentación por frame, percentiles, draw calls, medidas CPU/GPU y diagnóstico de cargas OBJ, texturas y variantes de Hirity.
 - **Herramientas:** controles de EntornVGI renderizados dentro de la pestaña y datos de versión/rendimiento de ImGui.
 
-La ventana F1 se mantiene anclada y no es redimensionable ni separable. El contenido de cada pestaña usa una región desplazable. La construcción, dibujo y activación mediante F1 se compilan únicamente en la configuración CMake `Debug`.
+La ventana F1 se mantiene anclada y no es redimensionable ni separable. El contenido de cada pestaña usa una región desplazable. La construcción, dibujo y activación mediante F1 se compilan únicamente en la configuración CMake `Debug`. El overlay de rendimiento es independiente del menú de desarrollo: F9 recorre los modos oculto, FPS normal y FPS avanzado; el selector equivalente está en General.
+
+El modo avanzado muestra FPS arriba a la izquierda y utilización global de CPU, GPU y RAM arriba a la derecha. Linux obtiene GPU mediante NVML cuando está disponible y mediante los contadores de actividad DRM del controlador; GPU solo se muestra cuando existe una medición real, y en los demás casos se indica `N/D`. La lectura se limita a una muestra por segundo. En Quest, que no tiene teclado para F9, estos porcentajes se incluyen en el registro periódico `Quest perf` en lugar de un overlay activado por tecla.
 
 ## A. Elementos que convenía reorganizar
 

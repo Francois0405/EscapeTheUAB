@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include <glm/glm.hpp>
+#include "src/ui/FpsOverlay.h"
 
 class AudioManager;
 struct GLFWwindow;
@@ -107,7 +108,7 @@ namespace runtimeui
 		fps::PlayerMovement& movement;
 		fps::CameraBob& cameraSway;
 		bool& showStaminaPercent;
-		bool& showFpsCounter;
+		FpsOverlayMode& fpsOverlayMode;
 		bool& optimizedRendering;
 		const double& lastGpuMs;
 		int& lightingView;
@@ -155,7 +156,7 @@ namespace runtimeui
 		#ifdef ENTORNVGI_DEBUG_UI
 		const bool& showDebugPanels;
 		#endif
-		const bool& showFpsCounter;
+		const FpsOverlayMode& fpsOverlayMode;
 		std::function<void()> drawLegacyWindows;            // legacy VGI windows stay in src/app
 		std::function<void(int width, int height)> drawEditor;
 	};

@@ -49,7 +49,7 @@ bool windowFocused = true;
 
 bool showDebugPanels = false;
 
-bool showFpsCounter = false;
+runtimeui::FpsOverlayMode fpsOverlayMode = runtimeui::FpsOverlayMode::Off;
 
 bool optimizedRendering = true;
 

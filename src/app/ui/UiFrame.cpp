@@ -150,7 +150,7 @@ void draw_Menu_ImGui()
 		#ifdef ENTORNVGI_DEBUG_UI
 		// Paneles de depuracion (F1)
 		{ showPhone, phonePosition, phoneRotation, phoneScale, idleSwayIntensity, walkSwayIntensity, mouseSwayIntensity, deltaFPS,
-			playerMovement, cameraBob, showStaminaPercent, showFpsCounter, optimizedRendering, lastGpuMs, lightingDiagnosticMode,
+			playerMovement, cameraBob, showStaminaPercent, fpsOverlayMode, optimizedRendering, lastGpuMs, lightingDiagnosticMode,
 			demoDoorPlayback, demoDoorAngle, showColliders, hiritiFollowPlayerEnabled, hiritiFollowStopDistance, hiritiFollowMaxSpeed,
 			stereoTestMode, openXrManager,
 			physicsWorld, physicsScene, fallingCubeDemo, networkGame, sceneObjects, animatedObjects,
@@ -167,7 +167,7 @@ void draw_Menu_ImGui()
 		#ifdef ENTORNVGI_DEBUG_UI
 		showDebugPanels,
 		#endif
-		showFpsCounter,
+		fpsOverlayMode,
 		drawLegacyImGuiWindows,
 		[](int ancho, int alto) { sceneEditor.DrawEditorInterface(editor::EditorSceneContext{ sceneObjects, sceneAnimatedData, animatedObjects }, ancho, alto); }
 	};

@@ -36,7 +36,11 @@ namespace runtimeui::debugpanels
 			context.physicsWorld.IsPlayerGrounded() ? "si" : "no");
 		ImGui::Checkbox("Mostrar porcentaje de estamina", &context.showStaminaPercent);
 		if (ImGui::Button("Restablecer estamina")) context.movement.Reset();
-		ImGui::Checkbox("Mostrar contador FPS", &context.showFpsCounter);
+		const char* fpsModes[] = { "Oculto", "FPS normal", "FPS avanzado" };
+		int fpsMode = static_cast<int>(context.fpsOverlayMode);
+		if (ImGui::Combo("Contador de rendimiento", &fpsMode, fpsModes, IM_ARRAYSIZE(fpsModes)))
+			context.fpsOverlayMode = static_cast<runtimeui::FpsOverlayMode>(fpsMode);
+		ImGui::TextDisabled("F9 recorre oculto, FPS normal y FPS avanzado durante el juego.");
 		ImGui::Checkbox("Usar frustum culling", &context.optimizedRendering);
 		if (ImGui::IsItemHovered())
 		{

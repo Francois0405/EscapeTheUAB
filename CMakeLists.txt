@@ -132,6 +132,7 @@ if(ANDROID)
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestAssets.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestSceneRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/PlatformPaths.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/SystemUsageMetrics.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/Sha256.cpp"
 		"${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c"
 	)

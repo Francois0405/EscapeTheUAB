@@ -17,6 +17,7 @@
 #include "src/gameplay/interaction/InteractionRuntime.h"
 #include "src/platform/android/PlatformPaths.h"
 #include "src/platform/android/QuestPerf.h"
+#include "src/platform/SystemUsageMetrics.h"
 #include "src/platform/android/QuestHud.h"
 #include "src/audio/AudioManager.h"
 #include "src/audio/SubtitleManager.h"
@@ -537,9 +538,15 @@ public:
 		const double periodAvg = perfPeriod_.Average();
 		const double effectiveHz = periodAvg > 0.0 ? 1000.0 / periodAvg : 0.0;
 		const glm::vec3 feet = gameplayReady_ ? physicsWorld_.PlayerFeetPosition() : glm::vec3(0.0f);
+		const platform::SystemUsageSnapshot& usage = systemUsageSampler_.Update();
+		char cpuUsage[16] = "N/D", gpuUsage[16] = "N/D", memoryUsage[16] = "N/D";
+		if (usage.cpuAvailable) std::snprintf(cpuUsage, sizeof(cpuUsage), "%.0f%%", usage.cpuPercent);
+		if (usage.gpuAvailable) std::snprintf(gpuUsage, sizeof(gpuUsage), "%.0f%%", usage.gpuPercent);
+		if (usage.memoryAvailable) std::snprintf(memoryUsage, sizeof(memoryUsage), "%.0f%%", usage.memoryPercent);
 		__android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest",
-			"Quest perf: frames=%u period avg %.2f ms %.1f Hz max %.2f ms (missed>20.8: %u) | wait %.2f/%.2f | sim %.2f/%.2f | render-cpu %.2f/%.2f | end %.2f/%.2f | poll %.2f hands %.2f anim %.2f interact %.2f physics %.2f/%.2f net %.2f | gpu %s%.2f/%.2f (n=%u) msaa=%d/%d | tracking=%s flags=0x%llx rawHead=(%.2f,%.2f,%.2f) gameHead=(%.2f,%.2f,%.2f) bulletFeet=(%.2f,%.2f,%.2f) yaw=%.1f | draws=%u tris=%u binds=%u objs=%u | tex %.0f MB",
+			"Quest perf: frames=%u period avg %.2f ms %.1f Hz max %.2f ms (missed>20.8: %u) | system cpu %s gpu %s ram %s | wait %.2f/%.2f | sim %.2f/%.2f | render-cpu %.2f/%.2f | end %.2f/%.2f | poll %.2f hands %.2f anim %.2f interact %.2f physics %.2f/%.2f net %.2f | gpu %s%.2f/%.2f (n=%u) msaa=%d/%d | tracking=%s flags=0x%llx rawHead=(%.2f,%.2f,%.2f) gameHead=(%.2f,%.2f,%.2f) bulletFeet=(%.2f,%.2f,%.2f) yaw=%.1f | draws=%u tris=%u binds=%u objs=%u | tex %.0f MB",
 			perfPeriod_.count, periodAvg, effectiveHz, perfPeriod_.max, perfMissed_,
+			cpuUsage, gpuUsage, memoryUsage,
 			perfWait_.Average(), perfWait_.max, perfSim_.Average(), perfSim_.max,
 			perfRender_.Average(), perfRender_.max, perfEnd_.Average(), perfEnd_.max,
 			perfPoll_.Average(), perfHands_.Average(), perfAnim_.Average(), perfInteract_.Average(), perfPhysics_.Average(), perfPhysics_.max, perfNet_.Average(),
@@ -2578,6 +2585,7 @@ private:
 	entornvgi::platform::android::PerfSeries perfPeriod_, perfWait_, perfSim_, perfRender_, perfEnd_, perfGpu_, perfPoll_, perfHands_, perfAnim_, perfInteract_, perfPhysics_, perfNet_;
 	entornvgi::platform::android::PerfClock::time_point perfLastFrameStart_{};
 	entornvgi::platform::android::GpuTimer gpuTimer_;
+	platform::SystemUsageSampler systemUsageSampler_;
 	bool gpuTimerTried_{};
 	entornvgi::platform::android::SessionStats sessionStats_;
 	entornvgi::platform::android::FrameSample perfPrevSample_{};

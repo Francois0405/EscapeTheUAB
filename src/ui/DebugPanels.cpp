@@ -12,7 +12,10 @@ namespace
 {
 	bool BeginDebugTab(const char* label, const char* id)
 	{
-		if (!ImGui::BeginTabItem(label)) return false;
+		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(245, 247, 249, 255));
+		const bool opened = ImGui::BeginTabItem(label);
+		ImGui::PopStyleColor();
+		if (!opened) return false;
 		ImGui::BeginChild(id, ImVec2(0.0f, 0.0f), false, ImGuiWindowFlags_AlwaysVerticalScrollbar);
 		return true;
 	}
@@ -29,27 +32,33 @@ namespace
 		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 2.0f);
 		ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 2.0f);
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 12.0f));
-		ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(24, 25, 27, 245));
-		ImGui::PushStyleColor(ImGuiCol_TitleBg, IM_COL32(14, 15, 17, 255));
-		ImGui::PushStyleColor(ImGuiCol_TitleBgActive, IM_COL32(20, 21, 23, 255));
-		ImGui::PushStyleColor(ImGuiCol_Tab, IM_COL32(43, 44, 46, 255));
-		ImGui::PushStyleColor(ImGuiCol_TabHovered, IM_COL32(74, 75, 77, 255));
-		ImGui::PushStyleColor(ImGuiCol_TabActive, IM_COL32(92, 93, 95, 255));
-		ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(232, 232, 228, 255));
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(62, 65, 69, 255));
+		ImGui::PushStyleColor(ImGuiCol_TitleBg, IM_COL32(36, 39, 43, 255));
+		ImGui::PushStyleColor(ImGuiCol_TitleBgActive, IM_COL32(45, 48, 52, 255));
+		ImGui::PushStyleColor(ImGuiCol_Tab, IM_COL32(43, 46, 50, 255));
+		ImGui::PushStyleColor(ImGuiCol_TabHovered, IM_COL32(91, 97, 104, 255));
+		ImGui::PushStyleColor(ImGuiCol_TabActive, IM_COL32(77, 83, 90, 255));
+		ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(192, 196, 200, 255));
 		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(28, 29, 30, 255));
-		ImGui::PushStyleColor(ImGuiCol_TextDisabled, IM_COL32(102, 103, 104, 255));
-		ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(211, 211, 207, 255));
-		ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(194, 195, 191, 255));
-		ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32(178, 179, 175, 255));
-		ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(91, 92, 91, 120));
-		ImGui::PushStyleColor(ImGuiCol_Header, IM_COL32(201, 202, 198, 255));
-		ImGui::PushStyleColor(ImGuiCol_HeaderHovered, IM_COL32(185, 186, 182, 255));
-		ImGui::PushStyleColor(ImGuiCol_HeaderActive, IM_COL32(171, 172, 168, 255));
+		ImGui::PushStyleColor(ImGuiCol_TextDisabled, IM_COL32(76, 80, 84, 255));
+		ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(229, 232, 235, 255));
+		ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(246, 247, 248, 255));
+		ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32(210, 216, 221, 255));
+		ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(75, 80, 84, 210));
+		ImGui::PushStyleColor(ImGuiCol_Header, IM_COL32(163, 169, 175, 255));
+		ImGui::PushStyleColor(ImGuiCol_HeaderHovered, IM_COL32(143, 151, 159, 255));
+		ImGui::PushStyleColor(ImGuiCol_HeaderActive, IM_COL32(123, 132, 141, 255));
+		ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(150, 157, 164, 255));
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(128, 137, 145, 255));
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(108, 117, 125, 255));
+		ImGui::PushStyleColor(ImGuiCol_CheckMark, IM_COL32(28, 35, 40, 255));
+		ImGui::PushStyleColor(ImGuiCol_SliderGrab, IM_COL32(85, 94, 102, 255));
+		ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, IM_COL32(48, 57, 65, 255));
 	}
 
 	void RemoveDebugStyle()
 	{
-		ImGui::PopStyleColor(16);
+		ImGui::PopStyleColor(22);
 		ImGui::PopStyleVar(4);
 	}
 }
@@ -71,7 +80,10 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 	const ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoMove |
 		ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
 		ImGuiWindowFlags_NoSavedSettings;
-	if (ImGui::Begin("ESCAPETHEUAB  /  HERRAMIENTAS DE DESARROLLO", nullptr, windowFlags))
+	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(245, 247, 249, 255));
+	const bool visible = ImGui::Begin("ESCAPETHEUAB  /  HERRAMIENTAS DE DESARROLLO", nullptr, windowFlags);
+	ImGui::PopStyleColor();
+	if (visible)
 	{
 		ImGui::TextDisabled("DIAGNOSTICO DE SESION");
 		ImGui::SameLine(ImGui::GetWindowWidth() - 112.0f);
