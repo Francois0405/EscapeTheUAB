@@ -21,7 +21,7 @@ void SlidingPuzzle::iniciar() {
     m_size = 16;
     m_indiceHueco = 9;
     int tablero[16] = {
-        2, 4, 5, 7,
+		4, 2, 5, 7,
         9, 1, 3, 6,
         10, 12, 11, 13,
         14, 15, 0, 8

@@ -273,7 +273,7 @@ namespace game::hiriti
 			if (puedeProcesarColisiones &&
 				!physicsScene->PushDynamicObject(indice, glm::vec3(0.0f, 0.0f, 0.75f)))
 				std::cerr << "No se pudo dar el impulso inicial a Hiriti.\n";
-			std::cout << "Has descubierto a Hiriti.\n";
+			std::cout << "Has descubierto a Hirity.\n";
 		}
 	}
 

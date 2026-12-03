@@ -4,6 +4,8 @@
 #include <openxr/openxr_platform.h>
 #include <GLES3/gl3.h>
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include "src/vr/VrSpaceTransforms.h"
 
 #include <array>
 #include <cstdint>
@@ -26,7 +28,7 @@ public:
 	void PauseSimultaneousTracking();
 	void Update(XrTime displayTime, XrSpace baseSpace);
 	void Draw(const glm::mat4& viewProjection, const glm::vec3& playerOffset,
-		float virtualYawRadians, const glm::vec3& yawPivot);
+		const vr::space::VirtualOriginTransform& origin);
 	void Shutdown();
 	[[nodiscard]] bool IsAvailable() const { return available_; }
 
@@ -67,8 +69,8 @@ private:
 	GLuint program_{};
 	GLint viewProjectionLocation_{-1};
 	GLint playerOffsetLocation_{-1};
-	GLint virtualYawLocation_{-1};
-	GLint yawPivotLocation_{-1};
+	GLint originRotationLocation_{-1};
+	GLint originTranslationLocation_{-1};
 	GLint colorLocation_{-1};
 	bool available_{};
 	bool simultaneousTracking_{};

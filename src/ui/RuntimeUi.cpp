@@ -225,6 +225,8 @@ float UpdateUiScale(GLFWwindow* ventana, const retro::Settings& settings)
 	uiScale = uiscale::ComputeUiScale(
 		static_cast<float>(anchoLogico), static_cast<float>(altoLogico), escalaDpiX, escalaDpiY);
 	if (!settings.automaticUiScale) uiScale = settings.manualUiScale;
+	uiScale = uiscale::FitUiScale(uiScale, static_cast<float>(anchoLogico),
+		static_cast<float>(altoLogico), 540.0f, 550.0f);
 
 	// ImGui GLFW conserva DisplaySize en unidades lógicas y calcula DisplayFramebufferScale
 	// desde el framebuffer nativo; ninguno de esos valores se sustituye por el FBO PS1 de la escena.
@@ -286,9 +288,9 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	ImGui_ImplOpenGL3_NewFrame();
 	ImGui_ImplGlfw_NewFrame();
 	ImGui::NewFrame();
-	const float altoLogico = ImGui::GetIO().DisplaySize.y;
-	const float menuScale = std::min(uiScale * std::max(1.0f, altoLogico / 720.0f),
-		std::max(0.65f, (altoLogico - 36.0f * uiScale) / 440.0f));
+	// Geometry is already scaled once from GLFW logical size/content scale and fitted to the viewport.
+	// ImGui's framebuffer scale remains a raster-density concern handled by its backend.
+	const float menuScale = uiScale;
 
 	// 1. La barra de estamina solo se dibuja mientras juegas
 	if (context.menu.state == GAME_STATE_PLAYING)

@@ -134,6 +134,15 @@ bool BackLink(const ImVec2& position, float scale)
 	return back;
 }
 
+float OptionsPanelHeight(Page activePage)
+{
+	// Give long settings pages room for their final control and keep VOLVER below it.
+	if (activePage == Page::Graphics) return 480.0f;
+	if (activePage == Page::Controls) return 530.0f;
+	if (activePage == Page::Accessibility) return 520.0f;
+	return 410.0f;
+}
+
 void DrawHeader(ImDrawList* draw, ImVec2 origin, float scale, const char* eyebrow, const char* title,
 	const char* subtitle)
 {
@@ -232,7 +241,7 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 {
 	const float x = position.x + 44.0f * scale;
 	const float y = position.y + 140.0f * scale;
-	const float panelHeight = activePage == Page::Graphics ? 550.0f : 410.0f;
+	const float panelHeight = OptionsPanelHeight(activePage);
 	BeginPanel("##cinematic-options", position, ImVec2(400.0f * scale, panelHeight * scale), scale);
 	ImDrawList* draw = ImGui::GetWindowDrawList();
 	const ImVec2 p = ImGui::GetWindowPos();
@@ -402,10 +411,10 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 	if (page == Page::Main) DrawMain(menu, multiplayer, ImVec2(left, top), uiScale, dt);
 	else if (page == Page::Pause) DrawPause(menu, ImVec2(left, top), uiScale, dt);
 	else if (page == Page::Options) DrawOptions(menu, ImVec2(left,
-		origin.y + size.y * 0.5f - 205.0f * uiScale), uiScale, page);
+		origin.y + (size.y - OptionsPanelHeight(page) * uiScale) * 0.5f), uiScale, page);
 	else if (page == Page::Audio || page == Page::Graphics || page == Page::Controls || page == Page::Accessibility)
 		DrawOptions(menu, ImVec2(left,
-			origin.y + size.y * 0.5f - 205.0f * uiScale), uiScale, page);
+			origin.y + (size.y - OptionsPanelHeight(page) * uiScale) * 0.5f), uiScale, page);
 	else if (page == Page::Credits)
 		DrawCredits(ImVec2(left, origin.y + size.y * 0.5f - 205.0f * uiScale), uiScale);
 	else if (page == Page::Multiplayer)

@@ -16,6 +16,7 @@
 #include "src/physics/PhysicsScene.h"
 #include "src/scene/SceneLoader.h"
 #include "src/ui/RuntimeUiLogic.h"
+#include "src/ui/UiScale.h"
 
 namespace runtimeui
 {
@@ -27,12 +28,15 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 	using netgame::NetworkPhase;
 	const netgame::NetworkDiagnostics d = networkGame.GetDiagnosticInfo();
 	const ImVec2 display = ImGui::GetIO().DisplaySize;
-	ImGui::SetNextWindowPos(ImVec2(std::max(12.0f * uiScale, display.x - 510.0f * uiScale),
-		std::max(12.0f * uiScale, (display.y - 500.0f * uiScale) * 0.5f)), ImGuiCond_Always);
-	ImGui::SetNextWindowSize(ImVec2(480.0f * uiScale, 0.0f), ImGuiCond_Always);
+	const float panelScale = uiscale::FitUiScale(uiScale, display.x, display.y, 480.0f, 500.0f, 12.0f);
+	const float panelWidth = std::min(480.0f * panelScale, std::max(0.0f, display.x - 24.0f));
+	const float panelHeight = std::min(500.0f * panelScale, std::max(0.0f, display.y - 24.0f));
+	ImGui::SetNextWindowPos(ImVec2(std::max(12.0f, display.x - panelWidth - 12.0f),
+		std::max(12.0f, (display.y - panelHeight) * 0.5f)), ImGuiCond_Always);
+	ImGui::SetNextWindowSize(ImVec2(panelWidth, panelHeight), ImGuiCond_Always);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f * uiScale, 18.0f * uiScale));
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f * panelScale, 18.0f * panelScale));
 	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(7, 16, 18, 0));
 	ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(233, 193, 110, 0));
 	ImGui::PushStyleColor(ImGuiCol_TitleBg, IM_COL32(7, 16, 18, 255));
@@ -46,9 +50,9 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 	ImGui::PushStyleColor(ImGuiCol_SliderGrab, IM_COL32(233, 193, 110, 230));
 	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(230, 227, 216, 255));
 	ImGui::Begin("##multiplayer-menu", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground);
+		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
 	const float globalFontScale = ImGui::GetIO().FontGlobalScale;
-	ImGui::SetWindowFontScale(globalFontScale > 0.0f ? uiScale / globalFontScale : uiScale);
+	ImGui::SetWindowFontScale(globalFontScale > 0.0f ? panelScale / globalFontScale : panelScale);
 	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(233, 193, 110, 255));
 	ImGui::TextUnformatted("ESTADO DE LA SESION");
 	ImGui::PopStyleColor();
@@ -78,7 +82,7 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 		const auto modoTexto = [&](const char* label, int valor)
 		{
 			ImGui::PushStyleColor(ImGuiCol_Text, modo == valor ? IM_COL32(233, 193, 110, 255) : IM_COL32(170, 178, 166, 255));
-			if (ImGui::Selectable(label, modo == valor, ImGuiSelectableFlags_None, ImVec2(90.0f * uiScale, 28.0f * uiScale))) modo = valor;
+			if (ImGui::Selectable(label, modo == valor, ImGuiSelectableFlags_None, ImVec2(90.0f * panelScale, 28.0f * panelScale))) modo = valor;
 			ImGui::PopStyleColor();
 		};
 		modoTexto("SIN RED", 0); ImGui::SameLine();
@@ -130,9 +134,9 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
 				: (networkGame.OwnsObject() ? "lo tengo yo" : "en manos de otro jugador"));
 		ImGui::TextUnformatted("E / gatillo apuntando al cubo amarillo: coger o soltar.");
 	}
-	ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 12.0f * uiScale);
+	ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 12.0f * panelScale);
 	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(170, 178, 166, 255));
-	if (ImGui::Selectable("<  VOLVER AL MENU", false, ImGuiSelectableFlags_None, ImVec2(210.0f * uiScale, 28.0f * uiScale)))
+	if (ImGui::Selectable("<  VOLVER AL MENU", false, ImGuiSelectableFlags_None, ImVec2(210.0f * panelScale, 28.0f * panelScale)))
 		context.panelVisible = false;
 	ImGui::PopStyleColor();
 	ImGui::SetWindowFontScale(1.0f);

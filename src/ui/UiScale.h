@@ -27,6 +27,16 @@ namespace uiscale
 		return std::clamp(std::sqrt(resolucionLogica * dpi), 0.75f, 1.75f);
 	}
 
+	inline float FitUiScale(float requestedScale, float anchoLogico, float altoLogico,
+		float anchoDiseno, float altoDiseno, float margen = 24.0f)
+	{
+		const float availableWidth = std::max(0.0f, anchoLogico - 2.0f * margen);
+		const float availableHeight = std::max(0.0f, altoLogico - 2.0f * margen);
+		const float fit = std::min(availableWidth / std::max(1.0f, anchoDiseno),
+			availableHeight / std::max(1.0f, altoDiseno));
+		return std::min(std::max(0.0f, requestedScale), fit);
+	}
+
 	inline UiWindowRect ScaleUiRect(const UiWindowRect& actual,
 		float factor, float anchoDisplay, float altoDisplay)
 	{
