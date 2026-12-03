@@ -4,6 +4,8 @@
 #include "src/app/state/PlayerState.h"
 #include "src/app/state/RenderState.h"
 #include "src/app/state/NetworkState.h"
+#include "src/app/adapters/SceneAdapters.h"
+#include "src/scene/SceneRuntime.h"
 #include "src/app/state/VrState.h"
 #include "src/app/adapters/RenderAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
@@ -99,6 +101,9 @@ void configura_Escena() {
 
 void dibuixa_Escena()
 {
+	if (!sceneEditor.IsEnabled())
+		scene::runtime::EnsureHirityFaceModelLoaded(sceneBindings(), hiritiAnimator.FaceVariant());
+
 	RenderLegacyVgiScene({
 		.shader_programID = shader_programID,
 		.eixos_programID = eixos_programID,

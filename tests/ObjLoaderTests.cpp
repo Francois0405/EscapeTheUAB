@@ -1,5 +1,6 @@
 #include "framework.h"
 #include "objLoader.h"
+#include "src/scene/HirityFaceModelLoader.h"
 #include "src/scene/ObjTextureCache.h"
 #include "src/rendering/GlbDrawing.h"
 #include <SOIL2.h>
@@ -1074,6 +1075,54 @@ int main()
         }
         first->netejaVAOList_OBJ();
         second->netejaVAOList_OBJ();
+    }
+    {
+        const fs::path faces = fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/models/hirity";
+        std::unordered_map<std::string, std::unique_ptr<COBJModel>> models;
+        std::array<bool, 13> attempted{};
+        const auto before = scene::objtextures::GetCacheStats();
+
+        if (!scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, 10) ||
+            models.size() != 1 || !models.contains("hirity/10") || !attempted[10] ||
+            std::count(attempted.begin(), attempted.end(), true) != 1)
+        {
+            std::cerr << "FALLO: al inicio solo debe cargarse la expresion seleccionada.\n";
+            ++failures;
+        }
+
+        for (int variant = 0; variant < 13; ++variant)
+        {
+            if (!scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, variant) ||
+                !models.contains("hirity/" + std::to_string(variant)) ||
+                !attempted[static_cast<std::size_t>(variant)])
+            {
+                std::cerr << "FALLO: no se pudo cargar la variante facial " << variant << ".\n";
+                ++failures;
+            }
+        }
+        const auto loadedCount = models.size();
+        const auto loadedStats = scene::objtextures::GetCacheStats();
+        if (loadedCount != 13 ||
+            !scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, 10) ||
+            models.size() != loadedCount ||
+            scene::objtextures::GetCacheStats().activeReferences != loadedStats.activeReferences)
+        {
+            std::cerr << "FALLO: las variantes ya cargadas deben reutilizarse sin adquirir texturas otra vez.\n";
+            ++failures;
+        }
+
+        for (auto& [key, model] : models)
+        {
+            (void)key;
+            model->netejaTextures_OBJ();
+            model->netejaVAOList_OBJ();
+        }
+        models.clear();
+        if (scene::objtextures::GetCacheStats().activeReferences != before.activeReferences)
+        {
+            std::cerr << "FALLO: liberar todas las variantes debe liberar sus referencias a texturas.\n";
+            ++failures;
+        }
     }
     {
         const fs::path assets = fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/models/escape_pack";
