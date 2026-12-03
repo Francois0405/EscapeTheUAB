@@ -2194,8 +2194,8 @@
         "type": "bouncy"
       },
       "position": [
-        -8.500509262084961,
-        0.5403432846069336,
+        -2.518226146697998,
+        -16.44449806213379,
         -2.5
       ],
       "rotation": [
@@ -5692,49 +5692,6 @@
       ]
     },
     {
-      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1",
-      "material": {
-        "dirtScale": 0.44999998807907104,
-        "dirtSeed": 0.0,
-        "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-        "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
-      },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
-      "physics": {
-        "halfSize": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        -2.4756507873535156,
-        16.522932052612305,
-        -1.600000023841858
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        90.0
-      ],
-      "scale": [
-        0.22532865405082703,
-        0.5063161253929138,
-        1.406497836112976
-      ]
-    },
-    {
       "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy",
       "material": {
         "dirtScale": 0.44999998807907104,
@@ -6420,6 +6377,49 @@
         0.25752630829811096,
         0.20681720972061157,
         1.4499965906143188
+      ]
+    },
+    {
+      "id": "laberinto_sala3_pared_17_copy_3_copy_copy_copy_1_copy_copy_2",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "tileSize": [
+          2.0,
+          2.9000000953674316
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -2.59197735786438,
+        16.54550552368164,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.6214876174926758,
+        0.20000000298023224,
+        1.449998140335083
       ]
     }
   ],
