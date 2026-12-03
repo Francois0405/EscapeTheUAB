@@ -17,6 +17,11 @@ int main()
 	}
 
 	platform::SystemUsageSampler sampler;
+	if (sampler.ProcessorName().empty())
+	{
+		std::cerr << "Processor name must have a non-empty fallback\n";
+		return 1;
+	}
 	const platform::SystemUsageSnapshot usage = sampler.Update();
 	if (usage.cpuAvailable && (usage.cpuPercent < 0.0 || usage.cpuPercent > 100.0))
 	{
@@ -31,6 +36,12 @@ int main()
 	if (usage.memoryAvailable && (usage.memoryPercent < 0.0 || usage.memoryPercent > 100.0))
 	{
 		std::cerr << "System memory utilization must be in [0, 100]\n";
+		return 1;
+	}
+	if (usage.memoryAvailable &&
+		(usage.memoryTotalBytes == 0 || usage.memoryUsedBytes > usage.memoryTotalBytes))
+	{
+		std::cerr << "System memory usage must be within total physical memory\n";
 		return 1;
 	}
 	return 0;

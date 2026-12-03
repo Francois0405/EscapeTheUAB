@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -10,6 +11,9 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#if defined(_M_IX86) || defined(_M_X64)
+#include <intrin.h>
+#endif
 #elif defined(__APPLE__)
 #include <mach/mach.h>
 #include <mach/mach_host.h>
@@ -21,12 +25,75 @@
 #include <dlfcn.h>
 #endif
 #endif
+#if (defined(__i386__) || defined(__x86_64__)) && !defined(_WIN32)
+#include <cpuid.h>
+#endif
 
 namespace platform
 {
 	namespace
 	{
 		constexpr double kSampleIntervalMs = 1000.0;
+
+		std::string ReadProcessorName()
+		{
+			std::string name;
+#if defined(__linux__) || defined(__ANDROID__)
+			std::ifstream cpuInfo("/proc/cpuinfo");
+			std::string line;
+			while (std::getline(cpuInfo, line))
+			{
+				const std::size_t separator = line.find(':');
+				if (separator == std::string::npos) continue;
+				const std::string key = line.substr(0, separator);
+				if (key != "model name" && key != "Hardware" && key != "Model") continue;
+				name = line.substr(separator + 1);
+				const std::size_t first = name.find_first_not_of(" \t");
+				if (first == std::string::npos) continue;
+				name.erase(0, first);
+				break;
+			}
+#elif defined(__APPLE__)
+			char brand[256]{};
+			std::size_t size = sizeof(brand);
+			if (sysctlbyname("machdep.cpu.brand_string", brand, &size, nullptr, 0) == 0)
+				name = brand;
+#elif defined(_WIN32) && (defined(_M_IX86) || defined(_M_X64))
+			int registers[4]{};
+			__cpuid(registers, 0x80000000);
+			if (static_cast<unsigned int>(registers[0]) >= 0x80000004)
+			{
+				char brand[49]{};
+				for (int leaf = 0; leaf < 3; ++leaf)
+				{
+					int brandRegisters[4]{};
+					__cpuid(brandRegisters, 0x80000002 + leaf);
+					std::memcpy(brand + leaf * 16, brandRegisters, sizeof(brandRegisters));
+				}
+				name = brand;
+			}
+#elif (defined(__i386__) || defined(__x86_64__)) && !defined(_WIN32)
+			unsigned int eax = 0, ebx = 0, ecx = 0, edx = 0;
+			if (__get_cpuid_max(0x80000000, nullptr) >= 0x80000004)
+			{
+				char brand[49]{};
+				for (unsigned int leaf = 0; leaf < 3; ++leaf)
+				{
+					__get_cpuid(0x80000002 + leaf, &eax, &ebx, &ecx, &edx);
+					std::memcpy(brand + leaf * 16, &eax, sizeof(eax));
+					std::memcpy(brand + leaf * 16 + 4, &ebx, sizeof(ebx));
+					std::memcpy(brand + leaf * 16 + 8, &ecx, sizeof(ecx));
+					std::memcpy(brand + leaf * 16 + 12, &edx, sizeof(edx));
+				}
+				name = brand;
+			}
+#endif
+			const std::size_t first = name.find_first_not_of(" \t\r\n");
+			if (first == std::string::npos) return "CPU";
+			const std::size_t last = name.find_last_not_of(" \t\r\n");
+			name = name.substr(first, last - first + 1);
+			return name.empty() ? "CPU" : name;
+		}
 
 #if defined(_WIN32)
 		bool ReadCpuCounters(double& total, double& idle)
@@ -46,13 +113,14 @@ namespace platform
 			return total > 0.0;
 		}
 
-		bool ReadMemoryPercent(double& percent)
+		bool ReadMemoryUsage(std::uint64_t& usedBytes, std::uint64_t& totalBytes, double& percent)
 		{
 			MEMORYSTATUSEX status{};
 			status.dwLength = sizeof(status);
 			if (!GlobalMemoryStatusEx(&status) || status.ullTotalPhys == 0) return false;
-			percent = 100.0 * static_cast<double>(status.ullTotalPhys - status.ullAvailPhys) /
-				static_cast<double>(status.ullTotalPhys);
+			totalBytes = status.ullTotalPhys;
+			usedBytes = status.ullTotalPhys - status.ullAvailPhys;
+			percent = 100.0 * static_cast<double>(usedBytes) / static_cast<double>(totalBytes);
 			return true;
 		}
 #elif defined(__APPLE__)
@@ -68,13 +136,12 @@ namespace platform
 			return total > 0.0;
 		}
 
-		bool ReadMemoryPercent(double& percent)
+		bool ReadMemoryUsage(std::uint64_t& usedBytes, std::uint64_t& totalBytes, double& percent)
 		{
 			vm_statistics64_data_t vm{};
 			mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
 			if (host_statistics64(mach_host_self(), HOST_VM_INFO64,
 				reinterpret_cast<host_info64_t>(&vm), &count) != KERN_SUCCESS) return false;
-			std::uint64_t totalBytes = 0;
 			std::size_t valueSize = sizeof(totalBytes);
 			int mib[] = { CTL_HW, HW_MEMSIZE };
 			if (sysctl(mib, 2, &totalBytes, &valueSize, nullptr, 0) != 0 || totalBytes == 0) return false;
@@ -83,8 +150,8 @@ namespace platform
 				static_cast<std::uint64_t>(vm.inactive_count);
 			const std::uint64_t availableBytes = std::min(totalBytes,
 				availablePages * static_cast<std::uint64_t>(pageSize));
-			percent = 100.0 * static_cast<double>(totalBytes - availableBytes) /
-				static_cast<double>(totalBytes);
+			usedBytes = totalBytes - availableBytes;
+			percent = 100.0 * static_cast<double>(usedBytes) / static_cast<double>(totalBytes);
 			return true;
 		}
 #elif defined(__linux__) || defined(__ANDROID__)
@@ -101,7 +168,7 @@ namespace platform
 			return total > 0.0;
 		}
 
-		bool ReadMemoryPercent(double& percent)
+		bool ReadMemoryUsage(std::uint64_t& usedBytes, std::uint64_t& totalBytes, double& percent)
 		{
 			std::ifstream meminfo("/proc/meminfo");
 			std::string key, unit;
@@ -114,8 +181,9 @@ namespace platform
 				if (totalKb > 0 && availableKb > 0) break;
 			}
 			if (totalKb == 0 || availableKb == 0 || availableKb > totalKb) return false;
-			percent = 100.0 * static_cast<double>(totalKb - availableKb) /
-				static_cast<double>(totalKb);
+			totalBytes = totalKb * 1024;
+			usedBytes = (totalKb - availableKb) * 1024;
+			percent = 100.0 * static_cast<double>(usedBytes) / static_cast<double>(totalBytes);
 			return true;
 		}
 #endif
@@ -283,10 +351,16 @@ namespace platform
 #endif
 
 		double memoryPercent = 0.0;
+		std::uint64_t memoryUsedBytes = 0;
+		std::uint64_t memoryTotalBytes = 0;
 #if defined(_WIN32) || defined(__APPLE__) || defined(__linux__) || defined(__ANDROID__)
-		snapshot_.memoryAvailable = ReadMemoryPercent(memoryPercent);
+		snapshot_.memoryAvailable = ReadMemoryUsage(memoryUsedBytes, memoryTotalBytes, memoryPercent);
 		if (snapshot_.memoryAvailable)
+		{
 			snapshot_.memoryPercent = std::clamp(memoryPercent, 0.0, 100.0);
+			snapshot_.memoryUsedBytes = memoryUsedBytes;
+			snapshot_.memoryTotalBytes = memoryTotalBytes;
+		}
 #else
 		snapshot_.memoryAvailable = false;
 #endif
@@ -307,5 +381,11 @@ namespace platform
 		snapshot_.gpuAvailable = false;
 #endif
 		return snapshot_;
+	}
+
+	const std::string& SystemUsageSampler::ProcessorName() const
+	{
+		static const std::string processorName = ReadProcessorName();
+		return processorName;
 	}
 }
