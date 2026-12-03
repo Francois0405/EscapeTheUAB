@@ -1,96 +1,62 @@
-# Blender 5.2.2 LTS MTL File: 'salaPlantasLab.blend'
-# www.blender.org
+# Corrected material library for salaPlantasLab.obj
+# Texture paths are relative to this MTL file.
 
 newmtl Low_PolyPlant
+Ns 0.000000
 Ka 1.000000 1.000000 1.000000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-illum 2
-map_Kd C:/Low_Poly_Plant_PottedPlants_BaseColor.png
-map_Ns C:/Low_Poly_Plant_PottedPlants_Roughness.png
-map_d C:/Low_Poly_Plant_PottedPlants_BaseColor.png
-map_Bump -bm 1.000000 C:/Low_Poly_Plant_PottedPlants_Normal.png
-
-newmtl Material.001
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.001537 0.741406 0.800007
+Kd 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-
-newmtl Material.004
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.284783 0.800007 0.062548
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-
-newmtl Material.005
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.109217 0.019114 0.017570
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
-
-newmtl Material.006
-Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.800007 0.309907 0.086643
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
+map_Kd textures/Low_Poly_Plant_PottedPlants_BaseColor.webp
+map_Ns textures/Low_Poly_Plant_PottedPlants_Roughness.webp
+map_Bump -bm 1.000000 textures/Low_Poly_Plant_PottedPlants_Normal_png_001.webp
 
 newmtl Material.032
-Ns 250.000000
+Ns 0.000000
 Ka 1.000000 1.000000 1.000000
-Kd 0.800000 0.800000 0.800000
+Kd 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
+map_Kd textures/peashooter_D.png
 
 newmtl Solid.004
 Ns 0.999999
 Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
 Ks 0.400000 0.400000 0.400000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd +lab/ppe_safety_glasses/Solid.png
+map_Kd textures/Solid_png.png
 
 newmtl Solid_-_25%.002
 Ns 0.999999
 Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
 Ks 0.400000 0.400000 0.400000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd +lab/syringe_syringe/Solid - 25%.png
+map_Kd textures/Solid_-_25__png_001.png
 
 newmtl Solid_-_25%.003
 Ns 0.999999
 Ka 1.000000 1.000000 1.000000
+Kd 1.000000 1.000000 1.000000
 Ks 0.400000 0.400000 0.400000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd +lab/ppe_safety_glasses/Solid - 25%.png
+map_Kd textures/Solid_-_25__png_002.png
 
 newmtl carpetDarker
 Ns 0.000000
@@ -115,12 +81,14 @@ illum 2
 newmtl lambert4SG
 Ns 0.000000
 Ka 1.000000 1.000000 1.000000
-Kd 0.800000 0.800000 0.800000
+Kd 1.000000 1.000000 1.000000
 Ks 0.000000 0.000000 0.000000
 Ke 0.000000 0.000000 0.000000
 Ni 1.000000
 d 1.000000
-illum 1
+illum 2
+map_Kd textures/tomato_albedo2.png
+map_d textures/tomato_albedo2.png
 
 newmtl metal
 Ns 0.000000
@@ -145,22 +113,14 @@ illum 2
 newmtl texture.png.002
 Ns 0.000000
 Ka 1.000000 1.000000 1.000000
-Kd 0.800000 0.800000 0.800000
+Kd 1.000000 1.000000 1.000000
 Ks 0.500000 0.500000 0.500000
 Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-
-newmtl texture.png.006
-Ns 0.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.800000 0.800000 0.800000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
-Ni 1.500000
-d 1.000000
-illum 2
+map_Kd textures/tomato_albedo2.png
+map_d textures/tomato_albedo2.png
 
 newmtl wood.003
 Ns 0.000000
