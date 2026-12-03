@@ -279,7 +279,15 @@ bool LoadObj(const std::filesystem::path& path, ObjModel& model, std::string& er
 		if (!(stream >> command) || command.starts_with('#')) continue;
 		if (command == "v") { glm::vec3 value{}; if (stream >> value.x >> value.y >> value.z) positions.push_back(value); }
 		else if (command == "vn") { glm::vec3 value{}; if (stream >> value.x >> value.y >> value.z) normals.push_back(value); }
-		else if (command == "vt") { glm::vec2 value{}; if (stream >> value.x >> value.y) uvs.push_back(value); }
+		else if (command == "vt") {
+			glm::vec2 value{};
+
+			if (stream >> value.x >> value.y) {
+				// Match desktop OBJ texture orientation.
+				value.y = 1.0f - value.y;
+				uvs.push_back(value);
+			}
+		}
 		else if (command == "mtllib") {
 			std::string libraries;
 			std::getline(stream >> std::ws, libraries);
