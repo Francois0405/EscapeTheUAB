@@ -7,6 +7,8 @@ namespace scene::objtextures
 {
 	struct CacheStats
 	{
+		std::uint64_t requests = 0;
+		std::uint64_t actualLoads = 0;
 		std::uint64_t hits = 0;
 		std::uint64_t misses = 0;
 		std::uint64_t loadFailures = 0;
