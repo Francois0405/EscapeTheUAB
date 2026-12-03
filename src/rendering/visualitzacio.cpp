@@ -23,6 +23,7 @@
 #include "src/scene/escena.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <string>
 
 // Sube una sola fuente de luz. La usa Iluminacio() y la linterna, que se coloca despues.
@@ -823,11 +824,27 @@ GLint loadIMA_SOIL(const char * filename)
 // Close the image file
 	fclose(file);
 
-//Generate texture ID and load texture data 
-	glGenTextures(1, &textureID);
-	int width, height;
+	// Decode before allocating a GL name: SOIL can fail on a corrupt/unsupported
+	// image while leaving an otherwise valid but incomplete texture object behind.
+	int width = 0, height = 0;
 	//unsigned char* image = SOIL_load_image(filename, &width, &height, 0, SOIL_LOAD_RGB);	// Imatge 3 canals (RGB)
 	unsigned char* image = SOIL_load_image(filename, &width, &height, 0, SOIL_LOAD_RGBA);	// Imatge 4 canals (RGBA)
+	if (image == nullptr || width <= 0 || height <= 0)
+	{
+		std::fprintf(stderr, "No se pudo decodificar la textura '%s': %s\n", filename,
+			SOIL_last_result() ? SOIL_last_result() : "dimensiones no válidas");
+		SOIL_free_image_data(image);
+		return 0;
+	}
+
+	GLint texturaAnterior = 0;
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &texturaAnterior);
+	glGenTextures(1, &textureID);
+	if (textureID == 0)
+	{
+		SOIL_free_image_data(image);
+		return 0;
+	}
 
 // Assign texture to ID
 	glBindTexture(GL_TEXTURE_2D, textureID);
@@ -842,7 +859,7 @@ GLint loadIMA_SOIL(const char * filename)
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glBindTexture(GL_TEXTURE_2D, 0);
+	glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(texturaAnterior));
 	SOIL_free_image_data(image);
 
 // If execution arrives here it means that all went well. Return true

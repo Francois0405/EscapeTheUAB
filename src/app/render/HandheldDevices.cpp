@@ -43,13 +43,18 @@ void updatePhoneFlashlight(const glm::mat4& matrizMovilMundo)
 	luz.encesa = true;
 	luz.posicio = { origen.x, origen.y, origen.z, 1.0 };
 	luz.difusa = { 0.88f, 0.90f, 0.84f, 1.0f };
-	luz.especular = { 1.0f, 1.0f, 1.0f, 1.0f };
-	luz.atenuacio.a = 0.02; luz.atenuacio.b = 0.08; luz.atenuacio.c = 1.0;
+	// La fuente pequeña del móvil produce reflejos demasiado concentrados en superficies
+	// brillantes; deja que cada material module un especular moderado.
+	luz.especular = { 0.32f, 0.33f, 0.31f, 1.0f };
+	// Caída progresiva: conserva alcance, pero evita que la intensidad sea casi constante
+	// al aproximar la fuente a una superficie.
+	luz.atenuacio.a = 0.035; luz.atenuacio.b = 0.12; luz.atenuacio.c = 1.0;
 	luz.restringida = true;
 	luz.spotdirection = { direccion.x, direccion.y, direccion.z, 0.0 };
 	luz.spotcoscutoff = std::cos(glm::radians(48.0f));
-	luz.spotInnerCosCutoff = std::cos(glm::radians(28.0f));
-	luz.spotexponent = 1.15f;
+	// Sin meseta interior: el shader interpola suavemente desde el eje hasta el borde.
+	luz.spotInnerCosCutoff = 1.0f;
+	luz.spotexponent = 2.0f;
 	luz.areaSource = false;
 }
 

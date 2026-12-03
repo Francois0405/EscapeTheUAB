@@ -255,15 +255,25 @@ namespace
 		GlbModel modelo;
 		std::string error;
 		comprobar(LoadGlbModel(ruta, modelo, error), "Puerta_Lab.glb carga");
+		std::size_t primitivasTexturizadas = 0;
+		for (const GlbMesh& malla : modelo.mallas) for (const GlbPrimitive& primitiva : malla.primitivas) {
+			if (primitiva.baseColorImageIndex >= 0) ++primitivasTexturizadas;
+			comprobar(primitiva.texcoords.size() == primitiva.posiciones.size(),
+				"cada superficie de puerta conserva UV por vértice");
+		}
+		comprobar(primitivasTexturizadas == 4 && modelo.imagenes.size() == 3 &&
+			modelo.imagenes[0].bytes.size() > 0 && modelo.imagenes[1].bytes.size() > 0 && modelo.imagenes[2].bytes.size() > 0,
+			"hoja, marco y tiradores cargan mapas de color incrustados");
 		if (modelo.animaciones.empty()) return;
 		comprobar(casi(modelo.animaciones[0].duracion, 3.5208f, 0.02f), "la animacion suavizada se reduce de 7.04 a 3.52 segundos");
 		const int marco = FindNodeByName(modelo, "DoorFrame");
 		const int hoja = FindNodeByName(modelo, "Door");
 		if (marco < 0 || hoja < 0) return;
-		const auto& colorMarco = modelo.mallas[modelo.nodos[marco].meshIndex].primitivas[0].colorBase;
-		const auto& colorHoja = modelo.mallas[modelo.nodos[hoja].meshIndex].primitivas[0].colorBase;
-		comprobar(colorMarco.r < colorHoja.r && colorHoja.r < 0.3f,
-			"marco oscuro y hoja de metal grafito reciben factores de material distintos");
+		const auto& primitivaMarco = modelo.mallas[modelo.nodos[marco].meshIndex].primitivas[0];
+		const auto& primitivaHoja = modelo.mallas[modelo.nodos[hoja].meshIndex].primitivas[0];
+		comprobar(primitivaMarco.baseColorImageIndex == 2 && primitivaHoja.baseColorImageIndex == 0 &&
+			primitivaMarco.colorBase.r > 0.7f && primitivaHoja.colorBase.r > 0.7f,
+			"marco industrial y hoja laminada usan materiales distintos y factores base neutros");
 	}
 
 	// ----------------------------------------------------------------------

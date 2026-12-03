@@ -166,6 +166,9 @@ in vec2 vUv;
 uniform vec4 uBaseColor;
 uniform sampler2D uTexture;
 uniform bool uHasTexture;
+uniform sampler2D uNormalMap;
+uniform bool uHasNormalMap;
+uniform float uNormalMapStrength;
 uniform bool uWorldTiling;
 uniform vec2 uTileSize;
 uniform mat4 uXrToGame;  // world tiling must use game coordinates (Z up), as phong_shdrML.vert does
@@ -183,6 +186,23 @@ void main() {
         if (n.z >= n.x && n.z >= n.y) uv = p.xy / tile;
         else if (n.x >= n.y) uv = p.yz / tile;
         else uv = p.xz / tile;
+    }
+    if (uHasNormalMap) {
+        vec3 dp1 = dFdx(vWorldPosition);
+        vec3 dp2 = dFdy(vWorldPosition);
+        vec2 duv1 = dFdx(uv);
+        vec2 duv2 = dFdy(uv);
+        float determinant = duv1.x * duv2.y - duv1.y * duv2.x;
+        if (abs(determinant) > 1.0e-8) {
+            vec3 tangent = (dp1 * duv2.y - dp2 * duv1.y) / determinant;
+            vec3 bitangent = (-dp1 * duv2.x + dp2 * duv1.x) / determinant;
+            tangent = normalize(tangent - normal * dot(normal, tangent));
+            bitangent = normalize(bitangent - normal * dot(normal, bitangent) - tangent * dot(tangent, bitangent));
+            if (dot(cross(tangent, bitangent), normal) < 0.0) bitangent = -bitangent;
+            vec3 mapped = texture(uNormalMap, uv).rgb * 2.0 - 1.0;
+            mapped.xy *= clamp(uNormalMapStrength, 0.0, 1.0);
+            normal = normalize(mat3(tangent, bitangent, normal) * normalize(mapped));
+        }
     }
     vec4 base = uBaseColor;
     if (uHasTexture) base *= texture(uTexture, uv);
@@ -364,14 +384,14 @@ struct QuestSceneRenderer::Impl {
 	struct Phong {
 		GLuint program{}, zeroBlock{};
 		bool ready{};
-		GLint inverseView{-1}, projection{-1}, view{-1}, model{-1}, texture0{-1}, textur{-1}, flagInvertY{-1}, worldTiling{-1}, worldTileSize{-1}, fixedLight{-1}, swMaterial{-1},
+		GLint inverseView{-1}, projection{-1}, view{-1}, model{-1}, texture0{-1}, textur{-1}, flagInvertY{-1}, worldTiling{-1}, worldTileSize{-1}, normalMap{-1}, hasNormalMap{-1}, normalMapStrength{-1}, fixedLight{-1}, swMaterial{-1},
 			swIntensity{-1}, ambient{-1}, materialEmissionFlag{-1}, modulate{-1}, matEmission{-1}, matAmbient{-1}, matDiffuse{-1}, matSpecular{-1}, matShininess{-1},
 			dirtStrength{-1}, dirtScale{-1}, dirtSeed{-1}, lampScale{-1};
 		PhongLightLocations lights[kMaxLights]{};
 	} phong;
 	rendering::SceneLighting lighting;
 	std::vector<rendering::SceneLight> sceneLights;
-	GLint xrToGame{-1}, viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
+	GLint xrToGame{-1}, viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, normalTexture{-1}, hasNormalMap{-1}, normalMapStrength{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
 	std::array<GLint, kMaxLights> lightPositions{}, lightColors{};
 	std::unordered_map<std::string, ObjModel> models;
 	std::unordered_map<std::string, GLuint> textures;
@@ -379,7 +399,7 @@ struct QuestSceneRenderer::Impl {
 	std::unordered_map<const glb::GlbPrimitive*, GpuGlbPrimitive> glbPrimitives;
 	std::filesystem::path sceneDirectory;
 	std::vector<GpuLight> lights;
-	struct DrawItem { const ObjModel* model; std::size_t objectIndex; GLuint overrideTexture; bool hasOverride;
+	struct DrawItem { const ObjModel* model; std::size_t objectIndex; GLuint overrideTexture; bool hasOverride; GLuint overrideNormalTexture;
 		// Parametric walls with doors/windows are drawn as generated sections (same as desktop and physics).
 		std::vector<glm::mat4> sectionMatrices;
 		// Hiriti only: the optional local face variants (null when that set was not packaged).
@@ -434,7 +454,7 @@ struct QuestSceneRenderer::Impl {
 		return out;
 	}
 
-	GLuint UploadTexture(DecodedTexture&& decoded)
+	GLuint UploadTexture(DecodedTexture&& decoded, bool srgb)
 	{
 		textureDecodeMs += decoded.decodeMs;
 		if (decoded.rgba.empty()) {
@@ -454,7 +474,7 @@ struct QuestSceneRenderer::Impl {
 		// PNG and OBJ map_Kd files are color/albedo data. Decode their sRGB values
 		// during sampling so the GLES lighting shader operates in linear space and
 		// the OpenXR sRGB swapchain can encode the final fragment correctly.
-		glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, decoded.width, decoded.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, decoded.rgba.data());
+		glTexImage2D(GL_TEXTURE_2D, 0, srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8, decoded.width, decoded.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, decoded.rgba.data());
 		glGenerateMipmap(GL_TEXTURE_2D);
 		const GLenum uploadError = glGetError();
 		if (uploadError != GL_NO_ERROR) {
@@ -476,20 +496,22 @@ struct QuestSceneRenderer::Impl {
 		return name;
 	}
 
-	GLuint LoadTexture(const std::filesystem::path& path)
+	GLuint LoadTexture(const std::filesystem::path& path, bool srgb = true)
 	{
-		const std::string key = path.string();
+		const std::string key = path.string() + (srgb ? "#srgb" : "#linear");
 		if (auto found = textures.find(key); found != textures.end()) return found->second;
-		return UploadTexture(DecodeTexture(path));
+		DecodedTexture decoded = DecodeTexture(path);
+		decoded.key = key;
+		return UploadTexture(std::move(decoded), srgb);
 	}
 
 	// Decode all not-yet-loaded textures on up to kDecodeThreads workers, then upload on this thread.
-	void PreloadTextures(const std::vector<std::filesystem::path>& paths)
+	void PreloadTextures(const std::vector<std::filesystem::path>& paths, bool srgb = true)
 	{
 		std::vector<std::filesystem::path> pending;
 		std::unordered_map<std::string, bool> seen;
 		for (const auto& path : paths) {
-			const std::string key = path.string();
+			const std::string key = path.string() + (srgb ? "#srgb" : "#linear");
 			if (textures.contains(key) || !seen.emplace(key, true).second) continue;
 			pending.push_back(path);
 		}
@@ -505,6 +527,7 @@ struct QuestSceneRenderer::Impl {
 					const std::size_t i = next.fetch_add(1);
 					if (i >= pending.size()) break;
 					DecodedTexture decoded = DecodeTexture(pending[i]);
+					decoded.key += srgb ? "#srgb" : "#linear";
 					std::lock_guard lock(mutex);
 					results[i] = std::move(decoded);
 					ready.notify_all();
@@ -519,7 +542,7 @@ struct QuestSceneRenderer::Impl {
 				decoded = std::move(results[i]);
 				results[i].reset();
 			}
-			UploadTexture(std::move(*decoded));
+			UploadTexture(std::move(*decoded), srgb);
 		}
 		for (auto& worker : workers) worker.join();
 	}
@@ -612,6 +635,9 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	impl->color = glGetUniformLocation(impl->program, "uBaseColor");
 	impl->texture = glGetUniformLocation(impl->program, "uTexture");
 	impl->hasTexture = glGetUniformLocation(impl->program, "uHasTexture");
+	impl->normalTexture = glGetUniformLocation(impl->program, "uNormalMap");
+	impl->hasNormalMap = glGetUniformLocation(impl->program, "uHasNormalMap");
+	impl->normalMapStrength = glGetUniformLocation(impl->program, "uNormalMapStrength");
 	impl->worldTiling = glGetUniformLocation(impl->program, "uWorldTiling");
 	impl->tileSize = glGetUniformLocation(impl->program, "uTileSize");
 	impl->xrToGame = glGetUniformLocation(impl->program, "uXrToGame");
@@ -690,6 +716,8 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 					const auto U = [&](const std::string& name) { return glGetUniformLocation(ph.program, name.c_str()); };
 					ph.inverseView = U("uInverseView"); ph.projection = U("projectionMatrix"); ph.view = U("viewMatrix"); ph.model = U("modelMatrix"); ph.texture0 = U("texture0");
 					ph.textur = U("textur"); ph.flagInvertY = U("flag_invert_y"); ph.worldTiling = U("uWorldTiling"); ph.worldTileSize = U("uWorldTileSize");
+					ph.normalMap = U("uNormalMap"); ph.hasNormalMap = U("uHasNormalMap");
+					ph.normalMapStrength = U("uNormalMapStrength");
 					ph.fixedLight = U("fixedLight"); ph.swMaterial = U("sw_material"); ph.swIntensity = U("sw_intensity"); ph.ambient = U("LightModelAmbient");
 					ph.materialEmissionFlag = U("uMaterialEmission"); ph.modulate = U("modulate");
 					ph.matEmission = U("material.emission"); ph.matAmbient = U("material.ambient"); ph.matDiffuse = U("material.diffuse");
@@ -810,6 +838,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	// trigger synchronous filesystem/image work again on every eye and frame.
 	{
 		std::vector<std::filesystem::path> texturePaths;
+		std::vector<std::filesystem::path> normalTexturePaths;
 		for (const auto& [path, model] : impl->models) {
 			(void)path;
 			for (const Batch& batch : model.batches)
@@ -818,7 +847,11 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		for (const SceneObject& object : loadedScene.objetos)
 			if (object.material.presente && !object.material.textura.empty())
 				texturePaths.push_back((impl->sceneDirectory / object.material.textura).lexically_normal());
+		for (const SceneObject& object : loadedScene.objetos)
+			if (object.material.presente && !object.material.texturaNormal.empty())
+				normalTexturePaths.push_back((impl->sceneDirectory / object.material.texturaNormal).lexically_normal());
 		impl->PreloadTextures(texturePaths);
+		impl->PreloadTextures(normalTexturePaths, false);
 	}
 	const auto loadedTextureCount = std::count_if(impl->textures.begin(), impl->textures.end(),
 		[](const auto& entry) { return entry.second != 0; });
@@ -840,7 +873,10 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		const bool hasOverride = object.material.presente && !object.material.textura.empty();
 		const GLuint overrideTexture = hasOverride
 			? impl->LoadTexture((impl->sceneDirectory / object.material.textura).lexically_normal()) : 0;
-		Impl::DrawItem item{&found->second, i, overrideTexture, hasOverride, {}, {}};
+		const bool hasNormalOverride = object.material.presente && !object.material.texturaNormal.empty();
+		const GLuint overrideNormalTexture = hasNormalOverride
+			? impl->LoadTexture((impl->sceneDirectory / object.material.texturaNormal).lexically_normal(), false) : 0;
+		Impl::DrawItem item{&found->second, i, overrideTexture, hasOverride, overrideNormalTexture, {}, {}};
 		if (object.id == "hiriti")
 			for (int variant = 0; variant < 13; ++variant) {
 				const auto face = impl->models.find("hirity/" + std::to_string(variant));
@@ -982,6 +1018,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	{ const glm::mat4 xrToGame = glm::inverse(gameToXr_); glUniformMatrix4fv(impl_->xrToGame, 1, GL_FALSE, glm::value_ptr(xrToGame)); }
 	glActiveTexture(GL_TEXTURE0);
 	glUniform1i(impl_->texture, 0);
+	glUniform1i(impl_->normalTexture, 1);
 	GLuint boundTexture = ~0u;
 	for (const auto& item : impl_->drawItems) {
 		const SceneObject& object = scene_.objetos[item.objectIndex];
@@ -997,6 +1034,11 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		const glm::vec2 tile = item.hasOverride ? object.material.tileSize : glm::vec2(1.0f);
 		glUniform1i(impl_->worldTiling, item.hasOverride ? GL_TRUE : GL_FALSE);
 		glUniform2f(impl_->tileSize, tile.x, tile.y);
+		glUniform1i(impl_->hasNormalMap, item.overrideNormalTexture ? GL_TRUE : GL_FALSE);
+		glUniform1f(impl_->normalMapStrength, object.material.presente ? object.material.normalStrength : 1.0f);
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, item.overrideNormalTexture);
+		glActiveTexture(GL_TEXTURE0);
 		const std::size_t instances = item.sectionMatrices.empty() ? 1 : item.sectionMatrices.size();
 		for (std::size_t instance = 0; instance < instances; ++instance) {
 			const glm::mat4 worldModel = gameToXr_ * (item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance]);
@@ -1029,7 +1071,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 				const auto gpuIt = impl_->glbPrimitives.find(&primitive);
 				if (gpuIt == impl_->glbPrimitives.end()) continue;
 				const GpuGlbPrimitive& gpu = gpuIt->second;
-				glUniform1i(impl_->hasTexture, gpu.texture ? GL_TRUE : GL_FALSE); glUniform1i(impl_->worldTiling, GL_FALSE);
+				glUniform1i(impl_->hasTexture, gpu.texture ? GL_TRUE : GL_FALSE); glUniform1i(impl_->worldTiling, GL_FALSE); glUniform1i(impl_->hasNormalMap, GL_FALSE);
 				const auto& c = gpu.color;
 				glUniform4f(impl_->color, c.r, c.g, c.b, c.a);
 				glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, gpu.texture);
@@ -1056,6 +1098,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	const glm::mat4 inverseViewGame = glm::inverse(viewGame);
 	glUniformMatrix4fv(ph.inverseView, 1, GL_FALSE, glm::value_ptr(inverseViewGame));
 	glActiveTexture(GL_TEXTURE0);
+	glUniform1i(ph.normalMap, 1);
 	GLuint boundTexture = ~0u;
 	glVertexAttrib4f(3, 1.0f, 1.0f, 1.0f, 1.0f);   // in_Color (constant; sw_material uses the MTL colours)
 	glUniform1i(ph.materialEmissionFlag, GL_TRUE);
@@ -1069,6 +1112,9 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		}
 		++counters_.objectsDrawn;
 		glUniform1i(ph.worldTiling, object.material.presente ? GL_TRUE : GL_FALSE);
+		glUniform1i(ph.hasNormalMap, item.overrideNormalTexture ? GL_TRUE : GL_FALSE);
+		glUniform1f(ph.normalMapStrength, object.material.presente ? object.material.normalStrength : 1.0f);
+		glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, item.overrideNormalTexture); glActiveTexture(GL_TEXTURE0);
 		glUniform2f(ph.worldTileSize, object.material.tileSize.x, object.material.tileSize.y);
 		glUniform1f(ph.dirtStrength, object.material.dirtStrength);
 		glUniform1f(ph.dirtScale, object.material.dirtScale);
@@ -1099,6 +1145,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	glUniform1f(ph.dirtStrength, 0.0f);
 	glUniform1f(ph.lampScale, 1.0f);
 	glUniform1i(ph.textur, GL_FALSE);
+	glUniform1i(ph.hasNormalMap, GL_FALSE);
+	glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, 0); glActiveTexture(GL_TEXTURE0);
 	glUniform4f(ph.matEmission, 0.0f, 0.0f, 0.0f, 1.0f);
 	glUniform4f(ph.matSpecular, 0.1f, 0.1f, 0.1f, 1.0f);
 	glUniform1f(ph.matShininess, 20.0f);
@@ -1114,6 +1162,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 				const GpuGlbPrimitive& gpu = found->second;
 				glUniform4f(ph.matAmbient, gpu.color.r, gpu.color.g, gpu.color.b, gpu.color.a);
 				glUniform4f(ph.matDiffuse, gpu.color.r, gpu.color.g, gpu.color.b, gpu.color.a);
+				glUniform1i(ph.textur, gpu.texture ? GL_TRUE : GL_FALSE);
+				glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, gpu.texture);
 				glBindVertexArray(gpu.vao);
 				glDrawElements(GL_TRIANGLES, gpu.indexCount, GL_UNSIGNED_INT, nullptr);
 				++counters_.drawCalls; counters_.triangles += static_cast<uint32_t>(gpu.indexCount / 3);

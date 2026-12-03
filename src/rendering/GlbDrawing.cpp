@@ -8,6 +8,7 @@
 #include "src/rendering/UniformCache.h"
 #include "src/rendering/FrustumCulling.h"
 #include "src/rendering/RenderMetrics.h"
+#include "src/rendering/TextureFallback.h"
 #include <vector>
 #include <limits>
 
@@ -15,11 +16,11 @@ namespace glb
 {
 	namespace
 	{
-		// Cada vértice ocupa 6 números seguidos: posición (x,y,z) y normal (x,y,z).
+		// Cada vértice ocupa 8 números: posición, normal y UV glTF.
 		std::vector<float> IntercalarPosicionesYNormales(const GlbPrimitive& primitiva)
 		{
 			std::vector<float> datos;
-			datos.reserve(primitiva.posiciones.size() * 6);
+			datos.reserve(primitiva.posiciones.size() * 8);
 			for (size_t i = 0; i < primitiva.posiciones.size(); ++i)
 			{
 				datos.push_back(primitiva.posiciones[i].x);
@@ -28,11 +29,14 @@ namespace glb
 				datos.push_back(primitiva.normales[i].x);
 				datos.push_back(primitiva.normales[i].y);
 				datos.push_back(primitiva.normales[i].z);
+				const glm::vec2 uv = i < primitiva.texcoords.size() ? primitiva.texcoords[i] : glm::vec2(0.0f);
+				datos.push_back(uv.x);
+				datos.push_back(uv.y);
 			}
 			return datos;
 		}
 
-		void SubirPrimitiva(GlbPrimitive& primitiva)
+		void SubirPrimitiva(GlbPrimitive& primitiva, const GlbModel& modelo)
 		{
 			if (!primitiva.tieneBounds && !primitiva.posiciones.empty())
 			{
@@ -60,11 +64,19 @@ namespace glb
 			glBufferData(GL_ELEMENT_ARRAY_BUFFER, primitiva.indices.size() * sizeof(unsigned int),
 				primitiva.indices.data(), GL_STATIC_DRAW);
 
-			const GLsizei tamanoVertice = 6 * sizeof(float);
+			const GLsizei tamanoVertice = 8 * sizeof(float);
 			glEnableVertexAttribArray(0);   // 0 = posición
 			glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, tamanoVertice, (void*)0);
 			glEnableVertexAttribArray(2);   // 2 = normal
 			glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, tamanoVertice, (void*)(3 * sizeof(float)));
+			glEnableVertexAttribArray(3);
+			glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, tamanoVertice, (void*)(6 * sizeof(float)));
+			if (primitiva.baseColorImageIndex >= 0 && primitiva.baseColorImageIndex < static_cast<int>(modelo.imagenes.size())) {
+				const GlbImage& image = modelo.imagenes[static_cast<std::size_t>(primitiva.baseColorImageIndex)];
+				if (!image.bytes.empty() && image.bytes.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()))
+					primitiva.texture = SOIL_load_OGL_texture_from_memory(image.bytes.data(), static_cast<int>(image.bytes.size()),
+						SOIL_LOAD_AUTO, SOIL_CREATE_NEW_ID, SOIL_FLAG_MIPMAPS | SOIL_FLAG_TEXTURE_REPEATS);
+			}
 
 			glBindVertexArray(0);
 			glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -82,7 +94,6 @@ namespace glb
 			glUniform1f(glcache::UniformLocation(programa, "material.shininess"), 20.0f);
 			// El shader lee el color del vértice solo si no usa el material; damos uno por si acaso.
 			glVertexAttrib4f(1, color.r, color.g, color.b, color.a);
-			glVertexAttrib2f(3, 0.0f, 0.0f);
 		}
 	}
 
@@ -90,7 +101,7 @@ namespace glb
 	{
 		for (GlbMesh& malla : modelo.mallas)
 			for (GlbPrimitive& primitiva : malla.primitivas)
-				if (primitiva.vao == 0) SubirPrimitiva(primitiva);
+				if (primitiva.vao == 0) SubirPrimitiva(primitiva, modelo);
 	}
 
 	void ReleaseModelFromGpu(GlbModel& modelo)
@@ -102,7 +113,9 @@ namespace glb
 				glDeleteVertexArrays(1, &primitiva.vao);
 				glDeleteBuffers(1, &primitiva.vbo);
 				glDeleteBuffers(1, &primitiva.ebo);
+				if (primitiva.texture) glDeleteTextures(1, &primitiva.texture);
 				primitiva.vao = primitiva.vbo = primitiva.ebo = 0;
+				primitiva.texture = 0;
 			}
 	}
 
@@ -144,6 +157,10 @@ namespace glb
 			{
 				if (primitiva.vao == 0) continue;   // no se subió a la GPU
 				ActivarMaterial(programa, primitiva.colorBase);
+				glUniform1i(glcache::UniformLocation(programa, "textur"), primitiva.texture ? GL_TRUE : GL_FALSE);
+				glUniform1i(glcache::UniformLocation(programa, "uHasNormalMap"), GL_FALSE);
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, primitiva.texture ? primitiva.texture : rendering::WhiteTexture2D());
 				glBindVertexArray(primitiva.vao);
 						renderMetrics::DrawElements(GL_TRIANGLES, static_cast<GLsizei>(primitiva.indices.size()), GL_UNSIGNED_INT, (void*)0);
 			}

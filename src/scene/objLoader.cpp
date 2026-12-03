@@ -16,12 +16,14 @@
 #include "src/rendering/UniformCache.h"
 #include "src/rendering/RenderMetrics.h"
 #include "src/rendering/ObjMeshOptimization.h"
+#include "src/rendering/TextureFallback.h"
 #include <utility>
 #include <algorithm>
 #include <cerrno>
 #include <climits>
 #include <cstdlib>
 #include <cctype>
+#include <cstdio>
 #include <filesystem>
 #include <sstream>
 #include <string>
@@ -1181,10 +1183,17 @@ void _stdcall COBJModel::UseMaterial_ShaderID(GLuint sh_programID, Material pMat
 			glUniform1i(glcache::UniformLocation(sh_programID, "texture0"), GLint(0));
 			glUniform1i(glcache::UniformLocation(sh_programID, "textur"), GL_TRUE);
 		}
-		else glUniform1i(glcache::UniformLocation(sh_programID, "textur"), GL_FALSE);
+		else
+		{
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, rendering::WhiteTexture2D());
+			glUniform1i(glcache::UniformLocation(sh_programID, "textur"), GL_FALSE);
+		}
 	}
 	else
 	{
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, rendering::WhiteTexture2D());
 		glUniform1i(glcache::UniformLocation(sh_programID, "textur"), GL_FALSE);
 		glUniform1i(glcache::UniformLocation(sh_programID, "uMaterialEmission"), GL_FALSE);
 	}
@@ -1447,6 +1456,8 @@ int COBJModel::LoadTexture2(const char szFileName[_MAX_PATH])
 
 // Close the image file
  fclose(file);
+	GLint texturaAnterior = 0;
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &texturaAnterior);
 
 // SOIL_load_OGL_texture: Funci� que llegeix la imatge del fitxer filename
 //				si �s compatible amb els formats SOIL (BMP,JPG,GIF,TIF,TGA,etc.)
@@ -1458,11 +1469,16 @@ int COBJModel::LoadTexture2(const char szFileName[_MAX_PATH])
 		SOIL_CREATE_NEW_ID,
 		SOIL_FLAG_MIPMAPS | SOIL_FLAG_DDS_LOAD_DIRECT | SOIL_FLAG_INVERT_Y
 	 );
-
+	if (iTexture == 0)
+	{
+		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(texturaAnterior));
+		std::fprintf(stderr, "No se pudo cargar map_Kd '%s': %s\n", szFileName,
+			SOIL_last_result() ? SOIL_last_result() : "SOIL no devolvió textura");
+		return 0;
+	}
 
 // If execution arrives here it means that all went well. Return true
  
-// Make the texture the current one
 	glBindTexture(GL_TEXTURE_2D, iTexture);
 
 // Build mip-maps
@@ -1477,6 +1493,7 @@ int COBJModel::LoadTexture2(const char szFileName[_MAX_PATH])
 		GL_TEXTURE_MAG_FILTER,
 		GL_LINEAR
 	);
+	glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(texturaAnterior));
 	
 	return iTexture;
 }
@@ -1622,7 +1639,11 @@ void _stdcall COBJModel::draw_TriVAO_OBJ(GLuint sh_programID)
 		if (materialIndex >= 0 && static_cast<unsigned int>(materialIndex) < materialCount)
 			UseMaterial_ShaderID(sh_programID, vMaterials[materialIndex]);
 		else
+		{
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, rendering::WhiteTexture2D());
 			glUniform1i(glcache::UniformLocation(sh_programID, "textur"), GL_FALSE);
+		}
 		if (instanceTextureOverride != 0)
 		{
 			glActiveTexture(GL_TEXTURE0);

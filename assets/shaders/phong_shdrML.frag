@@ -74,6 +74,9 @@ uniform mat4 modelMatrix;	// Model Matrix
 uniform sampler2D texture0;	// Imatge textura
 uniform bool textur;		// Booleana d�activaci� (TRUE) de textures o no (FALSE).
 uniform bool flag_invert_y;	// Booleana que activa la inversi� coordenada textura t (o Y) a 1.0-cty segons llibreria SOIL (TRUE) o no (FALSE).
+uniform sampler2D uNormalMap;
+uniform bool uHasNormalMap;
+uniform float uNormalMapStrength;
 uniform bool modulate;		// Booleana d'activaci� de barreja color textura- color intensitat llum (TRUE) o nom�s color textura (FALSE)
 uniform bool fixedLight;	// Booleana que defineix la font de llum fixe en Coordenades M�n (TRUE) o no (FALSE).
 uniform bool sw_material;	// Booleana que indica si el color del v�rtex ve del Material emission, ambient, diffuse, specular (TRUE) o del vector de color del v�rtex in_Color (FALSE)
@@ -109,6 +112,12 @@ bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 		vec3 origen = (directOccluders[indice].worldToLocal * vec4(origenMundo, 1.0)).xyz;
 		vec3 destino = (directOccluders[indice].worldToLocal * vec4(destinoMundo, 1.0)).xyz;
 		vec3 direccion = destino - origen;
+		bool origenDentro = all(lessThanEqual(abs(origen), directOccluders[indice].halfSize.xyz + vec3(1.0e-5)));
+		bool destinoDentro = all(lessThanEqual(abs(destino), directOccluders[indice].halfSize.xyz + vec3(1.0e-5)));
+		// Si el emisor ha atravesado una pared/caja, esta sigue bloqueando la luz
+		// que sale hacia el otro lado. El punto receptor dentro de la misma caja
+		// queda exento para no auto-ocluir la superficie que toca el emisor.
+		if (origenDentro && !destinoDentro) return true;
 		float entrada = 0.0;
 		float salida = 1.0;
 		bool interseca = true;
@@ -128,7 +137,7 @@ bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 			}
 		}
 		// No auto-sombrear el emisor ni la cara receptora que coincide con la caja.
-		if (interseca && entrada <= salida && salida > margenT && entrada > margenT && salida < 1.0 - margenT)
+		if (interseca && entrada <= salida && salida > margenT && salida < 1.0 - margenT)
 			return true;
 	}
 	return false;
@@ -146,6 +155,9 @@ bool segmentoBloqueadoParaRebote(vec3 origenMundo, vec3 destinoMundo)
 		vec3 origen = (indirectOccluders[indice].worldToLocal * vec4(origenMundo, 1.0)).xyz;
 		vec3 destino = (indirectOccluders[indice].worldToLocal * vec4(destinoMundo, 1.0)).xyz;
 		vec3 direccion = destino - origen;
+		bool origenDentro = all(lessThanEqual(abs(origen), indirectOccluders[indice].halfSize.xyz + vec3(1.0e-5)));
+		bool destinoDentro = all(lessThanEqual(abs(destino), indirectOccluders[indice].halfSize.xyz + vec3(1.0e-5)));
+		if (origenDentro && !destinoDentro) return true;
 		float entrada = 0.0;
 		float salida = 1.0;
 		bool interseca = true;
@@ -164,7 +176,7 @@ bool segmentoBloqueadoParaRebote(vec3 origenMundo, vec3 destinoMundo)
 				salida = min(salida, max(t0, t1));
 			}
 		}
-		if (interseca && entrada <= salida && salida > margenT && entrada > margenT && salida < 1.0 - margenT)
+		if (interseca && entrada <= salida && salida > margenT && salida < 1.0 - margenT)
 			return true;
 	}
 	return false;
@@ -175,6 +187,25 @@ vec3 phongModel(inout int numMat, inout float aValue)
 // ---- L68- Calcul variables previes
     //mat4 NormalMatrix = transpose(inverse(viewMatrix * modelMatrix));
     vec3 N = normalize(vertexNormalPV);
+    if (uHasNormalMap)
+    {
+        vec3 dp1 = dFdx(vertexPV);
+        vec3 dp2 = dFdy(vertexPV);
+        vec2 duv1 = dFdx(vertexTexCoord);
+        vec2 duv2 = dFdy(vertexTexCoord);
+        float determinant = duv1.x * duv2.y - duv1.y * duv2.x;
+        if (abs(determinant) > 1.0e-8)
+        {
+            vec3 tangent = (dp1 * duv2.y - dp2 * duv1.y) / determinant;
+            vec3 bitangent = (-dp1 * duv2.x + dp2 * duv1.x) / determinant;
+            tangent = normalize(tangent - N * dot(N, tangent));
+            bitangent = normalize(bitangent - N * dot(N, bitangent) - tangent * dot(tangent, bitangent));
+            if (dot(cross(tangent, bitangent), N) < 0.0) bitangent = -bitangent;
+            vec3 mapped = texture(uNormalMap, vertexTexCoord).rgb * 2.0 - 1.0;
+            mapped.xy *= clamp(uNormalMapStrength, 0.0, 1.0);
+            N = normalize(mat3(tangent, bitangent, N) * normalize(mapped));
+        }
+    }
     vec3 V = normalize(-vertexPV);
   
 // ---- L73- Multiples llums
@@ -276,10 +307,13 @@ vec3 phongModel(inout int numMat, inout float aValue)
             if (LightSource[i].position.w == 1.0)
             {
                 vec3 lightToFragment = vertexPV - samplePositionPV.xyz;
-                float distanceToLight = length(lightToFragment);
+                // Un fragmento puede coincidir con el LED o quedar dentro del
+                // modelo al tocar una superficie. Evitar normalize(0) mantiene
+                // deterministas la dirección difusa y la atenuación.
+                float distanceToLight = max(length(lightToFragment), 0.02);
                 sampleFatt = 1.0 / (LightSource[i].attenuation.x * distanceToLight * distanceToLight +
                     LightSource[i].attenuation.y * distanceToLight + LightSource[i].attenuation.z);
-                L = normalize(-lightToFragment);
+                L = -lightToFragment / distanceToLight;
             }
             else L = normalize(-samplePositionPV.xyz);
 
@@ -288,8 +322,12 @@ vec3 phongModel(inout int numMat, inout float aValue)
                 spotDot = dot(-L, spotDirectionPV);
                 if (spotDot > LightSource[i].spotCosCutoff)
                 {
-                    spotDot = smoothstep(LightSource[i].spotCosCutoff, LightSource[i].spotInnerCosCutoff, spotDot);
-                    sampleFatt *= pow(max(spotDot, 0.0), max(LightSource[i].spotExponent, 0.001));
+                    // For a handheld beam the inner cosine is 1.0, so the same
+                    // smooth profile falls continuously from the axis to the outer edge
+                    // instead of leaving a uniform bright core.
+                    float spotProfile = smoothstep(LightSource[i].spotCosCutoff,
+                        LightSource[i].spotInnerCosCutoff, spotDot);
+                    sampleFatt *= pow(max(spotProfile, 0.0), max(LightSource[i].spotExponent, 0.001));
                 }
                 else sampleFatt = 0.0;
             }

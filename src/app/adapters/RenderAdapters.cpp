@@ -164,6 +164,7 @@ void dibuixa_Escena()
 		.updatePhoneFlashlight = updatePhoneFlashlight,
 		.uploadPhoneFlashlight = uploadPhoneFlashlight,
 		.materialTexture = materialTexture,
+		.materialNormalTexture = materialNormalTexture,
 		.drawVrControllerRay = drawVrControllerRay,
 		.endGpuQuery = endGpuQuery,
 	});

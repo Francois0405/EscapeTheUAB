@@ -422,11 +422,13 @@
         "dirtScale": 0.44999998807907104,
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_ceiling_technical_v4.png",
+        "normalStrength": 0.14,
+        "normalTexture": "../textures/materials/OfficeCeiling001_1K-JPG_NormalGL.jpg",
+        "roughness": 1.0,
+        "texture": "../textures/materials/OfficeCeiling001_1K-JPG_Color.jpg",
         "tileSize": [
-          3.0,
-          2.4000000953674316
+          3.85,
+          3.85
         ]
       },
       "model": "../models/escape_pack/arquitectura/techo.obj",
@@ -465,11 +467,13 @@
         "dirtScale": 0.44999998807907104,
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "normalStrength": 0.26,
+        "normalTexture": "../textures/materials/white_plaster_02_nor_gl_1k.jpg",
+        "roughness": 0.96,
+        "texture": "../textures/materials/white_plaster_02_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
+          2.4,
+          2.4
         ]
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
@@ -521,11 +525,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -564,11 +569,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -627,11 +633,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -670,11 +677,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -713,11 +721,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -756,11 +765,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -799,11 +809,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -842,11 +853,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -885,11 +897,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -928,11 +941,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -971,11 +985,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1014,11 +1029,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1057,11 +1073,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1100,11 +1117,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1143,11 +1161,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1186,11 +1205,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1229,11 +1249,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1272,11 +1293,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1315,11 +1337,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1358,11 +1381,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1401,11 +1425,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1444,11 +1469,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1487,11 +1513,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1530,11 +1557,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1591,11 +1619,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -1995,11 +2024,13 @@
         "dirtScale": 0.44999998807907104,
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
-        "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "normalStrength": 0.26,
+        "normalTexture": "../textures/materials/white_plaster_02_nor_gl_1k.jpg",
+        "roughness": 0.96,
+        "texture": "../textures/materials/white_plaster_02_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
+          2.4,
+          2.4
         ]
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
@@ -2039,11 +2070,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -3019,11 +3051,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -3250,11 +3283,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -4247,11 +4281,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -4290,11 +4325,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.9,
+          1.9
+        ],
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5139,11 +5175,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5182,11 +5219,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5225,11 +5263,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5268,11 +5307,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5311,11 +5351,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5354,11 +5395,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5397,11 +5439,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5440,11 +5483,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5483,11 +5527,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5526,11 +5571,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5569,11 +5615,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5612,11 +5659,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5655,11 +5703,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5698,11 +5747,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5741,11 +5791,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5784,11 +5835,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5827,11 +5879,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5870,11 +5923,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5913,11 +5967,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5956,11 +6011,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -5999,11 +6055,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -6042,11 +6099,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -6085,11 +6143,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -6128,11 +6187,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -6171,11 +6231,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -6214,11 +6275,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -6257,11 +6319,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -6300,11 +6363,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -6343,11 +6407,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
@@ -6386,11 +6451,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {

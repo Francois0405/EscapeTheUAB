@@ -198,6 +198,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 				continue;
 			}
 			const GLuint texturaOverride = ctx.materialTexture(obj.material);
+			const GLuint mapaNormal = ctx.materialNormalTexture(obj.material);
 			const float rugosidad = std::clamp(obj.material.roughness, 0.0f, 1.0f);
 			const float brilloPhong = 4.0f + std::pow(1.0f - rugosidad, 4.0f) * 124.0f;
 			it->second->SetInstanceMaterialOverride(texturaOverride, obj.material.presente ? brilloPhong : -1.0f);
@@ -209,6 +210,13 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtStrength"), obj.material.dirtStrength);
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtScale"), obj.material.dirtScale);
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtSeed"), obj.material.dirtSeed);
+			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uNormalMap"), 1);
+			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uHasNormalMap"), mapaNormal ? GL_TRUE : GL_FALSE);
+			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uNormalMapStrength"),
+				obj.material.presente ? obj.material.normalStrength : 1.0f);
+			glActiveTexture(GL_TEXTURE1);
+			glBindTexture(GL_TEXTURE_2D, mapaNormal);
+			glActiveTexture(GL_TEXTURE0);
 			const float emisionLuminaria = obj.luz.presente
 				? (obj.luz.encendida && ctx.labLampsEnabled ? 1.0f : 0.0f) : 1.0f;
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), emisionLuminaria);
