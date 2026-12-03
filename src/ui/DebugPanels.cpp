@@ -144,6 +144,10 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 		ImGui::SliderFloat("Recuperacion / s", &pm.recoveryPerSecond, 1.0f, 100.0f, "%.1f");
 		ImGui::SliderFloat("Retardo de recuperacion (s)", &pm.retardoRecuperacion, 0.0f, 5.0f, "%.2f");
 		ImGui::SliderFloat("Minimo tras agotarse", &pm.minimoTrasAgotarse, 0.0f, 100.0f, "%.0f");
+		ImGui::SeparatorText("Cordura");
+		ImGui::SliderFloat("Duracion de cordura (s)", &context.sanityDegradationDurationSeconds,
+			10.0f, 900.0f, "%.0f");
+		ImGui::TextUnformatted("Tiempo total hasta llegar a 0 %; el cambio se aplica al instante.");
 		ImGui::SeparatorText("Balanceo de camara y movil");
 		ImGui::SliderFloat("Intensidad global", &pb.multiplicador, 0.0f, 3.0f, "%.2f");
 		ImGui::SliderFloat("Amplitud caminar (m)", &pb.amplitudCaminar, 0.0f, 0.05f, "%.4f");

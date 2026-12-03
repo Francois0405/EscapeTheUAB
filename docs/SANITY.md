@@ -45,13 +45,14 @@ no incluye cabeceras de estado de `app`.
    `clamp(1 - elapsed / duration, 0, 1)`: 1 es cordura plena y 0 es cordura agotada.
    `Percent()` lo expresa de 0 a 100 y `Insanity()` invierte la fraccion.
 4. Si la duracion configurada es cero o negativa, los calculos usan un minimo de 0,001 s.
-   La configuracion predeterminada es `SANITY_DEGRADATION_DURATION = 60.0f`.
+   La configuracion predeterminada es `SANITY_DEGRADATION_DURATION = 900.0f`.
 5. Al pasar del menu principal a PLAYING se llama a `Reset()` en ambos sistemas. Al salir
    de PLAYING (incluida la pausa) dejan de avanzar.
 
 `Settings` contiene la duracion, la opacidad maxima del tinte rojo, el angulo maximo del
-temblor y su velocidad. Son parametros de la logica; no existe un panel de depuracion de
-Sanity ni persistencia propia de estos ajustes.
+temblor y su velocidad. La duracion predeterminada es 900 segundos y se puede cambiar en F1,
+dentro de «Movimiento FPS», entre 10 y 900 segundos; el ajuste se aplica inmediatamente y
+define el tiempo total desde el inicio de la partida. No se persiste al cerrar el juego.
 
 ## Efectos
 

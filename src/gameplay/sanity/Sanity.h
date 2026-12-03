@@ -9,7 +9,7 @@
 namespace sanity
 {
 	// Segundos que tarda la cordura en pasar de 100 % a 0 %.
-	inline constexpr float SANITY_DEGRADATION_DURATION = 60.0f;
+	inline constexpr float SANITY_DEGRADATION_DURATION = 900.0f;
 
 	// Mayor salto de tiempo que se acepta por fotograma (un tirón de ventana no consume cordura de golpe).
 	inline constexpr float kMaxFrameDelta = 0.5f;

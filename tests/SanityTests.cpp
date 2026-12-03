@@ -27,6 +27,7 @@ namespace
 int main()
 {
 	sanity::SanitySystem system;
+	Check(Near(system.settings.degradationDuration, 900.0f), "default sanity duration is 900 seconds");
 	Check(Near(system.Fraction(), 1.0f) && Near(system.Percent(), 100.0f), "starts at full sanity");
 	Check(Near(system.TintAlpha(), 0.0f), "no tint at full sanity");
 	Check(system.CameraShake().yaw == 0.0f && system.CameraShake().pitch == 0.0f,
@@ -49,6 +50,10 @@ int main()
 	Check(Near(system.Fraction(), 0.0f) && Near(system.Percent(), 0.0f), "sanity reaches zero at its duration");
 	system.Reset();
 	Check(Near(system.Fraction(), 1.0f), "reset restores full sanity");
+
+	system.settings.degradationDuration = 2.0f;
+	system.Update(0.5f);
+	Check(Near(system.Fraction(), 0.75f), "changing duration immediately recalculates the current sanity");
 
 	system.settings.degradationDuration = 0.0f;
 	system.Update(0.5f);

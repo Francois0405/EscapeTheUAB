@@ -135,6 +135,7 @@ namespace runtimeui
 		float& hirityVoiceVolume;
 		float& hirityAmbientInterval;
 		std::function<void()> resetTutorial;
+		float& sanityDegradationDurationSeconds;
 	};
 
 	struct FrameContext
