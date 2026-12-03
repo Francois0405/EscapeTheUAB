@@ -1,6 +1,7 @@
 #include "framework.h"
 #include "objLoader.h"
 #include "src/scene/HirityFaceModelLoader.h"
+#include "src/scene/LoadDiagnostics.h"
 #include "src/scene/ObjTextureCache.h"
 #include "src/rendering/GlbDrawing.h"
 #include <SOIL2.h>
@@ -1036,9 +1037,13 @@ int main()
         const auto afterSecond = scene::objtextures::GetCacheStats();
 
         if (!firstLoaded || !secondLoaded ||
+            afterFirst.requests - before.requests != 2 ||
+            afterFirst.actualLoads - before.actualLoads != 2 ||
             afterFirst.misses - before.misses != 2 ||
             afterFirst.uniqueLoaded - before.uniqueLoaded != 2 ||
             afterFirst.estimatedBytes <= before.estimatedBytes ||
+            afterSecond.requests - afterFirst.requests != 2 ||
+            afterSecond.actualLoads != afterFirst.actualLoads ||
             afterSecond.hits - afterFirst.hits != 2 ||
             afterSecond.misses != afterFirst.misses ||
             afterSecond.uniqueLoaded != afterFirst.uniqueLoaded ||
@@ -1081,6 +1086,7 @@ int main()
         std::unordered_map<std::string, std::unique_ptr<COBJModel>> models;
         std::array<bool, 13> attempted{};
         const auto before = scene::objtextures::GetCacheStats();
+        const auto diagnosticsBefore = scene::load_diagnostics::GetStats();
 
         if (!scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, 10) ||
             models.size() != 1 || !models.contains("hirity/10") || !attempted[10] ||
@@ -1102,12 +1108,20 @@ int main()
         }
         const auto loadedCount = models.size();
         const auto loadedStats = scene::objtextures::GetCacheStats();
+        const auto variantDiagnostics = scene::load_diagnostics::GetStats();
+        bool variantTimingsRecorded =
+            variantDiagnostics.hirityVariantLoads - diagnosticsBefore.hirityVariantLoads == 13;
+        for (const auto& variant : variantDiagnostics.hirityVariants)
+            variantTimingsRecorded = variantTimingsRecorded &&
+                variant.attempts == 1 && variant.successfulLoads == 1 && variant.lastLoadMs > 0.0;
         if (loadedCount != 13 ||
+            !variantTimingsRecorded ||
             !scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, 10) ||
             models.size() != loadedCount ||
-            scene::objtextures::GetCacheStats().activeReferences != loadedStats.activeReferences)
+            scene::objtextures::GetCacheStats().activeReferences != loadedStats.activeReferences ||
+            scene::load_diagnostics::GetStats().hirityVariantLoads != variantDiagnostics.hirityVariantLoads)
         {
-            std::cerr << "FALLO: las variantes ya cargadas deben reutilizarse sin adquirir texturas otra vez.\n";
+            std::cerr << "FALLO: las variantes cargadas deben registrar su tiempo y reutilizarse sin nuevas cargas.\n";
             ++failures;
         }
 
@@ -1121,6 +1135,26 @@ int main()
         if (scene::objtextures::GetCacheStats().activeReferences != before.activeReferences)
         {
             std::cerr << "FALLO: liberar todas las variantes debe liberar sus referencias a texturas.\n";
+            ++failures;
+        }
+    }
+    {
+        const auto before = scene::load_diagnostics::GetStats();
+        {
+            scene::load_diagnostics::ScopedSceneLoad load("diagnostics-test-scene");
+            scene::load_diagnostics::RecordObjModelRequested();
+            scene::load_diagnostics::RecordObjModelLoaded();
+            scene::load_diagnostics::RecordObjModelRequested();
+            scene::load_diagnostics::RecordObjModelReused();
+            load.SetSucceeded();
+        }
+        const auto after = scene::load_diagnostics::GetStats();
+        if (after.sceneLoadAttempts != before.sceneLoadAttempts + 1 ||
+            after.sceneLoadSuccesses != before.sceneLoadSuccesses + 1 ||
+            after.lastScene.path != "diagnostics-test-scene" || !after.lastScene.succeeded ||
+            after.lastScene.objRequests != 2 || after.lastScene.objLoads != 1 || after.lastScene.objReuses != 1)
+        {
+            std::cerr << "FALLO: el resumen de diagnostico de carga de escena debe conservar tiempos y contadores.\n";
             ++failures;
         }
     }

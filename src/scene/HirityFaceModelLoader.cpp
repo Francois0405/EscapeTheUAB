@@ -1,6 +1,9 @@
 #include "src/legacy_vgi/framework.h"
 #include "src/scene/objLoader.h"
 #include "src/scene/HirityFaceModelLoader.h"
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+#include "src/scene/LoadDiagnostics.h"
+#endif
 
 #include <cstdio>
 #include <iostream>
@@ -19,6 +22,9 @@ namespace scene::hirity
 		if (models.contains(key)) return true;
 		if (attempted[static_cast<std::size_t>(variant)]) return false;
 		attempted[static_cast<std::size_t>(variant)] = true;
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+		load_diagnostics::ScopedHirityVariantLoad loadDiagnostics(variant);
+#endif
 
 		char name[32];
 		std::snprintf(name, sizeof(name), "face_%02d.obj", variant);
@@ -39,6 +45,9 @@ namespace scene::hirity
 			return false;
 		}
 		models.emplace(key, std::move(model));
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+		loadDiagnostics.SetSucceeded();
+#endif
 		return true;
 	}
 }

@@ -77,58 +77,66 @@ bool NormalizeObjTexturePath(const char* filename, fs::path& normalizedPath, std
 	return true;
 }
 
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 std::uint64_t EstimateObjTextureBytes(GLuint textureId)
 {
 	GLint previousTexture = 0;
 	glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
 	glBindTexture(GL_TEXTURE_2D, textureId);
 
-	std::uint64_t bytes = 0;
-	for (GLint level = 0; level < 32; ++level)
+	GLint width = 0;
+	GLint height = 0;
+	GLint internalFormat = 0;
+	glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
+	glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
+	glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &internalFormat);
+
+	std::uint64_t bitsPerPixel = 32;
+	switch (internalFormat)
 	{
-		GLint width = 0;
-		GLint height = 0;
-		glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_WIDTH, &width);
-		glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_HEIGHT, &height);
-		if (width <= 0 || height <= 0) break;
+	case GL_R8: bitsPerPixel = 8; break;
+	case GL_RG8: bitsPerPixel = 16; break;
+	case GL_RGB8:
+	case GL_SRGB8: bitsPerPixel = 24; break;
+	case GL_RGB5_A1:
+	case GL_RGBA4: bitsPerPixel = 16; break;
+	case GL_COMPRESSED_RGB_S3TC_DXT1_EXT:
+	case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT: bitsPerPixel = 4; break;
+	case GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
+	case GL_COMPRESSED_RGBA_S3TC_DXT5_EXT: bitsPerPixel = 8; break;
+	default: break;
+	}
 
-		GLint compressed = GL_FALSE;
-		glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_COMPRESSED, &compressed);
-		if (compressed == GL_TRUE)
-		{
-			GLint imageBytes = 0;
-			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_COMPRESSED_IMAGE_SIZE, &imageBytes);
-			if (imageBytes > 0) bytes += static_cast<std::uint64_t>(imageBytes);
-		}
-		else
-		{
-			GLint redBits = 0, greenBits = 0, blueBits = 0, alphaBits = 0;
-			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_RED_SIZE, &redBits);
-			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_GREEN_SIZE, &greenBits);
-			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_BLUE_SIZE, &blueBits);
-			glGetTexLevelParameteriv(GL_TEXTURE_2D, level, GL_TEXTURE_ALPHA_SIZE, &alphaBits);
-			const GLint bitsPerPixel = redBits + greenBits + blueBits + alphaBits;
-			const std::uint64_t bytesPerPixel = bitsPerPixel > 0
-				? static_cast<std::uint64_t>((bitsPerPixel + 7) / 8) : 4;
-			bytes += static_cast<std::uint64_t>(width) * static_cast<std::uint64_t>(height) * bytesPerPixel;
-		}
-
-		if (width == 1 && height == 1) break;
+	std::uint64_t bytes = 0;
+	for (GLint mipWidth = width, mipHeight = height;
+		mipWidth > 0 && mipHeight > 0;
+		mipWidth = std::max(1, mipWidth / 2), mipHeight = std::max(1, mipHeight / 2))
+	{
+		const std::uint64_t pixels = static_cast<std::uint64_t>(mipWidth) *
+			static_cast<std::uint64_t>(mipHeight);
+		bytes += (pixels * bitsPerPixel + 7) / 8;
+		if (mipWidth == 1 && mipHeight == 1) break;
 	}
 
 	glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
 	return bytes;
 }
+#endif
 
 GLuint AcquireObjTexture(const char* filename)
 {
 	auto& cache = GetObjTextureCache();
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+	++cache.stats.requests;
+#endif
 	fs::path normalizedPath;
 	std::string key;
 	if (!NormalizeObjTexturePath(filename, normalizedPath, key))
 	{
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 		++cache.stats.misses;
 		++cache.stats.loadFailures;
+#endif
 		std::cerr << "Ruta de textura OBJ vacia o invalida.\n";
 		return 0;
 	}
@@ -136,21 +144,29 @@ GLuint AcquireObjTexture(const char* filename)
 	const auto cached = cache.texturesByPath.find(key);
 	if (cached != cache.texturesByPath.end())
 	{
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 		++cache.stats.hits;
+#endif
 		++cached->second.references;
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 		++cache.stats.activeReferences;
+#endif
 		glBindTexture(GL_TEXTURE_2D, cached->second.id);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 		return cached->second.id;
 	}
 
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 	++cache.stats.misses;
+#endif
 	const std::string uploadPath = normalizedPath.string();
 	FILE* file = nullptr;
 	if (fopen_s(&file, uploadPath.c_str(), "rb") != 0)
 	{
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 		++cache.stats.loadFailures;
+#endif
 		std::cerr << "No se pudo abrir la textura OBJ: " << uploadPath << '\n';
 		return 0;
 	}
@@ -163,7 +179,9 @@ GLuint AcquireObjTexture(const char* filename)
 		SOIL_FLAG_MIPMAPS | SOIL_FLAG_DDS_LOAD_DIRECT | SOIL_FLAG_INVERT_Y);
 	if (textureId == 0)
 	{
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 		++cache.stats.loadFailures;
+#endif
 		std::cerr << "SOIL no pudo cargar la textura OBJ: " << uploadPath << '\n';
 		return 0;
 	}
@@ -172,12 +190,19 @@ GLuint AcquireObjTexture(const char* filename)
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 	const std::uint64_t estimatedBytes = EstimateObjTextureBytes(textureId);
+#else
+	const std::uint64_t estimatedBytes = 0;
+#endif
 	cache.texturesByPath.emplace(key, CachedObjTexture{ textureId, 1, estimatedBytes });
 	cache.keysByTextureId.emplace(textureId, key);
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+	++cache.stats.actualLoads;
 	++cache.stats.activeReferences;
 	++cache.stats.uniqueLoaded;
 	cache.stats.estimatedBytes += estimatedBytes;
+#endif
 	return textureId;
 }
 
@@ -199,12 +224,16 @@ void ReleaseObjTexture(GLuint textureId)
 	}
 
 	--cached->second.references;
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 	--cache.stats.activeReferences;
+#endif
 	if (cached->second.references != 0) return;
 
 	glDeleteTextures(1, &cached->second.id);
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 	cache.stats.estimatedBytes -= cached->second.estimatedBytes;
 	--cache.stats.uniqueLoaded;
+#endif
 	cache.texturesByPath.erase(cached);
 	cache.keysByTextureId.erase(key);
 }

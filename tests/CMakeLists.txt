@@ -227,6 +227,7 @@ target_include_directories(ObjLoaderTests PRIVATE
 )
 target_compile_definitions(ObjLoaderTests PRIVATE
 	GLM_ENABLE_EXPERIMENTAL
+	ENTORNVGI_LOAD_DIAGNOSTICS=1
 	ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}"
 )
 target_link_libraries(ObjLoaderTests PRIVATE

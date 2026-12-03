@@ -252,6 +252,9 @@ compatibilidad. Los cambios visuales no pasan por la red. Más en
   solo el host puede editar. [../EDITOR_PAREDES_PUERTAS.md](../EDITOR_PAREDES_PUERTAS.md).
 - **Escenas:** `assets/scenes/*.json` (`objects`, `animated`, `architecture`, `playerSpawn`,
   `indirectLighting`). La carga es transaccional.
+- **Diagnóstico de carga (Debug):** la ventana ImGui «Diagnostico de carga» y los logs `[LoadDiag]` muestran
+  tiempos por escena/variante de Hirity, reutilización OBJ, solicitudes/aciertos/cargas OBJ/MTL y memoria
+  estimada con mipmaps. La estimación no mide memoria GPU; no se compila en Release.
 - **Audio:** `AudioManager::playOneShot` devuelve un identificador; `isPlaying`, `playbackCursorSeconds` y
   `stopOneShot` actúan sobre él. El audio no se detiene en pausa.
 - **Subtítulos:** `SubtitleManager` recibe cada reproducción real y muestra la de mayor prioridad mientras

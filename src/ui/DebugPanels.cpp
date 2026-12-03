@@ -19,7 +19,10 @@
 #include "src/physics/PhysicsWorld.h"
 #include "src/rendering/RenderMetrics.h"
 #include "src/rendering/RetroSettings.h"
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+#include "src/scene/LoadDiagnostics.h"
 #include "src/scene/ObjTextureCache.h"
+#endif
 #include "src/scene/SceneLoader.h"
 #include "src/vr/OpenXRManager.h"
 
@@ -122,14 +125,15 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 		if (ImGui::Button("Rellenar estamina")) playerMovement.Reset();
 		ImGui::Checkbox("Mostrar FPS en esquina superior derecha", &showFpsCounter);
 		ImGui::Checkbox("Renderizado optimizado (frustum culling)", &optimizedRendering);
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 		const auto textureCache = scene::objtextures::GetCacheStats();
-		ImGui::Text("Cache OBJ: aciertos %llu | fallos %llu | errores de carga %llu",
-			static_cast<unsigned long long>(textureCache.hits),
-			static_cast<unsigned long long>(textureCache.misses),
-			static_cast<unsigned long long>(textureCache.loadFailures));
-		ImGui::Text("Texturas unicas: %zu | referencias: %zu | memoria estimada: %.1f MiB",
-			textureCache.uniqueLoaded, textureCache.activeReferences,
-			static_cast<double>(textureCache.estimatedBytes) / (1024.0 * 1024.0));
+		ImGui::Text("Cache OBJ: solicitudes %llu | cargas reales %llu | aciertos %llu",
+			static_cast<unsigned long long>(textureCache.requests),
+			static_cast<unsigned long long>(textureCache.actualLoads),
+			static_cast<unsigned long long>(textureCache.hits));
+		ImGui::Text("Texturas OBJ activas: %zu | referencias: %zu",
+			textureCache.uniqueLoaded, textureCache.activeReferences);
+#endif
 		ImGui::Checkbox("Instrumentacion de render", &renderMetrics::enabled);
 		if (renderMetrics::enabled)
 		{
@@ -329,6 +333,56 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 		ImGui::Text("estado: %s", fallingCubeDemo.CubeAtRest() ? "en reposo (dormido)" : "en movimiento");
 	}
 	ImGui::End();
+
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+	ImGui::Begin("Diagnostico de carga");
+	const auto loadStats = scene::load_diagnostics::GetStats();
+	const auto textureStats = scene::objtextures::GetCacheStats();
+	if (loadStats.sceneLoadAttempts == 0)
+		ImGui::TextUnformatted("Todavia no se ha cargado ninguna escena.");
+	else
+	{
+		const auto& last = loadStats.lastScene;
+		ImGui::TextWrapped("Ultima escena: %s (%s)", last.path.c_str(),
+			last.succeeded ? "correcta" : "fallida");
+		ImGui::Text("Tiempo ultima escena: %.3f ms | media: %.3f ms | intentos: %llu",
+			last.elapsedMs,
+			loadStats.totalSceneLoadMs / static_cast<double>(loadStats.sceneLoadAttempts),
+			static_cast<unsigned long long>(loadStats.sceneLoadAttempts));
+		ImGui::Text("OBJ en ultima escena: solicitados %llu | cargados %llu | reutilizados %llu",
+			static_cast<unsigned long long>(last.objRequests),
+			static_cast<unsigned long long>(last.objLoads),
+			static_cast<unsigned long long>(last.objReuses));
+		ImGui::Text("Texturas OBJ/MTL en ultima escena: solicitadas %llu | cargas reales %llu | aciertos cache %llu",
+			static_cast<unsigned long long>(last.textureRequests),
+			static_cast<unsigned long long>(last.textureLoads),
+			static_cast<unsigned long long>(last.textureHits));
+		ImGui::Text("Variantes Hirity cargadas en ultima escena: %llu",
+			static_cast<unsigned long long>(last.hirityVariantLoads));
+	}
+	std::size_t hirityVariantsLoaded = 0;
+	for (const auto& variant : loadStats.hirityVariants)
+		if (variant.successfulLoads > 0) ++hirityVariantsLoaded;
+	ImGui::Text("Variantes Hirity distintas cargadas: %zu/13 (cargas acumuladas: %llu)",
+		hirityVariantsLoaded, static_cast<unsigned long long>(loadStats.hirityVariantLoads));
+	ImGui::Text("Texturas OBJ/MTL activas: %zu | memoria estimada con mipmaps: %.2f MiB",
+		textureStats.uniqueLoaded, static_cast<double>(textureStats.estimatedBytes) / (1024.0 * 1024.0));
+	ImGui::TextWrapped("La memoria OBJ/MTL es una estimacion a partir de dimensiones/formato y mipmaps, no una medicion de memoria GPU.");
+	if (ImGui::TreeNode("Tiempos de carga por variante Hirity"))
+	{
+		for (std::size_t i = 0; i < loadStats.hirityVariants.size(); ++i)
+		{
+			const auto& variant = loadStats.hirityVariants[i];
+			if (variant.attempts == 0) continue;
+			ImGui::Text("Variante %02zu: ultima %.3f ms | total %.3f ms | cargas correctas %llu/%llu",
+				i, variant.lastLoadMs, variant.totalLoadMs,
+				static_cast<unsigned long long>(variant.successfulLoads),
+				static_cast<unsigned long long>(variant.attempts));
+		}
+		ImGui::TreePop();
+	}
+	ImGui::End();
+#endif
 
 	ImGui::Begin("Objetos animados GLB");
 	ImGui::Text("Objetos animados GLB (Blender)");

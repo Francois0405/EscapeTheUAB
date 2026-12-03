@@ -153,6 +153,9 @@ set(IMGUI_SOURCES
 
 add_executable(EntornVGI ${ENTORNVGI_SOURCES} ${IMGUI_SOURCES})
 target_sources(EntornVGI PRIVATE "${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}")
+target_compile_definitions(EntornVGI PRIVATE
+	"$<$<CONFIG:Debug>:ENTORNVGI_LOAD_DIAGNOSTICS=1>"
+)
 if(ENTORNVGI_MESHOPT_TARGET)
     target_link_libraries(EntornVGI PRIVATE ${ENTORNVGI_MESHOPT_TARGET})
     target_compile_definitions(EntornVGI PRIVATE ENTORNVGI_HAS_MESHOPTIMIZER=1)
