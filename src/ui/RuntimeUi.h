@@ -15,6 +15,7 @@ struct SceneObject;
 namespace animation { struct Playback; }
 namespace physics { class FallingCubeDemo; class PhysicsScene; class PhysicsWorld; }
 namespace fps { class CameraBob; class StaminaBar; class PlayerMovement; }
+namespace sanity { class SanitySystem; class SanityEffects; }
 namespace glb { struct AnimatedScene; }
 namespace game { class HiritiAnimator; }
 namespace netgame { class NetworkGame; struct NetworkConfig; }
@@ -50,6 +51,8 @@ namespace runtimeui
 		const bool& showPickupNotice;
 		const bool& retroHudEnabled;
 		std::function<const char*()> tutorialPrompt;
+		const sanity::SanitySystem& sanitySystem;
+		const sanity::SanityEffects& sanityEffects;
 	};
 
 	struct MenuContext

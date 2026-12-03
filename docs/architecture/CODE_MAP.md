@@ -5,6 +5,7 @@ Documento de referencia sobre el código **actual**. Si discrepa del código, ma
 | Para | Documento |
 |---|---|
 | Dónde está cada cosa y cómo funciona | este |
+| Ciclo, lógica y efectos de Sanity | [../SANITY.md](../SANITY.md) |
 | Paneles ImGui | [UI_PANELS.md](UI_PANELS.md) |
 | Pulido de experiencia de escritorio | [../desktop-ux-polish/PLAN.md](../desktop-ux-polish/PLAN.md), [TASKS.md](../desktop-ux-polish/TASKS.md), [VALIDATION.md](../desktop-ux-polish/VALIDATION.md) |
 | Estado y validación del trabajo visual retro | [../midnight-hoops/TASKS.md](../midnight-hoops/TASKS.md), [VALIDATION.md](../midnight-hoops/VALIDATION.md) |
@@ -74,6 +75,7 @@ Resto de `app/`: `input/` (`KeyboardInput`, `MouseInput`, `CursorCapture`), `ren
 | Carpeta | Archivos y función |
 |---|---|
 | `gameplay/player/` | `FpsMovement.h` (velocidad, estamina, balanceo; puro), `PlayerRuntime.*` (cámara y cápsula) |
+| `gameplay/sanity/` | `Sanity.h` (degradación y efectos derivados), `SanityEffects.h` (eventos visuales temporizados) |
 | `gameplay/interaction/` | `InteractionRuntime.*` (objetivo, coger, soltar, lanzar, puertas), `ThrowCharge.h` (tiempos y velocidades) |
 | `gameplay/hirity/` | `HiritiRuntime.*`, `HiritiDirector.*` (diálogos, caras, tutorial; compartido con Quest), `HiritiAnimation.h` (mirada, seguimiento, reaparición), `HiritiAudioTimer.h`, `HiritiSoundVolume.h` |
 | `scene/` | `SceneLoader.*` (JSON → datos), `SceneRuntime.*` (carga transaccional), `escena.*` (dibujo VGI), `objLoader.*` |

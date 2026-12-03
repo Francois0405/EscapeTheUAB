@@ -317,6 +317,12 @@ target_include_directories(MovimientoFPSTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(MovimientoFPSTests PRIVATE cxx_std_20)
 add_test(NAME MovimientoFPSTests COMMAND MovimientoFPSTests)
 
+# Sanity degradation, bounded camera shake and timed visual events (without a window or OpenGL).
+add_executable(SanityTests SanityTests.cpp)
+target_include_directories(SanityTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(SanityTests PRIVATE cxx_std_20)
+add_test(NAME SanityTests COMMAND SanityTests)
+
 # Formula de escala logica y DPI de la interfaz, sin ventana ni contexto OpenGL.
 add_executable(EscalaUITests EscalaUITests.cpp)
 target_include_directories(EscalaUITests PRIVATE ${PROJECT_SOURCE_DIR})

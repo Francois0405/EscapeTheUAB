@@ -135,7 +135,7 @@ void draw_Menu_ImGui()
 			[]() -> const char* { return currentInteractionTarget.accion == InteractionAction::None
 				? nullptr : currentInteractionTarget.texto; },
 			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled,
-			[] { return gameplayTutorialPrompt(); } },
+			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; } },

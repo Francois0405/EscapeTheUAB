@@ -73,6 +73,7 @@ RuntimeRenderer& runtimeRenderer()
 		.dibuixa_Escena = [] { dibuixa_Escena(); },
 		.Barra_Estat = [] { Barra_Estat(); },
 		.cameraVisualOffset = [] { return cameraVisualOffset(); },
+		.cameraSanityLookOffset = [] { return cameraSanityLookOffset(); },
 		.piesJugador = [] { return physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : feetPositionFromCamera(); },
 		.alturaOjosJugador = [] { return physicsWorld.PlayerEyeHeight(); },
 		.cinematicMenuCameraActive = [] { return currentGameState == GAME_STATE_MAIN_MENU; }
@@ -137,6 +138,10 @@ void dibuixa_Escena()
 		.showHeldViewModel = retroSettings.heldViewModel && currentGameState != GAME_STATE_MAIN_MENU && !stereoTestMode && !openXrManager.IsSessionRunning(),
 		.fogDensity = retro::IsActive(retroSettings, sceneEditor.IsEnabled(), stereoTestMode,
 			openXrManager.IsSessionRunning()) ? retroSettings.fogDensity : 0.0f,
+		// Deformacion por cordura: solo en la vista de juego de escritorio (no editor, F2 ni OpenXR).
+		.sanityInsanity = (currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !stereoTestMode &&
+			!openXrManager.IsSessionRunning()) ? sanitySystem.Insanity() : 0.0f,
+		.sanityTime = static_cast<float>(std::fmod(glfwGetTime(), 1000.0)),
 		.showPhone = showPhone && currentGameState != GAME_STATE_MAIN_MENU,
 		.phoneOBJ = phoneOBJ,
 		.phoneScale = phoneScale,
