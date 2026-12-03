@@ -1,0 +1,29 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "macos-debug-local",
+            "inherits": "macos-debug",
+            "environment": {
+                "VCPKG_ROOT": "/Users/carlosmoralesartes/vcpkg"
+            }
+        },
+        {
+            "name": "macos-release-local",
+            "inherits": "macos-release",
+            "environment": {
+                "VCPKG_ROOT": "/Users/carlosmoralesartes/vcpkg"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "macos-debug-local",
+            "configurePreset": "macos-debug-local"
+        },
+        {
+            "name": "macos-release-local",
+            "configurePreset": "macos-release-local"
+        }
+    ]
+}
