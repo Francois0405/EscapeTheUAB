@@ -229,6 +229,9 @@ namespace editor
 					if (objeto.puzzle.tipo == physics::PuzzleType::SlidingPuzzle) {
 						(*entrada)["puzzle"] = {{"type", "slidingPuzzle"}};
 					}
+					else if (objeto.puzzle.tipo == physics::PuzzleType::chem) {
+						(*entrada)["puzzle"] = {{"type", "chem"}};
+					}
 					else {
 						entrada->erase("puzzle");
 					}
@@ -345,6 +348,9 @@ namespace editor
 				};
 				if (objeto.puzzle.tipo == physics::PuzzleType::SlidingPuzzle) {
 					nueva["puzzle"] = { {"type", "slidingPuzzle"} };
+				}
+				if (objeto.puzzle.tipo == physics::PuzzleType::chem) {
+					nueva["puzzle"] = { {"type", "chem"} };
 				}
 				if (objeto.permitirPenetracionArquitectura) nueva["allowArchitecturePenetration"] = true;
 				if (objeto.luz.presente)

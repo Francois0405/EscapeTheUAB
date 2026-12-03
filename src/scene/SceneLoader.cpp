@@ -442,6 +442,9 @@ namespace
         else if (tipo == "slidingPuzzle") {
             puzzle.tipo = physics::PuzzleType::SlidingPuzzle;
         }
+        else if (tipo == "chem") {
+            puzzle.tipo = physics::PuzzleType::chem;
+        }
         else {
             error = ctx + ".type debe ser \"none\" o \"slidingPuzzle\".";
             return false;
