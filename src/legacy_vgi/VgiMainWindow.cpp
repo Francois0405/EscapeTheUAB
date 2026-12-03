@@ -9,7 +9,7 @@
 // Demonstrate most Dear ImGui features (this is big function!)
 // You may execute this function to experiment with the UI and understand what it does.
 // You may then search for keywords in the code when you are interested by a specific feature.
-void ShowEntornVGIWindow(bool* p_open)
+void ShowEntornVGIWindow(bool* p_open, bool embedded)
 {
 	int i = 0; // Variable per a menús de selecció.
 	static int selected = -1;
@@ -36,7 +36,7 @@ void ShowEntornVGIWindow(bool* p_open)
 // Examples Apps (accessible from the "Examples" menu)
 	//static bool show_window_about = false;
 
-	if (show_window_about)       ShowAboutWindow(&show_window_about);
+	if (!embedded && show_window_about) ShowAboutWindow(&show_window_about);
 
 /*
 	if (show_app_main_menu_bar)       ShowExampleAppMainMenuBar();
@@ -61,15 +61,15 @@ void ShowEntornVGIWindow(bool* p_open)
 	static bool show_app_about = false;
 	static bool show_app_style_editor = false;
 
-	if (show_app_metrics)
+	if (!embedded && show_app_metrics)
 		ImGui::ShowMetricsWindow(&show_app_metrics);
-	if (show_app_debug_log)
+	if (!embedded && show_app_debug_log)
 		ImGui::ShowDebugLogWindow(&show_app_debug_log);
-	if (show_app_stack_tool)
+	if (!embedded && show_app_stack_tool)
 		ImGui::ShowStackToolWindow(&show_app_stack_tool);
-	if (show_app_about)
+	if (!embedded && show_app_about)
 		ImGui::ShowAboutWindow(&show_app_about);
-	if (show_app_style_editor)
+	if (!embedded && show_app_style_editor)
 	{	ImGui::Begin("Dear ImGui Style Editor", &show_app_style_editor);
 		ImGui::ShowStyleEditor();
 		ImGui::End();
@@ -103,12 +103,15 @@ void ShowEntornVGIWindow(bool* p_open)
 
 // We specify a default position/size in case there's no data in the .ini file.
 // We only do it to make the demo applications a little more welcoming, but typically this isn't required.
-	const ImGuiViewport* main_viewport = ImGui::GetMainViewport();
-	ImGui::SetNextWindowPos(ImVec2(main_viewport->WorkPos.x + 650, main_viewport->WorkPos.y + 20), ImGuiCond_FirstUseEver);
-	ImGui::SetNextWindowSize(ImVec2(550, 680), ImGuiCond_FirstUseEver);
+	if (!embedded)
+	{
+		const ImGuiViewport* main_viewport = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(ImVec2(main_viewport->WorkPos.x + 650, main_viewport->WorkPos.y + 20), ImGuiCond_FirstUseEver);
+		ImGui::SetNextWindowSize(ImVec2(550, 680), ImGuiCond_FirstUseEver);
+	}
 
 // Main body of the Demo window starts here.
-	if (!ImGui::Begin("EntornVGI Menu", p_open, window_flags))
+	if (!embedded && !ImGui::Begin("EntornVGI Menu", p_open, window_flags))
 		{	// Early out if the window is collapsed, as an optimization.
 			ImGui::End();
 			return;
@@ -137,6 +140,19 @@ void ShowEntornVGIWindow(bool* p_open)
 				ImGui::EndMenu();
 			}
 		ImGui::EndMenuBar();
+	}
+	else if (embedded)
+	{
+		if (ImGui::BeginMenu("Arxius"))
+		{
+			ShowArxiusOptions();
+			ImGui::EndMenu();
+		}
+		if (ImGui::BeginMenu("About"))
+		{
+			ImGui::MenuItem("Sobre EntornVGI", NULL, &show_window_about);
+			ImGui::EndMenu();
+		}
 	}
 
 	ImGui::Text("Finestra de menus d'EntornVGI");
@@ -692,5 +708,5 @@ void ShowEntornVGIWindow(bool* p_open)
 
 	// End of ShowDemoWindow()
 	ImGui::PopItemWidth();
-	ImGui::End();
+	if (!embedded) ImGui::End();
 }

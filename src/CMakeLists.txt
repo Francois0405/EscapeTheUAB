@@ -132,7 +132,6 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/rendering/RuntimeRenderControls.cpp
 	${REPO_ROOT}/src/rendering/RuntimeRenderer.cpp
 	${REPO_ROOT}/src/rendering/shader.cpp
-	${REPO_ROOT}/src/ui/DebugPanels.cpp
 	${REPO_ROOT}/src/ui/CinematicMenu.cpp
 	${REPO_ROOT}/src/ui/NetworkPanels.cpp
 	${REPO_ROOT}/src/ui/RuntimeUi.cpp
@@ -153,8 +152,19 @@ set(IMGUI_SOURCES
 
 add_executable(EntornVGI ${ENTORNVGI_SOURCES} ${IMGUI_SOURCES})
 target_sources(EntornVGI PRIVATE "${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}")
+target_sources(EntornVGI PRIVATE
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanels.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGeneral.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelPhysics.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelScene.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGraphics.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGameplay.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelDiagnostics.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelTools.cpp>"
+)
 target_compile_definitions(EntornVGI PRIVATE
 	"$<$<CONFIG:Debug>:ENTORNVGI_LOAD_DIAGNOSTICS=1>"
+	"$<$<CONFIG:Debug>:ENTORNVGI_DEBUG_UI=1>"
 )
 if(ENTORNVGI_MESHOPT_TARGET)
     target_link_libraries(EntornVGI PRIVATE ${ENTORNVGI_MESHOPT_TARGET})

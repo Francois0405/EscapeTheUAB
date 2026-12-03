@@ -369,8 +369,10 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	}
 
 	if (context.menu.state == GAME_STATE_PLAYING) context.drawLegacyWindows();
+	#ifdef ENTORNVGI_DEBUG_UI
 	if (context.menu.state == GAME_STATE_PLAYING && context.hud.isFpsMode() && context.showDebugPanels)
 		DrawDebugPanels(context.debug);
+	#endif
 
 	context.drawEditor(static_cast<int>(ImGui::GetIO().DisplaySize.x), static_cast<int>(ImGui::GetIO().DisplaySize.y));
 
@@ -398,4 +400,3 @@ bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible)
 	return HandleCinematicMenuEscape(state, multiplayerPanelVisible);
 }
 }
-

@@ -131,13 +131,14 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		syncFpsCursor(window);
 		return;
 	}
+	#ifdef ENTORNVGI_DEBUG_UI
 	if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
 	{
 		showDebugPanels = !showDebugPanels;
-		if (showDebugPanels) show_EntornVGI_window = true;
 		syncFpsCursor(window);
 		return;
 	}
+	#endif
 	// Mantener E carga el lanzamiento; soltarla lanza el objeto sujeto.
 	if (key == GLFW_KEY_E && action == GLFW_PRESS)
 	{

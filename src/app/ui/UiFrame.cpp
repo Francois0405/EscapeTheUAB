@@ -23,6 +23,9 @@ namespace
 // Ventanas ImGui heredadas del entorno VGI (demo, EntornVGI y "Status Menu").
 void drawLegacyImGuiWindows()
 {
+	#ifdef ENTORNVGI_DEBUG_UI
+	if (fpsModeActive() && showDebugPanels) return;
+	#endif
 	if (!fpsModeActive() || showDebugPanels)
 	{
 
@@ -144,6 +147,7 @@ void draw_Menu_ImGui()
 			[](const netgame::NetworkConfig& cfg) { startNetwork(cfg); }, [] { stopNetwork(); } },
 		// Objetos dinamicos (F4)
 		{ networkGame, physicsScene, sceneObjects, hiritiFollowPlayerEnabled, hiritiAnimator },
+		#ifdef ENTORNVGI_DEBUG_UI
 		// Paneles de depuracion (F1)
 		{ showPhone, phonePosition, phoneRotation, phoneScale, idleSwayIntensity, walkSwayIntensity, mouseSwayIntensity, deltaFPS,
 			playerMovement, cameraBob, showStaminaPercent, showFpsCounter, optimizedRendering, lastGpuMs, lightingDiagnosticMode,
@@ -154,12 +158,16 @@ void draw_Menu_ImGui()
 			[](const std::string& id, bool force) { return triggerHirityDialogue(id, force); },
 			[] { subtitleManager.ResetDialogue([](unsigned int id) { audioManager.stopOneShot(id); }); hiritiAnimator.SetFaceVariant(10); }, hiritiAnimator,
 			hirityAmbientEnabled(), hirityVoiceVolume(), hirityAmbientInterval(), [] { resetGameplayTutorial(); },
-			sanitySystem.settings.degradationDuration },
+			sanitySystem.settings.degradationDuration, [] { ShowEntornVGIWindow(nullptr, true); } },
+		#endif
 		// Subtitulos
 		{ subtitleManager, retroSettings, [](unsigned int id) { return audioManager.isPlaying(id); },
 			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); }, showDebugPanels },
 		(c_fons.r < 0.5) || (c_fons.g < 0.5) || (c_fons.b < 0.5),
-		showDebugPanels, showFpsCounter,
+		#ifdef ENTORNVGI_DEBUG_UI
+		showDebugPanels,
+		#endif
+		showFpsCounter,
 		drawLegacyImGuiWindows,
 		[](int ancho, int alto) { sceneEditor.DrawEditorInterface(editor::EditorSceneContext{ sceneObjects, sceneAnimatedData, animatedObjects }, ancho, alto); }
 	};
