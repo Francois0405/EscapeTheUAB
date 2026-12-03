@@ -151,24 +151,13 @@ Mat4 ViewFromPose(const XrPosef& pose)
 	return view;
 }
 
-XrPosef WithYawOffset(XrPosef pose, float yaw)
-{
-	if (!std::isfinite(yaw)) return pose;
-	const glm::quat orientation(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z);
-	const glm::quat rotated = vr::space::RotateOrientationByYaw(orientation, yaw);
-	pose.orientation = {rotated.x, rotated.y, rotated.z, rotated.w};
-	return pose;
-}
-
-XrPosef WithVirtualYawAboutHead(XrPosef pose, float yaw, const XrPosef& rawHeadPose,
+XrPosef WithVirtualOrigin(XrPosef pose, const vr::space::VirtualOriginTransform& origin,
 	const glm::vec3& playerOffset)
 {
-	if (!std::isfinite(yaw)) return pose;
 	const vr::space::RigPose raw{
 		glm::vec3(pose.position.x, pose.position.y, pose.position.z),
 		glm::quat(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z)};
-	const glm::vec3 pivot(rawHeadPose.position.x, rawHeadPose.position.y, rawHeadPose.position.z);
-	const vr::space::RigPose virtualPose = vr::space::ApplyVirtualRig(raw, pivot, yaw, playerOffset);
+	const vr::space::RigPose virtualPose = vr::space::ApplyVirtualOrigin(raw, origin, playerOffset);
 	pose.position = {virtualPose.position.x, virtualPose.position.y, virtualPose.position.z};
 	pose.orientation = {virtualPose.orientation.x, virtualPose.orientation.y, virtualPose.orientation.z, virtualPose.orientation.w};
 	return pose;
@@ -407,6 +396,8 @@ public:
 		auto mark = [&](perf::PerfSeries& series) { const auto now = perf::PerfClock::now(); const double ms = perf::MsBetween(lap, now); series.Add(ms); lap = now; return ms; };
 		perf::FrameSample sample;
 		ApplyRecenter();   // before ANY pose is sampled, so hands, eyes and network poses share one space
+		headOrientationValid_ = false;  // never reuse a pose from a prior frame or a non-rendering frame
+		lastViewStateFlags_ = 0;
 		PollControllerPoses(frameState.predictedDisplayTime);
 		sample.poll = mark(perfPoll_);
 		handRenderer_.Update(frameState.predictedDisplayTime, appSpace_);
@@ -416,17 +407,6 @@ public:
 			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
 		lastDisplayTime_ = frameState.predictedDisplayTime;
 		deltaSeconds = std::min(deltaSeconds, 0.1f);
-		UpdateMenu(deltaSeconds);
-		const bool pauseSim = menuBlocking_ && !networkGame_.IsOnline();
-		{
-			const float turnApplied = vr::input::UpdateTurn(snapTurnState_, comfort_.turn, input_.turnActive && !menuBlocking_, input_.turnStickX, deltaSeconds);
-			virtualYawRadians_ += turnApplied;
-			TraceTurn(menuBlocking_ ? 0.0f : input_.turnStickX, turnApplied, deltaSeconds);
-			const float stickMove = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous ? std::min(1.0f, std::hypot(input_.move.x, input_.move.y)) : 0.0f;
-			// A snap step is instantaneous and comfortable by itself: only continuous turning drives the vignette.
-			const float angularVelocity = comfort_.turn.mode == vr::input::TurnMode::Smooth && deltaSeconds > 0.0f ? turnApplied / deltaSeconds : 0.0f;
-			vr::input::UpdateVignette(vignette_, comfort_.vignette, vr::input::ArtificialMotion01(stickMove, angularVelocity), deltaSeconds);
-		}
 
 		std::array<XrCompositionLayerProjectionView, 2> projectionViews{};
 		XrCompositionLayerProjection projectionLayer{XR_TYPE_COMPOSITION_LAYER_PROJECTION};
@@ -435,7 +415,6 @@ public:
 		std::array<XrView, 2> gameViews{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
 		bool viewsLocated = false;
 		if (frameState.shouldRender) {
-			headOrientationValid_ = false;
 			XrViewState viewState{XR_TYPE_VIEW_STATE};
 			XrViewLocateInfo locateInfo{XR_TYPE_VIEW_LOCATE_INFO};
 			locateInfo.viewConfigurationType = kViewConfiguration;
@@ -444,28 +423,49 @@ public:
 			std::array<XrView, 2> views{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
 			uint32_t viewCount = 0;
 			CheckXr(xrLocateViews(session_, &locateInfo, &viewState, static_cast<uint32_t>(views.size()), &viewCount, views.data()), "xrLocateViews", instance_);
-			const XrViewStateFlags headFlags = XR_VIEW_STATE_ORIENTATION_VALID_BIT | XR_VIEW_STATE_ORIENTATION_TRACKED_BIT;
-			if (viewCount == views.size() && (viewState.viewStateFlags & headFlags) == headFlags) {
-				gameViews = views;  // raw tracking poses; the virtual rig is applied once, in RenderViews
-				lastGameHeadPose_ = views[0].pose;
-				lastGameHeadPose_.position = {
-					(gameViews[0].pose.position.x + gameViews[1].pose.position.x) * 0.5f,
-					(gameViews[0].pose.position.y + gameViews[1].pose.position.y) * 0.5f,
-					(gameViews[0].pose.position.z + gameViews[1].pose.position.z) * 0.5f};
-				const XrPosef virtualHeadPose = WithYawOffset(lastGameHeadPose_, virtualYawRadians_);
-				lastGameHeadOrientation_ = virtualHeadPose.orientation;
-				lastHeadGamePosition_ = sceneRenderer_.XrPositionToGame(
-					glm::vec3(lastGameHeadPose_.position.x, lastGameHeadPose_.position.y, lastGameHeadPose_.position.z) + PlayerOffsetXr());
-				const glm::quat headRotation(virtualHeadPose.orientation.w, virtualHeadPose.orientation.x,
-					virtualHeadPose.orientation.y, virtualHeadPose.orientation.z);
-				lastHeadGameForward_ = sceneRenderer_.XrDirectionToGame(
-					glm::mat3_cast(headRotation) * glm::vec3(0, 0, -1));
-				lastHeadGameForward_.z = 0.0f;
-				const float forwardLength = glm::length(lastHeadGameForward_);
-				if (forwardLength > 1e-5f && std::isfinite(forwardLength)) lastHeadGameForward_ /= forwardLength;
-				headOrientationValid_ = true;
-				viewsLocated = true;
+			lastViewStateFlags_ = viewState.viewStateFlags;
+			const bool positionValid = (viewState.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT) != 0;
+			const bool orientationValid = (viewState.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT) != 0;
+			if (vr::space::HasValidViewTracking(positionValid, orientationValid, viewCount,
+				static_cast<uint32_t>(views.size()))) {
+				bool finiteViews = true;
+				for (const XrView& view : views) {
+					const glm::vec3 position(view.pose.position.x, view.pose.position.y, view.pose.position.z);
+					const glm::quat orientation(view.pose.orientation.w, view.pose.orientation.x,
+						view.pose.orientation.y, view.pose.orientation.z);
+					finiteViews = finiteViews && vr::space::IsUsablePose(position, orientation);
+				}
+				if (!finiteViews) {
+					Log(ANDROID_LOG_WARN, "OpenXR view pose rejected: non-finite or degenerate position/orientation");
+				} else {
+					gameViews = views;  // raw tracking poses; the virtual rig is applied once, in RenderViews
+					lastGameHeadPose_ = views[0].pose;
+					lastGameHeadPose_.position = {
+						(gameViews[0].pose.position.x + gameViews[1].pose.position.x) * 0.5f,
+						(gameViews[0].pose.position.y + gameViews[1].pose.position.y) * 0.5f,
+						(gameViews[0].pose.position.z + gameViews[1].pose.position.z) * 0.5f};
+					headOrientationValid_ = true;
+					viewsLocated = true;
+				}
 			}
+		}
+		UpdateVirtualHeadDerivedState();
+		UpdateMenu(deltaSeconds);  // menu rays/anchors now use this frame's located head pose
+		const bool pauseSim = menuBlocking_ && !networkGame_.IsOnline();
+		{
+			const float turnApplied = vr::input::UpdateTurn(snapTurnState_, comfort_.turn,
+				input_.turnActive && !menuBlocking_ && headOrientationValid_, input_.turnStickX, deltaSeconds);
+			if (headOrientationValid_ && turnApplied != 0.0f) {
+				const glm::vec3 rawHead(lastGameHeadPose_.position.x, lastGameHeadPose_.position.y, lastGameHeadPose_.position.z);
+				vr::space::ApplyVirtualTurn(virtualOrigin_, rawHead, turnApplied);
+				virtualYawRadians_ += turnApplied;
+				UpdateVirtualHeadDerivedState();
+			}
+			TraceTurn(menuBlocking_ ? 0.0f : input_.turnStickX, turnApplied, deltaSeconds);
+			const float stickMove = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous ? std::min(1.0f, std::hypot(input_.move.x, input_.move.y)) : 0.0f;
+			// A snap step is instantaneous and comfortable by itself: only continuous turning drives the vignette.
+			const float angularVelocity = comfort_.turn.mode == vr::input::TurnMode::Smooth && deltaSeconds > 0.0f ? turnApplied / deltaSeconds : 0.0f;
+			vr::input::UpdateVignette(vignette_, comfort_.vignette, vr::input::ArtificialMotion01(stickMove, angularVelocity), deltaSeconds);
 		}
 		lap = perf::PerfClock::now();
 		if (!pauseSim) sceneRenderer_.Update(deltaSeconds);
@@ -534,13 +534,20 @@ public:
 		if (perfPeriod_.count < 144) return;
 		const auto& c = sceneRenderer_.Counters();
 		double gpuAvg = perfGpu_.Average();
+		const double periodAvg = perfPeriod_.Average();
+		const double effectiveHz = periodAvg > 0.0 ? 1000.0 / periodAvg : 0.0;
+		const glm::vec3 feet = gameplayReady_ ? physicsWorld_.PlayerFeetPosition() : glm::vec3(0.0f);
 		__android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest",
-			"Quest perf: frames=%u period avg %.2f max %.2f ms (missed>20.8: %u) | wait %.2f/%.2f | sim %.2f/%.2f | render-cpu %.2f/%.2f | end %.2f/%.2f | poll %.2f hands %.2f anim %.2f interact %.2f physics %.2f/%.2f net %.2f | gpu %s%.2f/%.2f (n=%u) | draws=%u tris=%u binds=%u objs=%u | tex %.0f MB",
-			perfPeriod_.count, perfPeriod_.Average(), perfPeriod_.max, perfMissed_,
+			"Quest perf: frames=%u period avg %.2f ms %.1f Hz max %.2f ms (missed>20.8: %u) | wait %.2f/%.2f | sim %.2f/%.2f | render-cpu %.2f/%.2f | end %.2f/%.2f | poll %.2f hands %.2f anim %.2f interact %.2f physics %.2f/%.2f net %.2f | gpu %s%.2f/%.2f (n=%u) msaa=%d/%d | tracking=%s flags=0x%llx rawHead=(%.2f,%.2f,%.2f) gameHead=(%.2f,%.2f,%.2f) bulletFeet=(%.2f,%.2f,%.2f) yaw=%.1f | draws=%u tris=%u binds=%u objs=%u | tex %.0f MB",
+			perfPeriod_.count, periodAvg, effectiveHz, perfPeriod_.max, perfMissed_,
 			perfWait_.Average(), perfWait_.max, perfSim_.Average(), perfSim_.max,
 			perfRender_.Average(), perfRender_.max, perfEnd_.Average(), perfEnd_.max,
 			perfPoll_.Average(), perfHands_.Average(), perfAnim_.Average(), perfInteract_.Average(), perfPhysics_.Average(), perfPhysics_.max, perfNet_.Average(),
-			gpuTimer_.Available() ? "" : "n/a ", gpuAvg, perfGpu_.max, perfGpu_.count,
+			gpuTimer_.Available() ? "" : "n/a ", gpuAvg, perfGpu_.max, perfGpu_.count, msaaActiveSamples_, msaaRequestedSamples_,
+			headOrientationValid_ ? "valid" : "invalid", static_cast<unsigned long long>(lastViewStateFlags_),
+			lastGameHeadPose_.position.x, lastGameHeadPose_.position.y, lastGameHeadPose_.position.z,
+			lastHeadGamePosition_.x, lastHeadGamePosition_.y, lastHeadGamePosition_.z,
+			feet.x, feet.y, feet.z, virtualYawRadians_ * 57.29578f,
 			c.drawCalls, c.triangles, c.textureBinds, c.objectsDrawn,
 			static_cast<double>(sceneRenderer_.TextureBytes()) / 1048576.0);
 		perfPeriod_.Reset(); perfWait_.Reset(); perfSim_.Reset(); perfRender_.Reset(); perfEnd_.Reset(); perfGpu_.Reset();
@@ -574,6 +581,7 @@ public:
 				if (sceneDepth_[e]) glDeleteRenderbuffers(1, &sceneDepth_[e]);
 				sceneFbo_[e] = sceneColor_[e] = sceneDepth_[e] = 0;
 			}
+			DestroyMsaaTarget();
 			if (audioReady_) { audio_.shutdown(); audioReady_ = false; }
 			sceneRenderer_.Release();
 			if (vertexArray_) glDeleteVertexArrays(1, &vertexArray_);
@@ -668,7 +676,7 @@ private:
 
 	net::Transform7 NetworkTransformFromQuestPose(XrPosef pose) const
 	{
-		pose = WithVirtualYawAboutHead(pose, virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+		pose = WithVirtualOrigin(pose, virtualOrigin_, PlayerOffsetXr());
 		const glm::vec3 xrPosition(pose.position.x, pose.position.y, pose.position.z);
 		const glm::vec3 position = sceneRenderer_.XrPositionToGame(xrPosition);
 		const glm::quat xrOrientation(pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z);
@@ -693,7 +701,7 @@ private:
 	void QuestLookRay(glm::vec3& origin, glm::vec3& direction) const
 	{
 		if (input_.aimTracked[1]) {
-			const XrPosef aim = WithVirtualYawAboutHead(input_.aimPose[1], virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+			const XrPosef aim = WithVirtualOrigin(input_.aimPose[1], virtualOrigin_, PlayerOffsetXr());
 			origin = sceneRenderer_.XrPositionToGame(glm::vec3(aim.position.x, aim.position.y, aim.position.z));
 			const glm::quat orientation(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
 			direction = sceneRenderer_.XrDirectionToGame(glm::mat3_cast(orientation) * glm::vec3(0, 0, -1));
@@ -1040,7 +1048,7 @@ private:
 			return;
 		}
 
-		const XrPosef aim = WithVirtualYawAboutHead(input_.aimPose[1], virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+		const XrPosef aim = WithVirtualOrigin(input_.aimPose[1], virtualOrigin_, PlayerOffsetXr());
 		const glm::vec3 origin = sceneRenderer_.XrPositionToGame(
 			glm::vec3(aim.position.x, aim.position.y, aim.position.z));
 		const glm::quat orientation(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
@@ -1151,7 +1159,7 @@ private:
 			networkGame_, hiritiFollowEnabled_, hiritiStopDistance_, hiritiMaxSpeed_,
 			[this](glm::vec3& origin, glm::vec3& direction) {
 				const glm::quat q(lastGameHeadPose_.orientation.w, lastGameHeadPose_.orientation.x, lastGameHeadPose_.orientation.y, lastGameHeadPose_.orientation.z);
-				const glm::quat virtualQ = vr::space::RotateOrientationByYaw(q, virtualYawRadians_);
+				const glm::quat virtualQ = virtualOrigin_.orientation * q;
 				origin = lastHeadGamePosition_;
 				direction = sceneRenderer_.XrDirectionToGame(virtualQ * glm::vec3(0.0f, 0.0f, -1.0f));
 			},
@@ -1239,7 +1247,7 @@ private:
 		if (!audioReady_) StartAudio();
 		if (audioReady_ && headOrientationValid_) {
 			const glm::quat q(lastGameHeadPose_.orientation.w, lastGameHeadPose_.orientation.x, lastGameHeadPose_.orientation.y, lastGameHeadPose_.orientation.z);
-			const glm::vec3 forward = sceneRenderer_.XrDirectionToGame(vr::space::RotateOrientationByYaw(q, virtualYawRadians_) * glm::vec3(0, 0, -1));
+			const glm::vec3 forward = sceneRenderer_.XrDirectionToGame((virtualOrigin_.orientation * q) * glm::vec3(0, 0, -1));
 			audio_.updateListener(lastHeadGamePosition_.x, lastHeadGamePosition_.y, lastHeadGamePosition_.z, forward.x, forward.y, forward.z);
 		}
 		const auto context = MakeHiritiContext();
@@ -1408,6 +1416,20 @@ private:
 		return sceneRenderer_.GameDirectionToXr(physicsWorld_.PlayerFeetPosition() - spawnFeet_);
 	}
 
+	void UpdateVirtualHeadDerivedState()
+	{
+		if (!headOrientationValid_) return;
+		const XrPosef head = WithVirtualOrigin(lastGameHeadPose_, virtualOrigin_, PlayerOffsetXr());
+		lastGameHeadOrientation_ = head.orientation;
+		lastHeadGamePosition_ = sceneRenderer_.XrPositionToGame(
+			glm::vec3(head.position.x, head.position.y, head.position.z));
+		const glm::quat rotation(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
+		lastHeadGameForward_ = sceneRenderer_.XrDirectionToGame(rotation * glm::vec3(0.0f, 0.0f, -1.0f));
+		lastHeadGameForward_.z = 0.0f;
+		const float length = glm::length(lastHeadGameForward_);
+		if (length > 1.0e-5f && std::isfinite(length)) lastHeadGameForward_ /= length;
+	}
+
 	bool PollStick(XrAction action, XrPath hand, vr::input::Stick& output)
 	{
 		XrActionStateGetInfo info{XR_TYPE_ACTION_STATE_GET_INFO};
@@ -1446,7 +1468,7 @@ private:
 		sceneFbo_[eye] = sceneColor_[eye] = sceneDepth_[eye] = 0;
 		glGenTextures(1, &sceneColor_[eye]);
 		glBindTexture(GL_TEXTURE_2D, sceneColor_[eye]);
-		glTexStorage2D(GL_TEXTURE_2D, 1, GL_SRGB8_ALPHA8, width, height);
+		glTexStorage2D(GL_TEXTURE_2D, 1, static_cast<GLenum>(format_), width, height);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -1466,6 +1488,63 @@ private:
 		Log(complete ? ANDROID_LOG_INFO : ANDROID_LOG_WARN, line);
 		if (!complete) { glDeleteFramebuffers(1, &sceneFbo_[eye]); sceneFbo_[eye] = 0; }
 		return complete;
+	}
+
+	void DestroyMsaaTarget()
+	{
+		if (msaaFramebuffer_) glDeleteFramebuffers(1, &msaaFramebuffer_);
+		if (msaaColor_) glDeleteRenderbuffers(1, &msaaColor_);
+		if (msaaDepth_) glDeleteRenderbuffers(1, &msaaDepth_);
+		msaaFramebuffer_ = msaaColor_ = msaaDepth_ = 0;
+		msaaWidth_ = msaaHeight_ = 0;
+		msaaActiveSamples_ = 0;
+	}
+
+	bool EnsureMsaaTarget(GLsizei width, GLsizei height)
+	{
+		if (msaaRequestedSamples_ < 2 || glMaxSamples_ < 2 || msaaDisabledForSession_) return false;
+		if (msaaFramebuffer_ && msaaWidth_ == width && msaaHeight_ == height) return true;
+		if (msaaAttempted_ && msaaAttemptWidth_ == width && msaaAttemptHeight_ == height) return false;
+		DestroyMsaaTarget();
+		msaaAttempted_ = true;
+		msaaAttemptWidth_ = width;
+		msaaAttemptHeight_ = height;
+		int samples = msaaRequestedSamples_ >= 4 && glMaxSamples_ >= 4 ? 4 : glMaxSamples_ >= 2 ? 2 : 0;
+		for (; samples >= 2; samples = samples == 4 ? 2 : 0) {
+			glGenFramebuffers(1, &msaaFramebuffer_);
+			glBindFramebuffer(GL_FRAMEBUFFER, msaaFramebuffer_);
+			glGenRenderbuffers(1, &msaaColor_);
+			glBindRenderbuffer(GL_RENDERBUFFER, msaaColor_);
+			glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples, static_cast<GLenum>(format_), width, height);
+			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, msaaColor_);
+			glGenRenderbuffers(1, &msaaDepth_);
+			glBindRenderbuffer(GL_RENDERBUFFER, msaaDepth_);
+			glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples, GL_DEPTH_COMPONENT24, width, height);
+			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, msaaDepth_);
+			if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
+				msaaWidth_ = width;
+				msaaHeight_ = height;
+				msaaActiveSamples_ = samples;
+				glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
+				__android_log_print(ANDROID_LOG_INFO, kLogTag, "MSAA target ready: %dx%d x%d", width, height, samples);
+				return true;
+			}
+			DestroyMsaaTarget();
+		}
+		msaaDisabledForSession_ = true;
+		glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
+		__android_log_print(ANDROID_LOG_WARN, kLogTag,
+			"MSAA target unsupported at %dx%d; rendering continues without MSAA", width, height);
+		return false;
+	}
+
+	void ResolveMsaa(GLuint destinationFramebuffer, GLsizei width, GLsizei height)
+	{
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, msaaFramebuffer_);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, destinationFramebuffer);
+		glBlitFramebuffer(0, 0, width, height, 0, 0, width, height,
+			GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+		glBindFramebuffer(GL_FRAMEBUFFER, destinationFramebuffer);
 	}
 
 	void PollBooleanButton(XrAction action, XrPath hand, bool& previous, vr::input::ButtonEdges& output)
@@ -1525,6 +1604,7 @@ private:
 		if (!recenterRequested_) return;
 		recenterRequested_ = false;
 		if (!headOrientationValid_) { Log(ANDROID_LOG_WARN, "Recenter skipped: head pose not valid yet"); return; }
+		const XrVector3f previousOffset = appSpaceOffset_;
 		XrVector3f offset = appSpaceOffset_;
 		offset.x += lastGameHeadPose_.position.x;
 		offset.z += lastGameHeadPose_.position.z;
@@ -1535,6 +1615,8 @@ private:
 		info.poseInReferenceSpace.position = offset;
 		XrSpace fresh = XR_NULL_HANDLE;
 		if (XR_FAILED(xrCreateReferenceSpace(session_, &info, &fresh))) { Log(ANDROID_LOG_WARN, "Recenter failed: could not create the reference space"); return; }
+		vr::space::RebaseVirtualOrigin(virtualOrigin_, glm::vec3(offset.x - previousOffset.x,
+			offset.y - previousOffset.y, offset.z - previousOffset.z));
 		if (appSpace_ != XR_NULL_HANDLE) xrDestroySpace(appSpace_);
 		appSpace_ = fresh;
 		appSpaceOffset_ = offset;
@@ -1604,7 +1686,7 @@ private:
 			PulseHaptic(0.3f, 0.02f);
 		}
 		if (!pushing) { teleportAiming_ = false; teleportArcXr_.clear(); return; }
-		const XrPosef aim = WithVirtualYawAboutHead(input_.aimPose[0], virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+		const XrPosef aim = WithVirtualOrigin(input_.aimPose[0], virtualOrigin_, PlayerOffsetXr());
 		const glm::vec3 origin = sceneRenderer_.XrPositionToGame(glm::vec3(aim.position.x, aim.position.y, aim.position.z));
 		const glm::quat orientation(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
 		const glm::vec3 direction = sceneRenderer_.XrDirectionToGame(glm::mat3_cast(orientation) * glm::vec3(0.0f, 0.0f, -1.0f));
@@ -1828,7 +1910,8 @@ private:
 	// Places the panel in front of the player along the current horizontal gaze (virtual head, render world).
 	void PlaceMenu()
 	{
-		const XrPosef head = WithVirtualYawAboutHead(lastGameHeadPose_, virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+		if (!headOrientationValid_) { menuReplace_ = true; return; }
+		const XrPosef head = WithVirtualOrigin(lastGameHeadPose_, virtualOrigin_, PlayerOffsetXr());
 		const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
 		const glm::vec3 forward = q * glm::vec3(0.0f, 0.0f, -1.0f);
 		if (forward.x * forward.x + forward.z * forward.z > 0.04f) menuYaw_ = std::atan2(-forward.x, -forward.z);
@@ -1901,7 +1984,10 @@ private:
 			char value[PROP_VALUE_MAX] = {};
 			if (__system_property_get("debug.escapetheuab.menu", value) > 0 && value[0] == '1') OpenMenu();
 		}
-		if (input_.leftMenu.pressed && gameplayReady_) { if (menu_.IsOpen()) menu_.Back(); else OpenMenu(); }
+		if (input_.leftMenu.pressed && gameplayReady_) {
+			if (menu_.IsOpen()) menu_.Back();
+			else if (headOrientationValid_) OpenMenu();
+		}
 		if (menu_.IsOpen() && input_.rightB.pressed) menu_.Back();
 		if (menuWasOpen_ && !menu_.IsOpen()) OnMenuClosed();
 		menuWasOpen_ = menu_.IsOpen();
@@ -1921,19 +2007,7 @@ private:
 		menuPointerOnPanel_ = false;
 		if (!menu_.IsOpen()) { menuStickX_.Update(false, 0.0f); menuStickY_.Update(false, 0.0f); menuHover_ = -1; return; }
 
-		// Gentle horizontal follow: only when the player looks well away from the panel, and slowly.
-		{
-			const XrPosef head = WithVirtualYawAboutHead(lastGameHeadPose_, virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
-			const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
-			const glm::vec3 f = q * glm::vec3(0.0f, 0.0f, -1.0f);
-			if (f.x * f.x + f.z * f.z > 0.04f) {
-				const float headYaw = std::atan2(-f.x, -f.z);
-				float diff = std::remainder(headYaw - menuYaw_, 6.28318530718f);
-				if (std::abs(diff) > 0.9f) menuYaw_ += std::clamp(diff - (diff > 0 ? 0.9f : -0.9f), -1.1f * deltaSeconds, 1.1f * deltaSeconds);
-			}
-			const glm::vec3 wanted(head.position.x, head.position.y - 0.06f, head.position.z);
-			menuAnchor_ += (wanted - menuAnchor_) * std::min(1.0f, 2.0f * deltaSeconds);
-		}
+		// The panel stays at the world pose captured by PlaceMenu(); head motion never drags it.
 		menuPanelWorld_ = MenuPanelMatrix(menuVisibility_);
 
 		const auto rows = menu_.Rows();
@@ -1941,7 +2015,7 @@ private:
 		const int previousHover = menuHover_;
 		menuHover_ = -1; menuHoverSide_ = 0;
 		if (input_.aimTracked[1] && headOrientationValid_) {
-			const XrPosef aim = WithVirtualYawAboutHead(input_.aimPose[1], virtualYawRadians_, lastGameHeadPose_, PlayerOffsetXr());
+			const XrPosef aim = WithVirtualOrigin(input_.aimPose[1], virtualOrigin_, PlayerOffsetXr());
 			const glm::vec3 origin(aim.position.x, aim.position.y, aim.position.z);
 			const glm::quat aq(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
 			const glm::vec3 direction = aq * glm::vec3(0.0f, 0.0f, -1.0f);
@@ -2011,14 +2085,23 @@ private:
 		const auto centered = [&](float cx, float cy, const std::string& text, float scale, const glm::vec4& color) {
 			hud_.CanvasText(cx - hud_.CanvasTextWidth(text, scale) * 0.5f, cy - hud_.CanvasLineHeight(scale) * 0.5f, text, scale, color);
 		};
+		const auto fittedScale = [&](const std::string& text, float scale, float maxWidth) {
+			const float width = hud_.CanvasTextWidth(text, scale);
+			return width > maxWidth && width > 0.0f ? scale * maxWidth / width : scale;
+		};
+		const auto centeredFit = [&](float cx, float cy, const std::string& text, float scale,
+			float maxWidth, const glm::vec4& color) {
+			const float fitted = fittedScale(text, scale, maxWidth);
+			centered(cx, cy, text, fitted, color);
+		};
 		centered(0.0f, -kMenuHeight * 0.5f + 52.0f, "ESCAPE THE UAB", 4.0f, white);
 		centered(0.0f, -kMenuHeight * 0.5f + 118.0f, vm::PageTitle(menu_.CurrentPage()), 2.2f, accent);
 		hud_.CanvasRect(-300.0f, -kMenuHeight * 0.5f + 146.0f, 300.0f, -kMenuHeight * 0.5f + 149.0f, glm::vec4(accent.r, accent.g, accent.b, 0.55f));
 		if (menu_.CurrentPage() == vm::Page::Connect) {
 			hud_.CanvasRect(-330.0f, -kMenuHeight * 0.5f + 170.0f, 330.0f, -kMenuHeight * 0.5f + 230.0f, glm::vec4(0.0f, 0.0f, 0.0f, 0.55f));
 			const bool blink = std::fmod(gameClockSeconds_ + menuVisibility_, 1.0) < 0.6;
-			centered(0.0f, -kMenuHeight * 0.5f + 200.0f, menu_.Address() + (blink ? "_" : " "), 2.6f, white);
-			centered(0.0f, -kMenuHeight * 0.5f + 250.0f, "Direccion IP y puerto del anfitrion (misma red Wi-Fi o Tailscale)", 1.3f, dim);
+			centeredFit(0.0f, -kMenuHeight * 0.5f + 200.0f, menu_.Address() + (blink ? "_" : " "), 2.6f, 620.0f, white);
+			centeredFit(0.0f, -kMenuHeight * 0.5f + 250.0f, "Direccion IP y puerto del anfitrion (misma red Wi-Fi o Tailscale)", 1.3f, 760.0f, dim);
 		}
 		for (std::size_t i = 0; i < rows.size() && i < menuLayout_.size(); ++i) {
 			const vm::Row& row = rows[i];
@@ -2028,7 +2111,9 @@ private:
 			animation += ((selected ? 1.0f : 0.0f) - animation) * std::min(1.0f, 14.0f * deltaSeconds);
 			const float cx = (layout.rect.x0 + layout.rect.x1) * 0.5f, cy = (layout.rect.y0 + layout.rect.y1) * 0.5f;
 			if (row.kind == vm::RowKind::Info) {
-				hud_.CanvasText(layout.rect.x0 + 6.0f, cy - hud_.CanvasLineHeight(1.7f) * 0.5f, MenuInfoText(row.id, row.label), 1.7f, dim);
+				const std::string text = MenuInfoText(row.id, row.label);
+				const float textScale = fittedScale(text, 1.7f, layout.rect.x1 - layout.rect.x0 - 12.0f);
+				hud_.CanvasText(layout.rect.x0 + 6.0f, cy - hud_.CanvasLineHeight(textScale) * 0.5f, text, textScale, dim);
 				continue;
 			}
 			const float grow = 4.0f * animation;
@@ -2040,15 +2125,18 @@ private:
 			hud_.CanvasRect(r.x0, r.y0, r.x1, r.y1, fill);
 			const glm::vec4 textColor = !row.enabled ? glm::vec4(0.4f, 0.43f, 0.48f, 1.0f) : row.danger ? danger : (selected ? accent : white);
 			if (row.kind == vm::RowKind::Choice) {
-				hud_.CanvasText(r.x0 + 18.0f, cy - hud_.CanvasLineHeight(1.9f) * 0.5f, row.label, 1.9f, textColor);
+				const float labelScale = fittedScale(row.label, 1.9f, layout.left.x0 - r.x0 - 32.0f);
+				hud_.CanvasText(r.x0 + 18.0f, cy - hud_.CanvasLineHeight(labelScale) * 0.5f, row.label, labelScale, textColor);
 				const bool hoverLeft = selected && menuHover_ == static_cast<int>(i) && menuHoverSide_ < 0, hoverRight = selected && menuHover_ == static_cast<int>(i) && menuHoverSide_ > 0;
 				hud_.CanvasRect(layout.left.x0, layout.left.y0 + 4.0f, layout.left.x1, layout.left.y1 - 4.0f, hoverLeft ? glm::vec4(accent.r, accent.g, accent.b, 0.35f) : glm::vec4(1, 1, 1, 0.08f));
 				hud_.CanvasRect(layout.right.x0, layout.right.y0 + 4.0f, layout.right.x1, layout.right.y1 - 4.0f, hoverRight ? glm::vec4(accent.r, accent.g, accent.b, 0.35f) : glm::vec4(1, 1, 1, 0.08f));
 				centered((layout.left.x0 + layout.left.x1) * 0.5f, cy, "<", 2.2f, textColor);
 				centered((layout.right.x0 + layout.right.x1) * 0.5f, cy, ">", 2.2f, textColor);
-				centered((layout.left.x1 + layout.right.x0) * 0.5f, cy, MenuValue(row.id), 1.8f, selected ? accent : white);
+				centeredFit((layout.left.x1 + layout.right.x0) * 0.5f, cy, MenuValue(row.id), 1.8f,
+					layout.right.x0 - layout.left.x1 - 12.0f, selected ? accent : white);
 			} else {
-				centered(cx, cy, row.label, menu_.CurrentPage() == vm::Page::Connect ? 1.9f : 2.1f, textColor);
+				centeredFit(cx, cy, row.label, menu_.CurrentPage() == vm::Page::Connect ? 1.9f : 2.1f,
+					layout.rect.x1 - layout.rect.x0 - 24.0f, textColor);
 			}
 		}
 		{
@@ -2057,9 +2145,9 @@ private:
 #else
 			const std::string versionText = "EscapeTheUAB (version desconocida)";
 #endif
-			centered(0.0f, kMenuHeight * 0.5f - 62.0f, versionText, 1.2f, glm::vec4(dim.r, dim.g, dim.b, 0.8f));
+			centeredFit(0.0f, kMenuHeight * 0.5f - 62.0f, versionText, 1.2f, 900.0f, glm::vec4(dim.r, dim.g, dim.b, 0.8f));
 		}
-		centered(0.0f, kMenuHeight * 0.5f - 34.0f, "Apunta y pulsa el gatillo derecho   |   B: atras   |   Menu: continuar", 1.35f, dim);
+		centeredFit(0.0f, kMenuHeight * 0.5f - 34.0f, "Apunta y pulsa el gatillo derecho   |   B: atras   |   Menu: continuar", 1.35f, 900.0f, dim);
 	}
 
 	// Measurement of the virtual turn (VR-LOCO-06): what the stick gave, what the dead zone left, and the
@@ -2123,7 +2211,13 @@ private:
 			XR_SPACE_LOCATION_ORIENTATION_TRACKED_BIT | XR_SPACE_LOCATION_POSITION_TRACKED_BIT;
 		tracked = (location.locationFlags & requiredFlags) == requiredFlags;
 		if (!tracked) return;
+		const glm::vec3 position(location.pose.position.x, location.pose.position.y, location.pose.position.z);
+		const glm::quat orientation(location.pose.orientation.w, location.pose.orientation.x,
+			location.pose.orientation.y, location.pose.orientation.z);
+		if (!vr::space::IsUsablePose(position, orientation)) { tracked = false; return; }
 		poseOut = location.pose;
+		const glm::quat normalized = glm::normalize(orientation);
+		poseOut.orientation = {normalized.x, normalized.y, normalized.z, normalized.w};
 		if (!logged) {
 			__android_log_print(ANDROID_LOG_INFO, kLogTag, "OpenXR %s pose is tracked", label);
 			logged = true;
@@ -2143,6 +2237,15 @@ private:
 			width_ = std::max(width_, view.recommendedImageRectWidth);
 			height_ = std::max(height_, view.recommendedImageRectHeight);
 		}
+		glGetIntegerv(GL_MAX_SAMPLES, &glMaxSamples_);
+		char msaaProperty[PROP_VALUE_MAX] = {};
+		const int requestedMsaa = __system_property_get("debug.escapetheuab.msaa", msaaProperty) > 0
+			? std::atoi(msaaProperty) : 0;
+		msaaRequestedSamples_ = requestedMsaa == 4 ? 4 : requestedMsaa == 2 ? 2 : 0;
+		__android_log_print(ANDROID_LOG_INFO, kLogTag,
+			"MSAA capability: GLES max=%d; OpenXR recommended/max views L=%u/%u R=%u/%u; requested=%d (debug.escapetheuab.msaa)",
+			glMaxSamples_, configViews[0].recommendedSwapchainSampleCount, configViews[0].maxSwapchainSampleCount,
+			configViews[1].recommendedSwapchainSampleCount, configViews[1].maxSwapchainSampleCount, msaaRequestedSamples_);
 
 		uint32_t formatCount = 0;
 		CheckXr(xrEnumerateSwapchainFormats(session_, 0, &formatCount, nullptr), "xrEnumerateSwapchainFormats", instance_);
@@ -2248,8 +2351,6 @@ private:
 		rotate.at(2, 2) = std::cos(radians);
 		model = Multiply(model, rotate);
 		const glm::vec3 playerOffset = PlayerOffsetXr();
-		const glm::vec3 yawPivot(lastGameHeadPose_.position.x + playerOffset.x,
-			lastGameHeadPose_.position.y + playerOffset.y, lastGameHeadPose_.position.z + playerOffset.z);
 
 		if (!hudTried_) { hudTried_ = true; if (!hud_.Initialize()) Log(ANDROID_LOG_WARN, "Quest HUD unavailable"); }
 		glm::mat4 hudPanel(1.0f), subtitlePanel(1.0f);
@@ -2260,7 +2361,7 @@ private:
 			virtualPointerTip = pointerTipXr_;
 		}
 		{
-			const XrPosef head = WithVirtualYawAboutHead(lastGameHeadPose_, virtualYawRadians_, lastGameHeadPose_, playerOffset);
+			const XrPosef head = WithVirtualOrigin(lastGameHeadPose_, virtualOrigin_, playerOffset);
 			const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
 			hudPanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
 				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.24f, -0.9f));
@@ -2280,7 +2381,7 @@ private:
 		gpuTimer_.Begin();
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
 			// World-space camera for our shaders: virtual yaw about the head plus the physics offset.
-			const XrPosef renderPose = WithVirtualYawAboutHead(views[eye].pose, virtualYawRadians_, lastGameHeadPose_, playerOffset);
+			const XrPosef renderPose = WithVirtualOrigin(views[eye].pose, virtualOrigin_, playerOffset);
 			glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, swapchainImages_[imageIndex].image, 0, static_cast<GLint>(eye));
 			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer_);
 			if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -2296,20 +2397,33 @@ private:
 				const glm::mat4 projectionMatrix = ToGlm(ProjectionFromFov(views[eye].fov)), viewMatrix = ToGlm(ViewFromPose(renderPose));
 				const glm::mat4 viewProjection = projectionMatrix * viewMatrix;
 				if (sceneRenderer_.SharedShaderActive() && EnsureSceneTarget(eye, internalWidth, internalHeight)) {
-					glBindFramebuffer(GL_FRAMEBUFFER, sceneFbo_[eye]);
+					const bool useMsaa = EnsureMsaaTarget(internalWidth, internalHeight);
+					glBindFramebuffer(GL_FRAMEBUFFER, useMsaa ? msaaFramebuffer_ : sceneFbo_[eye]);
 					glViewport(0, 0, internalWidth, internalHeight);
 					glClearColor(0.035f, 0.045f, 0.075f, 1.0f);
 					glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
-					handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+					handRenderer_.Draw(viewProjection, playerOffset, virtualOrigin_);
 					DrawRemotePlayers(viewProjection);
+					if (useMsaa) ResolveMsaa(sceneFbo_[eye], internalWidth, internalHeight);
 					glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
 					glViewport(0, 0, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
 					hud_.DrawFullscreenTexture(sceneColor_[eye]);   // NEAREST enlargement: crisp PSX pixels
 				} else {
+					const bool useMsaa = EnsureMsaaTarget(static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
+					if (useMsaa) {
+						glBindFramebuffer(GL_FRAMEBUFFER, msaaFramebuffer_);
+						glViewport(0, 0, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
+						glClearColor(0.035f, 0.045f, 0.075f, 1.0f);
+						glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+					}
 					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
-					handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+					handRenderer_.Draw(viewProjection, playerOffset, virtualOrigin_);
 					DrawRemotePlayers(viewProjection);
+					if (useMsaa) {
+						ResolveMsaa(framebuffer_, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
+						glViewport(0, 0, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
+					}
 				}
 				{
 					float cx = 0.0f, cy = 0.0f;
@@ -2338,7 +2452,7 @@ private:
 				glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, mvp.data());
 				glDrawArrays(GL_TRIANGLES, 0, 36);
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
-				handRenderer_.Draw(viewProjection, playerOffset, virtualYawRadians_, yawPivot);
+				handRenderer_.Draw(viewProjection, playerOffset, virtualOrigin_);
 			}
 
 			projectionViews[eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
@@ -2499,11 +2613,18 @@ private:
 	GLuint vertexBuffer_{};
 	GLuint framebuffer_{};
 	GLuint depthBuffer_{};
+	GLuint msaaFramebuffer_{}, msaaColor_{}, msaaDepth_{};
+	GLsizei msaaWidth_{}, msaaHeight_{}, msaaAttemptWidth_{}, msaaAttemptHeight_{};
+	GLint glMaxSamples_{};
+	int msaaRequestedSamples_{}, msaaActiveSamples_{};
+	bool msaaAttempted_{}, msaaDisabledForSession_{};
 	GLuint sceneFbo_[2]{}, sceneColor_[2]{}, sceneDepth_[2]{};
 	bool lowResLogged_[2]{};
 	GLsizei sceneWidth_{}, sceneHeight_{};
 	GLint mvpLocation_{-1};
 	XrTime lastDisplayTime_{};
+	XrViewStateFlags lastViewStateFlags_{};
+	vr::space::VirtualOriginTransform virtualOrigin_{};
 	XrQuaternionf lastGameHeadOrientation_{0.0f, 0.0f, 0.0f, 1.0f};
 	XrPosef lastGameHeadPose_{{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f}};
 	glm::vec3 lastHeadGamePosition_{0.0f};

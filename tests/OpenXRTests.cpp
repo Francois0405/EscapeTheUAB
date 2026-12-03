@@ -37,6 +37,16 @@ namespace
 
 int main()
 {
+	comprobar(vr::space::HasValidViewTracking(true, true, 2, 2),
+		"cabeza solo valida cuando posicion y orientacion estan disponibles para ambos ojos");
+	comprobar(!vr::space::HasValidViewTracking(false, true, 2, 2),
+		"pose sin posicion valida no se reutiliza para renderizar ni mover al jugador");
+	comprobar(!vr::space::HasValidViewTracking(true, true, 1, 2),
+		"un conteo parcial de vistas no se acepta como frame estereo");
+	comprobar(!vr::space::IsUsablePose(glm::vec3(NAN, 0, 0), glm::quat(1, 0, 0, 0)) &&
+		!vr::space::IsUsablePose(glm::vec3(0), glm::quat(0, 0, 0, 0)),
+		"poses no finitas o con orientacion degenerada se rechazan");
+
 	bool wasDown = false;
 	const vr::input::ButtonEdges pressed = vr::input::UpdateButton(true, true, wasDown);
 	comprobar(pressed.down && pressed.pressed && !pressed.released, "action activa genera un borde de pulsacion");
@@ -69,6 +79,55 @@ int main()
 		"yaw virtual rota posicion de mando alrededor del pivot de cabeza");
 	comprobar(glm::length(vr::space::RotatePositionAroundYaw(yawPivot, yawPivot, halfTurn) - yawPivot) < 1e-5f,
 		"yaw virtual conserva la posicion de cabeza en el pivot");
+	const float oppositeTurn = 3.14159265359f;
+	const glm::vec3 headBeforeTurn(0.35f, 1.62f, -0.8f);
+	const glm::vec3 handBeforeTurn = headBeforeTurn + glm::vec3(0.28f, -0.4f, -0.5f);
+	const vr::space::RigPose headAfter180 = vr::space::ApplyVirtualRig(
+		{headBeforeTurn, glm::quat(1, 0, 0, 0)}, headBeforeTurn, oppositeTurn, glm::vec3(0.0f));
+	const vr::space::RigPose handAfter180 = vr::space::ApplyVirtualRig(
+		{handBeforeTurn, glm::quat(1, 0, 0, 0)}, headBeforeTurn, oppositeTurn, glm::vec3(0.0f));
+	comprobar(glm::length(headAfter180.position - headBeforeTurn) < 1e-5f &&
+		std::abs(glm::length(handAfter180.position - headAfter180.position) - glm::length(handBeforeTurn - headBeforeTurn)) < 1e-5f,
+		"giro artificial de 180 grados no traslada cabeza ni cambia la distancia mano-cabeza");
+	for (const float yaw : {halfTurn, oppositeTurn}) {
+		vr::space::VirtualOriginTransform origin;
+		const glm::vec3 playerOffset(1.0f, 0.0f, -2.0f);
+		const glm::vec3 headFrame0(1.23f, 1.6f, -0.4f);
+		const glm::vec3 physicalDelta(0.02f, 0.0f, 0.0f);
+		const glm::vec3 virtualHeadFrame0 = vr::space::ApplyVirtualOrigin(
+			{headFrame0, glm::quat(1, 0, 0, 0)}, origin, playerOffset).position;
+		vr::space::ApplyVirtualTurn(origin, headFrame0, yaw);
+		const glm::vec3 virtualHeadAfterTurn = vr::space::ApplyVirtualOrigin(
+			{headFrame0, glm::quat(1, 0, 0, 0)}, origin, playerOffset).position;
+		const glm::vec3 virtualHeadFrame1 = vr::space::ApplyVirtualOrigin(
+			{headFrame0 + physicalDelta, glm::quat(1, 0, 0, 0)}, origin, playerOffset).position;
+		const glm::vec3 expectedDelta = vr::space::RotatePositionAroundYaw(physicalDelta, glm::vec3(0.0f), yaw);
+		const glm::vec3 explicitExpected = yaw == halfTurn ? glm::vec3(0.0f, 0.0f, -0.02f) : glm::vec3(-0.02f, 0.0f, 0.0f);
+		const glm::vec3 oldFrame0 = vr::space::ApplyVirtualRig(
+			{headFrame0, glm::quat(1, 0, 0, 0)}, headFrame0, yaw, playerOffset).position;
+		const glm::vec3 oldFrame1 = vr::space::ApplyVirtualRig(
+			{headFrame0 + physicalDelta, glm::quat(1, 0, 0, 0)}, headFrame0 + physicalDelta, yaw, playerOffset).position;
+		comprobar(glm::length(virtualHeadAfterTurn - virtualHeadFrame0) < 1e-5f,
+			"giro artificial reancla el origen sin saltar la cabeza virtual");
+		comprobar(glm::length(expectedDelta - explicitExpected) < 1e-5f &&
+			glm::length((virtualHeadFrame1 - virtualHeadAfterTurn) - explicitExpected) < 1e-5f,
+			"desplazamiento fisico de 2 cm sigue el yaw persistente (90/180 grados)");
+		comprobar(glm::length((oldFrame1 - oldFrame0) - physicalDelta) < 1e-5f &&
+			glm::length((oldFrame1 - oldFrame0) - expectedDelta) > 0.01f,
+			"contraejemplo del pivote por frame: 2 cm raw siguen en X tras yaw 90/180");
+	}
+	{
+		vr::space::VirtualOriginTransform origin;
+		const glm::vec3 rawHead(0.7f, 1.6f, -0.3f), recenterDelta(rawHead.x, 0.0f, rawHead.z);
+		vr::space::ApplyVirtualTurn(origin, rawHead, halfTurn);
+		const glm::vec3 virtualBefore = vr::space::ApplyVirtualOrigin(
+			{rawHead, glm::quat(1, 0, 0, 0)}, origin, glm::vec3(0.0f)).position;
+		vr::space::RebaseVirtualOrigin(origin, recenterDelta);
+		const glm::vec3 virtualAfter = vr::space::ApplyVirtualOrigin(
+			{rawHead - recenterDelta, glm::quat(1, 0, 0, 0)}, origin, glm::vec3(0.0f)).position;
+		comprobar(glm::length(virtualAfter - virtualBefore) < 1e-5f,
+			"recentrar el espacio raw conserva la posicion virtual bajo yaw persistente");
+	}
 	const glm::quat yawOrientation = vr::space::RotateOrientationByYaw(glm::quat(1, 0, 0, 0), halfTurn);
 	const glm::vec3 yawForward = yawOrientation * glm::vec3(0, 0, -1);
 	comprobar(glm::length(yawForward - glm::vec3(-1, 0, 0)) < 1e-5f,

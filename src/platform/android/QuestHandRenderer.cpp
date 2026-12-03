@@ -81,18 +81,14 @@ bool QuestHandRenderer::Initialize(XrInstance instance, XrSystemId system, XrSes
 		layout(location=1) in vec3 aNormal;
 		uniform mat4 uViewProjection;
 		uniform vec3 uPlayerOffset;
-		uniform float uVirtualYaw;
-		uniform vec3 uYawPivot;
+		uniform mat3 uOriginRotation;
+		uniform vec3 uOriginTranslation;
 		out float vLight;
 		void main() {
-			float c = cos(uVirtualYaw), s = sin(uVirtualYaw);
-			vec3 n = normalize(aNormal);
-			vec3 rotatedNormal = vec3(c * n.x + s * n.z, n.y, -s * n.x + c * n.z);
+			vec3 rotatedNormal = normalize(uOriginRotation * aNormal);
 			vLight = 0.68 + 0.32 * max(dot(rotatedNormal, normalize(vec3(-0.3, 0.7, 0.6))), 0.0);
-			vec3 relative = aPosition + uPlayerOffset - uYawPivot;
-			vec3 rotated = vec3(c * relative.x + s * relative.z, relative.y,
-				-s * relative.x + c * relative.z);
-			gl_Position = uViewProjection * vec4(uYawPivot + rotated, 1.0);
+			vec3 worldPosition = uOriginRotation * aPosition + uOriginTranslation + uPlayerOffset;
+			gl_Position = uViewProjection * vec4(worldPosition, 1.0);
 		}
 	)";
 	const char* fragmentSource = R"(
@@ -122,8 +118,8 @@ bool QuestHandRenderer::Initialize(XrInstance instance, XrSystemId system, XrSes
 	if (linked != GL_TRUE) { Shutdown(); return false; }
 	viewProjectionLocation_ = glGetUniformLocation(program_, "uViewProjection");
 	playerOffsetLocation_ = glGetUniformLocation(program_, "uPlayerOffset");
-	virtualYawLocation_ = glGetUniformLocation(program_, "uVirtualYaw");
-	yawPivotLocation_ = glGetUniformLocation(program_, "uYawPivot");
+	originRotationLocation_ = glGetUniformLocation(program_, "uOriginRotation");
+	originTranslationLocation_ = glGetUniformLocation(program_, "uOriginTranslation");
 	colorLocation_ = glGetUniformLocation(program_, "uColor");
 
 	if (!InitializeHand(hands_[0], XR_HAND_LEFT_EXT) || !InitializeHand(hands_[1], XR_HAND_RIGHT_EXT)) {
@@ -296,14 +292,15 @@ void QuestHandRenderer::Update(XrTime displayTime, XrSpace baseSpace)
 }
 
 void QuestHandRenderer::Draw(const glm::mat4& viewProjection, const glm::vec3& playerOffset,
-	float virtualYawRadians, const glm::vec3& yawPivot)
+	const vr::space::VirtualOriginTransform& origin)
 {
 	if (!available_) return;
 	glUseProgram(program_);
 	glUniformMatrix4fv(viewProjectionLocation_, 1, GL_FALSE, &viewProjection[0][0]);
 	glUniform3fv(playerOffsetLocation_, 1, &playerOffset[0]);
-	glUniform1f(virtualYawLocation_, virtualYawRadians);
-	glUniform3fv(yawPivotLocation_, 1, &yawPivot[0]);
+	const glm::mat3 rotation = glm::mat3_cast(origin.orientation);
+	glUniformMatrix3fv(originRotationLocation_, 1, GL_FALSE, &rotation[0][0]);
+	glUniform3fv(originTranslationLocation_, 1, &origin.translation[0]);
 	glEnable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
 	glUniform3f(colorLocation_, 0.78f, 0.57f, 0.47f);
@@ -333,7 +330,7 @@ void QuestHandRenderer::Shutdown()
 	for (Hand& hand : hands_) ReleaseHand(hand, true);
 	if (program_) glDeleteProgram(program_);
 	program_ = 0;
-	viewProjectionLocation_ = playerOffsetLocation_ = virtualYawLocation_ = yawPivotLocation_ = colorLocation_ = -1;
+	viewProjectionLocation_ = playerOffsetLocation_ = originRotationLocation_ = originTranslationLocation_ = colorLocation_ = -1;
 	createHandTracker_ = nullptr;
 	destroyHandTracker_ = nullptr;
 	locateHandJoints_ = nullptr;

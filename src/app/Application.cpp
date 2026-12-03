@@ -15,6 +15,9 @@
 #include "src/app/render/MaterialTextures.h"
 #include "src/app/ui/InteractionHudTexture.h"
 
+#include <algorithm>
+#include <cmath>
+
 void ParseNetworkArguments(int argc, char** argv)
 {
 	{	// Red: --host [--port N] | --connect HOST[:PUERTO] [--name N]. Sin argumentos: OFFLINE.
@@ -205,6 +208,16 @@ void InitializeImGui()
 	ImGui::CreateContext();
 	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 	ImGuiIO& io = ImGui::GetIO(); (void)io;
+	float dpiX = 1.0f, dpiY = 1.0f;
+	glfwGetWindowContentScale(window, &dpiX, &dpiY);
+	const float fontRasterScale = std::clamp(std::sqrt(std::max(0.01f, dpiX * dpiY)), 1.0f, 2.0f);
+	ImFontConfig fontConfig;
+	fontConfig.SizePixels = 52.0f * fontRasterScale;
+	fontConfig.PixelSnapH = false;
+	fontConfig.OversampleH = 2;
+	fontConfig.OversampleV = 2;
+	if (ImFont* font = io.Fonts->AddFontDefault(&fontConfig))
+		font->Scale = 13.0f / fontConfig.SizePixels; // high-resolution atlas, same logical 13 px baseline
 
 // Entorn VGI.ImGui: Setup Dear ImGui style
 	ImGui::StyleColorsLight();

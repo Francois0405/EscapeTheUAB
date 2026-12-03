@@ -15,6 +15,7 @@
 #define XR_USE_GRAPHICS_API_OPENGL
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h>
+#include "src/vr/VrSpaceTransforms.h"
 
 #include <algorithm>
 #include <cmath>
@@ -941,18 +942,30 @@ namespace vr
 			XrSpaceLocation loc = { XR_TYPE_SPACE_LOCATION };
 			if (XR_SUCCEEDED(xrLocateSpace(impl->aimSpace[i], impl->espacio, estadoFotograma.predictedDisplayTime, &loc)))
 			{
-				const XrSpaceLocationFlags flagsReq = XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
+				const XrSpaceLocationFlags flagsReq = XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT |
+					XR_SPACE_LOCATION_POSITION_TRACKED_BIT | XR_SPACE_LOCATION_ORIENTATION_TRACKED_BIT;
 				if ((loc.locationFlags & flagsReq) == flagsReq)
 				{
-					impl->controllerPose[i].position = glm::vec3(loc.pose.position.x, loc.pose.position.y, loc.pose.position.z);
-					impl->controllerPose[i].orientacion = glm::quat(loc.pose.orientation.w, loc.pose.orientation.x, loc.pose.orientation.y, loc.pose.orientation.z);
-					impl->controllerPoseValid[i] = true;
+					const glm::vec3 position(loc.pose.position.x, loc.pose.position.y, loc.pose.position.z);
+					const glm::quat orientation(loc.pose.orientation.w, loc.pose.orientation.x, loc.pose.orientation.y, loc.pose.orientation.z);
+					if (vr::space::IsUsablePose(position, orientation)) {
+						impl->controllerPose[i].position = position;
+						impl->controllerPose[i].orientacion = glm::normalize(orientation);
+						impl->controllerPoseValid[i] = true;
+					}
 				}
 			}
 		}
-		const XrViewStateFlags necesarias = XR_VIEW_STATE_POSITION_VALID_BIT | XR_VIEW_STATE_ORIENTATION_VALID_BIT;
-		if (XR_FAILED(r) || (estadoVistas.viewStateFlags & necesarias) != necesarias || cuantas != impl->vistas.size())
+		const bool positionValid = (estadoVistas.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT) != 0;
+		const bool orientationValid = (estadoVistas.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT) != 0;
+		if (XR_FAILED(r) || !vr::space::HasValidViewTracking(positionValid, orientationValid, cuantas,
+			static_cast<uint32_t>(impl->vistas.size())))
 			return FrameResult::SinRender;   // sin seguimiento valido este fotograma: se envia vacio
+		for (const XrView& view : impl->vistas) {
+			const glm::vec3 position(view.pose.position.x, view.pose.position.y, view.pose.position.z);
+			const glm::quat orientation(view.pose.orientation.w, view.pose.orientation.x, view.pose.orientation.y, view.pose.orientation.z);
+			if (!vr::space::IsUsablePose(position, orientation)) return FrameResult::SinRender;
+		}
 		impl->headOrientation = glm::normalize(glm::quat(impl->vistas[0].pose.orientation.w,
 			impl->vistas[0].pose.orientation.x, impl->vistas[0].pose.orientation.y, impl->vistas[0].pose.orientation.z));
 		impl->headOrientationValid = true;

@@ -2837,7 +2837,7 @@
       "scale": [
         5.099915981292725,
         1.7999999523162842,
-        1.2999999523162842
+        0.9
       ]
     },
     {
@@ -4479,7 +4479,7 @@
       "position": [
         5.099999904632568,
         -3.5999999046325684,
-        -2.124635934829712
+        -2.3986
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4515,7 +4515,7 @@
       "position": [
         5.5,
         -4.0,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4552,7 +4552,7 @@
       "position": [
         5.25,
         -4.0,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4588,7 +4588,7 @@
       "position": [
         5.0,
         -4.0,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4624,7 +4624,7 @@
       "position": [
         4.75,
         -4.0,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4660,7 +4660,7 @@
       "position": [
         5.5,
         -3.75,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4696,7 +4696,7 @@
       "position": [
         5.25,
         -3.75,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4732,7 +4732,7 @@
       "position": [
         5.0,
         -3.75,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4768,7 +4768,7 @@
       "position": [
         5.5,
         -3.5,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4804,7 +4804,7 @@
       "position": [
         4.75,
         -3.75,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4840,7 +4840,7 @@
       "position": [
         5.25,
         -3.5,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4876,7 +4876,7 @@
       "position": [
         5.0,
         -3.5,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4912,7 +4912,7 @@
       "position": [
         5.5,
         -3.25,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4948,7 +4948,7 @@
       "position": [
         4.75,
         -3.5,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4984,7 +4984,7 @@
       "position": [
         5.25,
         -3.25,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5020,7 +5020,7 @@
       "position": [
         5.0,
         -3.25,
-        -2.0
+        -2.273964
       ],
       "puzzle": {
         "type": "slidingPuzzle"

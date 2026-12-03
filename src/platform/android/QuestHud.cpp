@@ -12,7 +12,33 @@
 namespace entornvgi::platform::android {
 namespace {
 constexpr char kTag[] = "EntornVGI_quest";
-constexpr float kPixelToMeter = 0.0024f;  // 13 px glyphs are ~3 cm tall at the ~0.9 m panel distance
+constexpr float kPixelToMeter = 0.0024f;
+constexpr float kFontRasterPixels = 52.0f;
+constexpr float kFontGeometryScale = 13.0f / kFontRasterPixels;
+
+ImWchar NextUtf8Codepoint(const char*& text)
+{
+	const auto byte = [](const char* p) { return static_cast<unsigned char>(*p); };
+	const unsigned char first = byte(text);
+	if (first < 0x80) { ++text; return static_cast<ImWchar>(first); }
+	int continuationCount = 0;
+	uint32_t codepoint = 0;
+	if ((first & 0xE0) == 0xC0) { continuationCount = 1; codepoint = first & 0x1F; }
+	else if ((first & 0xF0) == 0xE0) { continuationCount = 2; codepoint = first & 0x0F; }
+	else if ((first & 0xF8) == 0xF0) { continuationCount = 3; codepoint = first & 0x07; }
+	else { ++text; return static_cast<ImWchar>('?'); }
+	for (int i = 1; i <= continuationCount; ++i) {
+		if (text[i] == '\0' || (byte(text + i) & 0xC0) != 0x80) { ++text; return static_cast<ImWchar>('?'); }
+		codepoint = (codepoint << 6) | (byte(text + i) & 0x3F);
+	}
+	text += continuationCount + 1;
+	if ((continuationCount == 1 && codepoint < 0x80) ||
+		(continuationCount == 2 && codepoint < 0x800) ||
+		(continuationCount == 3 && codepoint < 0x10000) ||
+		codepoint > 0xFFFF || (codepoint >= 0xD800 && codepoint <= 0xDFFF))
+		return static_cast<ImWchar>('?');
+	return static_cast<ImWchar>(codepoint);
+}
 
 constexpr char kVertex[] = R"(#version 300 es
 layout(location=0) in vec2 aPosition;
@@ -124,8 +150,10 @@ bool QuestHud::Initialize()
 {
 	impl_ = std::make_unique<Impl>();
 	ImFontConfig config;
-	config.SizePixels = 13.0f;
-	config.PixelSnapH = true;
+	config.SizePixels = kFontRasterPixels;
+	config.PixelSnapH = false;
+	config.OversampleH = 2;
+	config.OversampleV = 2;
 	impl_->font = impl_->atlas.AddFontDefault(&config);
 	unsigned char* pixels = nullptr;
 	int width = 0, height = 0;
@@ -135,8 +163,8 @@ bool QuestHud::Initialize()
 	glBindTexture(GL_TEXTURE_2D, impl_->texture);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, width, height, 0, GL_RED, GL_UNSIGNED_BYTE, pixels);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 	const GLuint vs = Compile(GL_VERTEX_SHADER, kVertex), fs = Compile(GL_FRAGMENT_SHADER, kFragment);
@@ -241,10 +269,10 @@ void QuestHud::Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWor
 {
 	if (!IsAvailable() || lines_.empty()) return;
 	ImFont* font = impl_->font;
-	const float lineHeight = font->FontSize + 3.0f;
+	const float lineHeight = (font->FontSize + 12.0f) * kFontGeometryScale;
 	float width = 0.0f;
 	for (const HudLine& line : lines_)
-		width = std::max(width, font->CalcTextSizeA(font->FontSize, 10000.0f, 0.0f, line.text.c_str()).x);
+		width = std::max(width, font->CalcTextSizeA(font->FontSize, 10000.0f, 0.0f, line.text.c_str()).x * kFontGeometryScale);
 	const float pad = 6.0f;
 	const float panelW = width + 2 * pad, panelH = static_cast<float>(lines_.size()) * lineHeight + 2 * pad;
 	const ImVec2 white = impl_->atlas.TexUvWhitePixel;
@@ -262,11 +290,13 @@ void QuestHud::Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWor
 	float y = top + pad;
 	for (const HudLine& line : lines_) {
 		float x = left + pad;
-		for (const char* p = line.text.c_str(); *p; ++p) {
-			const ImFontGlyph* glyph = font->FindGlyph(static_cast<ImWchar>(static_cast<unsigned char>(*p)));
+		for (const char* p = line.text.c_str(); *p;) {
+			const ImFontGlyph* glyph = font->FindGlyph(NextUtf8Codepoint(p));
 			if (!glyph) continue;
-			quad(x + glyph->X0, y + glyph->Y0, x + glyph->X1, y + glyph->Y1, glyph->U0, glyph->V0, glyph->U1, glyph->V1, line.color);
-			x += glyph->AdvanceX;
+			quad(x + glyph->X0 * kFontGeometryScale, y + glyph->Y0 * kFontGeometryScale,
+				x + glyph->X1 * kFontGeometryScale, y + glyph->Y1 * kFontGeometryScale,
+				glyph->U0, glyph->V0, glyph->U1, glyph->V1, line.color);
+			x += glyph->AdvanceX * kFontGeometryScale;
 		}
 		y += lineHeight;
 	}
@@ -331,13 +361,13 @@ float QuestHud::CanvasTextWidth(const std::string& text, float scale) const
 	if (!impl_ || !impl_->font) return 0.0f;
 	float width = 0.0f;
 	for (const char* p = text.c_str(); *p; ++p) {
-		const ImFontGlyph* glyph = impl_->font->FindGlyph(static_cast<ImWchar>(static_cast<unsigned char>(*p)));
-		if (glyph) width += glyph->AdvanceX * scale;
+		const ImFontGlyph* glyph = impl_->font->FindGlyph(NextUtf8Codepoint(p));
+		if (glyph) width += glyph->AdvanceX * scale * kFontGeometryScale;
 	}
 	return width;
 }
 
-float QuestHud::CanvasLineHeight(float scale) const { return impl_ && impl_->font ? impl_->font->FontSize * scale : 0.0f; }
+float QuestHud::CanvasLineHeight(float scale) const { return impl_ && impl_->font ? impl_->font->FontSize * scale * kFontGeometryScale : 0.0f; }
 
 void QuestHud::CanvasText(float x, float y, const std::string& text, float scale, const glm::vec4& c)
 {
@@ -345,13 +375,15 @@ void QuestHud::CanvasText(float x, float y, const std::string& text, float scale
 	const auto b = [](float f) { return static_cast<uint8_t>(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
 	const uint8_t r = b(c.r), g = b(c.g), bl = b(c.b), a = b(c.a);
 	auto& v = impl_->canvas;
-	for (const char* p = text.c_str(); *p; ++p) {
-		const ImFontGlyph* glyph = impl_->font->FindGlyph(static_cast<ImWchar>(static_cast<unsigned char>(*p)));
+	for (const char* p = text.c_str(); *p;) {
+		const ImFontGlyph* glyph = impl_->font->FindGlyph(NextUtf8Codepoint(p));
 		if (!glyph) continue;
-		const float x0 = x + glyph->X0 * scale, x1 = x + glyph->X1 * scale, y0 = y + glyph->Y0 * scale, y1 = y + glyph->Y1 * scale;
+		const float geometryScale = scale * kFontGeometryScale;
+		const float x0 = x + glyph->X0 * geometryScale, x1 = x + glyph->X1 * geometryScale;
+		const float y0 = y + glyph->Y0 * geometryScale, y1 = y + glyph->Y1 * geometryScale;
 		v.push_back({x0, y0, glyph->U0, glyph->V0, r, g, bl, a}); v.push_back({x1, y0, glyph->U1, glyph->V0, r, g, bl, a}); v.push_back({x1, y1, glyph->U1, glyph->V1, r, g, bl, a});
 		v.push_back({x0, y0, glyph->U0, glyph->V0, r, g, bl, a}); v.push_back({x1, y1, glyph->U1, glyph->V1, r, g, bl, a}); v.push_back({x0, y1, glyph->U0, glyph->V1, r, g, bl, a});
-		x += glyph->AdvanceX * scale;
+		x += glyph->AdvanceX * geometryScale;
 	}
 }
 

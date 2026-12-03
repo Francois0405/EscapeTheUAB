@@ -78,6 +78,11 @@ int main()
 		rayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
 		return position;
 	};
+	for (int piece = 1; piece <= 15; ++piece) {
+		aimAt(piece);
+		target = game::interaction::FindInteractionTarget(context);
+		check(target.indiceDinamico == pieceIndex(piece), "every sliding-puzzle piece is ray-accessible through the shared desktop/Quest query");
+	}
 	auto interact = [&]() {
 		target = game::interaction::FindInteractionTarget(context);
 		game::interaction::Interact(context);
