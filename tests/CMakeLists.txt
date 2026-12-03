@@ -466,3 +466,16 @@ if(WIN32)
 endif()
 target_compile_features(AudioPlaybackTests PRIVATE cxx_std_20)
 add_test(NAME AudioPlaybackTests COMMAND AudioPlaybackTests)
+
+# F9 cycles the FPS overlay through its three user-selectable modes.
+add_executable(FpsOverlayTests
+	FpsOverlayTests.cpp
+	${PROJECT_SOURCE_DIR}/src/platform/SystemUsageMetrics.cpp
+)
+target_include_directories(FpsOverlayTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(FpsOverlayTests PRIVATE cxx_std_20)
+target_link_libraries(FpsOverlayTests PRIVATE ${CMAKE_DL_LIBS})
+if(WIN32)
+	target_compile_definitions(FpsOverlayTests PRIVATE NOMINMAX)
+endif()
+add_test(NAME FpsOverlayTests COMMAND FpsOverlayTests)

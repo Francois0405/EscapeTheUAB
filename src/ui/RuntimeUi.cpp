@@ -21,6 +21,7 @@
 #include "src/physics/PhysicsScene.h"
 #include "src/ui/RuntimeUiLogic.h"
 #include "src/ui/UiScale.h"
+#include "src/platform/SystemUsageMetrics.h"
 #include "src/audio/SubtitleManager.h"
 #include "src/rendering/RetroSettings.h"
 
@@ -29,6 +30,21 @@ namespace runtimeui
 namespace
 {
 float uiScale = 1.0f;
+platform::SystemUsageSampler systemUsageSampler;
+
+const char* GetGpuRendererName()
+{
+	static const std::string renderer = []
+	{
+		const GLubyte* value = glGetString(GL_RENDERER);
+		if (value == nullptr || *value == '\0') return std::string("GPU");
+		std::string name(reinterpret_cast<const char*>(value));
+		const std::size_t suffix = name.find("/PCIe");
+		if (suffix != std::string::npos) name.erase(suffix);
+		return name;
+	}();
+	return renderer.c_str();
+}
 
 // Barra de estamina: se dibuja en la lista de primer plano de ImGui (no es una ventana: no recibe raton ni toma el foco).
 // Aparece al correr o mientras no esta llena y se desvanece sola. Solo se ve en la ventana, nunca dentro del visor VR.
@@ -369,24 +385,66 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	}
 
 	if (context.menu.state == GAME_STATE_PLAYING) context.drawLegacyWindows();
+	#ifdef ENTORNVGI_DEBUG_UI
 	if (context.menu.state == GAME_STATE_PLAYING && context.hud.isFpsMode() && context.showDebugPanels)
 		DrawDebugPanels(context.debug);
+	#endif
 
 	context.drawEditor(static_cast<int>(ImGui::GetIO().DisplaySize.x), static_cast<int>(ImGui::GetIO().DisplaySize.y));
 
-	if (context.hud.isFpsMode() && context.showFpsCounter)
+	if (context.hud.isFpsMode() && context.fpsOverlayMode != FpsOverlayMode::Off)
 	{
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		const bool advanced = context.fpsOverlayMode == FpsOverlayMode::Advanced;
+		const platform::SystemUsageSnapshot* usage =
+			advanced ? &systemUsageSampler.Update() : nullptr;
 		ImGui::SetNextWindowPos(
-			ImVec2(viewport->Pos.x + viewport->Size.x - 12.0f, viewport->Pos.y + 12.0f),
+			ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 12.0f,
+				viewport->WorkPos.y + 12.0f),
 			ImGuiCond_Always, ImVec2(1.0f, 0.0f));
-		ImGui::SetNextWindowBgAlpha(0.7f);
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
 			ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
 			ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs;
-		if (ImGui::Begin("FPS Overlay", nullptr, flags))
-			ImGui::Text("FPS: %.0f", ImGui::GetIO().Framerate);
+		ImGui::SetNextWindowBgAlpha(0.90f);
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(20, 23, 27, 255));
+		ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(175, 185, 195, 190));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 9.0f));
+		if (ImGui::Begin("Performance Overlay", nullptr, flags))
+		{
+			const std::string& detectedCpuName = systemUsageSampler.ProcessorName();
+			const char* cpuName = detectedCpuName == "CPU" ? "N/D" : detectedCpuName.c_str();
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(245, 248, 252, 255));
+			ImGui::Text("CPU (%s)", cpuName);
+			ImGui::PopStyleColor();
+			ImGui::SameLine();
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 224, 145, 255));
+			ImGui::Text("%.0f FPS", ImGui::GetIO().Framerate);
+			ImGui::PopStyleColor();
+			if (advanced)
+			{
+				ImGui::Separator();
+				ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(235, 239, 244, 255));
+				if (usage->cpuAvailable)
+					ImGui::Text("CPU (%s): %.0f%%", cpuName, usage->cpuPercent);
+				else
+					ImGui::Text("CPU (%s): N/D", cpuName);
+				if (usage->gpuAvailable) ImGui::Text("GPU (%s): %.0f%%", GetGpuRendererName(), usage->gpuPercent);
+				else ImGui::Text("GPU (%s): N/D", GetGpuRendererName());
+				if (usage->memoryAvailable)
+				{
+					constexpr double bytesPerGb = 1024.0 * 1024.0 * 1024.0;
+					ImGui::Text("RAM: %.1f / %.1f GB (%.0f%%)",
+						static_cast<double>(usage->memoryUsedBytes) / bytesPerGb,
+						static_cast<double>(usage->memoryTotalBytes) / bytesPerGb,
+						usage->memoryPercent);
+				}
+				else ImGui::TextUnformatted("RAM: N/D");
+				ImGui::PopStyleColor();
+			}
+		}
 		ImGui::End();
+		ImGui::PopStyleVar();
+		ImGui::PopStyleColor(2);
 	}
 
 	// Rendering ImGui Menus (src/app submits the draw data after the PS1 scene pass).
@@ -398,4 +456,3 @@ bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible)
 	return HandleCinematicMenuEscape(state, multiplayerPanelVisible);
 }
 }
-

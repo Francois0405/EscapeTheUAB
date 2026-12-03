@@ -5,6 +5,7 @@
 #include "src/gameplay/player/FpsMovement.h"
 #include "src/gameplay/sanity/Sanity.h"
 #include "src/gameplay/sanity/SanityEffects.h"
+#include "src/ui/FpsOverlay.h"
 #include "src/legacy_vgi/framework.h"
 #include <memory>
 #include <string>
@@ -35,6 +36,6 @@ extern bool fpsCursorCaptured;
 extern bool fpsHasPreviousPosition;
 extern bool windowFocused;
 extern bool showDebugPanels;
-extern bool showFpsCounter;
+extern runtimeui::FpsOverlayMode fpsOverlayMode;
 extern bool playerSpawnCrouchPending;
 extern GameState currentGameState;

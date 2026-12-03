@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include <glm/glm.hpp>
+#include "src/ui/FpsOverlay.h"
 
 class AudioManager;
 struct GLFWwindow;
@@ -92,6 +93,7 @@ namespace runtimeui
 		const game::HiritiAnimator& hiriti;
 	};
 
+	#ifdef ENTORNVGI_DEBUG_UI
 	// F1 gameplay panels: phone, movement/render metrics, lighting, door demo, physics/OpenXR, GLB.
 	struct DebugPanelsContext
 	{
@@ -106,7 +108,7 @@ namespace runtimeui
 		fps::PlayerMovement& movement;
 		fps::CameraBob& cameraSway;
 		bool& showStaminaPercent;
-		bool& showFpsCounter;
+		FpsOverlayMode& fpsOverlayMode;
 		bool& optimizedRendering;
 		const double& lastGpuMs;
 		int& lightingView;
@@ -136,7 +138,9 @@ namespace runtimeui
 		float& hirityAmbientInterval;
 		std::function<void()> resetTutorial;
 		float& sanityDegradationDurationSeconds;
+		std::function<void()> drawVgiTools;
 	};
+	#endif
 
 	struct FrameContext
 	{
@@ -144,11 +148,15 @@ namespace runtimeui
 		MenuContext menu;
 		MultiplayerContext network;
 		DynamicObjectsContext dynamicObjects;
+		#ifdef ENTORNVGI_DEBUG_UI
 		DebugPanelsContext debug;
+		#endif
 		SubtitleContext subtitle;
 		bool useLightStyle;
+		#ifdef ENTORNVGI_DEBUG_UI
 		const bool& showDebugPanels;
-		const bool& showFpsCounter;
+		#endif
+		const FpsOverlayMode& fpsOverlayMode;
 		std::function<void()> drawLegacyWindows;            // legacy VGI windows stay in src/app
 		std::function<void(int width, int height)> drawEditor;
 	};
@@ -160,5 +168,7 @@ namespace runtimeui
 
 	void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale);
 	void DrawDynamicObjectsPanel(const DynamicObjectsContext& context);
+	#ifdef ENTORNVGI_DEBUG_UI
 	void DrawDebugPanels(const DebugPanelsContext& context);
+	#endif
 }
