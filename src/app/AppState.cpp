@@ -49,7 +49,7 @@ bool windowFocused = true;
 
 bool showDebugPanels = false;
 
-bool showFpsCounter = false;
+runtimeui::FpsOverlayMode fpsOverlayMode = runtimeui::FpsOverlayMode::Off;
 
 bool optimizedRendering = true;
 
@@ -108,6 +108,9 @@ fps::PlayerMovement playerMovement;
 fps::CameraBob cameraBob;
 
 fps::StaminaBar staminaBar;
+
+sanity::SanitySystem sanitySystem;
+sanity::SanityEffects sanityEffects;
 
 bool showStaminaPercent = true;
 
@@ -177,6 +180,10 @@ bool hasVrHead = false;
 InteractionTarget currentInteractionTarget;
 
 std::string activeSceneName;
+
+std::filesystem::path hirityFacesDirectory;
+
+std::array<bool, 13> hirityFaceLoadAttempted{};
 
 SceneSpawn activeSceneSpawn;
 

@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include <glm/glm.hpp>
+#include "src/ui/FpsOverlay.h"
 
 class AudioManager;
 struct GLFWwindow;
@@ -15,6 +16,7 @@ struct SceneObject;
 namespace animation { struct Playback; }
 namespace physics { class FallingCubeDemo; class PhysicsScene; class PhysicsWorld; }
 namespace fps { class CameraBob; class StaminaBar; class PlayerMovement; }
+namespace sanity { class SanitySystem; class SanityEffects; }
 namespace glb { struct AnimatedScene; }
 namespace game { class HiritiAnimator; }
 namespace netgame { class NetworkGame; struct NetworkConfig; }
@@ -50,6 +52,8 @@ namespace runtimeui
 		const bool& showPickupNotice;
 		const bool& retroHudEnabled;
 		std::function<const char*()> tutorialPrompt;
+		const sanity::SanitySystem& sanitySystem;
+		const sanity::SanityEffects& sanityEffects;
 	};
 
 	struct MenuContext
@@ -89,6 +93,7 @@ namespace runtimeui
 		const game::HiritiAnimator& hiriti;
 	};
 
+	#ifdef ENTORNVGI_DEBUG_UI
 	// F1 gameplay panels: phone, movement/render metrics, lighting, door demo, physics/OpenXR, GLB.
 	struct DebugPanelsContext
 	{
@@ -103,7 +108,7 @@ namespace runtimeui
 		fps::PlayerMovement& movement;
 		fps::CameraBob& cameraSway;
 		bool& showStaminaPercent;
-		bool& showFpsCounter;
+		FpsOverlayMode& fpsOverlayMode;
 		bool& optimizedRendering;
 		const double& lastGpuMs;
 		int& lightingView;
@@ -132,7 +137,10 @@ namespace runtimeui
 		float& hirityVoiceVolume;
 		float& hirityAmbientInterval;
 		std::function<void()> resetTutorial;
+		float& sanityDegradationDurationSeconds;
+		std::function<void()> drawVgiTools;
 	};
+	#endif
 
 	struct FrameContext
 	{
@@ -140,11 +148,15 @@ namespace runtimeui
 		MenuContext menu;
 		MultiplayerContext network;
 		DynamicObjectsContext dynamicObjects;
+		#ifdef ENTORNVGI_DEBUG_UI
 		DebugPanelsContext debug;
+		#endif
 		SubtitleContext subtitle;
 		bool useLightStyle;
+		#ifdef ENTORNVGI_DEBUG_UI
 		const bool& showDebugPanels;
-		const bool& showFpsCounter;
+		#endif
+		const FpsOverlayMode& fpsOverlayMode;
 		std::function<void()> drawLegacyWindows;            // legacy VGI windows stay in src/app
 		std::function<void(int width, int height)> drawEditor;
 	};
@@ -156,5 +168,7 @@ namespace runtimeui
 
 	void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale);
 	void DrawDynamicObjectsPanel(const DynamicObjectsContext& context);
+	#ifdef ENTORNVGI_DEBUG_UI
 	void DrawDebugPanels(const DebugPanelsContext& context);
+	#endif
 }

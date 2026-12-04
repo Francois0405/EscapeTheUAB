@@ -7,6 +7,8 @@
 #include "src/editor/SceneSerializer.h"
 #include "src/legacy_vgi/framework.h"
 #include "objLoader.h"
+#include <array>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -21,6 +23,8 @@ extern std::vector<SceneAnimatedObject> sceneAnimatedData;
 extern COBJModel* phoneOBJ;
 extern std::unordered_map<std::string, GLuint> sceneMaterialTextures;
 extern std::string activeSceneName;
+extern std::filesystem::path hirityFacesDirectory;
+extern std::array<bool, 13> hirityFaceLoadAttempted;
 extern SceneSpawn activeSceneSpawn;
 extern bool sceneHasValidGeometry;
 extern glb::AnimatedScene animatedObjects;

@@ -39,6 +39,14 @@ void ShutdownApplication(Ps1Framebuffer& ps1)
 	physics::ReleaseColliderDrawing();
 	netgame::ReleaseAvatarDrawing();
 
+	if (ObOBJ != nullptr)
+	{
+		ObOBJ->netejaVAOList_OBJ();
+		ObOBJ->netejaTextures_OBJ();
+		delete ObOBJ;
+		ObOBJ = nullptr;
+	}
+
 	if (phoneOBJ != nullptr)
 	{
 		phoneOBJ->netejaVAOList_OBJ();

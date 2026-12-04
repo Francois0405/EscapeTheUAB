@@ -147,8 +147,8 @@ add_executable(SharedInteractionRuntimeTests
 	SharedInteractionRuntimeTests.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
-	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/SlidingPuzzle.cpp
-	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/SlidingPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
 )
 target_include_directories(SharedInteractionRuntimeTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_definitions(SharedInteractionRuntimeTests PRIVATE GLM_ENABLE_EXPERIMENTAL)
@@ -211,6 +211,7 @@ endif()
 add_executable(ObjLoaderTests
 	ObjLoaderTests.cpp
 	${PROJECT_SOURCE_DIR}/src/scene/objLoader.cpp
+	${PROJECT_SOURCE_DIR}/src/scene/HirityFaceModelLoader.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/ObjMeshOptimization.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/GlbDrawing.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/glut_geometry.cpp
@@ -226,6 +227,7 @@ target_include_directories(ObjLoaderTests PRIVATE
 )
 target_compile_definitions(ObjLoaderTests PRIVATE
 	GLM_ENABLE_EXPERIMENTAL
+	ENTORNVGI_LOAD_DIAGNOSTICS=1
 	ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}"
 )
 target_link_libraries(ObjLoaderTests PRIVATE
@@ -316,6 +318,12 @@ add_executable(MovimientoFPSTests
 target_include_directories(MovimientoFPSTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(MovimientoFPSTests PRIVATE cxx_std_20)
 add_test(NAME MovimientoFPSTests COMMAND MovimientoFPSTests)
+
+# Sanity degradation, bounded camera shake and timed visual events (without a window or OpenGL).
+add_executable(SanityTests SanityTests.cpp)
+target_include_directories(SanityTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(SanityTests PRIVATE cxx_std_20)
+add_test(NAME SanityTests COMMAND SanityTests)
 
 # Formula de escala logica y DPI de la interfaz, sin ventana ni contexto OpenGL.
 add_executable(EscalaUITests EscalaUITests.cpp)
@@ -458,3 +466,16 @@ if(WIN32)
 endif()
 target_compile_features(AudioPlaybackTests PRIVATE cxx_std_20)
 add_test(NAME AudioPlaybackTests COMMAND AudioPlaybackTests)
+
+# F9 cycles the FPS overlay through its three user-selectable modes.
+add_executable(FpsOverlayTests
+	FpsOverlayTests.cpp
+	${PROJECT_SOURCE_DIR}/src/platform/SystemUsageMetrics.cpp
+)
+target_include_directories(FpsOverlayTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(FpsOverlayTests PRIVATE cxx_std_20)
+target_link_libraries(FpsOverlayTests PRIVATE ${CMAKE_DL_LIBS})
+if(WIN32)
+	target_compile_definitions(FpsOverlayTests PRIVATE NOMINMAX)
+endif()
+add_test(NAME FpsOverlayTests COMMAND FpsOverlayTests)

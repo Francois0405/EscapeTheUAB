@@ -17,6 +17,7 @@
     <Filter Include="src\gameplay\hirity" />
     <Filter Include="src\gameplay\interaction" />
     <Filter Include="src\gameplay\player" />
+    <Filter Include="src\gameplay\sanity" />
     <Filter Include="src\gameplay\slidingPuzzle" />
     <Filter Include="src\legacy_vgi" />
     <Filter Include="src\networking" />
@@ -307,6 +308,9 @@
     <ClCompile Include="..\src\ui\RuntimeUi.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\ui\SanityOverlay.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\ui\StatusBar.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
@@ -532,6 +536,12 @@
     <ClInclude Include="..\src\gameplay\player\VrMovement.h">
       <Filter>src\gameplay\player</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\sanity\Sanity.h">
+      <Filter>src\gameplay\sanity</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\sanity\SanityEffects.h">
+      <Filter>src\gameplay\sanity</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h">
       <Filter>src\gameplay\slidingPuzzle</Filter>
     </ClInclude>
@@ -746,6 +756,9 @@
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\RuntimeUiLogic.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\SanityOverlay.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\StatusBar.h">
