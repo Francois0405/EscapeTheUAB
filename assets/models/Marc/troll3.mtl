@@ -1,4 +1,4 @@
-# Blender 5.2.2 LTS MTL File: 'troll.blend'
+# Blender 5.2.2 LTS MTL File: 'None'
 # www.blender.org
 
 newmtl evelina_lp_02:DefaultMaterial1
@@ -9,8 +9,8 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd C:/Users/marcs/Downloads/ASSETS_VGI_USB/evelina-the-troll/source/evelina/evelina_lp_02_DefaultMaterial_BaseColor.png
-map_Bump -bm 1.000000 C:/Users/marcs/Downloads/ASSETS_VGI_USB/evelina-the-troll/source/evelina/evelina_lp_02_DefaultMaterial_Normal.png
+map_Kd textures/evelina_lp_02_DefaultMaterial_BaseColor.png
+map_Bump -bm 1.000000 textures/evelina_lp_02_DefaultMaterial_Normal.png
 
 newmtl rock_lp:defaultMat1
 Ns 250.000000
@@ -20,7 +20,7 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd C:/Users/marcs/Downloads/ASSETS_VGI_USB/evelina-the-troll/source/rock/rock_lp_defaultMat_BaseColor.png
+Kd 0.800000 0.800000 0.800000
 
 newmtl tree_mat
 Ns 250.000000
@@ -30,4 +30,4 @@ Ke 0.000000 0.000000 0.000000
 Ni 1.500000
 d 1.000000
 illum 2
-map_Kd C:/Users/marcs/Downloads/ASSETS_VGI_USB/evelina-the-troll/source/pinetree/pineTree_albedo.tga
+map_Kd textures/pineTree_albedo.tga.png
