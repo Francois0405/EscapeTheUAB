@@ -48,6 +48,14 @@ La licencia es la que muestra la página del publicador; **no se ha comprobado q
 | `escape_pack/kenney/` | Cada fichero dice "Created by Kenney (www.kenney.nl)". Los nombres corresponden a su mobiliario (se supone Furniture Kit) | CC0, <https://kenney.nl/assets/furniture-kit> |
 | `escape_pack/scifi/` | `tools/instalar_assets_laboratorio_escapeuab.py` los extrae de "Modular SciFi MegaKit[Standard].zip" de Quaternius | CC0, <https://quaternius.com/packs/modularscifimegakit.html> |
 
+## Recursos originales del laboratorio
+
+Los seis OBJ y el MTL de `models/escape_pack/lab_original/` se han creado expresamente
+para EscapeTheUAB en esta revisión: banco modular, bandeja de reactivos, placa
+calefactora, analizador digital, kit de protección y gradilla de muestras.
+Son geometrías originales generadas proceduralmente con colores de material,
+sin mallas ni texturas extraídas de otros juegos.
+
 ## Derechos de distribución desconocidos
 
 Sin autor, origen o licencia comprobables. **No publicar ni distribuir sin resolverlos.** No se les atribuye nada.
@@ -58,6 +66,7 @@ Sin autor, origen o licencia comprobables. **No publicar ni distribuir sin resol
 | `audio/hirity/appear/anotopat.ogg` | Metadato "Trimmed by HappyScribe": recorte de una grabación sin identificar |
 | Resto de `audio/hirity/` | Sin autor en los metadatos. Preguntar al equipo quién los grabó |
 | `models/escape_pack/lab/` (67 ficheros) | Los OBJ llevan la cabecera de la biblioteca `trimesh`, que no indica autor |
+| `models/escape_pack/extended/` y `models/escape_pack/variants/` | Los 79 registros `origen.json` presentes en el checkpoint `284cf8c` identificaban su procedencia como una exportación de CHERNOZEM. El commit `b5b8de6` eliminó esos registros; no consta licencia de redistribución ni una atribución de autor comprobada. No se añaden nuevos recursos de este origen en la revisión de transformaciones. |
 | `models/escape_pack/arquitectura/industrial_*.png` | Entraron en los commits de assets del equipo, sin fuente anotada |
 | `models/Marc/` y resto de `models/` (incluidos Hiriti, Phone, puzles, `imatges/`, `.blend`) | Aportados por miembros del equipo o por la base de la asignatura, sin declaración de autoría |
 | `animations/*.glb` | Exportados con Blender; el fichero no declara autor ni licencia |
