@@ -3,9 +3,11 @@
 
 #include "GlbDrawing.h"
 #include "FrustumCulling.h"
+#include "FlashlightShadow.h"
 #include "HeldViewModel.h"
 #include "RenderMetrics.h"
 #include "UniformCache.h"
+#include "WindowGlassPass.h"
 #include "src/animation/DoorAnimation.h"
 #include "src/editor/SceneEditor.h"
 #include "src/networking/replication/NetAvatar.h"
@@ -20,6 +22,7 @@
 #include <chrono>
 #include <cmath>
 #include <iostream>
+#include <utility>
 
 namespace
 {
@@ -43,14 +46,106 @@ namespace
 		if (held != anterior) { anterior = held; desde = glfwGetTime(); }
 		return std::clamp(static_cast<float>((glfwGetTime() - desde) / 0.15), 0.0f, 1.0f);
 	}
+	struct WorldGeometry
+	{
+		COBJModel* model = nullptr;
+		std::vector<glm::mat4> matrices;
+	};
+	WorldGeometry GetWorldGeometry(const SceneRenderContext& ctx, std::size_t i)
+	{
+		const SceneObject& obj = ctx.sceneObjects[i];
+		WorldGeometry result;
+		auto it = ctx.roomModels.find(obj.modelo);
+		const bool localHirity = obj.id == "hiriti" && !ctx.sceneEditor.IsEnabled();
+		if (localHirity)
+		{
+			const auto alternativa = ctx.roomModels.find("hirity/" + std::to_string(ctx.hirityFaceVariant));
+			if (alternativa != ctx.roomModels.end()) it = alternativa;
+		}
+
+		if (it == ctx.roomModels.end()) return result;
+
+		// Un muro paramétrico se dibuja como paños generados al vuelo. El OBJ compartido
+		// sigue intacto y el material/UV de mundo se comparte entre todas las secciones.
+		std::vector<glm::mat4> matrices;
+		if (obj.pared.presente && !obj.pared.aperturas.empty())
+		{
+			std::vector<SceneWallSection> secciones;
+			std::string errorPared;
+			if (GenerateWallSections(glm::abs(obj.escala), obj.pared.aperturas, secciones, errorPared))
+			{
+				const glm::mat4 giro = glm::rotate(glm::mat4(1.0f), glm::radians(obj.eulerRotation.z), glm::vec3(0, 0, 1));
+				for (const auto& seccion : secciones)
+				{
+					glm::mat4 m = glm::translate(glm::mat4(1.0f), obj.position + glm::vec3(giro * glm::vec4(seccion.centroLocal, 0.0f)));
+					m = glm::rotate(m, glm::radians(obj.eulerRotation.z), glm::vec3(0, 0, 1));
+					matrices.push_back(glm::scale(m, seccion.mitad));
+				}
+			}
+			else std::cerr << "Pared paramétrica '" << obj.id << "' inválida: " << errorPared << '\n';
+		}
+		if (matrices.empty()) matrices.push_back(ctx.sceneEditor.IsEnabled()
+			? physics::ObjectMatrix(obj) : ctx.physicsScene->VisualMatrixOf(static_cast<int>(i), obj));
+		if (localHirity && ctx.hirityGazeWeight > 0.0f && matrices.size() == 1)
+		{
+			matrices.front() = rendering::BlendHirityGaze(matrices.front(), ctx.hirityGazeRotation, ctx.hirityGazeWeight);
+		}
+		result.model = it->second.get();
+		result.matrices = std::move(matrices);
+		return result;
+	}
+
+	rendering::FlashlightShadow flashlightShadow;
+
+	bool DrawFlashlightShadow(const SceneRenderContext& ctx, int held, float heldSlide)
+	{
+		const auto& light = ctx.llumGL[3];
+		if (!ctx.desktopFlashlightShadows || !light.encesa || ctx.sceneEditor.IsEnabled() ||
+			!ctx.physicsScene || glGetUniformLocation(ctx.shader_programID, "uFlashlightShadowEnabled") < 0)
+			return false;
+		return flashlightShadow.Render(
+			glm::vec3(light.posicio.x, light.posicio.y, light.posicio.z),
+			glm::vec3(light.spotdirection.x, light.spotdirection.y, light.spotdirection.z),
+			[&](GLuint program, const glm::mat4& vp)
+			{
+				const GLint modelLocation = glGetUniformLocation(program, "modelMatrix");
+				for (std::size_t i = 0; i < ctx.sceneObjects.size(); ++i)
+				{
+					if (!ctx.sceneEditor.IsObjectVisible(i) || !ctx.physicsScene->IsObjectEnabled(static_cast<int>(i))) continue;
+					auto geometry = GetWorldGeometry(ctx, i);
+					if (!geometry.model) continue;
+					Vector3D lo{}, hi{};
+					const bool hasBounds = geometry.model->GetLocalBounds(lo, hi);
+					// First-person substitute is not part of the world shadow geometry.
+					if (static_cast<int>(i) == held && hasBounds)
+					{
+						const auto& obj = ctx.sceneObjects[i];
+						glm::mat4 viewModel(1.0f);
+						if (viewmodel::Build({obj.id, obj.eulerRotation, obj.escala,
+							glm::vec3(lo.fX,lo.fY,lo.fZ), glm::vec3(hi.fX,hi.fY,hi.fZ)},
+							ctx.ViewMatrix, ctx.ProjectionMatrix, heldSlide, viewModel)) continue;
+					}
+					for (const auto& matrix : geometry.matrices)
+					{
+						if (hasBounds && BoxOutsideFrustum(vp, matrix,
+							glm::vec3(lo.fX,lo.fY,lo.fZ), glm::vec3(hi.fX,hi.fY,hi.fZ))) continue;
+						glUniformMatrix4fv(modelLocation, 1, GL_FALSE, &matrix[0][0]);
+						geometry.model->DrawShadowDepth();
+					}
+				}
+				if (ctx.animatedObjectsReady && ctx.sceneEditor.ShowAnimated())
+					glb::DrawAnimatedObjects(ctx.animatedObjects, program, vp, true, true);
+			});
+	}
 }
+
+void ReleaseFlashlightShadow() { flashlightShadow.Destroy(); }
 
 void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 {
 	const auto inicioEscena = std::chrono::steady_clock::now();
 	glcache::enabled = ctx.optimizedRendering;
 	ctx.beginGpuQuery();
-	ctx.updatePhongOccluders();
 	glUseProgram(ctx.shader_programID);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uIndirectIntensity"), ctx.sceneIndirectIntensity);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uIndirectAmbientBase"), ctx.sceneBaseAmbientIntensity);
@@ -70,7 +165,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	if (renderizarMovil)
 	{
 		glm::mat4 mundoMandoIzq(1.0f);
-		if (ctx.leftControllerWorldMatrix(mundoMandoIzq))
+		if (ctx.introPhoneOnDesk) matrizMovilMundo = ctx.introPhoneWorldMatrix;
+		else if (ctx.leftControllerWorldMatrix(mundoMandoIzq))
 		{
 			// En VR: anclado al mando izquierdo
 			glm::mat4 ajusteLocal(1.0f);
@@ -84,10 +180,18 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			matrizMovilMundo = glm::inverse(ctx.ViewMatrix) * ctx.currentPhoneLocalMatrix();
 		}
 
-		ctx.updatePhoneFlashlight(matrizMovilMundo);
+		if (ctx.introPhoneOnDesk) ctx.llumGL[3].encesa = false;
+		else ctx.updatePhoneFlashlight(matrizMovilMundo);
 	}
 	else ctx.llumGL[3].encesa = false;
 	ctx.uploadPhoneFlashlight();
+	const int sostenido = ctx.showHeldViewModel && ctx.fpsModeActive() && !ctx.sceneEditor.IsEnabled()
+		? LocalHeldObject(ctx) : -1;
+	const float entradaMano = HeldSlide(sostenido);
+	const bool shadowMapReady = DrawFlashlightShadow(ctx, sostenido, entradaMano);
+	ctx.updatePhongOccluders(!shadowMapReady); // only build local boxes if the real map is unavailable
+	glUseProgram(ctx.shader_programID);
+	flashlightShadow.BindForScene(ctx.shader_programID, shadowMapReady);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtStrength"), 0.0f);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uTextureEmission"), 0.0f);
 	glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uMobileSurface"), GL_FALSE);
@@ -107,12 +211,12 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	// Dibuix Coordenades Món i Reixes.
 	dibuixa_Eixos(ctx.eixos_programID, ctx.eixos, ctx.eixos_Id, ctx.grid, ctx.hgrid, ctx.ProjectionMatrix, ctx.ViewMatrix);
 
-	const int sostenido = ctx.showHeldViewModel && ctx.fpsModeActive() && !ctx.sceneEditor.IsEnabled()
-		? LocalHeldObject(ctx) : -1;
-	const float entradaMano = HeldSlide(sostenido);
+
 	COBJModel* modeloEnMano = nullptr;
 	const SceneObject* objetoEnMano = nullptr;
 	glm::mat4 matrizEnMano(1.0f);
+	struct GlassDraw { COBJModel* model; glm::mat4 matrix; };
+	std::vector<GlassDraw> windowGlass;
 
 	// Dibuja cada objeto de la habitacion con su transformacion.
 	if (!ctx.sceneObjects.empty())
@@ -120,50 +224,19 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		for (std::size_t i = 0; i < ctx.sceneObjects.size(); ++i)
 		{
 			const SceneObject& obj = ctx.sceneObjects[i];
+			if (!ctx.sceneEditor.IsEnabled() && !ctx.physicsScene->IsObjectEnabled(static_cast<int>(i))) continue;
 			if (!ctx.sceneEditor.IsObjectVisible(i)) continue;   // visibilidad TEMPORAL de la vista de edicion
-			auto it = ctx.roomModels.find(obj.modelo);
-			bool localHirity = false;
-			if (obj.id == "hiriti" && !ctx.sceneEditor.IsEnabled())
-			{
-				const auto alternativa = ctx.roomModels.find("hirity/" + std::to_string(ctx.hirityFaceVariant));
-				if (alternativa != ctx.roomModels.end()) { it = alternativa; localHirity = true; }
-			}
-
-			if (it == ctx.roomModels.end())
-				continue;
-
-			// Un muro paramétrico se dibuja como paños generados al vuelo. El OBJ compartido
-			// sigue intacto y el material/UV de mundo se comparte entre todas las secciones.
-			std::vector<glm::mat4> matrices;
-			if (obj.pared.presente && !obj.pared.aperturas.empty())
-			{
-				std::vector<SceneWallSection> secciones;
-				std::string errorPared;
-				if (GenerateWallSections(glm::abs(obj.escala), obj.pared.aperturas, secciones, errorPared))
-				{
-					const glm::mat4 giro = glm::rotate(glm::mat4(1.0f), glm::radians(obj.eulerRotation.z), glm::vec3(0, 0, 1));
-					for (const auto& seccion : secciones)
-					{
-						glm::mat4 m = glm::translate(glm::mat4(1.0f), obj.position + glm::vec3(giro * glm::vec4(seccion.centroLocal, 0.0f)));
-						m = glm::rotate(m, glm::radians(obj.eulerRotation.z), glm::vec3(0, 0, 1));
-						matrices.push_back(glm::scale(m, seccion.mitad));
-					}
-				}
-				else std::cerr << "Pared paramétrica '" << obj.id << "' inválida: " << errorPared << '\n';
-			}
-			if (matrices.empty()) matrices.push_back(ctx.sceneEditor.IsEnabled()
-				? physics::ObjectMatrix(obj) : ctx.physicsScene->VisualMatrixOf(static_cast<int>(i), obj));
-			if (localHirity && ctx.hirityGazeWeight > 0.0f && matrices.size() == 1)
-			{
-				matrices.front() = rendering::BlendHirityGaze(matrices.front(), ctx.hirityGazeRotation, ctx.hirityGazeWeight);
-			}
+			auto geometry = GetWorldGeometry(ctx, i);
+			COBJModel* model = geometry.model;
+			if (!model) continue;
+			auto& matrices = geometry.matrices;
 			bool enMano = false;
 			if (static_cast<int>(i) == sostenido)
 			{
 				Vector3D minimo{}, maximo{};
 				glm::mat4 enPantalla(1.0f);
 				// El objeto fisico solo se sustituye si el viewmodel es valido.
-				if (it->second->GetLocalBounds(minimo, maximo) && viewmodel::Build(
+				if (model->GetLocalBounds(minimo, maximo) && viewmodel::Build(
 					{ obj.id, obj.eulerRotation, obj.escala, glm::vec3(minimo.fX, minimo.fY, minimo.fZ),
 						glm::vec3(maximo.fX, maximo.fY, maximo.fZ) },
 					ctx.ViewMatrix, ctx.ProjectionMatrix, entradaMano, enPantalla))
@@ -175,7 +248,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			if (ctx.optimizedRendering && !enMano)
 			{
 				Vector3D minimo{}, maximo{};
-				if (it->second->GetLocalBounds(minimo, maximo))
+				if (model->GetLocalBounds(minimo, maximo))
 				{
 					const glm::vec3 lo(minimo.fX, minimo.fY, minimo.fZ), hi(maximo.fX, maximo.fY, maximo.fZ);
 					const glm::mat4 vp = ctx.ProjectionMatrix * ctx.ViewMatrix;
@@ -194,16 +267,18 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			{
 				// Se sustituye la geometria del mundo y se guarda para el pase local posterior.
 				// Asi el resultado ya no depende del orden de objetos ni de paredes cercanas.
-				modeloEnMano = it->second.get();
+				modeloEnMano = model;
 				objetoEnMano = &obj;
 				matrizEnMano = matrices.front();
 				continue;
 			}
+			if (model->HasWindowGlass())
+				for (const auto& matrix : matrices) windowGlass.push_back({model, matrix});
 			const GLuint texturaOverride = ctx.materialTexture(obj.material);
 			const GLuint mapaNormal = ctx.materialNormalTexture(obj.material);
 			const float rugosidad = std::clamp(obj.material.roughness, 0.0f, 1.0f);
 			const float brilloPhong = 4.0f + std::pow(1.0f - rugosidad, 4.0f) * 124.0f;
-			it->second->SetInstanceMaterialOverride(texturaOverride, obj.material.presente ? brilloPhong : -1.0f);
+			model->SetInstanceMaterialOverride(texturaOverride, obj.material.presente ? brilloPhong : -1.0f);
 			glUseProgram(ctx.shader_programID);
 			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uWorldTiling"),
 				obj.material.presente ? GL_TRUE : GL_FALSE);
@@ -229,9 +304,9 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 					OBJOBJ, ctx.col_obj, ctx.sw_material,
 					true, ctx.texturesID, ctx.textura_map, ctx.tFlag_invert_Y,
 					ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control, ctx.dibuixa_TriedreFrenet,
-					it->second.get(), matriz
+					model, matriz
 				);
-			it->second->SetInstanceMaterialOverride(0, -1.0f);
+			model->SetInstanceMaterialOverride(0, -1.0f);
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), 1.0f);
 			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uWorldTiling"), GL_FALSE);
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtStrength"), 0.0f);
@@ -294,6 +369,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 
 	if (renderizarMovil)
 	{
+		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uFlashlightShadowEnabled"), GL_FALSE);
 		const bool texturaAnterior = ctx.textura;
 		ctx.textura = true;
 		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uMobileSurface"), GL_TRUE);
@@ -306,6 +382,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uTextureEmission"), 0.0f);
 		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uMobileSurface"), GL_FALSE);
 		ctx.textura = texturaAnterior;
+		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uFlashlightShadowEnabled"), shadowMapReady ? GL_TRUE : GL_FALSE);
 	}
 
 	// En EDIT se visualizan las cajas derivadas de la transformación actual; en PLAY las de Bullet.
@@ -339,6 +416,33 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			ctx.networkGame.RemotePlayersToDraw(glfwGetTime()),
 			ctx.networkGame.Objeto().conocido, ctx.networkGame.ObjectVisualPosition(), ctx.networkGame.OwnsObject(),
 			ctx.networkGame.Objeto().dueno != netgame::kSinDueno);
+	}
+
+	// Transparent world pass: windows retain the sky, monster and opaque objects behind them.
+	if (!windowGlass.empty())
+	{
+		std::sort(windowGlass.begin(), windowGlass.end(), [&](const GlassDraw& a, const GlassDraw& b) {
+			return (ctx.ViewMatrix * a.matrix)[3].z < (ctx.ViewMatrix * b.matrix)[3].z;
+		});
+		GLint previousProgram = 0;
+		glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
+		rendering::WindowGlassPass glassPass;
+		glUseProgram(ctx.shader_programID);
+		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uWorldTiling"), GL_FALSE);
+		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uHasNormalMap"), GL_FALSE);
+		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtStrength"), 0.0f);
+		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), 1.0f);
+		for (const auto& glass : windowGlass)
+		{
+			glass.model->SetWindowGlassPass(true);
+			dibuixa_EscenaGL(ctx.shader_programID, ctx.eixos, ctx.eixos_Id, ctx.grid, ctx.hgrid,
+				OBJOBJ, ctx.col_obj, ctx.sw_material,
+				true, ctx.texturesID, ctx.textura_map, ctx.tFlag_invert_Y,
+				ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control, ctx.dibuixa_TriedreFrenet,
+				glass.model, glass.matrix);
+			glass.model->SetWindowGlassPass(false);
+		}
+		glUseProgram(previousProgram);
 	}
 
 	// Pase local de primera persona. El mundo ya no necesita su profundidad para dibujar
@@ -382,6 +486,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		glEnable(GL_DEPTH_TEST);
 		glDepthFunc(GL_LESS);
 
+		glUseProgram(ctx.shader_programID);
+		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uFlashlightShadowEnabled"), GL_FALSE);
 		const GLuint texturaOverride = ctx.materialTexture(objetoEnMano->material);
 		const float rugosidad = std::clamp(objetoEnMano->material.roughness, 0.0f, 1.0f);
 		const float brilloPhong = 4.0f + std::pow(1.0f - rugosidad, 4.0f) * 124.0f;
@@ -417,6 +523,14 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		glUseProgram(static_cast<GLuint>(programaAnterior));
 	}
 
+	if (shadowMapReady) {
+		GLint previousProgram = 0;
+		glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
+		glUseProgram(ctx.shader_programID);
+		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uFlashlightShadowEnabled"), GL_FALSE);
+		glUseProgram(static_cast<GLuint>(previousProgram));
+	}
+	flashlightShadow.Unbind();
 	// Dibujar el rayo láser del mando derecho en VR.
 	ctx.drawVrControllerRay();
 	ctx.endGpuQuery();

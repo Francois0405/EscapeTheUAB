@@ -32,29 +32,55 @@ void updatePhoneFlashlight(const glm::mat4& matrizMovilMundo)
 
 	// Phone.obj coloca el conjunto cámara/flash trasero en el saliente superior de la cara +Y.
 	const glm::vec3 ledLocal(0.614f, 0.068f, -1.412f);
-	const glm::vec3 origen = glm::vec3(matrizMovilMundo * glm::vec4(ledLocal, 1.0f));
+	const glm::vec3 led = glm::vec3(matrizMovilMundo * glm::vec4(ledLocal, 1.0f));
 	const glm::vec3 frenteTelefono = glm::normalize(glm::vec3(matrizMovilMundo * glm::vec4(0, -1, 0, 0)));
 	// También sigue la orientación del ojo actual cuando el renderizado usa OpenXR.
 	glm::vec3 mirada = glm::vec3(glm::inverse(ViewMatrix) * glm::vec4(0, 0, -1, 0));
 	if (glm::length(mirada) < 0.0001f) { luz.encesa = false; return; }
 	mirada = glm::normalize(mirada);
-	const glm::vec3 direccion = glm::normalize(glm::mix(frenteTelefono, mirada, 0.68f));
+	glm::vec3 origen = led;
+	glm::vec3 direccion = glm::normalize(glm::mix(frenteTelefono, mirada, 0.68f));
+	const bool desktopLight = !openXrManager.IsSessionRunning();
+	if (desktopLight)
+	{
+		// The handheld model is rendered well ahead of the eye. Its LED can enter
+		// a table or wall while the player capsule is still outside. Give the
+		// desktop beam a small, collision-safe offset rather than projecting it
+		// from the decorative viewmodel.
+		const glm::vec3 ojo(glm::inverse(ViewMatrix)[3]);
+		// Move slightly towards the phone, not straight down the camera ray.
+		// This produces actual visible shadows while avoiding viewmodel penetration.
+		const glm::vec3 desplazamiento(glm::inverse(ViewMatrix) * glm::vec4(-0.15f,-0.18f,-0.10f,0.0f));
+		const float longitud = glm::length(desplazamiento);
+		origen = ojo;
+		if (longitud > 0.0001f)
+		{
+			const glm::vec3 rayo = desplazamiento / longitud;
+			const float libre = physicsWorld.ObstacleDistanceOnRay(ojo, rayo, longitud);
+			origen += rayo * std::clamp(libre - 0.025f, 0.0f, longitud);
+		}
+		direccion = glm::normalize(ojo + mirada * 3.0f - origen);
+	}
 
 	luz.encesa = true;
 	luz.posicio = { origen.x, origen.y, origen.z, 1.0 };
-	luz.difusa = { 0.88f, 0.90f, 0.84f, 1.0f };
+	if (desktopLight) luz.difusa = { 0.67f, 0.69f, 0.65f, 1.0f };
+	else luz.difusa = { 0.88f, 0.90f, 0.84f, 1.0f };
 	// La fuente pequeña del móvil produce reflejos demasiado concentrados en superficies
 	// brillantes; deja que cada material module un especular moderado.
-	luz.especular = { 0.32f, 0.33f, 0.31f, 1.0f };
+	if (desktopLight) luz.especular = { 0.055f, 0.060f, 0.055f, 1.0f };
+	else luz.especular = { 0.13f, 0.14f, 0.13f, 1.0f };
 	// Caída progresiva: conserva alcance, pero evita que la intensidad sea casi constante
 	// al aproximar la fuente a una superficie.
-	luz.atenuacio.a = 0.035; luz.atenuacio.b = 0.12; luz.atenuacio.c = 1.0;
+	luz.atenuacio.a = desktopLight ? 0.040 : 0.035;
+	luz.atenuacio.b = desktopLight ? 0.18 : 0.12;
+	luz.atenuacio.c = desktopLight ? 1.15 : 1.0;
 	luz.restringida = true;
 	luz.spotdirection = { direccion.x, direccion.y, direccion.z, 0.0 };
-	luz.spotcoscutoff = std::cos(glm::radians(48.0f));
+	luz.spotcoscutoff = std::cos(glm::radians(desktopLight ? 48.0f : 55.0f));
 	// Sin meseta interior: el shader interpola suavemente desde el eje hasta el borde.
 	luz.spotInnerCosCutoff = 1.0f;
-	luz.spotexponent = 2.0f;
+	luz.spotexponent = desktopLight ? 1.35f : 1.6f;
 	luz.areaSource = false;
 }
 

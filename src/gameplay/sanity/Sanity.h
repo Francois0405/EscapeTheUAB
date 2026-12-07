@@ -1,7 +1,6 @@
 #pragma once
 
-// Sistema de cordura. Logica pura (sin OpenGL, ImGui ni estado de app): el HUD, el tinte y el temblor de
-// camara solo leen de aqui. Es local al cliente: no toca Bullet, la red ni la autoridad del host.
+// Cordura y latido: logica pura, local al cliente, sin GL, ImGui, audio, Bullet ni red.
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -9,7 +8,7 @@
 namespace sanity
 {
 	// Segundos que tarda la cordura en pasar de 100 % a 0 %.
-	inline constexpr float SANITY_DEGRADATION_DURATION = 900.0f;
+	inline constexpr float SANITY_DEGRADATION_DURATION = 900.0f; // 15 minutos: queda un tercio al objetivo de 10 min
 
 	// Mayor salto de tiempo que se acepta por fotograma (un tirón de ventana no consume cordura de golpe).
 	inline constexpr float kMaxFrameDelta = 0.5f;
@@ -19,8 +18,8 @@ namespace sanity
 	struct Settings
 	{
 		float degradationDuration = SANITY_DEGRADATION_DURATION;
-		float tintMaxAlpha = 0.34f;          // opacidad del rojo con 0 % de cordura (0 = sin tinte)
-		float shakeMaxAngle = 0.09f;         // radianes (~5 grados) con 0 % de cordura (0 = sin temblor)
+		float tintMaxAlpha = 0.0f;           // efecto legado, desactivado
+		float shakeMaxAngle = 0.0f;          // efecto legado, desactivado
 		float shakeSpeed = 1.0f;             // multiplicador de la velocidad del temblor
 	};
 
@@ -72,19 +71,38 @@ namespace sanity
 	public:
 		Settings settings;
 
-		// Avanza el tiempo. Solo debe llamarse mientras se juega; delta en segundos.
-		void Update(float delta)
+		// Solo se llama durante el gameplay activo. Devuelve true al comenzar
+		// un nuevo doble latido (el sonido contiene lub-dub en una sola muestra).
+		bool Update(float delta)
 		{
-			if (!(delta > 0.0f)) return;   // tambien descarta NaN
+			if (!std::isfinite(delta) || !(delta > 0.0f)) return false;
 			delta = std::min(delta, kMaxFrameDelta);
 			const float duration = std::max(settings.degradationDuration, 0.001f);
 			elapsed_ = std::min(elapsed_ + delta, duration);
-			shakeTime_ += delta * settings.shakeSpeed * (1.0f + 1.5f * (1.0f - Fraction()));
-			// Mantiene la fase acotada sin salto visible (periodo comun grande, mismo valor tras el modulo).
-			if (shakeTime_ > 1.0e5f) shakeTime_ = std::fmod(shakeTime_, 1.0e5f);
+			if (!HeartbeatActive()) { SuspendHeartbeat(); return false; }
+			beatAge_ += delta;
+			beatRemaining_ -= delta;
+			if (beatRemaining_ > 0.0f) return false;
+			beatRemaining_ = 60.0f / HeartbeatBpm();
+			beatAge_ = 0.0f;
+			return true;
 		}
 
-		void Reset() { elapsed_ = 0.0f; shakeTime_ = 0.0f; }
+		void SuspendHeartbeat() { beatRemaining_ = 0.0f; beatAge_ = 1.0f; }
+		void Reset() { elapsed_ = 0.0f; SuspendHeartbeat(); }
+
+		bool HeartbeatActive() const { return Fraction() < 0.90f; }
+		float HeartbeatStrength() const { return SmoothStep((0.90f - Fraction()) / 0.90f); }
+		float HeartbeatBpm() const { return 64.0f + 48.0f * HeartbeatStrength(); }
+		float HeartbeatVolume() const { return HeartbeatActive() ? 0.16f + 0.39f * HeartbeatStrength() : 0.0f; }
+		float HeartbeatPulse() const
+		{
+			if (!HeartbeatActive() || beatAge_ > 0.43f) return 0.0f;
+			const auto pulse = [](float t, float delay, float amplitude) {
+				return t < delay ? 0.0f : amplitude * std::exp(-(t - delay) * 23.0f);
+			};
+			return Clamp01(pulse(beatAge_, 0.0f, 1.0f) + pulse(beatAge_, 0.17f, 0.65f));
+		}
 
 		// 1 = cuerdo, 0 = roto. Siempre en [0, 1].
 		float Fraction() const
@@ -97,26 +115,13 @@ namespace sanity
 		// 0 con cordura plena, 1 con cordura nula.
 		float Insanity() const { return 1.0f - Fraction(); }
 
-		// Opacidad del tinte rojo: nula al 100 %, creciente (curva suave) hasta tintMaxAlpha.
-		float TintAlpha() const
-		{
-			const float i = Insanity();
-			return Clamp01(settings.tintMaxAlpha) * i * (0.4f + 0.6f * i);
-		}
-
-		// Giro de camara (yaw y pitch) en radianes. Cero al 100 % y casi nulo con cordura alta.
-		Shake CameraShake() const
-		{
-			const float i = Insanity();
-			// Empieza pronto (curva i^1,3) y añade sacudidas puntuales que crecen con la perdida.
-			const float jolt = std::pow(std::max(0.0f, std::sin(0.9f * shakeTime_) * std::sin(2.3f * shakeTime_ + 1.0f)), 4.0f);
-			const float amplitude = std::max(settings.shakeMaxAngle, 0.0f) * std::pow(i, 1.3f) * (0.65f + 0.35f * jolt * i);
-			if (amplitude <= 0.0f) return {};
-			return { amplitude * SmoothNoise(shakeTime_, 0.0f), amplitude * SmoothNoise(shakeTime_, 11.0f) };
-		}
+		// API de compatibilidad para el renderer anterior: no altera la imagen ni la punteria.
+		float TintAlpha() const { return 0.0f; }
+		Shake CameraShake() const { return {}; }
 
 	private:
 		float elapsed_ = 0.0f;
-		float shakeTime_ = 0.0f;
+		float beatRemaining_ = 0.0f;
+		float beatAge_ = 1.0f;
 	};
 }

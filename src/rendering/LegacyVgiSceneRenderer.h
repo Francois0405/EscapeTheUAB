@@ -57,10 +57,13 @@ struct SceneRenderContext
 	const bool& labLampsEnabled;
 	LLUM (&llumGL)[NUM_MAX_LLUMS];
 	bool showHeldViewModel;
+	bool desktopFlashlightShadows;
 	float fogDensity;
 	float sanityInsanity;   // 0..1, deformacion y pixelacion por baja cordura (0 = sin efecto)
 	float sanityTime;       // segundos, solo para animar el glitch
 	bool showPhone;
+	bool introPhoneOnDesk;
+	glm::mat4 introPhoneWorldMatrix;
 	COBJModel* const& phoneOBJ;
 	const float& phoneScale;
 
@@ -84,7 +87,7 @@ struct SceneRenderContext
 
 	// Services provided by the application
 	void (*beginGpuQuery)();
-	void (*updatePhongOccluders)();
+	void (*updatePhongOccluders)(bool useFlashlightFallback);
 	bool (*fpsModeActive)();
 	bool (*leftControllerWorldMatrix)(glm::mat4&);
 	glm::mat4 (*currentPhoneLocalMatrix)();
@@ -97,3 +100,5 @@ struct SceneRenderContext
 };
 
 void RenderLegacyVgiScene(const SceneRenderContext& ctx);
+
+void ReleaseFlashlightShadow(); // before the GL context is destroyed

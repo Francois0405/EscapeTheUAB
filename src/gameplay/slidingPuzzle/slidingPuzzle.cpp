@@ -19,19 +19,12 @@ void SlidingPuzzle::iniciar() {
     m_filas = 4;
     m_columnas = 4;
     m_size = 16;
-    m_indiceHueco = 9;
-    int tablero[16] = {
-		4, 2, 5, 7,
-        9, 1, 3, 6,
-        10, 12, 11, 13,
-        14, 15, 0, 8
-    };
-    for (int i = 0; i < m_size; i++) {
-        m_tablero[i] = tablero[i];
-        if (m_tablero[i] == 0) {
-            m_indiceHueco = i;
-        }
-    }
+    m_indiceHueco = m_size - 1;
+    for (int i = 0; i < m_size; ++i) m_tablero[i] = i == m_indiceHueco ? 0 : i + 1;
+    // Six distinct legal slides from the solved state. The reverse sequence
+    // solves the demo in six moves; all other tiles start in their correct cell.
+    constexpr int shuffle[] = {14, 10, 11, 7, 6, 5};
+    for (int index : shuffle) mover(index / m_columnas, index % m_columnas);
 }
 
 bool SlidingPuzzle::mover(int fila, int columna) {

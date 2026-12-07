@@ -25,7 +25,8 @@
 int main(int argc, char** argv)
 {
 	SetWorkingDirectoryToAssetRoot(argc > 0 ? argv[0] : nullptr);
-	audioManager.init();
+	if (audioManager.init())
+		audioManager.loadSound("sanity_heartbeat", "assets/audio/sanity/heartbeat.wav", false, false);
 	{
 		std::string error;
 		if (!subtitleManager.LoadFile("assets/subtitles/hirity.json", error))

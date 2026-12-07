@@ -141,13 +141,15 @@ void dibuixa_Escena()
 		.labLampsEnabled = labLampsEnabled,
 		.llumGL = llumGL,
 		.showHeldViewModel = retroSettings.heldViewModel && currentGameState != GAME_STATE_MAIN_MENU && !stereoTestMode && !openXrManager.IsSessionRunning(),
+		.desktopFlashlightShadows = !stereoTestMode && !openXrManager.IsSessionRunning(),
 		.fogDensity = retro::IsActive(retroSettings, sceneEditor.IsEnabled(), stereoTestMode,
 			openXrManager.IsSessionRunning()) ? retroSettings.fogDensity : 0.0f,
-		// Deformacion por cordura: solo en la vista de juego de escritorio (no editor, F2 ni OpenXR).
-		.sanityInsanity = (currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !stereoTestMode &&
-			!openXrManager.IsSessionRunning()) ? sanitySystem.Insanity() : 0.0f,
-		.sanityTime = static_cast<float>(std::fmod(glfwGetTime(), 1000.0)),
+		// La cordura ya no altera geometria, texturas ni color; se conserva el contrato de uniforms.
+		.sanityInsanity = 0.0f,
+		.sanityTime = 0.0f,
 		.showPhone = showPhone && currentGameState != GAME_STATE_MAIN_MENU,
+		.introPhoneOnDesk = desktopIntroPhoneOnDesk(),
+		.introPhoneWorldMatrix = desktopIntroPhoneWorldMatrix(),
 		.phoneOBJ = phoneOBJ,
 		.phoneScale = phoneScale,
 		.sceneObjects = sceneObjects,

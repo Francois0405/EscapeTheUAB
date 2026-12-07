@@ -89,6 +89,24 @@ namespace game
 			m_gaze = glm::normalize(glm::slerp(m_gaze, desired, blend));
 			m_hasGaze = true;
 		}
+		// Mientras se sostiene, el rostro sigue al portador sin depender del giro de Bullet.
+		// Se conserva la ultima mirada si falta temporalmente la pose del portador.
+		void UpdateHeldGaze(const glm::vec3& direction, bool targetAvailable)
+		{
+			if (!m_gazeEnabled) { m_gazeWeight = 0.0f; return; }
+			if (!targetAvailable || !std::isfinite(direction.x) || !std::isfinite(direction.y) ||
+				!std::isfinite(direction.z) || glm::length(direction) < 1.0e-4f) return;
+			const float horizontal = glm::length(glm::vec2(direction.x, direction.y));
+			const glm::vec3 frenteAnterior = m_gaze * glm::vec3(0, 1, 0);
+			const float yaw = horizontal > 1.0e-4f ? std::atan2(-direction.x, direction.y)
+				: std::atan2(-frenteAnterior.x, frenteAnterior.y);
+			const float pitch = std::atan2(direction.z, horizontal);
+			m_gaze = glm::normalize(glm::angleAxis(yaw, glm::vec3(0, 0, 1)) *
+				glm::angleAxis(pitch, glm::vec3(1, 0, 0)));
+			m_hasGaze = true;
+			m_gazeWeight = 1.0f;
+			m_gazeMissing = 0.0f;
+		}
 		int FaceVariant() const { return m_faceVariant; }
 		void SetFaceVariant(int value) { m_faceVariant = std::clamp(value, 0, 12); m_faceRemaining = 0.0f; }
 		void ReactFace(int value, float seconds)

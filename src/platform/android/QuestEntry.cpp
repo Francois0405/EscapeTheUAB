@@ -35,6 +35,9 @@
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
+#include "src/gameplay/slidingPuzzle/PuzzleReward.h"
+#include "src/gameplay/run/RunClock.h"
+#include "src/gameplay/sanity/Sanity.h"
 #include "src/physics/PhysicsScene.h"
 #include "src/animation/GlbAnimatedObjects.h"
 #include "src/networking/session/NetworkSessionRuntime.h"
@@ -302,6 +305,7 @@ public:
 		audioReady_ = audio_.init();
 		ApplyAudioPrefs();
 		if (audioReady_) {
+			audio_.loadSound("sanity_heartbeat", "assets/audio/sanity/heartbeat.wav", false, false);
 			std::string error;
 			if (subtitles_.LoadFile("assets/subtitles/hirity.json", error)) {
 				audio_.setPlaybackListener([this](const std::string& path, unsigned int playback, float) { subtitles_.OnPlay(path, playback); });
@@ -343,6 +347,8 @@ public:
 		spawnFeet_ = feet;
 		StartAudio();  // during load, so the first frame does not pay for the audio device
 		gameplayReady_ = true;
+		runClock_.Start();
+		sanity_.Reset();
 		CreateNetworkContext();
 		__android_log_print(ANDROID_LOG_INFO, kLogTag, "Quest shared Bullet gameplay ready: %d scene colliders, spawn (%.2f, %.2f, %.2f)",
 			physicsScene_->BodyCount(), feet.x, feet.y, feet.z);
@@ -407,6 +413,7 @@ public:
 		if (lastDisplayTime_ != 0 && frameState.predictedDisplayTime > lastDisplayTime_)
 			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
 		lastDisplayTime_ = frameState.predictedDisplayTime;
+		const float runDeltaSeconds = deltaSeconds;
 		deltaSeconds = std::min(deltaSeconds, 0.1f);
 
 		std::array<XrCompositionLayerProjectionView, 2> projectionViews{};
@@ -453,6 +460,16 @@ public:
 		UpdateVirtualHeadDerivedState();
 		UpdateMenu(deltaSeconds);  // menu rays/anchors now use this frame's located head pose
 		const bool pauseSim = menuBlocking_ && !networkGame_.IsOnline();
+		const bool runActive = gameplayReady_ && !menuBlocking_ && headOrientationValid_ &&
+			sessionState_ == XR_SESSION_STATE_FOCUSED;
+		runClock_.Advance(runDeltaSeconds, runActive);
+		if (runActive && !runClock_.Finished()) {
+			if (sanity_.Update(runDeltaSeconds) && audioReady_)
+				audio_.playSound("sanity_heartbeat", sanity_.HeartbeatVolume());
+		} else {
+			if (sanity_.HeartbeatActive() && audioReady_) audio_.stopSound("sanity_heartbeat");
+			sanity_.SuspendHeartbeat();
+		}
 		{
 			const float turnApplied = vr::input::UpdateTurn(snapTurnState_, comfort_.turn,
 				input_.turnActive && !menuBlocking_ && headOrientationValid_, input_.turnStickX, deltaSeconds);
@@ -1090,8 +1107,10 @@ private:
 			} else {
 				interactionTarget_ = hintTarget_;
 				const bool pickUp = interactionTarget_.accion == gi::InteractionAction::PickUp;
-				const bool puzzlePiece = interactionTarget_.indiceDinamico >= 0 &&
-					IsSlidingPuzzlePiece(interactionTarget_.indiceDinamico);
+				const bool reward = slidingPuzzle_ && interactionTarget_.indiceDinamico >= 0 &&
+					interactionTarget_.indiceDinamico == slidingPuzzle_->keyObjectIndex();
+				const bool puzzlePiece = (interactionTarget_.indiceDinamico >= 0 &&
+					IsSlidingPuzzlePiece(interactionTarget_.indiceDinamico)) || reward;
 				// Grip only grabs loose objects; the trigger also toggles doors and moves puzzle pieces.
 				if (triggerPressed || (pickUp && !puzzlePiece)) {
 					const bool doorTarget = interactionTarget_.accion == gi::InteractionAction::Open || interactionTarget_.accion == gi::InteractionAction::Close;
@@ -1199,6 +1218,10 @@ private:
 		tutorialState_.Observe(event);
 		if (!wasComplete && tutorialState_.Prompt(game::tutorial::Platform::QuestControllers) == nullptr && hiritiAnimator_.IsDiscovered() && audioReady_)
 			hiritiDirector_.Trigger("tutorial.complete");
+		if (event == game::tutorial::Event::PuzzleKey) {
+			runClock_.MarkKey();
+			if (audioReady_) hiritiDirector_.Trigger("progress.key");
+		}
 		if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle_ && slidingPuzzle_->estaResuelto() && hiritiAnimator_.IsDiscovered() && audioReady_)
 			hiritiDirector_.Trigger("progress.puzzle_complete");
 	}
@@ -1360,7 +1383,10 @@ private:
 			lines.push_back({"Gatillo derecho: cerrar puerta", accent});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::PickUp) {
 			if (hintTarget_.indiceDinamico >= 0 && IsSlidingPuzzlePiece(hintTarget_.indiceDinamico))
-				lines.push_back({"Gatillo derecho: mover pieza", accent});
+				lines.push_back({slidingPuzzle_ && slidingPuzzle_->puedeMoverObjeto(hintTarget_.indiceDinamico)
+					? "Gatillo derecho: mover pieza" : "Solo piezas junto al hueco", accent});
+			else if (slidingPuzzle_ && hintTarget_.indiceDinamico == slidingPuzzle_->keyObjectIndex())
+				lines.push_back({"Gatillo derecho: recoger llave", accent});
 			else
 				lines.push_back({"Grip: agarrar", accent});
 		} else if (!tutorialDone_ && gameplayReady_ && headOrientationValid_) {
@@ -1378,6 +1404,14 @@ private:
 				Log(ANDROID_LOG_INFO, "Tutorial completed");
 			}
 			if (!lines.empty()) lines.push_back({"Menu (izquierdo): pausa y ajustes", dim});
+		}
+		if (gameplayReady_ && !menuBlocking_) {
+			if (slidingPuzzle_ && !networkGame_.IsActive() && slidingPuzzle_->llaveDisponible())
+				lines.push_back({"Recoge la llave del tablero", accent});
+			else if (slidingPuzzle_ && !networkGame_.IsActive() && slidingPuzzle_->llaveRecogida())
+				lines.push_back({"LLAVE CONSEGUIDA", accent});
+			lines.push_back({runClock_.HudText(), accent});
+			lines.push_back({"CORDURA " + std::to_string(static_cast<int>(sanity_.Percent() + 0.5f)) + "%", dim});
 		}
 		hud_.SetLines(std::move(lines));
 	}
@@ -2603,6 +2637,8 @@ private:
 	physics::PhysicsWorld physicsWorld_;
 	std::unique_ptr<physics::PhysicsScene> physicsScene_;
 	std::unique_ptr<SlidingPuzzleObj> slidingPuzzle_;
+	game::run::Clock runClock_;
+	sanity::SanitySystem sanity_;
 	netgame::NetworkGame networkGame_;
 	std::unique_ptr<netgame::GlbDoors> networkDoors_;
 	netgame::session::SessionRuntimeState networkSessionState_;

@@ -29,7 +29,7 @@ public:
     void setPlaybackListener(std::function<void(const std::string&, unsigned int, float)> listener);
 
     bool loadSound(const std::string& id, const std::string& filepath, bool loop = false, bool spatial = false);
-    void playSound(const std::string& id);
+    void playSound(const std::string& id, float volume = 1.0f);
     void stopSound(const std::string& id);
 
     void updateListener(float posX, float posY, float posZ, float dirX, float dirY, float dirZ);

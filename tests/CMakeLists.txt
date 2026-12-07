@@ -156,6 +156,11 @@ target_compile_features(SharedInteractionRuntimeTests PRIVATE cxx_std_20)
 target_link_libraries(SharedInteractionRuntimeTests PRIVATE EntornVGI_physics EntornVGI_network_game)
 add_test(NAME SharedInteractionRuntimeTests COMMAND SharedInteractionRuntimeTests)
 
+add_executable(DemoRunTests DemoRunTests.cpp ${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp)
+target_include_directories(DemoRunTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(DemoRunTests PRIVATE cxx_std_20)
+add_test(NAME DemoRunTests COMMAND DemoRunTests)
+
 add_executable(SceneDoorsTests
 	SceneDoorsTests.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
@@ -479,3 +484,9 @@ if(WIN32)
 	target_compile_definitions(FpsOverlayTests PRIVATE NOMINMAX)
 endif()
 add_test(NAME FpsOverlayTests COMMAND FpsOverlayTests)
+
+# Classroom introduction logic is platform independent and needs no renderer.
+add_executable(IntroSequenceTests IntroSequenceTests.cpp)
+target_include_directories(IntroSequenceTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(IntroSequenceTests PRIVATE cxx_std_20)
+add_test(NAME IntroSequenceTests COMMAND IntroSequenceTests)

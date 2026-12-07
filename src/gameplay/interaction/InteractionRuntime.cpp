@@ -1,5 +1,6 @@
 #include "src/gameplay/interaction/InteractionRuntime.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
+#include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 
 #include <algorithm>
 
@@ -22,8 +23,15 @@ namespace game::interaction
 		context.lookRay(origen, direccion);
 		const WorldTarget target = FindWorldTarget(context.sceneObjects, *context.physicsScene,
 			context.physicsWorld, context.animatedObjects, origen, direccion);
-		if (target.kind == WorldTargetKind::DynamicObject)
-			return { InteractionAction::PickUp, target.objectIndex, nullptr, target.distance, "[E] Coger" };
+		if (target.kind == WorldTargetKind::DynamicObject) {
+			const auto& id = context.sceneObjects[target.objectIndex].id;
+			const char* prompt = "[E] Coger";
+			if (game::puzzle::IsKey(id)) prompt = "[E] Recoger llave";
+			else if (id.rfind("obj_pieza", 0) == 0)
+				prompt = context.slidingPuzzle && context.slidingPuzzle->puedeMoverObjeto(target.objectIndex)
+					? "[E] Mover pieza" : "Solo piezas junto al hueco";
+			return { InteractionAction::PickUp, target.objectIndex, nullptr, target.distance, prompt };
+		}
 		if (target.kind != WorldTargetKind::AnimatedObject || target.animatedObject == nullptr) return {};
 
 		const InteractionAction accion =
@@ -62,8 +70,14 @@ namespace game::interaction
 
 		if (objetivo.indiceDinamico >= 0 && objetivo.indiceDinamico < static_cast<int>(sceneObjects.size())) {
 			const std::string& id = sceneObjects[objetivo.indiceDinamico].id;
+			if (game::puzzle::IsKey(id)) {
+				if (!networkGame.IsActive() && context.slidingPuzzle &&
+					context.slidingPuzzle->recogerLlave(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
+					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
+				return;
+			}
 			if (id.rfind("obj_pieza", 0) == 0) {
-				if (context.slidingPuzzle && context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
+				if (context.slidingPuzzle && context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico, !networkGame.IsActive()) && context.onConfirmedTutorialEvent)
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleMove);
 				return;
 			}

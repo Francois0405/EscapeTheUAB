@@ -30,14 +30,32 @@ const scene::runtime::SceneRuntimeContext& sceneBindings()
 
 void releaseSceneAnimations() { scene::runtime::ReleaseAnimatedObjects(sceneBindings()); }
 
+void resetSlidingPuzzle(bool physicsAuthority)
+{
+	slidingPuzzle.reset();
+	if (!physicsAuthority || !physicsScene) return;
+	const bool hasBoard = std::any_of(sceneObjects.begin(), sceneObjects.end(),
+		[](const SceneObject& obj) { return obj.id == "obj_tauler"; });
+	if (!hasBoard) return;
+	slidingPuzzle = std::make_unique<SlidingPuzzleObj>(sceneObjects, *physicsScene);
+	if (!slidingPuzzle->iniciar()) {
+		std::cerr << "Error al iniciar el sliding puzzle\n";
+		slidingPuzzle.reset();
+	}
+}
+
 bool loadAndApplyScene(const std::filesystem::path& ruta)
 {
-	return scene::runtime::LoadAndApplyScene(sceneBindings(), ruta);
+	if (!scene::runtime::LoadAndApplyScene(sceneBindings(), ruta)) return false;
+	resetSlidingPuzzle();
+	return true;
 }
 
 bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 {
-	return scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority);
+	if (!scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority)) return false;
+	resetSlidingPuzzle(physicsAuthority);
+	return true;
 }
 
 bool loadEditorModel(const std::filesystem::path& ruta, std::string& modeloCargado, std::string& error)

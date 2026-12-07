@@ -764,7 +764,8 @@ bool _stdcall COBJModel::LoadMaterialLib(const char szFileName[],
 			pMaterials[*iCurMaterialIndex].iTextureID = 0;
 			pMaterials[*iCurMaterialIndex].fEmmissive[0] = 0.0f;	pMaterials[*iCurMaterialIndex].fEmmissive[1] = 0.0f;	pMaterials[*iCurMaterialIndex].fEmmissive[2] = 0.0f;
 			pMaterials[*iCurMaterialIndex].fAmbient[0] = 0.0f;		pMaterials[*iCurMaterialIndex].fAmbient[1] = 0.0f;		pMaterials[*iCurMaterialIndex].fAmbient[2] = 0.0f;
-			pMaterials[*iCurMaterialIndex].fDiffuse[0] = 0.0f;		pMaterials[*iCurMaterialIndex].fDiffuse[1] = 0.0f;		pMaterials[*iCurMaterialIndex].fDiffuse[2] = 0.0f;
+			// Neutral albedo when Kd is omitted; explicit Kd (including black) overrides it.
+			pMaterials[*iCurMaterialIndex].fDiffuse[0] = 1.0f;		pMaterials[*iCurMaterialIndex].fDiffuse[1] = 1.0f;		pMaterials[*iCurMaterialIndex].fDiffuse[2] = 1.0f;
 			pMaterials[*iCurMaterialIndex].fAmbient[0] = 0.0f;		pMaterials[*iCurMaterialIndex].fAmbient[1] = 0.0f;		pMaterials[*iCurMaterialIndex].fAmbient[2] = 0.0f;
 			pMaterials[*iCurMaterialIndex].fSpecular[0] = 0.0f;		pMaterials[*iCurMaterialIndex].fSpecular[1] = 0.0f;		pMaterials[*iCurMaterialIndex].fSpecular[2] = 0.0f;
 			pMaterials[*iCurMaterialIndex].fShininess = 0.0f;
@@ -833,7 +834,7 @@ bool _stdcall COBJModel::LoadMaterialLib(const char szFileName[],
 	}
 
 	fclose(hFileT);
-	for (unsigned int indice = primerMaterial; indice < *iCurMaterialIndex; ++indice)
+	for (unsigned int indice = primerMaterial; !bFirstMaterial && indice <= *iCurMaterialIndex; ++indice)
 		AplicarFallbackAmbientalDesdeDifuso(pMaterials[indice]);
 
 // Increment index cause LoadMaterialLib() assumes that the passed
@@ -1780,6 +1781,24 @@ void _stdcall COBJModel::draw_TriVAO_Object_OBJ(GLint k)
 }
 
 
+bool COBJModel::HasWindowGlass() const
+{
+	for (unsigned int i = 0; i < materialCount; ++i)
+		if (strcmp(vMaterials[i].szName, "escape_window_glass") == 0) return true;
+	return false;
+}
+
+void COBJModel::DrawShadowDepth()
+{
+	for (int i = 0; i < numMaterials; ++i)
+	{
+		const int materialIndex = vector_Materials[i];
+		if (materialIndex >= 0 && static_cast<unsigned int>(materialIndex) < materialCount &&
+			strcmp(vMaterials[materialIndex].szName, "escape_window_glass") == 0) continue;
+		draw_TriVAO_Object_OBJ(i);
+	}
+}
+
 void _stdcall COBJModel::draw_TriVAO_OBJ(GLuint sh_programID)
 {
 	int i;
@@ -1787,18 +1806,21 @@ void _stdcall COBJModel::draw_TriVAO_OBJ(GLuint sh_programID)
 	for (i = 0; i < numMaterials; i++)
 	{
 		const int materialIndex = vector_Materials[i];
-		if (materialIndex >= 0 && static_cast<unsigned int>(materialIndex) < materialCount)
+		const bool validMaterial = materialIndex >= 0 && static_cast<unsigned int>(materialIndex) < materialCount;
+		const bool isGlass = validMaterial && strcmp(vMaterials[materialIndex].szName, "escape_window_glass") == 0;
+		if (isGlass != windowGlassPass || (isGlass && !vMaterials[materialIndex].iTextureID)) continue;
+		if (validMaterial)
 			UseMaterial_ShaderID(sh_programID, vMaterials[materialIndex]);
 		else
 			glUniform1i(glcache::UniformLocation(sh_programID, "textur"), GL_FALSE);
-		if (instanceTextureOverride != 0)
+		if (!isGlass && instanceTextureOverride != 0)
 		{
 			glActiveTexture(GL_TEXTURE0);
 			glBindTexture(GL_TEXTURE_2D, instanceTextureOverride);
 			glUniform1i(glcache::UniformLocation(sh_programID, "texture0"), 0);
 			glUniform1i(glcache::UniformLocation(sh_programID, "textur"), GL_TRUE);
 		}
-		if (instanceShininessOverride >= 0.0f)
+		if (!isGlass && instanceShininessOverride >= 0.0f)
 			glUniform1f(glcache::UniformLocation(sh_programID, "material.shininess"), instanceShininessOverride);
 		draw_TriVAO_Object_OBJ(i);
 	}

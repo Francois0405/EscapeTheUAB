@@ -18,3 +18,14 @@ void updatePhoneMotion(GLFWwindow* window, float deltaTime);
 void updateCameraBobbing(float delta);
 glm::dvec3 cameraVisualOffset();
 glm::dvec3 cameraSanityLookOffset();
+
+// Classroom opening: local desktop prototype, isolated from network/OpenXR.
+void beginDesktopIntro();
+void updateDesktopIntro(float delta, bool running);
+bool desktopIntroActive();
+bool desktopIntroCameraControlled();
+bool desktopIntroPhoneOnDesk();
+glm::mat4 desktopIntroPhoneWorldMatrix();
+void skipDesktopIntroCinematic();
+void interactDesktopIntro();
+const char* desktopIntroPrompt();

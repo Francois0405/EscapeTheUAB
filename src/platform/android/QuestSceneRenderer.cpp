@@ -6,6 +6,7 @@
 #include "src/rendering/HirityGaze.h"
 
 #include <GLES3/gl3.h>
+#include "src/rendering/WindowGlassPass.h"
 #define STBI_NO_PKM
 #define STB_IMAGE_IMPLEMENTATION
 #include "third_party/SOIL2/src/stb_image.h"
@@ -45,7 +46,7 @@ constexpr int kMaxTextureSize = 2048;
 constexpr std::size_t kDecodeThreads = 4;
 
 struct Vertex { glm::vec3 position; glm::vec3 normal; glm::vec2 uv; };
-struct MaterialData { glm::vec3 diffuse{0.72f}, ambient{0.2f}, specular{0.0f}, emission{0.0f}; float shininess{10.0f}; std::filesystem::path texture; };
+struct MaterialData { glm::vec3 diffuse{1.0f}, ambient{0.2f}, specular{0.0f}, emission{0.0f}; float shininess{10.0f}; std::filesystem::path texture; };
 struct Batch {
 	std::string materialName;
 	std::vector<Vertex> vertices;
@@ -57,6 +58,7 @@ struct Batch {
 	GLsizei vertexCount{};
 	GLuint textureName{};  // resolved once at load; Draw never touches paths or the texture map
 };
+struct WindowGlassDraw { const Batch* batch; glm::mat4 matrix; };
 struct ObjModel { std::vector<Batch> batches; };
 struct GpuLight { glm::vec3 position{}; glm::vec3 color{}; };
 struct GpuGlbPrimitive { GLuint vao{}, vbo{}, ebo{}, texture{}; GLsizei indexCount{}; glm::vec4 color{1.0f}; };
@@ -1019,7 +1021,9 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	glUniform1i(impl_->texture, 0);
 	glUniform1i(impl_->normalTexture, 1);
 	GLuint boundTexture = ~0u;
+	std::vector<WindowGlassDraw> windowGlass;
 	for (const auto& item : impl_->drawItems) {
+		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
 		glm::mat4 gameModel = physicsScene
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
@@ -1043,6 +1047,10 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			const glm::mat4 worldModel = gameToXr_ * (item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance]);
 			glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(worldModel));
 			for (const Batch& batch : drawModel->batches) {
+				if (batch.materialName == "escape_window_glass") {
+					if (batch.textureName) windowGlass.push_back({&batch, worldModel});
+					continue;
+				}
 				const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
 				glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
 				glUniform4f(impl_->color, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
@@ -1081,6 +1089,25 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			}
 		}
 	}
+	if (!windowGlass.empty()) {
+		if (view) std::sort(windowGlass.begin(), windowGlass.end(), [&](const auto& a, const auto& b) {
+			return ((*view) * a.matrix)[3].z < ((*view) * b.matrix)[3].z;
+		});
+		rendering::WindowGlassPass glassPass;
+		glUniform1i(impl_->worldTiling, GL_FALSE);
+		glUniform1i(impl_->hasNormalMap, GL_FALSE);
+		glUniform1i(impl_->hasTexture, GL_TRUE);
+		glActiveTexture(GL_TEXTURE0);
+		for (const auto& glass : windowGlass) {
+			const Batch& batch = *glass.batch;
+			glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(glass.matrix));
+			glUniform4f(impl_->color, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
+			glBindTexture(GL_TEXTURE_2D, batch.textureName);
+			glBindVertexArray(batch.vao);
+			glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
+			++counters_.drawCalls; ++counters_.textureBinds; counters_.triangles += static_cast<uint32_t>(batch.vertexCount / 3);
+		}
+	}
 	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);
 }
 
@@ -1099,9 +1126,11 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	glActiveTexture(GL_TEXTURE0);
 	glUniform1i(ph.normalMap, 1);
 	GLuint boundTexture = ~0u;
+	std::vector<WindowGlassDraw> windowGlass;
 	glVertexAttrib4f(3, 1.0f, 1.0f, 1.0f, 1.0f);   // in_Color (constant; sw_material uses the MTL colours)
 	glUniform1i(ph.materialEmissionFlag, GL_TRUE);
 	for (const auto& item : impl_->drawItems) {
+		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
 		glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
 		const ObjModel* drawModel = item.model;
@@ -1124,6 +1153,10 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 			const glm::mat4& model = item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance];
 			glUniformMatrix4fv(ph.model, 1, GL_FALSE, glm::value_ptr(model));
 			for (const Batch& batch : drawModel->batches) {
+				if (batch.materialName == "escape_window_glass") {
+					if (batch.textureName) windowGlass.push_back({&batch, model});
+					continue;
+				}
 				const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
 				glUniform1i(ph.textur, textureName ? GL_TRUE : GL_FALSE);
 				glUniform4f(ph.matEmission, batch.emission.r, batch.emission.g, batch.emission.b, 1.0f);
@@ -1167,6 +1200,32 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 				glDrawElements(GL_TRIANGLES, gpu.indexCount, GL_UNSIGNED_INT, nullptr);
 				++counters_.drawCalls; counters_.triangles += static_cast<uint32_t>(gpu.indexCount / 3);
 			}
+		}
+	}
+	if (!windowGlass.empty()) {
+		std::sort(windowGlass.begin(), windowGlass.end(), [&](const auto& a, const auto& b) {
+			return (viewGame * a.matrix)[3].z < (viewGame * b.matrix)[3].z;
+		});
+		rendering::WindowGlassPass glassPass;
+		glUniform1i(ph.worldTiling, GL_FALSE);
+		glUniform1i(ph.hasNormalMap, GL_FALSE);
+		glUniform1f(ph.dirtStrength, 0.0f);
+		glUniform1f(ph.lampScale, 1.0f);
+		glUniform1i(ph.materialEmissionFlag, GL_TRUE);
+		glUniform1i(ph.textur, GL_TRUE);
+		glActiveTexture(GL_TEXTURE0);
+		for (const auto& glass : windowGlass) {
+			const Batch& batch = *glass.batch;
+			glUniformMatrix4fv(ph.model, 1, GL_FALSE, glm::value_ptr(glass.matrix));
+			glUniform4f(ph.matEmission, batch.emission.r, batch.emission.g, batch.emission.b, 1.0f);
+			glUniform4f(ph.matAmbient, batch.ambient.r, batch.ambient.g, batch.ambient.b, 1.0f);
+			glUniform4f(ph.matDiffuse, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
+			glUniform4f(ph.matSpecular, batch.specular.r, batch.specular.g, batch.specular.b, 1.0f);
+			glUniform1f(ph.matShininess, batch.shininess);
+			glBindTexture(GL_TEXTURE_2D, batch.textureName);
+			glBindVertexArray(batch.vao);
+			glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
+			++counters_.drawCalls; ++counters_.textureBinds; counters_.triangles += static_cast<uint32_t>(batch.vertexCount / 3);
 		}
 	}
 	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);

@@ -85,8 +85,16 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		return;
 	}
 
+	// Skip only the camera animation; the phone remains a mandatory objective.
+	if (key == GLFW_KEY_SPACE && action == GLFW_PRESS && desktopIntroActive() &&
+		fpsInputActive() && !io.WantTextInput && !io.WantCaptureKeyboard)
+	{
+		skipDesktopIntroCinematic();
+		return;
+	}
+
 	// F: encender/apagar linterna solo durante el juego.
-	if (key == GLFW_KEY_F &&
+	if (key == GLFW_KEY_F && !desktopIntroPhoneOnDesk() &&
 		action == GLFW_PRESS &&
 		currentGameState == GAME_STATE_PLAYING &&
 		fpsInputActive() &&

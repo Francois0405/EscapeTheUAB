@@ -109,6 +109,7 @@ void OnMouseMove(GLFWwindow* window, double xpos, double ypos)
 		const double deltaY = ypos - fpsLastY;
 		fpsLastX = xpos;
 		fpsLastY = ypos;
+		if (desktopIntroCameraControlled()) return;
 		mouseDeltaX += deltaX;
 		mouseDeltaY += deltaY;
 

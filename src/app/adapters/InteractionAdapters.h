@@ -3,7 +3,7 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/GameplayState.h"
 
-const game::interaction::InteractionContext& interactionBindings();
+game::interaction::InteractionContext interactionBindings();
 bool playerHoldsObject();
 InteractionTarget findCurrentInteractionTarget();
 void updateCurrentInteractionTarget(bool permitido);
@@ -16,3 +16,4 @@ void updateThrowChargeInput(GLFWwindow* window, float delta);
 void updateGameplayTutorial(bool active);
 const char* gameplayTutorialPrompt();
 void resetGameplayTutorial();
+void finishGameplayRun();

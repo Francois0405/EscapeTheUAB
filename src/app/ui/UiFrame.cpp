@@ -138,7 +138,7 @@ void draw_Menu_ImGui()
 			[]() -> const char* { return currentInteractionTarget.accion == InteractionAction::None
 				? nullptr : currentInteractionTarget.texto; },
 			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled,
-			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects },
+			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects, &runClock },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; } },
@@ -158,7 +158,8 @@ void draw_Menu_ImGui()
 			[](const std::string& id, bool force) { return triggerHirityDialogue(id, force); },
 			[] { subtitleManager.ResetDialogue([](unsigned int id) { audioManager.stopOneShot(id); }); hiritiAnimator.SetFaceVariant(10); }, hiritiAnimator,
 			hirityAmbientEnabled(), hirityVoiceVolume(), hirityAmbientInterval(), [] { resetGameplayTutorial(); },
-			sanitySystem.settings.degradationDuration, [] { ShowEntornVGIWindow(nullptr, true); } },
+			sanitySystem.settings.degradationDuration, [] { ShowEntornVGIWindow(nullptr, true); },
+			[] { runClock.Finish(); }, &runClock },
 		#endif
 		// Subtitulos
 		{ subtitleManager, retroSettings, [](unsigned int id) { return audioManager.isPlaying(id); },

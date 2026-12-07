@@ -24,8 +24,24 @@ namespace
 	}
 }
 
-void resetGameplayTutorial() { tutorialState.Reset(); movementOriginSet = false; subtitleManager.ResetDialoguePrefix("tutorial."); }
-const char* gameplayTutorialPrompt() { return tutorialState.Prompt(game::tutorial::Platform::Desktop); }
+void resetGameplayTutorial() { tutorialState.Reset(); movementOriginSet = false; subtitleManager.ResetDialoguePrefix("tutorial."); subtitleManager.ResetDialoguePrefix("progress."); }
+void finishGameplayRun()
+{
+	if (!runClock.Running()) return;
+	runClock.Finish();
+	audioManager.stopSound("sanity_heartbeat");
+	triggerHirityDialogue("progress.escape");
+}
+const char* gameplayTutorialPrompt()
+{
+	if (const char* prompt = desktopIntroPrompt()) return prompt;
+	if (slidingPuzzle && !networkGame.IsActive() && slidingPuzzle->keyObjectIndex() >= 0) {
+		if (slidingPuzzle->llaveDisponible()) return "OBJETIVO: Recoge la llave del tablero [E]";
+		if (slidingPuzzle->llaveRecogida()) return "LLAVE CONSEGUIDA | Explora el laboratorio y el laberinto";
+		if (tutorialState.Has(game::tutorial::Event::Move)) return "OBJETIVO: Completa el puzle del laboratorio";
+	}
+	return tutorialState.Prompt(game::tutorial::Platform::Desktop);
+}
 void updateGameplayTutorial(bool active)
 {
 	if (!active || !physicsWorld.HasPlayerBody()) return;
@@ -38,9 +54,9 @@ void updateGameplayTutorial(bool active)
 }
 
 // Contexto prestado a src/gameplay/interaction: el estado sigue siendo de src/app.
-const game::interaction::InteractionContext& interactionBindings()
+game::interaction::InteractionContext interactionBindings()
 {
-	static const game::interaction::InteractionContext contexto{
+	const game::interaction::InteractionContext contexto{
 		sceneObjects, slidingPuzzle.get(), physicsScene, physicsWorld, networkGame, animatedObjects, networkDoors,
 		currentInteractionTarget, throwChargeActive, throwChargeTime, showDebugPanels,
 		[] { return fpsInputActive(); },
@@ -61,6 +77,10 @@ const game::interaction::InteractionContext& interactionBindings()
 		[](game::tutorial::Event event)
 		{
 			observeTutorial(event);
+			if (event == game::tutorial::Event::PuzzleKey) {
+				runClock.MarkKey();
+				triggerHirityDialogue("progress.key");
+			}
 			if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle && slidingPuzzle->estaResuelto() && hiritiAnimator.IsDiscovered())
 				triggerHirityDialogue("progress.puzzle_complete");
 		}
@@ -91,7 +111,7 @@ void updateCurrentInteractionTarget(bool permitido)
 		const auto& id = sceneObjects[currentInteractionTarget.indiceDinamico].id;
 		if (id.rfind("obj_pieza", 0) == 0 && !tutorialState.Has(game::tutorial::Event::PuzzleMove))
 			triggerHirityDialogue("tutorial.puzzle");
-		else if (id.rfind("obj_pieza", 0) != 0 && !tutorialState.Has(game::tutorial::Event::Grab))
+		else if (id != "obj_llave_puzle1" && id.rfind("obj_pieza", 0) != 0 && !tutorialState.Has(game::tutorial::Event::Grab))
 			triggerHirityDialogue("tutorial.grab");
 	}
 }
@@ -103,6 +123,7 @@ void beginThrowCharge()
 
 void performInteraction()
 {
+	if (desktopIntroActive()) { interactDesktopIntro(); return; }
 	game::interaction::Interact(interactionBindings());
 }
 

@@ -4,6 +4,7 @@
 #include "src/app/render/SceneLighting.h"
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include <cstddef>
 
 namespace
 {
@@ -140,7 +141,7 @@ void updateSceneLights()
 	}
 }
 
-void updatePhongOccluders()
+void updatePhongOccluders(bool useFlashlightFallback)
 {
 	const auto inicio = std::chrono::steady_clock::now();
 	static std::size_t firmaAnterior = 0;
@@ -148,6 +149,7 @@ void updatePhongOccluders()
 	static GLuint programaBloqueAnterior = 0;
 	static GLuint indiceBloqueOclusores = GL_INVALID_INDEX;
 	static GLuint bufferOclusores = 0;
+	static bool hadFlashlightFallback = false;
 	size_t firma = 1469598103934665603ull;
 	auto mezclar = [&firma](size_t valor) { firma ^= valor; firma *= 1099511628211ull; };
 	for (const SceneObject& objeto : sceneObjects)
@@ -162,21 +164,9 @@ void updatePhongOccluders()
 		mezclar(std::hash<std::string>{}(objeto.categoria));
 	}
 	constexpr GLuint bindingOclusores = 0;
-	constexpr int maxOclusores = 12;
-	constexpr int maxOclusoresIndirectos = 24;
-	struct alignas(16) OclusorGpu
-	{
-		GLfloat mundoALocal[16]{};
-		GLfloat mitad[4]{};
-	};
-	struct alignas(16) BloqueOclusoresGpu
-	{
-		std::array<OclusorGpu, maxOclusores> directos{};
-		std::array<OclusorGpu, maxOclusoresIndirectos> indirectos{};
-	};
-	static_assert(sizeof(OclusorGpu) == 80, "std140: mat4 + vec4 ocupan 80 bytes");
-	static_assert(sizeof(BloqueOclusoresGpu) == 2880, "12+24 oclusores std140 ocupan 2880 bytes");
-	// GL 3.3 garantiza 16 KiB por UBO: quedan 13504 bytes.
+	// Block layout shared with Quest and the Phong shader.
+	using BloqueOclusoresGpu = rendering::OccluderBlock;
+	// 4800 bytes, below the 16 KiB UBO minimum of GL 3.3.
 	// En uniforms default activos del fragment shader: 17*32 + (16 view + 17 material + 4 ambient +
 	// 21 escalares/bool/int + 6 colores) = 608; sampler/matrices no usadas no cuentan; margen 416/1024.
 	// El GLuint static vive con el contexto principal, que OpenGL libera al destruirse.
@@ -198,16 +188,32 @@ void updatePhongOccluders()
 	}
 	// El binding point pertenece al contexto y se reafirma incluso si la firma de escena no cambió.
 	glBindBufferBase(GL_UNIFORM_BUFFER, bindingOclusores, bufferOclusores);
+	// Update the handheld list every frame (including a clear on switch-off),
+	// without invalidating the cached room lights and bounce occluders.
+	std::array<rendering::OccluderGpu, rendering::kMaxFlashlightOccluders> flashlight{};
+	const auto& luzMovil = llumGL[3]; // still in world coordinates
+	const bool fallbackActive = useFlashlightFallback && luzMovil.encesa;
+	if (fallbackActive)
+		flashlight = rendering::BuildFlashlightOccluders(physicsWorld.CollisionBoxes(),
+			glm::vec3(luzMovil.posicio.x, luzMovil.posicio.y, luzMovil.posicio.z),
+			glm::vec3(luzMovil.spotdirection.x, luzMovil.spotdirection.y, luzMovil.spotdirection.z));
 	if (optimizedRendering && !phongOccludersDirty && firma == firmaAnterior && programaAnterior == shader_programID)
 	{
+		if (indiceBloqueOclusores != GL_INVALID_INDEX && (fallbackActive || hadFlashlightFallback))
+		{
+			glBindBuffer(GL_UNIFORM_BUFFER, bufferOclusores);
+			glBufferSubData(GL_UNIFORM_BUFFER, offsetof(BloqueOclusoresGpu, flashlight),
+				sizeof(flashlight), flashlight.data());
+		}
+		hadFlashlightFallback = fallbackActive;
 		if (renderMetrics::enabled) renderMetrics::oclusoresMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicio).count();
 		return;
 	}
 	// Shared with the Quest renderer (src/rendering/PhongOccluders.h): one implementation, identical bytes.
 	const rendering::OccluderSet oclusoresCompartidos = rendering::BuildOccluders(sceneObjects);
 	static_assert(sizeof(BloqueOclusoresGpu) == sizeof(rendering::OccluderBlock), "desktop and shared occluder blocks must match");
-	BloqueOclusoresGpu bloque{};
-	std::memcpy(&bloque, &oclusoresCompartidos.block, sizeof(bloque));
+	BloqueOclusoresGpu bloque = oclusoresCompartidos.block;
+	bloque.flashlight = flashlight;
 	const int cantidad = oclusoresCompartidos.direct;
 	const int cantidadIndirecta = oclusoresCompartidos.indirect;
 
@@ -221,11 +227,12 @@ void updatePhongOccluders()
 	}
 	glUniform1i(glcache::UniformLocation(shader_programID, "uOccluderCount"), cantidad);
 	glUniform1i(glcache::UniformLocation(shader_programID, "uIndirectOccluderCount"), cantidadIndirecta);
-	if ((cantidad > 0 || cantidadIndirecta > 0) && indiceBloqueOclusores != GL_INVALID_INDEX)
+	if (indiceBloqueOclusores != GL_INVALID_INDEX)
 	{
 		glBindBuffer(GL_UNIFORM_BUFFER, bufferOclusores);
 		glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(BloqueOclusoresGpu), &bloque);
 	}
+	hadFlashlightFallback = fallbackActive;
 	firmaAnterior = firma; programaAnterior = shader_programID; phongOccludersDirty = false;
 	if (renderMetrics::enabled) renderMetrics::oclusoresMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicio).count();
 }

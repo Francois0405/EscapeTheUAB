@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+!/usr/bin/env bash
 # EscapeTheUAB - compilar y ejecutar en macOS con una sola orden.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"

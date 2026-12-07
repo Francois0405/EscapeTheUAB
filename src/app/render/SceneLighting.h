@@ -3,5 +3,5 @@
 #include "src/app/AppIncludes.h"
 
 void updateSceneLights();
-void updatePhongOccluders();
+void updatePhongOccluders(bool useFlashlightFallback);
 void drawAmbientDust(int budget, float timeSeconds);

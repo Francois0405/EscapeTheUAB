@@ -17,6 +17,7 @@ namespace animation { struct Playback; }
 namespace physics { class FallingCubeDemo; class PhysicsScene; class PhysicsWorld; }
 namespace fps { class CameraBob; class StaminaBar; class PlayerMovement; }
 namespace sanity { class SanitySystem; class SanityEffects; }
+namespace game::run { class Clock; }
 namespace glb { struct AnimatedScene; }
 namespace game { class HiritiAnimator; }
 namespace netgame { class NetworkGame; struct NetworkConfig; }
@@ -54,6 +55,7 @@ namespace runtimeui
 		std::function<const char*()> tutorialPrompt;
 		const sanity::SanitySystem& sanitySystem;
 		const sanity::SanityEffects& sanityEffects;
+		const game::run::Clock* clock = nullptr;
 	};
 
 	struct MenuContext
@@ -139,6 +141,8 @@ namespace runtimeui
 		std::function<void()> resetTutorial;
 		float& sanityDegradationDurationSeconds;
 		std::function<void()> drawVgiTools;
+		std::function<void()> finishRehearsal;
+		const game::run::Clock* runClock = nullptr;
 	};
 	#endif
 

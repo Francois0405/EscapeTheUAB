@@ -1596,14 +1596,14 @@
     }
   ],
   "indirectLighting": {
-    "ambientBase": 0.035,
-    "directScale": 0.45,
+    "ambientBase": 0.065,
+    "directScale": 0.56,
     "floorColor": [
       0.42,
       0.46,
       0.43
     ],
-    "intensity": 0.2,
+    "intensity": 0.25,
     "skyColor": [
       0.24,
       0.28,
@@ -2226,14 +2226,14 @@
         "type": "bouncy"
       },
       "position": [
-        -2.518226146697998,
-        -16.44449806213379,
-        -2.5
+        -2.32,
+        -16.95,
+        -2.31
       ],
       "rotation": [
         0.0,
         0.0,
-        0.0
+        90.0
       ],
       "scale": [
         0.20000000298023224,
@@ -3039,7 +3039,7 @@
         ],
         "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg"
       },
-      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "model": "../models/escape_pack/arquitectura/pared_pasillo_exterior.obj",
       "physics": {
         "halfSize": [
           1.0,
@@ -3910,24 +3910,24 @@
         "halfSize": [
           0.20000000298023224,
           0.20000000298023224,
-          0.46000000834465027
+          0.24
         ],
         "offset": [
           0.0,
           0.0,
-          0.46000000834465027
+          0.24
         ],
         "type": "static"
       },
       "position": [
-        0.25,
-        -16.590755462646484,
+        -2.2,
+        -16.95,
         -3.0
       ],
       "rotation": [
         0.0,
         0.0,
-        0.0
+        90.0
       ],
       "scale": [
         1.0,
@@ -4208,14 +4208,14 @@
         "type": "static"
       },
       "position": [
-        -4.051247596740723,
-        -17.081676483154297,
+        -3.75,
+        -17.23,
         -3.0
       ],
       "rotation": [
         0.0,
         0.0,
-        -17.124507904052734
+        0.0
       ],
       "scale": [
         1.0000001192092896,
@@ -4313,6 +4313,19 @@
     },
     {
       "id": "obj_windowCreepy",
+      "material": {
+        "dirtScale": 0.65,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.12,
+        "normalStrength": 0.4,
+        "normalTexture": "../textures/materials/window_frame_worn_normal.png",
+        "roughness": 0.82,
+        "texture": "../textures/materials/window_frame_worn.png",
+        "tileSize": [
+          0.65,
+          0.65
+        ]
+      },
       "model": "../models/Marc/windowCreepy.obj",
       "physics": {
         "halfSize": [
@@ -4345,6 +4358,19 @@
     },
     {
       "id": "obj_windowCreepy_copy",
+      "material": {
+        "dirtScale": 0.65,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.12,
+        "normalStrength": 0.4,
+        "normalTexture": "../textures/materials/window_frame_worn_normal.png",
+        "roughness": 0.82,
+        "texture": "../textures/materials/window_frame_worn.png",
+        "tileSize": [
+          0.65,
+          0.65
+        ]
+      },
       "model": "../models/Marc/windowCreepy.obj",
       "physics": {
         "halfSize": [
@@ -4377,6 +4403,19 @@
     },
     {
       "id": "obj_windowCreepy_copy_1",
+      "material": {
+        "dirtScale": 0.65,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.12,
+        "normalStrength": 0.4,
+        "normalTexture": "../textures/materials/window_frame_worn_normal.png",
+        "roughness": 0.82,
+        "texture": "../textures/materials/window_frame_worn.png",
+        "tileSize": [
+          0.65,
+          0.65
+        ]
+      },
       "model": "../models/Marc/windowCreepy.obj",
       "physics": {
         "halfSize": [
@@ -4409,6 +4448,19 @@
     },
     {
       "id": "obj_windowCreepy_copy_1_copy",
+      "material": {
+        "dirtScale": 0.65,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.12,
+        "normalStrength": 0.4,
+        "normalTexture": "../textures/materials/window_frame_worn_normal.png",
+        "roughness": 0.82,
+        "texture": "../textures/materials/window_frame_worn.png",
+        "tileSize": [
+          0.65,
+          0.65
+        ]
+      },
       "model": "../models/Marc/windowCreepy.obj",
       "physics": {
         "halfSize": [
@@ -4478,6 +4530,39 @@
         0.49999991059303284,
         0.5,
         0.5
+      ]
+    },
+    {
+      "id": "obj_llave_puzle1",
+      "model": "../models/items/3dexter/key.obj",
+      "physics": {
+        "halfSize": [
+          0.224,
+          0.035,
+          0.5
+        ],
+        "mass": 0.1,
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "type": "dynamic"
+      },
+      "position": [
+        5.1,
+        -3.4866228103637695,
+        -2.2686
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        0.32,
+        0.32,
+        0.32
       ]
     },
     {
@@ -6851,12 +6936,297 @@
         0.019999999552965164,
         0.019999999552965164
       ]
+    },
+    {
+      "id": "revestimiento_pasillo_aula_01",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 0.26,
+        "normalTexture": "../textures/materials/white_plaster_02_nor_gl_1k.jpg",
+        "roughness": 0.96,
+        "texture": "../textures/materials/white_plaster_02_diff_1k.jpg",
+        "tileSize": [
+          2.4,
+          2.4
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        7.673311799764633,
+        -16.009999990463257,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        4.990000009536743,
+        1.0,
+        1.449998378753662
+      ]
+    },
+    {
+      "id": "revestimiento_pasillo_aula_02",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 0.26,
+        "normalTexture": "../textures/materials/white_plaster_02_nor_gl_1k.jpg",
+        "roughness": 0.96,
+        "texture": "../textures/materials/white_plaster_02_diff_1k.jpg",
+        "tileSize": [
+          2.4,
+          2.4
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        7.673311799764633,
+        -10.5,
+        -0.5500000715255737
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.5199999809265137,
+        1.0,
+        0.39999842643737793
+      ]
+    },
+    {
+      "id": "revestimiento_pasillo_aula_03",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 0.26,
+        "normalTexture": "../textures/materials/white_plaster_02_nor_gl_1k.jpg",
+        "roughness": 0.96,
+        "texture": "../textures/materials/white_plaster_02_diff_1k.jpg",
+        "tileSize": [
+          2.4,
+          2.4
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        7.673311799764633,
+        -8.490000009536743,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.4900000095367432,
+        1.0,
+        1.449998378753662
+      ]
+    },
+    {
+      "id": "revestimiento_pasillo_laboratorio_01",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 0.26,
+        "normalTexture": "../textures/materials/white_plaster_02_nor_gl_1k.jpg",
+        "roughness": 0.96,
+        "texture": "../textures/materials/white_plaster_02_diff_1k.jpg",
+        "tileSize": [
+          2.4,
+          2.4
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        7.673311799764633,
+        -3.7599999910465436,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        3.2400000089534564,
+        1.0,
+        1.449998378753662
+      ]
+    },
+    {
+      "id": "revestimiento_pasillo_laboratorio_02",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 0.26,
+        "normalTexture": "../textures/materials/white_plaster_02_nor_gl_1k.jpg",
+        "roughness": 0.96,
+        "texture": "../textures/materials/white_plaster_02_diff_1k.jpg",
+        "tileSize": [
+          2.4,
+          2.4
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        7.673311799764633,
+        -1.1665738375299384e-09,
+        -0.5500000715255737
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.5199999809265137,
+        1.0,
+        0.39999842643737793
+      ]
+    },
+    {
+      "id": "revestimiento_pasillo_laboratorio_03",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 0.26,
+        "normalTexture": "../textures/materials/white_plaster_02_nor_gl_1k.jpg",
+        "roughness": 0.96,
+        "texture": "../textures/materials/white_plaster_02_diff_1k.jpg",
+        "tileSize": [
+          2.4,
+          2.4
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        7.673311799764633,
+        3.75999998987997,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        3.24000001012003,
+        1.0,
+        1.449998378753662
+      ]
+    },
+    {
+      "id": "revestimiento_pasillo_laberinto_01",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
+        "tileSize": [
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        7.673311799764633,
+        8.490000009536743,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        1.4900000095367432,
+        1.0,
+        1.449998378753662
+      ]
+    },
+    {
+      "id": "revestimiento_pasillo_laberinto_02",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
+        "tileSize": [
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        7.673311799764633,
+        10.5,
+        -0.5500000715255737
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        0.5199999809265137,
+        1.0,
+        0.39999842643737793
+      ]
+    },
+    {
+      "id": "revestimiento_pasillo_laberinto_03",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "roughness": 0.9399999976158142,
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
+        "tileSize": [
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        7.673311799764633,
+        16.009999990463257,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
+      ],
+      "scale": [
+        4.990000009536743,
+        1.0,
+        1.449998378753662
+      ]
     }
   ],
   "playerSpawn": {
     "feetPosition": [
       -3.75,
-      -16.65,
+      -16.70,
       -3.05
     ],
     "lookDirection": [

@@ -78,6 +78,34 @@ int main()
 	SceneObject dynamic; dynamic.fisica.presente = true; dynamic.fisica.tipo = physics::BodyType::Dynamic; dynamic.escala = glm::vec3(1.0f); dynamic.fisica.halfExtents = glm::vec3(1.0f);
 	check(rendering::BuildOccluders({dynamic}).direct == 0, "dynamic bodies are not occluders");
 
+	// The flashlight list is independent from the original first-12 list.
+	// More than 24 distant/facing-away lamps must not hide a nearby book or door.
+	std::vector<physics::CollisionBox> boxes(30);
+	for (auto& box : boxes) {
+		box.pose.position = glm::vec3(3.0f, 4.0f, 0.0f);
+		box.halfExtents = glm::vec3(0.15f);
+	}
+	physics::CollisionBox book;
+	book.tipo = physics::BodyType::Dynamic;
+	book.pose.position = glm::vec3(1.0f, 0.0f, 0.0f);
+	book.halfExtents = glm::vec3(0.1f, 0.15f, 0.025f);
+	boxes.push_back(book);
+	physics::CollisionBox door = book;
+	door.tipo = physics::BodyType::Kinematic;
+	door.pose.position = glm::vec3(2.0f, 0.0f, 0.0f);
+	boxes.push_back(door);
+	physics::CollisionBox enclosing = book;
+	enclosing.pose.position = glm::vec3(0.0f);
+	boxes.push_back(enclosing);
+	const auto selected = rendering::BuildFlashlightOccluders(boxes, glm::vec3(0.0f), glm::vec3(1,0,0));
+	check(near(selected[0].half[2], 0.025f) && selected[0].half[3] == 1.0f &&
+		glm::length(glm::vec3(glm::make_mat4(selected[0].worldToLocal) * glm::vec4(book.pose.position,1))) < 1e-3f,
+		"flashlight prioritizes nearby moving book and ignores box containing eye");
+	check(glm::length(glm::vec3(glm::make_mat4(selected[1].worldToLocal) * glm::vec4(door.pose.position,1))) < 1e-3f,
+		"flashlight includes moving door");
+	const auto empty = rendering::BuildFlashlightOccluders({}, glm::vec3(0.0f), glm::vec3(1,0,0));
+	check(empty[0].half[3] == 0.0f, "empty list clears previous handheld shadows");
+
 	if (failures == 0) std::cout << "SharedRenderingTests: PASS\n";
 	return failures;
 }

@@ -120,7 +120,7 @@ namespace glb
 	}
 
 	void DrawGlbModel(const GlbModel& modelo, const GlbPose& pose, unsigned int programa, const glm::mat4& matrizBase,
-		const glm::mat4& viewProjection, bool aplicarCulling)
+		const glm::mat4& viewProjection, bool aplicarCulling, bool depthOnly)
 	{
 		// Matriz final de cada nodo (se lee de derecha a izquierda):
 		//   1. mundo del nodo : su posición dentro de la jerarquía del archivo (Y arriba)
@@ -156,11 +156,15 @@ namespace glb
 			for (const GlbPrimitive& primitiva : modelo.mallas[meshIndex].primitivas)
 			{
 				if (primitiva.vao == 0) continue;   // no se subió a la GPU
-				ActivarMaterial(programa, primitiva.colorBase);
-				glUniform1i(glcache::UniformLocation(programa, "textur"), primitiva.texture ? GL_TRUE : GL_FALSE);
-				glUniform1i(glcache::UniformLocation(programa, "uHasNormalMap"), GL_FALSE);
-				glActiveTexture(GL_TEXTURE0);
-				glBindTexture(GL_TEXTURE_2D, primitiva.texture ? primitiva.texture : rendering::WhiteTexture2D());
+				if (depthOnly && primitiva.colorBase.a < 0.5f) continue;
+				if (!depthOnly)
+				{
+					ActivarMaterial(programa, primitiva.colorBase);
+					glUniform1i(glcache::UniformLocation(programa, "textur"), primitiva.texture ? GL_TRUE : GL_FALSE);
+					glUniform1i(glcache::UniformLocation(programa, "uHasNormalMap"), GL_FALSE);
+					glActiveTexture(GL_TEXTURE0);
+					glBindTexture(GL_TEXTURE_2D, primitiva.texture ? primitiva.texture : rendering::WhiteTexture2D());
+				}
 				glBindVertexArray(primitiva.vao);
 						renderMetrics::DrawElements(GL_TRIANGLES, static_cast<GLsizei>(primitiva.indices.size()), GL_UNSIGNED_INT, (void*)0);
 			}
@@ -179,9 +183,9 @@ namespace glb
 	}
 
 	void DrawAnimatedObjects(const AnimatedScene& escena, unsigned int programa,
-		const glm::mat4& viewProjection, bool aplicarCulling)
+		const glm::mat4& viewProjection, bool aplicarCulling, bool depthOnly)
 	{
 		for (const AnimatedObject& objeto : escena.objetos)
-			DrawGlbModel(*objeto.modelo, objeto.pose, programa, ObjectBaseMatrix(objeto), viewProjection, aplicarCulling);
+			DrawGlbModel(*objeto.modelo, objeto.pose, programa, ObjectBaseMatrix(objeto), viewProjection, aplicarCulling, depthOnly);
 	}
 }

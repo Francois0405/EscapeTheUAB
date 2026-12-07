@@ -20,6 +20,7 @@ void ShutdownApplication(Ps1Framebuffer& ps1)
 
 // RESET RECURSOS PS1
 	ps1.Destroy();
+	ReleaseFlashlightShadow();
 // Entorn VGI.ImGui: Cleanup ImGui
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplGlfw_Shutdown();

@@ -1,4 +1,5 @@
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
+#include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -31,6 +32,16 @@ bool SlidingPuzzleObj::iniciar() {
         return false;
     }
 
+    for (int i = 0; i < static_cast<int>(m_objetosEscena.size()); ++i) {
+        if (game::puzzle::IsKey(m_objetosEscena[i].id)) {
+            m_keyIndex = i;
+            // Hide both collider and mesh. Restore at the current board centre.
+            if (!m_escenaFisica.SetDynamicObjectEnabled(i, false)) return false;
+            if (!m_escenaFisica.SetRewardPose(i, centroFisicoDePieza(m_objetosEscena[i], m_keyPosition))) return false;
+            break;
+        }
+    }
+
     // Colocar inicialmente las piezas según el estado lógico
     // del puzzle.
     for (int fila = 0; fila < 4; fila++) {
@@ -49,7 +60,8 @@ bool SlidingPuzzleObj::iniciar() {
             glm::vec3 centro = centroFisicoDePieza(*objeto, posicionModelo);
             int indiceObjeto = m_indicesObjetos[pieza];
 
-            if (!m_escenaFisica.TeleportDynamicObject(indiceObjeto, centro)) {
+            if (!m_escenaFisica.SetDynamicObjectEnabled(indiceObjeto, true) ||
+                !m_escenaFisica.TeleportDynamicObject(indiceObjeto, centro)) {
                 std::cerr << "No se ha podido colocar la pieza " << pieza << '\n';
                 return false;
             }
@@ -68,6 +80,8 @@ bool SlidingPuzzleObj::localizarTablero() {
     for (const SceneObject& objeto : m_objetosEscena) {
         if (objeto.id == "obj_tauler") {
             m_origen = objeto.position;
+            // Top of the board is 0.20 model units above its origin; 3 cm clearance for the key.
+            m_keyPosition = m_origen + glm::vec3(0.0f, 0.0f, 0.20f * std::abs(objeto.escala.y) + 0.03f);
 
             glm::mat4 giro(1.0f);
 
@@ -147,10 +161,10 @@ glm::vec3 SlidingPuzzleObj::centroFisicoDePieza(const SceneObject& objeto, const
 // INTENTAR MOVER UNA PIEZA
 // ------------------------------------------------------------
 
-bool SlidingPuzzleObj::intentarMover(int fila, int columna)
+bool SlidingPuzzleObj::intentarMover(int fila, int columna, bool rewardAllowed)
 {
     // Comprobar si la pieza seleccionada puede moverse.
-    if (!m_puzzle.puedeMover(fila, columna)) {
+    if (m_puzzle.estaResuelto() || !m_puzzle.puedeMover(fila, columna)) {
         return false;
     }
     int pieza = m_puzzle.getPieza(fila, columna);
@@ -183,10 +197,12 @@ bool SlidingPuzzleObj::intentarMover(int fila, int columna)
     }
 
     // Actualizar el tablero lógico.
-    return m_puzzle.mover(fila, columna);
+    if (!m_puzzle.mover(fila, columna)) return false;
+    if (rewardAllowed && m_puzzle.estaResuelto()) revelarLlave();
+    return true;
 }
 
-bool SlidingPuzzleObj::intentarMoverObjeto(int indiceObjeto) {
+bool SlidingPuzzleObj::intentarMoverObjeto(int indiceObjeto, bool rewardAllowed) {
     // Buscar qué pieza corresponde al objeto seleccionado.
     for (int pieza = 1; pieza <= 15; pieza++) {
         if (m_indicesObjetos[pieza] != indiceObjeto)
@@ -196,7 +212,7 @@ bool SlidingPuzzleObj::intentarMoverObjeto(int indiceObjeto) {
         for (int fila = 0; fila < 4; fila++) {
             for (int columna = 0; columna < 4; columna++) {
                 if (m_puzzle.getPieza(fila, columna) == pieza) {
-                    return intentarMover(fila, columna);
+                    return intentarMover(fila, columna, rewardAllowed);
                 }
             }
         }
@@ -204,6 +220,39 @@ bool SlidingPuzzleObj::intentarMoverObjeto(int indiceObjeto) {
         return false;
     }
 
+    return false;
+}
+
+// ------------------------------------------------------------
+// REWARD: only the confirmed solved state can reveal the key, once.
+// ------------------------------------------------------------
+void SlidingPuzzleObj::revelarLlave()
+{
+    if (m_keyIndex < 0 || m_keyAvailable || m_keyCollected) return;
+    if (!m_escenaFisica.SetDynamicObjectEnabled(m_keyIndex, true)) return;
+    for (int piece = 1; piece <= 15; ++piece)
+        m_escenaFisica.SetDynamicObjectEnabled(m_indicesObjetos[piece], false);
+    m_keyAvailable = true;
+}
+
+bool SlidingPuzzleObj::recogerLlave(int indiceObjeto)
+{
+    if (!m_keyAvailable || m_keyCollected || indiceObjeto != m_keyIndex) return false;
+    if (!m_escenaFisica.SetDynamicObjectEnabled(m_keyIndex, false)) return false;
+    m_keyAvailable = false;
+    m_keyCollected = true;
+    return true;
+}
+
+bool SlidingPuzzleObj::puedeMoverObjeto(int indiceObjeto) const
+{
+    if (m_puzzle.estaResuelto()) return false;
+    for (int fila = 0; fila < 4; ++fila)
+        for (int columna = 0; columna < 4; ++columna) {
+            const int pieza = m_puzzle.getPieza(fila, columna);
+            if (pieza > 0 && m_indicesObjetos[pieza] == indiceObjeto)
+                return m_puzzle.puedeMover(fila, columna);
+        }
     return false;
 }
 
@@ -239,6 +288,9 @@ bool SlidingPuzzleObj::estaResuelto() const {
 // ------------------------------------------------------------
 
 void SlidingPuzzleObj::vaciar() {
+    m_keyIndex = -1;
+    m_keyAvailable = false;
+    m_keyCollected = false;
     for (int i = 0; i < 16; i++)
         m_indicesObjetos[i] = -1;
 }

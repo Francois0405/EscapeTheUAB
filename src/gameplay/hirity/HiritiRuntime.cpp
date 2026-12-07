@@ -167,7 +167,10 @@ namespace game::hiriti
 		hiritiAnimator.UpdateGazeTarget(owner, netgame::kSinDueno, delta);
 		glm::vec3 ojos(0.0f);
 		bool objetivoDisponible = false;
-		const net::PeerId objetivo = hiritiAnimator.GazeTargetPeer();
+		// El propietario actual tiene prioridad sobre el ultimo objetivo guardado.
+		const net::PeerId objetivo = jugadorManipulaHiriti
+			? (owner != netgame::kSinDueno ? owner : networkGame.LocalPeerId())
+			: hiritiAnimator.GazeTargetPeer();
 		if (networkGame.IsActive() && objetivo != netgame::kSinDueno && objetivo != networkGame.LocalPeerId())
 		{
 			net::PoseEntry remota;
@@ -175,7 +178,10 @@ namespace game::hiriti
 		}
 		else if (physicsWorld.HasPlayerBody())
 		{
-			ojos = physicsWorld.PlayerFeetPosition() + glm::vec3(0, 0, physicsWorld.PlayerEyeHeight());
+			// lookRay procede de la cabeza en escritorio y Quest; si no hay una
+			// mirada de descubrimiento valida, se usan los ojos fisicos del jugador.
+			ojos = jugadorManipulaHiriti && puedeDescubrir ? origen
+				: physicsWorld.PlayerFeetPosition() + glm::vec3(0, 0, physicsWorld.PlayerEyeHeight());
 			objetivoDisponible = true;
 		}
 		if (objetivoDisponible && hiritiAnimator.GazeEnabled())
@@ -184,12 +190,15 @@ namespace game::hiriti
 			const float distancia = glm::length(haciaOjos);
 			if (!std::isfinite(distancia) || distancia > 10.0f || distancia < 1.0e-4f)
 				objetivoDisponible = false;
-			else if (physicsScene->DynamicObjectObstacleDistanceOnRay(indice, centro, haciaOjos, distancia) < distancia - 0.6f)
+			else if (!jugadorManipulaHiriti &&
+				physicsScene->DynamicObjectObstacleDistanceOnRay(indice, centro, haciaOjos, distancia) < distancia - 0.6f)
 				objetivoDisponible = false;
 		}
 		hiritiAnimator.SetGazeTargetAvailable(objetivoDisponible);
-		hiritiAnimator.UpdateVisualGaze(ojos - centro, objetivoDisponible,
-			jugadorManipulaHiriti || !puedeSeguir, delta);
+		if (jugadorManipulaHiriti && std::isfinite(delta) && delta > 0.0f)
+			hiritiAnimator.UpdateHeldGaze(ojos - centro, objetivoDisponible);
+		else
+			hiritiAnimator.UpdateVisualGaze(ojos - centro, objetivoDisponible, !puedeSeguir, delta);
 		if (grabTraceEnabled())
 		{
 			static double ultimaMuestraHiriti = 0.0;

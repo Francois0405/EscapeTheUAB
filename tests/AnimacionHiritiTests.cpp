@@ -99,6 +99,25 @@ int main()
 		comprobar(glm::length(glm::vec3(total * glm::vec4(0, 1, 0, 0)) / 2.0f - giro * glm::vec3(0, 1, 0)) < 1.0e-4f,
 			"peso uno aplica la rotacion de mirada");
 	}
+	// Carrying is independent of the sphere's rotation and aims at the carrier,
+	// including a 180-degree change and an elevated eye position.
+	{
+		game::HiritiAnimator held;
+		for (const glm::vec3 direction : {glm::vec3(0, -1, 0), glm::vec3(1, 0, 1),
+			glm::vec3(-1, 0, -1), glm::vec3(0, 0, 1), glm::vec3(0, 1, 0)})
+		{
+			held.UpdateHeldGaze(direction, true);
+			comprobar(held.GazeWeight() == 1.0f &&
+				glm::dot(held.VisualGaze() * glm::vec3(0, 1, 0), glm::normalize(direction)) > 0.999f,
+				"Hirity sostenido mira al portador sin giro fisico");
+		}
+		const auto last = held.VisualGaze();
+		held.UpdateHeldGaze(glm::vec3(0, -1, 0), false);
+		comprobar(std::abs(glm::dot(held.VisualGaze(), last)) > 0.99999f &&
+			held.GazeWeight() == 1.0f, "sin pose del propietario conserva su ultima mirada");
+		held.UpdateVisualGaze(glm::vec3(1,0,0), true, true, 0.1f);
+		comprobar(held.GazeWeight() < 1.0f, "al soltar vuelve gradualmente a la rotacion fisica");
+	}
 	game::HiritiAnimator mirada;
 	mirada.UpdateVisualGaze(glm::vec3(0), false, false, 1.0f);
 	comprobar(!mirada.HasGaze() && mirada.GazeWeight() == 0.0f,

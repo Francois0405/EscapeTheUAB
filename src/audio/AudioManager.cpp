@@ -180,10 +180,11 @@ bool AudioManager::loadSound(const std::string& id, const std::string& filepath,
     return true;
 }
 
-void AudioManager::playSound(const std::string& id) {
+void AudioManager::playSound(const std::string& id, float volume) {
     if (!m_initialized || m_sounds.find(id) == m_sounds.end()) return;
     
     // Reinicia el sonido al principio para evitar que se corte o no suene si ya se reprodujo antes
+    ma_sound_set_volume(m_sounds[id], std::isfinite(volume) ? std::clamp(volume, 0.0f, 1.0f) : 0.0f);
     ma_sound_seek_to_pcm_frame(m_sounds[id], 0);
     ma_sound_start(m_sounds[id]);
 }

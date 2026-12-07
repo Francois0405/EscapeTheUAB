@@ -27,12 +27,15 @@ namespace
 int main()
 {
 	sanity::SanitySystem system;
-	Check(Near(system.settings.degradationDuration, 900.0f), "default sanity duration is 900 seconds");
+	Check(Near(system.settings.degradationDuration, 900.0f), "default sanity duration is 15 minutes");
 	Check(Near(system.Fraction(), 1.0f) && Near(system.Percent(), 100.0f), "starts at full sanity");
 	Check(Near(system.TintAlpha(), 0.0f), "no tint at full sanity");
 	Check(system.CameraShake().yaw == 0.0f && system.CameraShake().pitch == 0.0f,
 		"no camera shake at full sanity");
 
+	for (int i = 0; i < 1200; ++i) system.Update(0.5f);
+	Check(Near(system.Fraction(), 1.0f / 3.0f), "ten minutes retains one third of sanity");
+	system.Reset();
 	system.settings.degradationDuration = 1.0f;
 	system.Update(std::numeric_limits<float>::quiet_NaN());
 	system.Update(-1.0f);
@@ -40,16 +43,28 @@ int main()
 
 	system.Update(1.0f);
 	Check(Near(system.Fraction(), 0.5f), "caps large frame deltas at half a second");
-	Check(system.TintAlpha() > 0.0f, "tint increases as sanity falls");
+	Check(Near(system.TintAlpha(), 0.0f), "no fullscreen tint at low sanity");
 	const sanity::Shake shake = system.CameraShake();
-	Check(std::abs(shake.yaw) <= system.settings.shakeMaxAngle &&
-		std::abs(shake.pitch) <= system.settings.shakeMaxAngle,
-		"camera shake stays within its configured maximum");
+	Check(shake.yaw == 0.0f && shake.pitch == 0.0f, "no camera shake even at low sanity");
+	Check(system.HeartbeatActive() && system.HeartbeatPulse() > 0.9f, "first beat starts below threshold");
+	const float mediumBpm = system.HeartbeatBpm(), mediumVolume = system.HeartbeatVolume();
 
 	system.Update(0.5f);
 	Check(Near(system.Fraction(), 0.0f) && Near(system.Percent(), 0.0f), "sanity reaches zero at its duration");
+	Check(system.HeartbeatBpm() > mediumBpm && system.HeartbeatBpm() <= 112.0f &&
+		system.HeartbeatVolume() > mediumVolume && system.HeartbeatVolume() <= 0.55f,
+		"low sanity increases beat rate and volume with caps");
+	system.SuspendHeartbeat();
+	Check(Near(system.HeartbeatPulse(), 0.0f), "pause stops pulse");
+	Check(system.Update(0.01f), "resume starts a fresh double beat");
+	Check(!system.Update(0.17f), "second pulse does not trigger a new sound");
+	Check(system.HeartbeatPulse() > 0.5f, "second pulse matches the audio");
+	Check(!system.Update(0.1f), "no overlapping sound");
+	Check(system.Update(0.3f), "next cycle emits one sound");
 	system.Reset();
 	Check(Near(system.Fraction(), 1.0f), "reset restores full sanity");
+	Check(!system.HeartbeatActive() && system.HeartbeatVolume() == 0.0f &&
+		system.HeartbeatPulse() == 0.0f, "reset silences the beat");
 
 	system.settings.degradationDuration = 2.0f;
 	system.Update(0.5f);
