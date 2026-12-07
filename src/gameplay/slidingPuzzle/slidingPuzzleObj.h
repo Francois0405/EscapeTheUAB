@@ -21,6 +21,7 @@ public:
     bool recogerLlave(int indiceObjeto);
     int keyObjectIndex() const { return m_keyIndex; }
     bool estaResuelto() const;
+    bool resolverDeveloper();
     SceneObject* objetoDePieza(int numero);
     glm::vec3 posicionCasilla(int fila, int columna) const;
     void vaciar();

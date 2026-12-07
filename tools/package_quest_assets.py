@@ -92,8 +92,11 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
                     raise ValueError(f"MTL map has no filename: {asset}")
                 pending.append(_safe_asset(root, asset.parent, filename))
 
-    # Hiriti audio and subtitles are loaded by path at runtime (not referenced from the scene JSON).
-    for runtime_dir in ("audio/hirity", "subtitles"):
+    # Runtime audio and subtitles are loaded by path, not referenced from the scene JSON.
+    for footstep in sorted((root / "audio").glob("paso_*.wav")):
+        if footstep.is_file():
+            seen.add(footstep.resolve(strict=True))
+    for runtime_dir in ("audio/hirity", "audio/sfx", "subtitles"):
         base = root / runtime_dir
         if base.is_dir():
             for extra in sorted(base.rglob("*")):

@@ -1,0 +1,66 @@
+{
+  "model": "Box003",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/Box003.glb",
+  "status": "MATCHED",
+  "candidates": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/Pistol 9mm.glb",
+      "mesh_index": 0,
+      "names": [
+        "Pistol 9mm"
+      ],
+      "materials": [
+        {
+          "name": "pistols_01",
+          "image_name": "",
+          "sha256": "32f6ebf00ff34c9c7ac6eb9d00cac91e76c327037768c38809b876649921b127",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "pistols_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    }
+  ],
+  "name_hints": [],
+  "name_issues": [],
+  "chosen": {
+    "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/Pistol 9mm.glb",
+    "mesh_index": 0,
+    "names": [
+      "Pistol 9mm"
+    ],
+    "materials": [
+      {
+        "name": "pistols_01",
+        "image_name": "",
+        "sha256": "32f6ebf00ff34c9c7ac6eb9d00cac91e76c327037768c38809b876649921b127",
+        "factor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "mime": "image/png",
+        "png_matches": [
+          "pistols_01.png"
+        ]
+      }
+    ],
+    "primitive_order": [
+      0
+    ]
+  },
+  "conversion": "OK",
+  "visual_review": true,
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

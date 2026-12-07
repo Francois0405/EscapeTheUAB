@@ -1,0 +1,6805 @@
+{
+  "model": "Garbage_06",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/Garbage_06.glb",
+  "status": "MATCHED",
+  "candidates": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1082,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1086,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1088,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1089,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1091,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1092,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1095,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1096,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1111,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1113,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1119,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1120,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1123,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1126,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1127,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1128,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1130,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1134,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1139,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1142,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1143,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1147,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1153,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1157,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1162,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1165,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1169,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1170,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1178,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1181,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1182,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1185,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1195,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1196,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1202,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1205,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1211,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1213,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1217,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1221,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1224,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1239,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1241,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1242,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1251,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1255,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1262,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1264,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1271,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1277,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1293,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1294,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1296,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1303,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1304,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1313,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1315,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1316,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1331,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1336,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1348,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1349,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1351,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1355,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1356,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1367,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1373,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1375,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1377,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1378,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1381,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1382,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1388,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1401,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1402,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1404,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1412,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1420,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1426,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1429,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1437,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1441,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1445,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1449,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1458,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1467,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1470,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1475,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1486,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1488,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1490,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1494,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1497,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1506,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1508,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1515,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1518,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1520,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1524,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1531,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1540,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1542,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1547,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1548,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1551,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1556,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1559,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1564,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1569,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1580,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1586,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1591,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1594,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1601,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1633,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1636,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1639,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1646,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1653,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    }
+  ],
+  "name_hints": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 920,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 926,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 929,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 930,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 944,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 947,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 950,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 953,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 955,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 957,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 969,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 973,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 978,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 982,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 985,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 986,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 990,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 991,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 992,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 993,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 994,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1002,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1003,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1008,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1009,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1013,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1014,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1018,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1019,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1082,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1086,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1088,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1089,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1091,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1092,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1095,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1096,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1111,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1113,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1119,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1120,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1123,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1126,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1127,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1128,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1130,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1134,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1139,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1142,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1143,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1147,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1153,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1157,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1162,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1165,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1169,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1170,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1178,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1181,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1182,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1185,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1195,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1196,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1202,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1205,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1211,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1213,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1217,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1221,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1224,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1239,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1241,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1242,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1251,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1255,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1262,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1264,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1271,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1277,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1293,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1294,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1296,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1303,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1304,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1313,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1315,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1316,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1331,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1336,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1348,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1349,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1351,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1355,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1356,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1367,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1373,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1375,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1377,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1378,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1381,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1382,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1388,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1401,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1402,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1404,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1412,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1420,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1426,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1429,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1437,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1441,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1445,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1449,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1458,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1467,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1470,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1475,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1486,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1488,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1490,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1494,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1497,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1506,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1508,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1515,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1518,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1520,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1524,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1531,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1540,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1542,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1547,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1548,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1551,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1556,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1559,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1564,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1569,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1580,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1586,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1591,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1594,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1601,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1633,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1636,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1639,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1646,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 1653,
+      "names": [
+        "Garbage_06"
+      ],
+      "materials": [
+        {
+          "name": "Wall_decals_01",
+          "image_name": "",
+          "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "decals_01.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "name_issues": [],
+  "chosen": {
+    "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+    "mesh_index": 1082,
+    "names": [
+      "Garbage_06"
+    ],
+    "materials": [
+      {
+        "name": "Wall_decals_01",
+        "image_name": "",
+        "sha256": "e1ea5fcaf4b5c5bd5828095cc6e27413bfeae03934153562988f7bc516831b93",
+        "factor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "mime": "image/png",
+        "png_matches": [
+          "decals_01.png"
+        ]
+      }
+    ],
+    "primitive_order": [
+      0
+    ]
+  },
+  "conversion": "OK",
+  "visual_review": true,
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

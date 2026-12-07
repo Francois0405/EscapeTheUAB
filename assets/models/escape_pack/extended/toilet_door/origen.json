@@ -1,0 +1,120 @@
+{
+  "model": "toilet_door",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/toilet_door.glb",
+  "status": "MATCHED",
+  "candidates": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 174,
+      "names": [
+        "Door"
+      ],
+      "materials": [
+        {
+          "name": "toilet_01",
+          "image_name": "",
+          "sha256": "9863a0edf2913af546c3af60453f52b2e606f43239586afb9959474a3d821280",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "toilet_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 177,
+      "names": [
+        "Door"
+      ],
+      "materials": [
+        {
+          "name": "toilet_01",
+          "image_name": "",
+          "sha256": "9863a0edf2913af546c3af60453f52b2e606f43239586afb9959474a3d821280",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "toilet_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 180,
+      "names": [
+        "Door"
+      ],
+      "materials": [
+        {
+          "name": "toilet_01",
+          "image_name": "",
+          "sha256": "9863a0edf2913af546c3af60453f52b2e606f43239586afb9959474a3d821280",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "toilet_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    }
+  ],
+  "name_hints": [],
+  "name_issues": [],
+  "chosen": {
+    "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+    "mesh_index": 174,
+    "names": [
+      "Door"
+    ],
+    "materials": [
+      {
+        "name": "toilet_01",
+        "image_name": "",
+        "sha256": "9863a0edf2913af546c3af60453f52b2e606f43239586afb9959474a3d821280",
+        "factor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "mime": "image/png",
+        "png_matches": [
+          "toilet_01.png"
+        ]
+      }
+    ],
+    "primitive_order": [
+      0
+    ]
+  },
+  "conversion": "OK",
+  "visual_review": true,
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

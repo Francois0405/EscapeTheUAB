@@ -1,5 +1,6 @@
 #include "src/rendering/HirityGaze.h"
 #include "LegacyVgiSceneRenderer.h"
+#include "NightApparition.h"
 
 #include "GlbDrawing.h"
 #include "FrustumCulling.h"
@@ -146,6 +147,54 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	const auto inicioEscena = std::chrono::steady_clock::now();
 	glcache::enabled = ctx.optimizedRendering;
 	ctx.beginGpuQuery();
+	if (ctx.defeatEndingTime >= rendering::night::kStageAt)
+	{
+		// Isolated shot: actual Hirity geometry with its scary material. No physics
+		// mutation, scene objects, world lights, flashlight, held model or occluders.
+		const GLboolean depthTest = glIsEnabled(GL_DEPTH_TEST);
+		const GLboolean cull = glIsEnabled(GL_CULL_FACE);
+		GLboolean depthMask = GL_TRUE;
+		GLint depthFunc = GL_LESS;
+		GLfloat background[4]{};
+		glGetBooleanv(GL_DEPTH_WRITEMASK, &depthMask);
+		glGetIntegerv(GL_DEPTH_FUNC, &depthFunc);
+		glGetFloatv(GL_COLOR_CLEAR_VALUE, background);
+		glEnable(GL_DEPTH_TEST);
+		glDepthMask(GL_TRUE);
+		glDepthFunc(GL_LESS);
+		glDisable(GL_CULL_FACE);
+		glClearColor(0.006f, 0.012f, 0.012f, 1.0f);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		for (std::size_t i = 0; i < ctx.sceneObjects.size(); ++i)
+		{
+			if (ctx.sceneObjects[i].id != "hiriti") continue;
+			auto model = ctx.roomModels.find("hirity/" + std::to_string(ctx.hirityFaceVariant));
+			if (model == ctx.roomModels.end()) model = ctx.roomModels.find(ctx.sceneObjects[i].modelo);
+			Vector3D lo{}, hi{};
+			if (model == ctx.roomModels.end() || !model->second || !model->second->GetLocalBounds(lo, hi)) break;
+			const glm::mat4 matrix = rendering::night::ApparitionMatrix(ctx.ViewMatrix,
+				{lo.fX,lo.fY,lo.fZ}, {hi.fX,hi.fY,hi.fZ}, ctx.defeatEndingTime);
+			glUseProgram(ctx.shader_programID);
+			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uLightingDebugMode"), 6);
+			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uWorldTiling"), GL_FALSE);
+			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uHasNormalMap"), GL_FALSE);
+			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtStrength"), 0.0f);
+			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uInsanity"), 0.0f);
+			dibuixa_EscenaGL(ctx.shader_programID, ctx.eixos, ctx.eixos_Id, ctx.grid, ctx.hgrid,
+				OBJOBJ, ctx.col_obj, ctx.sw_material, true, ctx.texturesID, ctx.textura_map,
+				ctx.tFlag_invert_Y, ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control,
+				ctx.dibuixa_TriedreFrenet, model->second.get(), matrix);
+			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uLightingDebugMode"), ctx.lightingDiagnosticMode);
+			break;
+		}
+		glClearColor(background[0],background[1],background[2],background[3]);
+		glDepthMask(depthMask);
+		glDepthFunc(static_cast<GLenum>(depthFunc));
+		if (!depthTest) glDisable(GL_DEPTH_TEST);
+		if (cull) glEnable(GL_CULL_FACE);
+		ctx.endGpuQuery();
+		return;
+	}
 	glUseProgram(ctx.shader_programID);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uIndirectIntensity"), ctx.sceneIndirectIntensity);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uIndirectAmbientBase"), ctx.sceneBaseAmbientIntensity);
@@ -445,6 +494,10 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		glUseProgram(previousProgram);
 	}
 
+	// Finish the world query before the separate dust GPU timer; preserve world depth.
+	ctx.endGpuQuery();
+	if (ctx.drawWorldDust) ctx.drawWorldDust();
+
 	// Pase local de primera persona. El mundo ya no necesita su profundidad para dibujar
 	// mas geometria: se conserva el color, se limpia solo depth y el modelo mantiene su
 	// auto-oclusion. Evita el depth range estrecho aplicado durante el recorrido mundial.
@@ -533,7 +586,6 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	flashlightShadow.Unbind();
 	// Dibujar el rayo láser del mando derecho en VR.
 	ctx.drawVrControllerRay();
-	ctx.endGpuQuery();
 	if (renderMetrics::enabled)
 		renderMetrics::escenaMs += std::chrono::duration<double, std::milli>(
 			std::chrono::steady_clock::now() - inicioEscena).count();

@@ -40,7 +40,7 @@ void LegacyVgiViewControls::OnCameraOrigenEsferica()
 void LegacyVgiViewControls::OnVistaMobil()
 {
 // TODO: Agregue aquí su código de controlador de comandos
-	if ((projeccio != ORTO) || (projeccio != CAP) && (camera == CAM_ESFERICA || camera == CAM_GEODE))  mobil = !mobil;
+	if ((projeccio != ORTO) || ((projeccio != CAP) && (camera == CAM_ESFERICA || camera == CAM_GEODE)))  mobil = !mobil;
 // Desactivació de Transformacions Geomètriques via mouse
 //		si Visualització Interactiva activada.
 	if (mobil) {
@@ -66,7 +66,7 @@ void LegacyVgiViewControls::OnVistaZoom()
 void LegacyVgiViewControls::OnVistaZoomOrto()
 {
 // TODO: Agregue aquí su código de controlador de comandos
-	if ((projeccio == ORTO) || (projeccio == AXONOM) && (camera == CAM_ESFERICA || camera == CAM_GEODE)) zzoomO = !zzoomO;
+	if ((projeccio == ORTO) || ((projeccio == AXONOM) && (camera == CAM_ESFERICA || camera == CAM_GEODE))) zzoomO = !zzoomO;
 // Desactivació de Transformacions Geomètriques via mouse
 //	si Zoom activat
 	if (zzoomO) {	zzoom = false;
@@ -84,7 +84,6 @@ void LegacyVgiViewControls::OnVistaSatelit()
 					m_EsfeIncEAvall.alfa = 0.0;
 					m_EsfeIncEAvall.beta = 0.0;
 					}
-	bool testA = anima;									// Testejar si hi ha alguna animació activa apart de Satèlit.
 	//if ((!satelit) && (!testA)) KillTimer(WM_TIMER);	// Si es desactiva Satèlit i no hi ha cap animació activa es desactiva el Timer.
 }
 

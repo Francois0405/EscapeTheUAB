@@ -1,4 +1,5 @@
 #include "src/app/AppIncludes.h"
+#include "src/animation/EditorClip.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/state/RenderState.h"
 #include "src/app/state/GameplayState.h"
@@ -44,9 +45,36 @@ void resetSlidingPuzzle(bool physicsAuthority)
 	}
 }
 
+namespace {
+void applyEditorClips()
+{
+    if (networkGame.IsOnline() || networkGame.IsActive()) {
+        for (auto& object : animatedObjects.objetos)
+            if (object.editorAnimation) glb::SetEditorAnimation(object, std::nullopt);
+        if (physicsScene) physicsScene->SyncKinematics(animatedObjects);
+        return;
+    }
+    for (auto& object : animatedObjects.objetos) {
+        if (!object.modelo) continue;
+        animation::editor::Clip clip;
+        glb::GlbAnimation animation;
+        auto file = animation::editor::ClipPath("assets", activeSceneName, object.id);
+#ifdef ENTORNVGI_DEBUG_UI
+        const auto source = animation::editor::ClipPath(ENTORNVGI_SOURCE_ASSETS_DIR, activeSceneName, object.id);
+        std::error_code ec;
+        if (std::filesystem::is_directory(ENTORNVGI_SOURCE_ASSETS_DIR, ec)) file = source;
+#endif
+        if (animation::editor::Load(file, *object.modelo, clip) &&
+            animation::editor::Build(*object.modelo, clip, animation))
+            glb::SetEditorAnimation(object, std::move(animation));
+    }
+    if (physicsScene) physicsScene->SyncKinematics(animatedObjects);
+}
+}
 bool loadAndApplyScene(const std::filesystem::path& ruta)
 {
 	if (!scene::runtime::LoadAndApplyScene(sceneBindings(), ruta)) return false;
+	applyEditorClips();
 	resetSlidingPuzzle();
 	return true;
 }
@@ -54,6 +82,7 @@ bool loadAndApplyScene(const std::filesystem::path& ruta)
 bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 {
 	if (!scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority)) return false;
+	applyEditorClips();
 	resetSlidingPuzzle(physicsAuthority);
 	return true;
 }

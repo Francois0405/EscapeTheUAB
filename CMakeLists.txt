@@ -2,6 +2,21 @@ cmake_minimum_required(VERSION 3.25)
 
 project(EntornVGI LANGUAGES C CXX)
 
+# macOS retains OpenGL 4.1 as the supported backend for this academic game.
+# Apple's SDK marks the ENTIRE API deprecated; accept that API explicitly, not
+# all deprecation warnings. Other compiler warnings remain enabled.
+if(APPLE)
+    add_compile_definitions(GL_SILENCE_DEPRECATION)
+    # Apple ld rescans archives. Let CMake deduplicate libraries instead of
+    # asking the linker to hide its duplicate-library diagnostics.
+    if(POLICY CMP0156)
+        cmake_policy(SET CMP0156 NEW)
+    endif()
+    if(POLICY CMP0179)
+        cmake_policy(SET CMP0179 NEW)
+    endif()
+endif()
+
 # Quest's NativeActivity is intentionally a separate, narrow build route. Keep
 # the established desktop dependency graph and src/ target untouched.
 if(ANDROID)
@@ -181,11 +196,22 @@ find_path(ENTORNVGI_STB_INCLUDE_DIR
     PATH_SUFFIXES stb
     REQUIRED
 )
-if(EXISTS "${ENTORNVGI_STB_INCLUDE_DIR}/stb_vorbis.c")
-    set(ENTORNVGI_STB_IMPLEMENTATION_SOURCE "${ENTORNVGI_STB_INCLUDE_DIR}/stb_vorbis.c")
-else()
-    set(ENTORNVGI_STB_IMPLEMENTATION_SOURCE "${PROJECT_SOURCE_DIR}/third_party/stb_compat/stb_vorbis_impl.c")
+# Compile the external decoder through our existing wrapper so the actual stb
+# implementation is processed as a system include, not a first-party source.
+set(ENTORNVGI_STB_IMPLEMENTATION_SOURCE "${PROJECT_SOURCE_DIR}/third_party/stb_compat/stb_vorbis_impl.c")
+
+# The pinned ImGui 1.89.4 uses explicit byte relocation in ImVector and its
+# internal containers. Newer Apple Clang warns about this legacy implementation.
+# Keep this exception on the vendor translation units only, not project code.
+if(APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    include(CheckCXXCompilerFlag)
+    check_cxx_compiler_flag("-Wnontrivial-memcall" ENTORNVGI_HAS_NONTRIVIAL_MEMCALL)
 endif()
+function(entornvgi_vendor_imgui_warnings)
+    if(APPLE AND ENTORNVGI_HAS_NONTRIVIAL_MEMCALL)
+        set_property(SOURCE ${ARGN} APPEND PROPERTY COMPILE_OPTIONS "-Wno-nontrivial-memcall")
+    endif()
+endfunction()
 
 # Bullet Physics (fisica). vcpkg (Windows/macOS) y libbullet-dev (Linux) instalan el
 # mismo BulletConfig.cmake, que define BULLET_INCLUDE_DIRS y BULLET_LIBRARIES.

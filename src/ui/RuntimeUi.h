@@ -28,7 +28,8 @@ namespace vr { class OpenXrManager; }
 enum GameState {
 	GAME_STATE_MAIN_MENU,
 	GAME_STATE_PLAYING,
-	GAME_STATE_PAUSED
+	GAME_STATE_PAUSED,
+	GAME_STATE_RESULT
 };
 
 namespace runtimeui
@@ -66,6 +67,7 @@ namespace runtimeui
 		AudioManager& audio;
 		retro::Settings& retroSettings;
 		std::function<void()> resetMouseLook;
+		const char* restartError = nullptr;
 	};
 
 	struct SubtitleContext
@@ -143,6 +145,14 @@ namespace runtimeui
 		std::function<void()> drawVgiTools;
 		std::function<void()> finishRehearsal;
 		const game::run::Clock* runClock = nullptr;
+		std::function<bool()> canPreviewResult;
+		std::function<void(bool)> previewResult;
+        AudioManager& audio;
+        const std::string& studioSceneName;
+        std::function<bool()> studioCanEdit;
+        std::function<bool()> studioEditorActive;
+        std::function<bool()> studioCanSkip;
+        std::function<bool(bool collect)> studioSolvePuzzle;
 	};
 	#endif
 

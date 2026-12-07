@@ -1,0 +1,91 @@
+{
+  "model": "backpack",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/backpack.glb",
+  "status": "MATCHED",
+  "candidates": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/backpack.glb",
+      "mesh_index": 0,
+      "names": [
+        "backpack"
+      ],
+      "materials": [
+        {
+          "name": "Miner",
+          "image_name": "",
+          "sha256": "252fcb54a692b8531db821b9e03873e449a4b4b336600c432f1311c9f5dad3bf",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "Miner.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    }
+  ],
+  "name_hints": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/backpack.glb",
+      "mesh_index": 0,
+      "names": [
+        "backpack"
+      ],
+      "materials": [
+        {
+          "name": "Miner",
+          "image_name": "",
+          "sha256": "252fcb54a692b8531db821b9e03873e449a4b4b336600c432f1311c9f5dad3bf",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "Miner.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "name_issues": [],
+  "chosen": {
+    "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/backpack.glb",
+    "mesh_index": 0,
+    "names": [
+      "backpack"
+    ],
+    "materials": [
+      {
+        "name": "Miner",
+        "image_name": "",
+        "sha256": "252fcb54a692b8531db821b9e03873e449a4b4b336600c432f1311c9f5dad3bf",
+        "factor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "mime": "image/png",
+        "png_matches": [
+          "Miner.png"
+        ]
+      }
+    ],
+    "primitive_order": [
+      0
+    ]
+  },
+  "conversion": "OK",
+  "visual_review": true,
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

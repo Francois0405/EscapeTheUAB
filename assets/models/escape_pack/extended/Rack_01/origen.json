@@ -1,0 +1,88 @@
+{
+  "model": "Rack_01",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/Rack_01.glb",
+  "status": "NAME_MATCH",
+  "candidates": [],
+  "name_hints": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 282,
+      "names": [
+        "Rack_01"
+      ],
+      "materials": [
+        {
+          "name": "Mechanic_01",
+          "image_name": "",
+          "sha256": "8d0aac4a4c204b7750e7a9af4a3e921d261252a2fc39d329e70b24a642baf2dd",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "mechanic_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 582,
+      "names": [
+        "Rack_01"
+      ],
+      "materials": [
+        {
+          "name": "Mechanic_01",
+          "image_name": "",
+          "sha256": "8d0aac4a4c204b7750e7a9af4a3e921d261252a2fc39d329e70b24a642baf2dd",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "mechanic_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 583,
+      "names": [
+        "Rack_01"
+      ],
+      "materials": [
+        {
+          "name": "Mechanic_01",
+          "image_name": "",
+          "sha256": "8d0aac4a4c204b7750e7a9af4a3e921d261252a2fc39d329e70b24a642baf2dd",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "mechanic_01.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "name_issues": [],
+  "texture": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Texture2D/mechanic_01.png",
+  "texture_sha256": "8d0aac4a4c204b7750e7a9af4a3e921d261252a2fc39d329e70b24a642baf2dd",
+  "mime": "image/png",
+  "visual_review": true,
+  "association": "nombre exacto + un atlas idéntico en todas las referencias + SHA-256; UV visual pendiente",
+  "conversion": "OK",
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

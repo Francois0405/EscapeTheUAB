@@ -1,4 +1,4 @@
-!/usr/bin/env bash
+#!/usr/bin/env bash
 # EscapeTheUAB - compilar y ejecutar en macOS con una sola orden.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -14,13 +14,15 @@ fi
 
 configuration='debug'
 run_game=1
+clean_build=0
 for arg in "$@"; do
   case "$arg" in
     --release) configuration='release' ;;
     --debug) configuration='debug' ;;
     --no-run) run_game=0 ;;
+    --clean) clean_build=1 ;;
     -h|--help)
-      echo "Uso: ./run-macos.sh [--release|--debug] [--no-run]"
+      echo "Uso: ./run-macos.sh [--release|--debug] [--no-run] [--clean]"
       exit 0 ;;
     *) echo "Opcion no reconocida: $arg" >&2; exit 2 ;;
   esac
@@ -46,7 +48,11 @@ preset='macos-'"$configuration"
 echo "[EscapeTheUAB] Configurando $preset..."
 cmake --preset "$preset"
 echo "[EscapeTheUAB] Compilando $preset..."
-cmake --build --preset "$preset" --parallel
+if [[ "$clean_build" == 1 ]]; then
+  cmake --build --preset "$preset" --clean-first --parallel 4
+else
+  cmake --build --preset "$preset" --parallel
+fi
 
 exe="build/$preset/bin/EntornVGI"
 if [[ ! -f "$exe" ]]; then

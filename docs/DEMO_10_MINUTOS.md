@@ -1,10 +1,10 @@
 # Ensayo de EscapeTheUAB — objetivo 10 minutos
 
 - Reto de 10 minutos visible arriba a la izquierda, separado de la cordura.
-  Cuenta atras 10:00 -> 00:00; despues muestra tiempo extra sin bloquear el juego.
+  Reloj nocturno 00:00 AM -> 06:00 AM (una hora cada 100 s reales); en escritorio individual termina en derrota. LAN/Quest conservan tiempo extra hasta integrar sus pantallas de resultado.
   Internamente se conserva el cronometro ascendente desde Jugar (incluye la intro)
   para registrar splits y tiempo final. No cuenta pausa, sin foco, editor,
-  F1, F2 ni capturas automatizadas. No hay derrota al superar 10:00.
+  F1, F2 ni capturas automatizadas. Ver docs/FIN_DE_PARTIDA.md para el resultado y el modo developer.
   Quest nativo usa el mismo reloj desde gameplay disponible, sin contar menu ni perdida de foco.
 - Cordura: 15 minutos de gameplay tras recoger el movil, ~33 % a los 10 minutos
   activos, latido progresivo, sin interferencia visual ni derrota a cero.

@@ -5,3 +5,4 @@
 void updateSceneLights();
 void updatePhongOccluders(bool useFlashlightFallback);
 void drawAmbientDust(int budget, float timeSeconds);
+void releaseAmbientDust();

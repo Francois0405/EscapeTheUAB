@@ -1119,6 +1119,16 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	// The shader sees GAME space (Z up): lights, tiling, occluders and fog are the desktop maths unchanged.
 	const glm::mat4 viewGame = view * gameToXr_;
 	glUseProgram(ph.program);
+	if (ph.zeroBlock) {
+		const auto doors = rendering::BuildAnimatedOccluders(scene_.animados, animated_);
+		glBindBuffer(GL_UNIFORM_BUFFER, ph.zeroBlock);
+		GLint blockSize = 0;
+		glGetBufferParameteriv(GL_UNIFORM_BUFFER, GL_BUFFER_SIZE, &blockSize);
+		constexpr auto offset = offsetof(rendering::OccluderBlock, animated);
+		if (blockSize >= static_cast<GLint>(offset + sizeof(doors)))
+			glBufferSubData(GL_UNIFORM_BUFFER, offset, sizeof(doors), doors.data());
+		glBindBuffer(GL_UNIFORM_BUFFER, 0);
+	}
 	glUniformMatrix4fv(ph.projection, 1, GL_FALSE, glm::value_ptr(projection));
 	glUniformMatrix4fv(ph.view, 1, GL_FALSE, glm::value_ptr(viewGame));
 	const glm::mat4 inverseViewGame = glm::inverse(viewGame);

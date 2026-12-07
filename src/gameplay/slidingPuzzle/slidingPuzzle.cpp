@@ -16,6 +16,7 @@ bool SlidingPuzzle::puedeMover(int fila, int columna) const {
 }
 
 void SlidingPuzzle::iniciar() {
+    m_history.clear();
     m_filas = 4;
     m_columnas = 4;
     m_size = 16;
@@ -31,6 +32,8 @@ bool SlidingPuzzle::mover(int fila, int columna) {
     if (!puedeMover(fila, columna))
         return false;
     int indice = fila * m_columnas + columna;
+    if (!m_history.empty() && m_history.back() == indice) m_history.pop_back();
+    else m_history.push_back(m_indiceHueco);
     m_tablero[m_indiceHueco] = m_tablero[indice];
     m_tablero[indice] = 0;
     m_indiceHueco = indice;

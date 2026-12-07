@@ -307,7 +307,6 @@ void SeleccionaColorMaterial(GLuint sh_programID, CColor c_obj, bool sw_mater[5]
 bool llegir_Material(GLuint sh_programID, char* filename,int index)
 { 
 	FILE *fd;
-	char strMessage[255] = { 0 };
 	GLfloat auxemis[4],auxamb[4],auxdiff[4],auxspec[4];
 	GLfloat auxshin;
 

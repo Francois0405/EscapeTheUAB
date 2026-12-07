@@ -406,11 +406,11 @@ void RuntimeRenderControls::OnShaderLoadFiles()
 // Entorn VGI: Obrir diàleg de lectura de fitxer (fitxers (*.FRAG)
 	nfdresult_t resultFS = NFD_OpenDialog("frag,frg,fs", NULL, &nomFragS);
 
-	if (resultVS == NFD_OKAY)
+	if (resultFS == NFD_OKAY)
 		{	puts("Fitxer .FRAG llegit!");
 			puts(nomFragS);
 		}
-		else if (resultVS == NFD_CANCEL)
+		else if (resultFS == NFD_CANCEL)
 			{	puts("User pressed cancel.");
 				return;
 			}
@@ -496,7 +496,6 @@ void RuntimeRenderControls::OnShaderPBinaryRead()
 
 		// Entorn VGI: To read de Shader Program from a file and install it
 		GLint filelength = 0;
-		GLenum format = 0;
 
 		/* Retrieve the binary code per a obtenir valor variable format
 			std::vector<GLubyte> buff(filelength);
@@ -542,7 +541,7 @@ void RuntimeRenderControls::OnShaderPBinaryRead()
 			glGetProgramiv(shader_BinProgramID, GL_INFO_LOG_LENGTH, &maxLength);
 			// The maxLength includes the NULL character
 			std::vector<GLchar> errorLog(maxLength);
-			glGetProgramInfoLog(shader_BinProgramID, maxLength, &maxLength, &errorLog[0]);
+			glGetProgramInfoLog(shader_BinProgramID, maxLength, &maxLength, errorLog.data());
 
 			// AfxMessageBox(_T("Error Linkedicio Shader Binary Program"));
 			fprintf(stderr, "%s \n", "Error Linkedicio Shader Binary Program");
@@ -553,8 +552,10 @@ void RuntimeRenderControls::OnShaderPBinaryRead()
 			{	//AfxMessageBox(_T("GLSL_Error.LINK was not opened"));
 				fprintf(stderr, "%s \n", "GLSL_Error.LINK was not opened");
 			}
-			for (int i = 0; i <= maxLength; i = i++) fprintf(fd, "%c", errorLog[i]);
-			fclose(fd);
+			if (fd) {
+				for (int i = 0; i < maxLength; ++i) fprintf(fd, "%c", errorLog[i]);
+				fclose(fd);
+			}
 			glDeleteProgram(shader_BinProgramID);		// Don't leak the program.
 			}
 		else {

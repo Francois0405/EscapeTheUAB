@@ -1,0 +1,139 @@
+{
+  "model": "Wall_01_door002",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/Wall_01_door002.glb",
+  "status": "MATCHED",
+  "candidates": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 190,
+      "names": [
+        "Wall_01_door002"
+      ],
+      "materials": [
+        {
+          "name": "Dormidory_01",
+          "image_name": "",
+          "sha256": "8fe4eae308a5e2aced870d4daa92e541b93a26860566babdb5c339215cabae10",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "dormidory_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    }
+  ],
+  "name_hints": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 190,
+      "names": [
+        "Wall_01_door002"
+      ],
+      "materials": [
+        {
+          "name": "Dormidory_01",
+          "image_name": "",
+          "sha256": "8fe4eae308a5e2aced870d4daa92e541b93a26860566babdb5c339215cabae10",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "dormidory_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 193,
+      "names": [
+        "Wall_01_door002"
+      ],
+      "materials": [
+        {
+          "name": "Dormidory_01",
+          "image_name": "",
+          "sha256": "8fe4eae308a5e2aced870d4daa92e541b93a26860566babdb5c339215cabae10",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "dormidory_01.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 196,
+      "names": [
+        "Wall_01_door002"
+      ],
+      "materials": [
+        {
+          "name": "Dormidory_01",
+          "image_name": "",
+          "sha256": "8fe4eae308a5e2aced870d4daa92e541b93a26860566babdb5c339215cabae10",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "dormidory_01.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "name_issues": [],
+  "chosen": {
+    "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+    "mesh_index": 190,
+    "names": [
+      "Wall_01_door002"
+    ],
+    "materials": [
+      {
+        "name": "Dormidory_01",
+        "image_name": "",
+        "sha256": "8fe4eae308a5e2aced870d4daa92e541b93a26860566babdb5c339215cabae10",
+        "factor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "mime": "image/png",
+        "png_matches": [
+          "dormidory_01.png"
+        ]
+      }
+    ],
+    "primitive_order": [
+      0
+    ]
+  },
+  "conversion": "OK",
+  "visual_review": true,
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

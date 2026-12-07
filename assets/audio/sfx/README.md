@@ -1,0 +1,22 @@
+# Foley ambiental del juego
+
+## Pisadas del jugador
+
+- `../paso_1.wav`, `../paso_2.wav`, `../paso_3.wav`: pasos reales de zapatillas sobre hormigón.
+- Grabación: Joseph Sardin / BigSoundBank (LaSonothèque), “Footsteps, Shoe on Concrete”, sonido 514.
+  Fuente: https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html
+  Licencia: CC0 1.0 (dominio público), https://creativecommons.org/publicdomain/zero/1.0/
+- Tomas aisladas y editadas del repositorio https://github.com/yegors/hard-lines/tree/main/public/audio :
+  step-hard-0.wav (cba0f6646e38654e78eeb5b7b2e53fdedd2eb06a),
+  step-hard-1.wav (2bac9d00b1d9f19fcee5068270fd3bb687e66b05),
+  step-hard-2.wav (576450707fbd57b3beab5747cb0a0f2c41477f4d).
+- Adaptación para EscapeTheUAB: recorte del silencio inicial, filtrado suave,
+  reflejos interiores cortos, nivelación y fundidos. PCM mono 16 bits, 48 kHz.
+  No se reutiliza el ambiente de pasos de Hirity; sus audios y subtítulos siguen intactos.
+
+## Puertas y viento
+
+Recursos originales sintetizados para EscapeTheUAB por el generador
+`tools/generate_environment_audio.py` (Python estándar, semillas fijas).
+Incluye `door_open.wav`, `door_close.wav` y `wind.wav` (bucle con fundido circular).
+PCM mono 16 bits, 22.05 kHz. El generador ya no sobrescribe las pisadas reales.

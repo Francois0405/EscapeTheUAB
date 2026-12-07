@@ -105,7 +105,7 @@ void Iluminacio(GLint sh_programID, char ilumin, bool ifix, bool ilu2sides, bool
 // Projeccio_Orto: Definici� Viewport i glOrtho 
 // ---- Entorn VGI: ATENCI�!!. CAL DEFINIR PAR�METRES DE LA FUNCI�
 glm::mat4 Projeccio_Orto()
-{   
+{
 	glm::dmat4 MatriuProjeccio(1.0);
 // ---- Entorn VGI: ATENCI�!!. ESPECIFICACIO FUNCIONS PER A DEFINIR VIEWPORT i PROJECCIO ORTOGR�FICA
 //			        AMB ELS SEUS PAR�METRES. CONTINGUT SEMBLANT A FUNCI� Projeccio_Perspectiva().
@@ -260,7 +260,7 @@ glm::mat4 Vista_Navega(GLuint sh_programID, CPunt3D pv, GLdouble n[3],GLdouble v
 				  bool frnt_fcs, bool oculta, bool testv, bool bck_ln, 
 				  char iluminacio, bool llum_amb, LLUM* lumi, bool ifix, bool il2sides,
 				  bool eix, CMask3D reixa, CPunt3D hreixa)
-{   double altfar=0;
+{
 	glm::mat4 MatriuVista(1.0), TransMatrix(1.0);
 
 // Neteja dels buffers de color i profunditat
@@ -559,7 +559,6 @@ void gridXY(int size, GLdouble h)
 	//CColor col;
 
 // VAO
-	GLuint vaoId = 0, vboId = 0;
 	std::vector <double> vertices, colors;		// Definici� vectors din�mics per a vertexs i colors 
 	//vertices.resize(0);		colors.resize(0);	// Reinicialitzar vectors
 	vertices.clear();		colors.clear();		// Reinicialitzar vectors
@@ -594,8 +593,6 @@ void gridXY(int size, GLdouble h)
 		}
 
 // ----------------------- VBO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
-	std::vector <int>::size_type nc = colors.size();	// Tamany del vector colors en elements.
 
 	draw_GL_LINES_VAO(vertices, colors);
 }
@@ -646,8 +643,6 @@ void gridXZ(int size, GLdouble h)
 	}
 
 // ----------------------- VBO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
-	std::vector <int>::size_type nc = colors.size();	// Tamany del vector colors en elements.
 
 	draw_GL_LINES_VAO(vertices, colors);
 }
@@ -704,8 +699,6 @@ void gridYZ(int size, GLdouble h)
 	}
 */
 // ----------------------- VBO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
-	std::vector <int>::size_type nc = colors.size();	// Tamany del vector colors en elements.
 
 	draw_GL_LINES_VAO(vertices, colors);
 }
@@ -720,7 +713,6 @@ void gridXYZ(int size)
 	//bool sw_mat[4];
 
 // VAO, VBO
-	GLuint vaoId = 0, vboId = 0;
 	std::vector <double> vertices, colors;		// Definici� vectors din�mics per a vertexs i colors 
 	//vertices.resize(0);		colors.resize(0);	// Reinicialitzar vectors
 	vertices.clear();		colors.clear();		// Reinicialitzar vectors

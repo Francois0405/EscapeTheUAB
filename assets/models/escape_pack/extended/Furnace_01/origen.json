@@ -1,0 +1,40 @@
+{
+  "model": "Furnace_01",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/Furnace_01.glb",
+  "status": "NAME_MATCH",
+  "candidates": [],
+  "name_hints": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 526,
+      "names": [
+        "Furnace_01"
+      ],
+      "materials": [
+        {
+          "name": "kitchen_01",
+          "image_name": "",
+          "sha256": "b3cb1ad6830a9f1ded83338fccd74582c5163e6ac1df4aa39d2bcb136084bac9",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "kitchen_01.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "name_issues": [],
+  "texture": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Texture2D/kitchen_01.png",
+  "texture_sha256": "b3cb1ad6830a9f1ded83338fccd74582c5163e6ac1df4aa39d2bcb136084bac9",
+  "mime": "image/png",
+  "visual_review": true,
+  "association": "nombre exacto + un atlas idéntico en todas las referencias + SHA-256; UV visual pendiente",
+  "conversion": "OK",
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

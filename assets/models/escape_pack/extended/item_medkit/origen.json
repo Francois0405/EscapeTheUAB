@@ -1,0 +1,91 @@
+{
+  "model": "item_medkit",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/item_medkit.glb",
+  "status": "MATCHED",
+  "candidates": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/item_medkit.glb",
+      "mesh_index": 0,
+      "names": [
+        "item_medkit"
+      ],
+      "materials": [
+        {
+          "name": "items_01",
+          "image_name": "",
+          "sha256": "430d5ec5321ab75ce845c65c3d6edfd6769a2fd2fe530278b354a7f54ccfc7e1",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "items_01.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    }
+  ],
+  "name_hints": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/item_medkit.glb",
+      "mesh_index": 0,
+      "names": [
+        "item_medkit"
+      ],
+      "materials": [
+        {
+          "name": "items_01",
+          "image_name": "",
+          "sha256": "430d5ec5321ab75ce845c65c3d6edfd6769a2fd2fe530278b354a7f54ccfc7e1",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "items_01.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "name_issues": [],
+  "chosen": {
+    "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/item_medkit.glb",
+    "mesh_index": 0,
+    "names": [
+      "item_medkit"
+    ],
+    "materials": [
+      {
+        "name": "items_01",
+        "image_name": "",
+        "sha256": "430d5ec5321ab75ce845c65c3d6edfd6769a2fd2fe530278b354a7f54ccfc7e1",
+        "factor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "mime": "image/png",
+        "png_matches": [
+          "items_01.png"
+        ]
+      }
+    ],
+    "primitive_order": [
+      0
+    ]
+  },
+  "conversion": "OK",
+  "visual_review": true,
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

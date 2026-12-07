@@ -33,3 +33,18 @@
   83 sin el mapa, lateral 72 en ambos, cara del oclusor iluminada. Prueba de
   cronometro C++ Debug y Release correcta. No equivale a compilar el juego
   completo ni medir rendimiento/navegacion real en macOS.
+
+## Correccion 3: puertas y paredes
+- Los cinco GLB de puerta aportan sus cajas de hoja y marco en la pose actual,
+  sin depender del cache estatico. Luz directa, rebote y linterna consultan
+  estas cajas; se conservan el mapa de sombras de la linterna y las 17 luces.
+- Las paredes con aperturas aportan sus secciones solidas, no una caja completa
+  que cerraria el hueco incluso con la puerta abierta.
+- El UBO compartido conserva los primeros 4800 bytes y añade 32 cajas para
+  paredes con aperturas y 24 para animados (9280 bytes en total, por debajo
+  del minimo garantizado de 16 KiB en GL/GLES).
+- Se sustituye la unica referencia restante al material industrial antiguo
+  del laberinto por el mismo ladrillo oscuro y normal de sus paredes vecinas.
+- Prueba manual macOS/Quest pendiente: abrir/cerrar las puertas con las luces
+  encendidas, comprobar ausencia de luz directa/rebote al otro lado y paso de
+  luz por el hueco abierto. La luz ambiente global no se elimina.

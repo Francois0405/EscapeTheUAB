@@ -42,11 +42,11 @@ GLuint Shader::loadFileShaders(std::string file_Vert, std::string file_Frag)
 {
 	GLuint v, f;
 	char* vs = NULL, * fs = NULL;
-	int info_log_length = 0, compile_result = 0, link_result = 0;
+	int compile_result = 0, link_result = 0;
 	FILE* fd;
 
 // Inicialitzar programID
-	if (this->programID !=-1) glDeleteProgram(this->programID);		// Don't leak the program.
+	if (this->programID != static_cast<GLuint>(-1)) glDeleteProgram(this->programID);		// Don't leak the program.
 	this->programID = -1;
 
 	v = glCreateShader(GL_VERTEX_SHADER);
@@ -205,11 +205,11 @@ GLuint Shader::loadFileShadersG(std::string file_Vert, std::string file_Frag, st
 {
 	GLuint v, f, g = 0;
 	char* vs = NULL, * fs = NULL, * gs = NULL;
-	int info_log_length = 0, compile_result = 0, link_result = 0;
+	int compile_result = 0, link_result = 0;
 	FILE* fd;
 
 	// Inicialitzar programID
-	if (this->programID != -1) glDeleteProgram(this->programID);		// Don't leak the program.
+	if (this->programID != static_cast<GLuint>(-1)) glDeleteProgram(this->programID);		// Don't leak the program.
 	this->programID = -1;
 
 	v = glCreateShader(GL_VERTEX_SHADER);

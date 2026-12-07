@@ -75,7 +75,7 @@ int main()
 		[&](glm::vec3& origin, glm::vec3& direction) { origin = rayOrigin; direction = rayDirection; },
 		[] { return 0.0; },
 		[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
-		[] {}, [](float) {}
+		[] {}, [](float) {}, {} // no tutorial observer needed here
 	};
 
 	auto pieceIndex = [&](int piece) {
@@ -135,6 +135,13 @@ int main()
 	check(puzzle.iniciar() && !puzzle.llaveRecogida() && !scene->IsObjectEnabled(rewardIndex), "new run resets key and puzzle");
 	for (int piece = 1; piece <= 15; ++piece)
 		check(scene->IsObjectEnabled(pieceIndex(piece)), "new run restores all pieces");
-	if (failures == 0) std::cout << "SharedInteractionRuntimeTests: PASS\n";
+    check(puzzle.intentarMover(0, 1), "arbitrary player move before developer skip");
+    check(puzzle.resolverDeveloper(), "developer solves from an altered board using real slides");
+    check(puzzle.estaResuelto() && puzzle.llaveDisponible() && scene->IsObjectEnabled(rewardIndex), "developer uses the same reward path");
+    for (int piece = 1; piece <= 15; ++piece)
+        check(!scene->IsObjectEnabled(pieceIndex(piece)), "developer disables the solved pieces");
+    check(puzzle.recogerLlave(rewardIndex) && puzzle.resolverDeveloper() && puzzle.llaveRecogida(),
+        "developer never respawns a collected key");
+    if (failures == 0) std::cout << "SharedInteractionRuntimeTests: PASS\n";
 	return failures;
 }

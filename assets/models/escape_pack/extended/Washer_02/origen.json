@@ -1,0 +1,64 @@
+{
+  "model": "Washer_02",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/Washer_02.glb",
+  "status": "NAME_MATCH",
+  "candidates": [],
+  "name_hints": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 235,
+      "names": [
+        "Washer_02"
+      ],
+      "materials": [
+        {
+          "name": "medicine_02",
+          "image_name": "",
+          "sha256": "4c14cc2cded431c5a659b9d163e72831ac6058f8d3bd8d56d78268a730169a3f",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "medicine_02.png"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 437,
+      "names": [
+        "Washer_02"
+      ],
+      "materials": [
+        {
+          "name": "medicine_02",
+          "image_name": "",
+          "sha256": "4c14cc2cded431c5a659b9d163e72831ac6058f8d3bd8d56d78268a730169a3f",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "medicine_02.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "name_issues": [],
+  "texture": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Texture2D/medicine_02.png",
+  "texture_sha256": "4c14cc2cded431c5a659b9d163e72831ac6058f8d3bd8d56d78268a730169a3f",
+  "mime": "image/png",
+  "visual_review": true,
+  "association": "nombre exacto + un atlas idéntico en todas las referencias + SHA-256; UV visual pendiente",
+  "conversion": "OK",
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

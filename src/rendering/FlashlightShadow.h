@@ -132,8 +132,7 @@ private:
         if (!ok) {
             char log[1024]{};
             glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-            std::cerr << "[flashlight] Depth shader: " << log << '
-';
+            std::cerr << "[flashlight] Depth shader: " << log << '\n';
             glDeleteShader(shader);
             return 0;
         }
@@ -166,8 +165,7 @@ void main() {}
         }
         if (vs) glDeleteShader(vs);
         if (fs) glDeleteShader(fs);
-        if (!program_) { std::cerr << "[flashlight] Depth program unavailable; using local occluders.
-"; return false; }
+        if (!program_) { std::cerr << "[flashlight] Depth program unavailable; using local occluders.\n"; return false; }
 
         GLint drawFbo, readFbo, previousTexture;
         glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFbo);
@@ -195,11 +193,9 @@ void main() {}
         glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(readFbo));
         glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
         if (!complete) {
-            std::cerr << "[flashlight] Depth framebuffer unavailable; using local occluders.
-";
+            std::cerr << "[flashlight] Depth framebuffer unavailable; using local occluders.\n";
             Destroy();
-        } else std::cout << "[flashlight] Shadow map 1024x1024 ready.
-";
+        } else std::cout << "[flashlight] Shadow map 1024x1024 ready.\n";
         return complete;
     }
 };

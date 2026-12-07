@@ -18,6 +18,8 @@ uniform bool uMaterialEmission;
 #define MaxOccluders 12
 #define MaxIndirectOccluders 24
 #define MaxFlashlightOccluders 24
+#define MaxPortalWallOccluders 32
+#define MaxAnimatedOccluders 24
 uniform int uOccluderCount;
 uniform int uIndirectOccluderCount;
 struct PhongOccluderData
@@ -30,6 +32,8 @@ layout(std140) uniform PhongOccludersBlock
 	PhongOccluderData directOccluders[MaxOccluders];
 	PhongOccluderData indirectOccluders[MaxIndirectOccluders];
 	PhongOccluderData flashlightOccluders[MaxFlashlightOccluders];
+	PhongOccluderData portalWallOccluders[MaxPortalWallOccluders];
+	PhongOccluderData animatedOccluders[MaxAnimatedOccluders];
 };
 uniform float uLampEmissionScale;
 // Optional desktop depth atlas. Defaults to false on Quest and standalone tests.
@@ -106,6 +110,53 @@ uniform float uFogDensity;	// Niebla por distancia (estilo retro). 0 = desactiva
 // ---- L63- Variables out
 out vec4 FragColor; 		// Color fragment (r,g,b,a)
 
+// One shared test for apertures and animated doors (direct, bounce and phone).
+// The endpoint bias is in metres, not local GLB units; a receiver on the near
+// face is illuminated, but a receiver beyond the full slab is shadowed.
+bool portalBoxBlocks(PhongOccluderData box, vec3 origin, vec3 target, float margin)
+{
+    vec3 a = (box.worldToLocal * vec4(origin, 1.0)).xyz;
+    vec3 b = (box.worldToLocal * vec4(target, 1.0)).xyz;
+    vec3 h = box.halfSize.xyz;
+    if (any(greaterThan(min(a,b), h)) || any(lessThan(max(a,b), -h))) return false;
+    vec3 ray = b - a;
+    float enter = 0.0, leave = 1.0;
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        if (abs(ray[axis]) < 1.0e-7)
+        {
+            if (abs(a[axis]) > h[axis]) return false;
+        }
+        else
+        {
+            float t0 = (-h[axis] - a[axis]) / ray[axis];
+            float t1 = ( h[axis] - a[axis]) / ray[axis];
+            enter = max(enter, min(t0,t1));
+            leave = min(leave, max(t0,t1));
+            if (leave < enter) return false;
+        }
+    }
+    return leave > max(enter, margin) && leave < 1.0 - margin;
+}
+
+bool portalBlocks(vec3 origin, vec3 target)
+{
+    float distance = length(target-origin);
+    if (distance < 1.0e-4) return false;
+    float margin = 0.005 / distance;
+    for (int i = 0; i < MaxAnimatedOccluders; ++i)
+    {
+        if (animatedOccluders[i].halfSize.w < 0.5) break;
+        if (portalBoxBlocks(animatedOccluders[i], origin, target, margin)) return true;
+    }
+    for (int i = 0; i < MaxPortalWallOccluders; ++i)
+    {
+        if (portalWallOccluders[i].halfSize.w < 0.5) break;
+        if (portalBoxBlocks(portalWallOccluders[i], origin, target, margin)) return true;
+    }
+    return false;
+}
+
 bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 {
 	vec3 segmento = destinoMundo - origenMundo;
@@ -146,7 +197,7 @@ bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 		if (interseca && entrada <= salida && salida > margenT && salida < 1.0 - margenT)
 			return true;
 	}
-	return false;
+	return portalBlocks(origenMundo, destinoMundo);
 }
 
 // Separate local shadow test for slot 3. A narrow bias protects the receiver's
@@ -260,7 +311,7 @@ bool segmentoBloqueadoParaRebote(vec3 origenMundo, vec3 destinoMundo)
 		if (interseca && entrada <= salida && salida > margenT && salida < 1.0 - margenT)
 			return true;
 	}
-	return false;
+	return portalBlocks(origenMundo, destinoMundo);
 }
 
 vec3 phongModel(inout int numMat, inout float aValue)
@@ -424,7 +475,9 @@ vec3 phongModel(inout int numMat, inout float aValue)
             {
                 if (i == 3)
                 {
-                    if (uFlashlightShadowEnabled)
+                    if (portalBlocks(samplePositionWorld, vertexWorldPosition))
+                        sampleFatt = 0.0;
+                    else if (uFlashlightShadowEnabled)
                         sampleFatt *= flashlightDepthVisibility(vertexWorldPosition, dot(N,L));
                     else sampleFatt *= flashlightVisibility(samplePositionWorld, vertexWorldPosition);
                 }
@@ -526,6 +579,16 @@ void main ()
 {
 
 // --- L173- Transpar�ncia
+    // Camera-space lighting reserved for the isolated Hirity defeat shot.
+    if (uLightingDebugMode == 6) {
+        vec3 base = sw_material ? material.diffuse.rgb : vertexColor.rgb;
+        if (textur) base *= texture(texture0, vertexTexCoord).rgb;
+        vec3 normalView = normalize(vertexNormalPV);
+        float key = max(0.0, dot(normalView, normalize(vec3(-0.45, -0.5, 0.8))));
+        float rim = pow(1.0 - clamp(abs(normalView.z), 0.0, 1.0), 2.0);
+        FragColor = vec4(base * (0.32 + 0.65 * key) + vec3(0.025,0.07,0.06)*rim, 1.0);
+        return;
+    }
     vec2 uvG = insanityUv();
     int numMaterials = 0;		// Numero de materials actius a sw_material[].
     float aValor = 0.0;			// Valor de coordenada a de transpar�ncia acumulat dels materials. 

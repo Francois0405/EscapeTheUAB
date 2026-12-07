@@ -280,11 +280,43 @@ namespace fps
 	// -------------------------------------------------------------------------
 	// Barra de estamina: opacidad y valor mostrado, suavizados
 	// -------------------------------------------------------------------------
+	// Viñeta de agotamiento. El estado rojo, no un porcentaje arbitrario, activa
+	// el efecto. El centro queda limpio; el borde respira sin flashes ni movimiento de cámara.
+	class ExhaustionVignette
+	{
+	public:
+		void Update(float deltaSeconds, bool exhausted, bool active)
+		{
+			if (!active || !std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) return;
+			const float delta = ClampDelta(deltaSeconds);
+			strength_ = DollyIn(strength_, exhausted ? 1.0f : 0.0f, exhausted ? 5.0f : 7.0f, delta);
+			if (!exhausted && strength_ < 0.003f) { strength_ = 0.0f; phase_ = 0.0f; return; }
+			if (exhausted || strength_ > 0.0f)
+				phase_ = std::fmod(phase_ + delta * (6.283185307f / 2.4f), 6.283185307f);
+		}
+		float Strength() const { return strength_; }
+		float Alpha(float u, float v) const
+		{
+			if (strength_ <= 0.0f) return 0.0f;
+			const float breath = std::sin(phase_);
+			const float x = u * 2.0f - 1.0f - 0.025f * breath;
+			const float y = v * 2.0f - 1.0f - 0.018f * std::cos(phase_);
+			const float radius = std::sqrt(x*x + y*y);
+			const float inner = 0.58f + 0.06f * breath;
+			const float edge = HermiteSmoothing((radius - inner) / (1.32f - inner));
+			return strength_ * (0.50f + 0.045f * breath) * edge;
+		}
+	private:
+		float strength_ = 0.0f;
+		float phase_ = 0.0f;
+	};
+
 	class StaminaBar
 	{
 	public:
 		float visible = 0.0f;   // opacidad 0..1
 		float mostrada = 1.0f;  // fracción mostrada 0..1
+		ExhaustionVignette exhaustion;
 
 		void Update(float deltaSinLimitar, float fraccionReal, bool sprintando)
 		{

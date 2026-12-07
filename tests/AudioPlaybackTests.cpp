@@ -1,6 +1,7 @@
 // Identificacion de reproducciones, cursor, parada y fin de AudioManager con un motor sin
 // dispositivo: el tiempo avanza a mano y no suena nada.
 #include "src/audio/AudioManager.h"
+#include "src/audio/EnvironmentAudio.h"
 #include "src/audio/SubtitleManager.h"
 
 #include <cmath>
@@ -25,7 +26,7 @@ int main()
 	const std::string audio = ENTORNVGI_SOURCE_ASSETS_DIR "/audio/hirity/";
 	AudioManager manager;
 	Check(manager.playOneShot(audio + "ambient/cough.ogg") == 0, "without engine there is no playback");
-	if (!manager.init(true))
+	if (!manager.init(true, ENTORNVGI_SOURCE_ASSETS_DIR "/audio"))
 	{
 		std::cerr << "FAIL: engine without device\n";
 		return 1;
@@ -81,7 +82,71 @@ int main()
 	Check(subtitles.Current(playing, cursor, {true, false}, visible) && visible.recordingPending && visible.text == "Sin grabar",
 		"unrecorded dialogue remains visible without unverified transcripts");
 
-	manager.shutdown();
+
+	// Real WAV decoder and world-events routing with the same no-device mixer.
+	audio::EnvironmentAudio environment;
+	glb::AnimatedScene doors;
+	doors.objetos.emplace_back();
+	doors.objetos.back().id = "test_door";
+	const auto step = [&](float x, bool active, fps::StepState state = fps::StepState::Walking, bool grounded = true) {
+		environment.Update(manager, doors, 0.05f, active, grounded, state, {x,0,0});
+	};
+	const auto walkingSound = [&] {
+		return manager.isSoundPlaying("paso_0") || manager.isSoundPlaying("paso_1") || manager.isSoundPlaying("paso_2");
+	};
+	step(0, false);
+	Check(!manager.isSoundPlaying("wind") && !walkingSound(), "no ambience in menu");
+	step(0, true);
+	Check(manager.isSoundPlaying("wind"), "wind starts once when playing");
+	manager.advanceWithoutDevice(48000 * 12);
+	Check(manager.isSoundPlaying("wind"), "wind loops beyond WAV duration");
+	for (int i=0;i<20;++i) step(0,true);
+	Check(!walkingSound(), "standing still or blocked by wall never plays steps");
+	for (int i=1;i<=7;++i) step(i*0.15f,true);
+	Check(walkingSound(), "grounded walking plays footsteps from actual distance");
+	manager.advanceWithoutDevice(48000);
+	Check(!walkingSound(), "step finishes");
+	step(10.0f,true);
+	Check(!walkingSound(), "teleport never produces footsteps");
+	for (int i=1;i<=10;++i) step(10.0f+i*0.12f,true,fps::StepState::Walking,false);
+	Check(!walkingSound(), "airborne player does not produce footsteps");
+	doors.objetos.back().estado = glb::DoorState::Opening;
+	step(11.2f,true,fps::StepState::Idle);
+	Check(manager.isSoundPlaying("door_open_0"), "accepted opening starts spatial door sound");
+	step(11.2f,true,fps::StepState::Idle);
+	Check(!manager.isSoundPlaying("door_open_1"), "opening does not retrigger each frame");
+	doors.objetos.back().estado = glb::DoorState::Closing;
+	step(11.2f,true,fps::StepState::Idle);
+	Check(manager.isSoundPlaying("door_close_0"), "reversal plays closing sound");
+	step(11.2f,false);
+	Check(!manager.isSoundPlaying("wind") && !manager.isSoundPlaying("door_open_0") &&
+		!manager.isSoundPlaying("door_close_0"), "pause stops local ambience and door cues");
+	step(11.2f,true,fps::StepState::Idle);
+	Check(manager.isSoundPlaying("wind") && !manager.isSoundPlaying("door_close_0"), "resume does not replay a stale door event");
+	environment.Suspend(manager);
+	Check(!manager.isSoundPlaying("wind"), "XR session suspension stops ambience");
+
+    // Editor: inspect a real clip, apply new music without a sound device, and
+    // reject a broken replacement without losing the previous valid assignment.
+    std::vector<float> peaks;
+    float seconds = 0.0f;
+    Check(AudioManager::readWaveform(audio + "ambient/cough.ogg", peaks, seconds) &&
+        peaks.size() == 512 && seconds > 0.0f, "editor waveform decodes OGG");
+    auto settings = manager.editorSettings();
+    settings.music = "hirity/ambient/cough.ogg";
+    settings.musicGain = 0.25f;
+    Check(manager.configureAudio(ENTORNVGI_SOURCE_ASSETS_DIR "/audio", settings), "editor music assignment");
+    manager.setEnvironmentActive(true);
+    Check(manager.isSoundPlaying("editor_music"), "assigned music loops during play");
+    manager.advanceWithoutDevice(48000 * 4);
+    Check(manager.isSoundPlaying("editor_music"), "music plays beyond original duration");
+    auto invalid = settings; invalid.music = "not-a-file.wav";
+    Check(!manager.configureAudio(ENTORNVGI_SOURCE_ASSETS_DIR "/audio", invalid) &&
+        manager.editorSettings().music == settings.music && manager.isSoundPlaying("editor_music"),
+        "failed import preserves valid audio");
+    manager.setEnvironmentActive(false);
+    Check(!manager.isSoundPlaying("editor_music"), "pause stops music");
+    manager.shutdown();
 	if (failures == 0) std::cout << "AudioPlaybackTests OK\n";
 	return failures == 0 ? 0 : 1;
 }

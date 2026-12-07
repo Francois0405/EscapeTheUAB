@@ -159,7 +159,7 @@ void OnMouseMove(GLFWwindow* window, double xpos, double ypos)
 		girn.cx = m_PosEAvall.x - xpos;		girn.cy = m_PosEAvall.y - ypos;
 		angleZ = girn.cx / 2.0;
 		// Entorn VGI: Control per evitar el creixement desmesurat dels angles.
-		while (angleZ >= 360, 0) angleZ = angleZ - 360;
+		while (angleZ >= 360.0) angleZ = angleZ - 360;
 		while (angleZ < 0.0)	angleZ = angleZ + 360;
 
 		// Entorn VGI: Segons orientació dels eixos Polars (Vis_Polar)

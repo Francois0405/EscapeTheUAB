@@ -142,9 +142,6 @@ private:
 	void _stdcall draw_TriVAO_Object_OBJ(GLint k);
 };
 
-// Callback function for comparing two faces with qsort
-static int CompareFaceByMaterial(const void *Arg1, const void *Arg2);
-
 //Returns a newly created COBJModel object. 
 OBJLOADER_CLASS_DECL COBJModel* _stdcall InitObject();
 

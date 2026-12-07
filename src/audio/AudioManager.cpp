@@ -4,6 +4,7 @@
 #define STB_VORBIS_INCLUDE_STB_VORBIS_H
 #define MINIAUDIO_IMPLEMENTATION
 #include <vector>
+#include <algorithm>
 #include <cstdlib>
 #include <cmath>
 #include "miniaudio.h"
@@ -18,7 +19,8 @@ AudioManager::~AudioManager() {
     shutdown();
 }
 
-bool AudioManager::init(bool noDevice) {
+bool AudioManager::init(bool noDevice, const std::string& audioRoot) {
+    if (m_initialized) return true;
     m_engine = new ma_engine();
     ma_engine_config config = ma_engine_config_init();
     if (noDevice) {
@@ -38,18 +40,96 @@ bool AudioManager::init(bool noDevice) {
     m_initialized = true;
     ma_engine_set_volume(m_engine, m_masterVolume);
 
-    // Los sonidos de pasos son opcionales: el repositorio no los incluye todavia.
-    // Se cargan de assets/audio/paso_1..3.wav. Nada llama todavia a playFootstep (ARCHITECTURE.md, O3).
-    int pasosCargados = 0;
-    for (int i = 0; i < 3; ++i) {
-        const std::string ruta = "assets/audio/paso_" + std::to_string(i + 1) + ".wav";
-        if (std::filesystem::exists(ruta) && loadSound("paso_" + std::to_string(i), ruta, false, false))
-            ++pasosCargados;
-    }
-    if (pasosCargados == 0)
-        std::clog << "[AudioManager] Sin sonidos de pasos en assets/audio; el juego continua sin ellos.\n";
-
+    ma_engine_listener_set_world_up(m_engine, 0, 0.0f, 0.0f, 1.0f);
+    configureAudio(audioRoot, audioeditor::Load(audioRoot), true);
     return true;
+}
+
+bool AudioManager::configureAudio(const std::string& root, const audioeditor::Settings& settings, bool allowMissing) {
+    if (!m_initialized || !audioeditor::Valid(settings)) return false;
+    std::unordered_map<std::string, ma_sound*> staged;
+    bool ok = true;
+    const auto load = [&](const std::string& id, const std::string& file, bool loop, bool spatial) {
+        const auto path = (std::filesystem::path(root) / file).string();
+        auto* sound = new ma_sound();
+        const ma_uint32 flags = spatial ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION;
+        if (ma_sound_init_from_file(m_engine, path.c_str(), flags, nullptr, nullptr, sound) != MA_SUCCESS) {
+            delete sound; ok = false;
+            std::cerr << "[AudioManager] No se pudo cargar " << path << '\n';
+            return false;
+        }
+        ma_sound_set_looping(sound, loop ? MA_TRUE : MA_FALSE);
+        staged.emplace(id, sound);
+        return true;
+    };
+    for (int i = 0; i < 3; ++i) load("paso_" + std::to_string(i), settings.footsteps[i], false, false);
+    load("wind", settings.wind, true, false);
+    for (const char* action : {"door_open", "door_close"}) {
+        const auto& file = std::string(action) == "door_open" ? settings.doorOpen : settings.doorClose;
+        for (int voice = 0; voice < kDoorVoices; ++voice) {
+            const std::string id = std::string(action) + "_" + std::to_string(voice);
+            if (load(id, file, false, true)) {
+                ma_sound_set_min_distance(staged.at(id), 1.0f);
+                ma_sound_set_max_distance(staged.at(id), 8.0f);
+                ma_sound_set_rolloff(staged.at(id), 1.5f);
+            }
+        }
+    }
+    if (!settings.music.empty()) load("editor_music", settings.music, true, false);
+    if (!ok && !allowMissing) {
+        for (auto& [id, sound] : staged) { ma_sound_uninit(sound); delete sound; }
+        return false;
+    }
+    const bool active = m_environmentActive;
+    setEnvironmentActive(false);
+    for (auto& [id, sound] : staged) {
+        const auto it = m_sounds.find(id);
+        if (it != m_sounds.end()) { ma_sound_uninit(it->second); delete it->second; it->second = sound; }
+        else m_sounds.emplace(id, sound);
+    }
+    m_editorSettings = settings;
+    setMix(settings.effects, settings.ambience, settings.musicGain);
+    setEnvironmentActive(active);
+    return ok;
+}
+
+void AudioManager::setMix(float effects, float ambience, float music) {
+    m_sfxVolume = m_editorSettings.effects = std::clamp(effects, 0.0f, 1.0f);
+    m_ambientVolume = m_editorSettings.ambience = std::clamp(ambience, 0.0f, 1.0f);
+    m_editorSettings.musicGain = std::clamp(music, 0.0f, 1.0f);
+    if (const auto it = m_sounds.find("wind"); it != m_sounds.end())
+        ma_sound_set_volume(it->second, 0.14f * m_ambientVolume);
+    if (const auto it = m_sounds.find("editor_music"); it != m_sounds.end())
+        ma_sound_set_volume(it->second, m_editorSettings.musicGain);
+}
+
+bool AudioManager::readWaveform(const std::string& path, std::vector<float>& peaks, float& seconds) {
+    peaks.clear(); seconds = 0.0f;
+    ma_decoder decoder{};
+    const auto cfg = ma_decoder_config_init(ma_format_f32, 1, 8000);
+    if (ma_decoder_init_file(path.c_str(), &cfg, &decoder) != MA_SUCCESS) return false;
+    ma_uint64 total = 0;
+    const bool known = ma_decoder_get_length_in_pcm_frames(&decoder, &total) == MA_SUCCESS;
+    if (!known || total == 0) { ma_decoder_uninit(&decoder); return false; }
+    // Bound the preview to 30 minutes at 8 kHz.
+    total = std::min<ma_uint64>(total, 30ull * 60 * 8000);
+    constexpr size_t bins = 512;
+    peaks.assign(bins, 0.0f);
+    float samples[4096];
+    ma_uint64 done = 0;
+    while (done < total) {
+        ma_uint64 read = 0;
+        ma_decoder_read_pcm_frames(&decoder, samples, std::min<ma_uint64>(4096, total - done), &read);
+        if (!read) break;
+        for (ma_uint64 i = 0; i < read; ++i) {
+            const auto idx = static_cast<size_t>((done + i) * bins / total);
+            peaks[idx] = std::max(peaks[idx], std::abs(samples[i]));
+        }
+        done += read;
+    }
+    ma_decoder_uninit(&decoder);
+    seconds = static_cast<float>(total) / 8000.0f;
+    return done > 0;
 }
 
 void AudioManager::shutdown() {
@@ -72,6 +152,8 @@ void AudioManager::shutdown() {
     delete m_engine;
     m_engine = nullptr;
     m_initialized = false;
+    m_environmentActive = false;
+    m_lastFootstep = -1;
 }
 
 unsigned int AudioManager::playOneShot(const std::string& filepath, float volume) {
@@ -143,6 +225,14 @@ void AudioManager::stopOneShot(unsigned int playback) {
         if (oneShot.id == playback) ma_sound_stop(oneShot.sound);
 }
 
+void AudioManager::stopAllOneShots() {
+    for (const OneShot& oneShot : m_oneShotSounds) {
+        ma_sound_uninit(oneShot.sound);
+        delete oneShot.sound;
+    }
+    m_oneShotSounds.clear();
+}
+
 void AudioManager::advanceWithoutDevice(unsigned int frames) {
     if (!m_initialized) return;
     std::vector<float> descartado(1024 * 2);
@@ -176,7 +266,12 @@ bool AudioManager::loadSound(const std::string& id, const std::string& filepath,
     }
 
     ma_sound_set_looping(sound, loop ? MA_TRUE : MA_FALSE);
-    m_sounds[id] = sound;
+    const auto existing = m_sounds.find(id);
+    if (existing != m_sounds.end()) {
+        ma_sound_uninit(existing->second);
+        delete existing->second;
+        existing->second = sound;
+    } else m_sounds.emplace(id, sound);
     return true;
 }
 
@@ -222,40 +317,85 @@ void AudioManager::playFootstep(fps::StepState estado) {
     if (disponibles.empty()) return;
 
     // Elegir uno distinto al del paso anterior
-    static int ultimoIndice = -1;
-    int indice = std::rand() % static_cast<int>(disponibles.size());
-    if (disponibles.size() > 1 && indice == ultimoIndice) {
+    int indice = std::uniform_int_distribution<int>(0, static_cast<int>(disponibles.size()) - 1)(m_footstepRng);
+    if (disponibles.size() > 1 && indice == m_lastFootstep) {
         indice = (indice + 1) % static_cast<int>(disponibles.size());
     }
-    ultimoIndice = indice;
+    m_lastFootstep = indice;
 
     // Ajustar volumen y pitch según si camina, corre o va agachado
-    float volumen = 0.55f;
-    float pitch   = 1.0f;
+    float volumen = 0.61f;
+    float pitch   = 0.98f;
 
     switch (estado) {
         case fps::StepState::Sprint:
-            volumen = 0.90f;
-            pitch   = 1.15f;
+            volumen = 0.82f;
+            pitch   = 1.04f;
             break;
         case fps::StepState::Crouched:
-            volumen = 0.25f;
-            pitch   = 0.85f;
+            volumen = 0.31f;
+            pitch   = 0.94f;
             break;
         case fps::StepState::Walking:
         default:
-            volumen = 0.55f;
-            pitch   = 1.0f;
+            volumen = 0.61f;
+            pitch   = 0.98f;
             break;
     }
 
-    // Variación orgánica sutil (+/- 5% en pitch)
-    float variacion = 0.95f + static_cast<float>(std::rand()) / (static_cast<float>(RAND_MAX / 0.10f));
+    // Variación orgánica sutil (+/- 4% en pitch; sin exagerar el cambio de tono)
+    const float variacion = std::uniform_real_distribution<float>(0.96f, 1.04f)(m_footstepRng);
     pitch *= variacion;
 
     ma_sound* snd = m_sounds[disponibles[indice]];
-    ma_sound_set_volume(snd, volumen * m_masterVolume * m_sfxVolume);
+    ma_sound_set_volume(snd, volumen * m_sfxVolume * 0.78f);
     ma_sound_set_pitch(snd, pitch);
     ma_sound_seek_to_pcm_frame(snd, 0);
     ma_sound_start(snd);
+}
+bool AudioManager::isSoundPlaying(const std::string& id) const {
+    const auto it = m_sounds.find(id);
+    return m_initialized && it != m_sounds.end() &&
+        ma_sound_is_playing(it->second) && !ma_sound_at_end(it->second);
+}
+
+void AudioManager::playDoorSound(bool opening, float x, float y, float z) {
+    if (!m_initialized || !m_environmentActive || !std::isfinite(x) ||
+        !std::isfinite(y) || !std::isfinite(z)) return;
+    const std::string prefix = opening ? "door_open_" : "door_close_";
+    std::string selected;
+    for (int i = 0; i < kDoorVoices; ++i) {
+        const std::string id = prefix + std::to_string(i);
+        if (!m_sounds.contains(id)) continue;
+        if (selected.empty()) selected = id;
+        if (!isSoundPlaying(id)) { selected = id; break; }
+    }
+    if (selected.empty()) return;
+    ma_sound_set_position(m_sounds.at(selected), x, y, z);
+    playSound(selected, 0.64f * m_sfxVolume);
+}
+
+void AudioManager::resetMusicCursor() {
+    const auto it = m_sounds.find("editor_music");
+    if (it != m_sounds.end()) ma_sound_seek_to_pcm_frame(it->second, 0);
+}
+
+void AudioManager::setEnvironmentActive(bool active) {
+    if (!m_initialized || active == m_environmentActive) return;
+    m_environmentActive = active;
+    if (active) {
+        playSound("wind", 0.14f * m_ambientVolume);
+        if (!m_editorSettings.music.empty()) {
+            const auto it = m_sounds.find("editor_music");
+            if (it != m_sounds.end()) ma_sound_start(it->second);
+        }
+    } else {
+        stopSound("wind");
+        stopSound("editor_music");
+        for (int i = 0; i < 3; ++i) stopSound("paso_" + std::to_string(i));
+        for (int i = 0; i < kDoorVoices; ++i) {
+            stopSound("door_open_" + std::to_string(i));
+            stopSound("door_close_" + std::to_string(i));
+        }
+    }
 }

@@ -30,6 +30,9 @@
 #include <string>
 #include <unordered_map>
 
+// Local callback used by qsort when loading faces.
+static int CompareFaceByMaterial(const void* Arg1, const void* Arg2);
+
 // ---------------------------------------------------------------------------
 // Resolucion de rutas portable (macOS/Linux distinguen mayusculas, usan '/'
 // y los MTL exportados en Windows contienen '\\' o rutas absolutas "C:/...").
@@ -383,7 +386,6 @@ int _stdcall COBJModel::LoadModel(char* szFileName)
 	char szString[MAX_STR_SIZE];  // Buffer string for reading the file 
 	char szBasePath[_MAX_PATH];	  // Path were all paths in the OBJ start
 	int nScanReturn = 0;		  // Return value of fscanf
-	float fCoord = 0;			  // Buffer float for reading the file
 	int i;						  // Loop variable
 	unsigned int iCurMaterial = 0;// Current material
 
@@ -856,7 +858,6 @@ CVAO _stdcall COBJModel::RenderToVAOList(const Face* pFaces,
 	int i, j;
 	float fNormal[3];
 	int iPreviousMaterial = -1;
-	double color[4] = { 1.0F, 0.0f, 0.0f, 1.0f };
 
 // VAO
 	//GLuint vaoId = 0;		GLuint vboId = 0;
@@ -1114,7 +1115,6 @@ void _stdcall COBJModel::loadToVAOList(const Face* pFaces,
 	int i, j;
 	float fNormal[3];
 	int iPreviousMaterial = -1;
-	double color[4] = { 1.0F, 0.0f, 0.0f, 1.0f };
 
 // VAO
 	int index_VAO = 0;
@@ -1434,7 +1434,7 @@ void _stdcall COBJModel::GenTexCoords()
 	glEnable(GL_TEXTURE_GEN_T);
 }
 
-void _stdcall COBJModel::GetFaceNormal(float fNormalOut[], const Face *pFace)
+void _stdcall COBJModel::GetFaceNormal(float fNormalOut[3], const Face *pFace)
 {
 ////////////////////////////////////////////////////////////////////////
 // Calculate normal for a given face
@@ -1444,7 +1444,7 @@ void _stdcall COBJModel::GetFaceNormal(float fNormalOut[], const Face *pFace)
 	if (pFace->iNumVertices < 3)
 	{
 // Clear the normal and exit
-		memset(fNormalOut, 0, sizeof(fNormalOut));
+		fNormalOut[0] = fNormalOut[1] = fNormalOut[2] = 0.0f;
 		return;
 	}
 

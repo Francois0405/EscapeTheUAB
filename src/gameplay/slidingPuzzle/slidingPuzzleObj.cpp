@@ -202,6 +202,18 @@ bool SlidingPuzzleObj::intentarMover(int fila, int columna, bool rewardAllowed)
     return true;
 }
 
+bool SlidingPuzzleObj::resolverDeveloper() {
+    if (m_keyIndex < 0) return false;
+    // Reverse the actual legal slides (including the original shuffle).
+    while (!m_puzzle.estaResuelto()) {
+        if (m_puzzle.historial().empty()) return false;
+        const int index = m_puzzle.historial().back();
+        if (!intentarMover(index / 4, index % 4)) return false;
+    }
+    revelarLlave();
+    return m_keyAvailable || m_keyCollected;
+}
+
 bool SlidingPuzzleObj::intentarMoverObjeto(int indiceObjeto, bool rewardAllowed) {
     // Buscar qué pieza corresponde al objeto seleccionado.
     for (int pieza = 1; pieza <= 15; pieza++) {

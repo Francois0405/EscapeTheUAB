@@ -1,0 +1,66 @@
+{
+  "model": "document_01",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/document_01.glb",
+  "status": "MATCHED",
+  "candidates": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/Note.glb",
+      "mesh_index": 0,
+      "names": [
+        "Note"
+      ],
+      "materials": [
+        {
+          "name": "Mechanic_02",
+          "image_name": "",
+          "sha256": "e6ac3d602f6043ab6e5fcff83f75f759457e7a0539ee31d4ef6a812779c077fb",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "mechanic_02.png"
+          ]
+        }
+      ],
+      "primitive_order": [
+        0
+      ]
+    }
+  ],
+  "name_hints": [],
+  "name_issues": [],
+  "chosen": {
+    "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/PrefabHierarchyObject/Note.glb",
+    "mesh_index": 0,
+    "names": [
+      "Note"
+    ],
+    "materials": [
+      {
+        "name": "Mechanic_02",
+        "image_name": "",
+        "sha256": "e6ac3d602f6043ab6e5fcff83f75f759457e7a0539ee31d4ef6a812779c077fb",
+        "factor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "mime": "image/png",
+        "png_matches": [
+          "mechanic_02.png"
+        ]
+      }
+    ],
+    "primitive_order": [
+      0
+    ]
+  },
+  "conversion": "OK",
+  "visual_review": true,
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

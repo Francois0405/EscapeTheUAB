@@ -411,9 +411,11 @@ int main()
                 std::array<OclusorGpuTest, maxOclusores> directos{};
                 std::array<OclusorGpuTest, maxOclusoresIndirectos> indirectos{};
                 std::array<OclusorGpuTest, 24> flashlight{};
+                std::array<OclusorGpuTest, 32> portalWalls{};
+                std::array<OclusorGpuTest, 24> animated{};
             };
             static_assert(sizeof(OclusorGpuTest) == 80, "mat4 + vec4 std140");
-            static_assert(sizeof(BloqueOclusoresGpuTest) == 4800, "12 OBB directos + 24 indirectos + 24 flashlight");
+            static_assert(sizeof(BloqueOclusoresGpuTest) == 9280, "12 directos + 24 indirectos + 24 flashlight + 32 portal + 24 animated");
             constexpr GLuint bindingOclusores = 0;
             constexpr GLint tamanoBloqueEsperado = sizeof(BloqueOclusoresGpuTest);
             const GLuint bloqueOclusores = glGetUniformBlockIndex(phong, "PhongOccludersBlock");
@@ -426,7 +428,7 @@ int main()
                 lastLightLocation < 0 || bloqueOclusores == GL_INVALID_INDEX ||
                 tamanoBloqueOclusores != tamanoBloqueEsperado)
             {
-                std::cerr << "FALLO: GLSL Phong no enlaza el slot 16 o el bloque std140 de 4800 bytes (real="
+                std::cerr << "FALLO: GLSL Phong no enlaza el slot 16 o el bloque std140 de 9280 bytes (real="
                     << tamanoBloqueOclusores << ").\n";
                 ++failures;
             }

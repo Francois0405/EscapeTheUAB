@@ -1,5 +1,6 @@
 #include "src/ui/RuntimeUi.h"
 #include "src/ui/CinematicMenu.h"
+#include "src/ui/RunResultScreen.h"
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
@@ -43,6 +44,35 @@ const char* GetGpuRendererName()
 		return name;
 	}();
 	return renderer.c_str();
+}
+
+// Fullscreen gradient mesh is a presentation layer, not a scene shader: the objective,
+// flashlight and interaction HUD stay intact and the player never loses the central view.
+void DrawExhaustionVignette(const HudContext& context)
+{
+	if (!context.isDesktopHudVisible || !context.isDesktopHudVisible() ||
+		!context.isFpsInputActive()) return;
+	const auto& effect = context.staminaBar.exhaustion;
+	if (effect.Strength() < 0.003f) return;
+	const auto* viewport = ImGui::GetMainViewport();
+	const ImVec2 origin = viewport->Pos, size = viewport->Size;
+	if (size.x <= 0.0f || size.y <= 0.0f) return;
+	constexpr int columns = 32, rows = 24;
+	ImU32 colors[(rows+1)*(columns+1)];
+	for (int y=0;y<=rows;++y)
+		for (int x=0;x<=columns;++x)
+			colors[y*(columns+1)+x] = IM_COL32(0,0,0,static_cast<int>(255.0f *
+				effect.Alpha(static_cast<float>(x)/columns,static_cast<float>(y)/rows)+0.5f));
+	ImDrawList* dl = ImGui::GetForegroundDrawList();
+	for (int y=0;y<rows;++y)
+		for (int x=0;x<columns;++x)
+		{
+			const int k = y*(columns+1)+x;
+			dl->AddRectFilledMultiColor(
+				ImVec2(origin.x+size.x*x/columns,origin.y+size.y*y/rows),
+				ImVec2(origin.x+size.x*(x+1)/columns,origin.y+size.y*(y+1)/rows),
+				colors[k], colors[k+1], colors[k+columns+2], colors[k+columns+1]);
+		}
 }
 
 // Barra de estamina: se dibuja en la lista de primer plano de ImGui (no es una ventana: no recibe raton ni toma el foco).
@@ -125,7 +155,7 @@ void DrawRunClock(const HudContext& context)
 	const float fit = std::min(1.0f, maxWidth / std::max(1.0f, ts.x));
 	const float textW = ts.x * fit, textH = ts.y * fit;
 	const ImU32 color = clock.Finished() && !clock.Overtime() ? IM_COL32(170,230,170,255)
-		: clock.Remaining() <= 60.0 ? IM_COL32(255,154,100,255) : IM_COL32(240,202,101,255);
+		: clock.NightHour() >= 5 ? IM_COL32(255,154,100,255) : IM_COL32(240,202,101,255);
 	ImDrawList* dl = ImGui::GetForegroundDrawList();
 	dl->AddRectFilled(ImVec2(x-8*scale, y-5*scale),
 		ImVec2(x+textW+8*scale, y+textH+5*scale), IM_COL32(10,10,14,205), 3.0f*scale);
@@ -369,9 +399,23 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	// ImGui's framebuffer scale remains a raster-density concern handled by its backend.
 	const float menuScale = uiScale;
 
+	if (context.menu.state == GAME_STATE_RESULT && context.hud.clock) {
+		const auto action = DrawRunResultScreen(*context.hud.clock, context.hud.sanitySystem.Percent(),
+			menuScale, context.menu.restartError);
+		if (action == RunResultAction::Retry) {
+			context.menu.state = GAME_STATE_PLAYING;
+			context.menu.resetMouseLook();
+		} else if (action == RunResultAction::MainMenu) {
+			context.menu.state = GAME_STATE_MAIN_MENU;
+		}
+		ImGui::Render();
+		return;  // no HUD, dev panels, subtitles or options over the final result
+	}
+
 	// 1. La barra de estamina solo se dibuja mientras juegas
 	if (context.menu.state == GAME_STATE_PLAYING)
 	{
+		DrawExhaustionVignette(context.hud);
 		DrawStaminaBar(context.hud);
 		DrawSanityBar(context.hud);
 		DrawRunClock(context.hud);
@@ -398,7 +442,7 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 
 	if (context.menu.state == GAME_STATE_PLAYING) context.drawLegacyWindows();
 	#ifdef ENTORNVGI_DEBUG_UI
-	if (context.menu.state == GAME_STATE_PLAYING && context.hud.isFpsMode() && context.showDebugPanels)
+	if (context.menu.state == GAME_STATE_PLAYING && (context.hud.isFpsMode() || context.hud.isEditorActive()) && context.showDebugPanels)
 		DrawDebugPanels(context.debug);
 	#endif
 

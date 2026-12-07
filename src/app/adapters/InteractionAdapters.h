@@ -16,4 +16,11 @@ void updateThrowChargeInput(GLFWwindow* window, float delta);
 void updateGameplayTutorial(bool active);
 const char* gameplayTutorialPrompt();
 void resetGameplayTutorial();
+// End only from a validated final exit event; the exit/puzzle/lock controller owns validation.
 void finishGameplayRun();
+bool canUseGameplayResult();
+void showGameplayOutcome();
+void updateGameplayEnding(float delta);
+void previewGameplayResult(bool escaped);
+bool restartCompletedGameplayRun();
+const std::string& gameplayRestartError();

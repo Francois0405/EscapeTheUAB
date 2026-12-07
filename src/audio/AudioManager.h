@@ -1,9 +1,11 @@
 #pragma once
 #include <functional>
+#include <random>
 #include <string>
 #include <unordered_map>
 #include <vector>
 #include "src/gameplay/player/FpsMovement.h"
+#include "src/audio/EditorAudioSettings.h"
 
 struct ma_engine;
 struct ma_sound;
@@ -14,7 +16,7 @@ public:
     ~AudioManager();
 
     // noDevice: motor sin salida de audio, avanzado a mano con advanceWithoutDevice (pruebas).
-    bool init(bool noDevice = false);
+    bool init(bool noDevice = false, const std::string& audioRoot = "assets/audio");
     void advanceWithoutDevice(unsigned int frames);
     void shutdown();
 
@@ -25,6 +27,7 @@ public:
     // Segundos ya reproducidos de esa reproduccion; 0 si no existe.
     float playbackCursorSeconds(unsigned int playback) const;
     void stopOneShot(unsigned int playback);
+    void stopAllOneShots();
     // Se avisa cada vez que un one-shot empieza a sonar de verdad.
     void setPlaybackListener(std::function<void(const std::string&, unsigned int, float)> listener);
 
@@ -41,6 +44,15 @@ public:
     float masterVolume() const { return m_masterVolume; }
 
     void playFootstep(fps::StepState estado);
+    void playDoorSound(bool opening, float x, float y, float z);
+    void setEnvironmentActive(bool active);
+    const audioeditor::Settings& editorSettings() const { return m_editorSettings; }
+    bool configureAudio(const std::string& root, const audioeditor::Settings& settings, bool allowMissing = false);
+    void setMix(float effects, float ambience, float music);
+    void resetMusicCursor();
+    static bool readWaveform(const std::string& path, std::vector<float>& peaks, float& seconds);
+
+    bool isSoundPlaying(const std::string& id) const;
 
 private:
     ma_engine* m_engine = nullptr;
@@ -50,6 +62,11 @@ private:
     float m_oneShotVolume = 1.0f;
     float m_sfxVolume = 1.0f;
     float m_ambientVolume = 1.0f;
+    bool m_environmentActive = false;
+    audioeditor::Settings m_editorSettings;
+    int m_lastFootstep = -1;
+    std::minstd_rand m_footstepRng{20261207};
+    static constexpr int kDoorVoices = 3;
     
     std::unordered_map<std::string, ma_sound*> m_sounds;
     struct OneShot { ma_sound* sound; unsigned int id; };

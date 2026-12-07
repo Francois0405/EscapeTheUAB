@@ -43,6 +43,18 @@ class QuestAssetPackagingTests(unittest.TestCase):
         self.assertNotIn((dialogue / ".gitkeep").resolve(), assets)
         self.assertIn(voice.resolve(), assets)
 
+    def test_environment_audio_is_included_in_bundle(self):
+        names = [f"audio/paso_{i}.wav" for i in range(1, 4)]
+        names += ["audio/sfx/door_open.wav", "audio/sfx/door_close.wav", "audio/sfx/wind.wav"]
+        for name in names:
+            asset = self.root / name
+            asset.parent.mkdir(parents=True, exist_ok=True)
+            asset.write_bytes(b"wav")
+        output = self.temp / "generated"
+        package(self.root, self.scene, output)
+        for name in names:
+            self.assertEqual((output / "quest" / "assets" / name).read_bytes(), b"wav")
+
     def test_hirity_faces_and_materials_are_packaged_from_assets(self):
         faces = self.root / "models" / "hirity"
         faces.mkdir()

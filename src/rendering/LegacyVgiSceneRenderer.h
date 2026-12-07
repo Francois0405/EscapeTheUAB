@@ -97,6 +97,8 @@ struct SceneRenderContext
 	GLuint (*materialNormalTexture)(const SceneMaterial&);
 	void (*drawVrControllerRay)();
 	void (*endGpuQuery)();
+	void (*drawWorldDust)();
+	float defeatEndingTime = -1.0f; // isolated camera-space apparition, desktop only
 };
 
 void RenderLegacyVgiScene(const SceneRenderContext& ctx);

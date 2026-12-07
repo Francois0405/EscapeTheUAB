@@ -1,0 +1,40 @@
+{
+  "model": "Bed_02",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/Bed_02.glb",
+  "status": "NAME_MATCH",
+  "candidates": [],
+  "name_hints": [
+    {
+      "file": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/SceneHierarchyObject/Main.glb",
+      "mesh_index": 477,
+      "names": [
+        "Bed_02"
+      ],
+      "materials": [
+        {
+          "name": "furniture_01",
+          "image_name": "",
+          "sha256": "f1d075ea259910a41791af9802f51f74d02645bb333adaf42896183bb74c08c6",
+          "factor": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mime": "image/png",
+          "png_matches": [
+            "furniture_01.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "name_issues": [],
+  "texture": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Texture2D/furniture_01.png",
+  "texture_sha256": "f1d075ea259910a41791af9802f51f74d02645bb333adaf42896183bb74c08c6",
+  "mime": "image/png",
+  "visual_review": true,
+  "association": "nombre exacto + un atlas idéntico en todas las referencias + SHA-256; UV visual pendiente",
+  "conversion": "OK",
+  "rights_status": "autoría y permiso de redistribución sin verificar"
+}

@@ -200,6 +200,21 @@ glm::dvec3 cameraSanityLookOffset()
 
 // First desktop/offline opening. The phone is the existing render model, not
 // a second network object. Its table pose uses the current scene collider.
+void resetDesktopIntro()
+{
+	intro.Reset();
+	introPhoneCenter = introSeatedEyes = glm::vec3(0.0f);
+	introTrack = {};
+	phoneFlashlightEnabled = false;
+	fpsHasPreviousPosition = hasPreviousFrameFeet = false;
+	mouseDeltaX = mouseDeltaY = 0.0;
+	walkWeight = walkPhase = mouseSwayX = mouseSwayY = 0.0f;
+	fpsTime = 0.0f;
+	playerMovement.Reset();
+	cameraBob.Reset();
+	staminaBar = {};
+}
+
 void beginDesktopIntro()
 {
 	if (intro.Current() != game::intro::Phase::NotStarted) return;

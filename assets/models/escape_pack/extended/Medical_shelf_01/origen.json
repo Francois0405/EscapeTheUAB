@@ -1,0 +1,10 @@
+{
+  "model": "Medical_shelf_01",
+  "source": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Mesh/Medical_shelf_01.glb",
+  "status": "MANUAL",
+  "candidates": [],
+  "name_hints": [],
+  "texture": "/Users/carlosmoralesartes/Downloads/CHERNOZEM_Export/Assets/Texture2D/medicine_02.png",
+  "texture_sha256": "4c14cc2cded431c5a659b9d163e72831ac6058f8d3bd8d56d78268a730169a3f",
+  "mime": "image/png"
+}

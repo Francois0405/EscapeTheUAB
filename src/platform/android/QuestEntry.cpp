@@ -20,6 +20,7 @@
 #include "src/platform/SystemUsageMetrics.h"
 #include "src/platform/android/QuestHud.h"
 #include "src/audio/AudioManager.h"
+#include "src/audio/EnvironmentAudio.h"
 #include "src/audio/SubtitleManager.h"
 #include "src/app/update/UpdateCheck.h"
 #include "src/gameplay/player/Teleport.h"
@@ -266,6 +267,7 @@ public:
 				const auto* changed = reinterpret_cast<const XrEventDataSessionStateChanged*>(&event);
 				sessionState_ = changed->state;
 				if (sessionState_ != XR_SESSION_STATE_FOCUSED) {
+					environmentAudio_.Suspend(audio_);
 					NeutralizeInput();
 					headOrientationValid_ = false;
 				}
@@ -513,6 +515,14 @@ public:
 			networkTimeSeconds_ += deltaSeconds;
 			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
 		}
+		const bool environmentActive = gameplayReady_ && audioReady_ && headOrientationValid_ &&
+			sessionState_ == XR_SESSION_STATE_FOCUSED && !pauseSim && !menuBlocking_;
+		const bool walking = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous &&
+			std::hypot(input_.move.x, input_.move.y) > 0.18f;
+		environmentAudio_.Update(audio_, sceneRenderer_.AnimatedScene(), deltaSeconds, environmentActive,
+			gameplayReady_ && physicsWorld_.IsPlayerGrounded(),
+			walking ? fps::StepState::Walking : fps::StepState::Idle,
+			gameplayReady_ ? physicsWorld_.PlayerFeetPosition() : glm::vec3(0.0f));
 		sample.net = mark(perfNet_);
 		const auto beforeRender = perf::PerfClock::now();
 		perfSim_.Add(perf::MsBetween(afterWait, beforeRender));
@@ -2595,6 +2605,7 @@ private:
 	entornvgi::platform::android::QuestHud hud_;
 	bool hudTried_{};
 	AudioManager audio_;
+	audio::EnvironmentAudio environmentAudio_;
 	bool audioReady_{};
 	game::HiritiAnimator hiritiAnimator_;
 	entornvgi::platform::android::QuestAvatarRenderer avatarRenderer_;

@@ -6485,11 +6485,12 @@
         "dirtSeed": 0.0,
         "dirtStrength": 0.0,
         "roughness": 0.9399999976158142,
-        "texture": "../models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
+        "texture": "../textures/materials/dark_brick_wall_diff_1k.jpg",
         "tileSize": [
-          2.0,
-          2.9000000953674316
-        ]
+          1.0,
+          1.0
+        ],
+        "normalTexture": "../textures/materials/dark_brick_wall_nor_gl_1k.jpg"
       },
       "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {

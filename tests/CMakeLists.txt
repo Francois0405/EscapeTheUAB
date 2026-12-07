@@ -89,8 +89,15 @@ add_executable(EditorGizmoInteractionTests
 	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
 	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
 )
-target_include_directories(EditorGizmoInteractionTests PRIVATE
-	${PROJECT_SOURCE_DIR}
+entornvgi_vendor_imgui_warnings(
+	${PROJECT_SOURCE_DIR}/third_party/imguizmo/ImGuizmo.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+target_include_directories(EditorGizmoInteractionTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(EditorGizmoInteractionTests SYSTEM PRIVATE
 	${PROJECT_SOURCE_DIR}/third_party/imguizmo
 	${PROJECT_SOURCE_DIR}/third_party/imgui
 )
@@ -160,6 +167,29 @@ add_executable(DemoRunTests DemoRunTests.cpp ${PROJECT_SOURCE_DIR}/src/gameplay/
 target_include_directories(DemoRunTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(DemoRunTests PRIVATE cxx_std_20)
 add_test(NAME DemoRunTests COMMAND DemoRunTests)
+
+# Result UI is tested with the pinned ImGui implementation but no GL or GLFW.
+add_executable(RunResultScreenTests
+    RunResultScreenTests.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+entornvgi_vendor_imgui_warnings(
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+target_include_directories(RunResultScreenTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(RunResultScreenTests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/imgui)
+target_compile_features(RunResultScreenTests PRIVATE cxx_std_20)
+if(TARGET glm::glm)
+    target_link_libraries(RunResultScreenTests PRIVATE glm::glm)
+endif()
+add_test(NAME RunResultScreenTests COMMAND RunResultScreenTests)
+
 
 add_executable(SceneDoorsTests
 	SceneDoorsTests.cpp
@@ -365,7 +395,7 @@ add_executable(AudioDecoderTests
 	AudioDecoderTests.cpp
 	"${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}"
 )
-target_include_directories(AudioDecoderTests PRIVATE
+target_include_directories(AudioDecoderTests SYSTEM PRIVATE
 	"${ENTORNVGI_STB_INCLUDE_DIR}"
 	"${PROJECT_SOURCE_DIR}/third_party/stb_compat"
 	"${PROJECT_SOURCE_DIR}/third_party/miniaudio"
@@ -450,8 +480,8 @@ add_executable(AudioPlaybackTests
 	${PROJECT_SOURCE_DIR}/src/audio/SubtitleManager.cpp
 	"${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}"
 )
-target_include_directories(AudioPlaybackTests PRIVATE
-	${PROJECT_SOURCE_DIR}
+target_include_directories(AudioPlaybackTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(AudioPlaybackTests SYSTEM PRIVATE
 	${PROJECT_SOURCE_DIR}/third_party
 	"${ENTORNVGI_STB_INCLUDE_DIR}"
 	"${PROJECT_SOURCE_DIR}/third_party/stb_compat"
@@ -469,6 +499,7 @@ endif()
 if(WIN32)
 	target_compile_definitions(AudioPlaybackTests PRIVATE NOMINMAX)
 endif()
+target_link_libraries(AudioPlaybackTests PRIVATE EntornVGI_animated_glb)
 target_compile_features(AudioPlaybackTests PRIVATE cxx_std_20)
 add_test(NAME AudioPlaybackTests COMMAND AudioPlaybackTests)
 
@@ -490,3 +521,9 @@ add_executable(IntroSequenceTests IntroSequenceTests.cpp)
 target_include_directories(IntroSequenceTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(IntroSequenceTests PRIVATE cxx_std_20)
 add_test(NAME IntroSequenceTests COMMAND IntroSequenceTests)
+
+add_executable(StudioTests StudioTests.cpp)
+target_include_directories(StudioTests PRIVATE ${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/third_party)
+target_compile_features(StudioTests PRIVATE cxx_std_20)
+target_link_libraries(StudioTests PRIVATE EntornVGI_animated_glb)
+add_test(NAME StudioTests COMMAND StudioTests)
