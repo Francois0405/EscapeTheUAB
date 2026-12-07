@@ -2325,34 +2325,34 @@
     },
     {
       "id": "armario_laboratorio",
-      "model": "../models/escape_pack/lab/cabinet_cabinet_two_shelves/cabinet_cabinet_two_shelves.obj",
+      "model": "../models/escape_pack/extended/Medical_shelf_01/Medical_shelf_01.obj",
       "physics": {
+        "type": "static",
         "halfSize": [
-          0.3100000023841858,
-          0.1550000011920929,
-          0.3100000023841858
+          0.110786,
+          0.192462,
+          0.19871650000000002
         ],
         "offset": [
           0.0,
           0.0,
-          0.3100000023841858
-        ],
-        "type": "static"
+          -5.000000000005e-07
+        ]
       },
       "position": [
-        5.699999809265137,
-        6.199999809265137,
-        -3.049999952316284
+        5.85,
+        5.95,
+        -2.4749985949385103
       ],
       "rotation": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        90
       ],
       "scale": [
-        1.7000000476837158,
-        1.7000000476837158,
-        2.0
+        2.893569482151708,
+        2.893569482151708,
+        2.893569482151708
       ]
     },
     {
@@ -2465,98 +2465,98 @@
     },
     {
       "id": "banco_lateral_fregadero",
-      "model": "../models/escape_pack/lab/counter_counter_sink/counter_counter_sink.obj",
+      "model": "../models/escape_pack/extended/Washer_02/Washer_02.obj",
       "physics": {
+        "type": "static",
         "halfSize": [
-          0.3100000023841858,
-          0.3799999952316284,
-          0.5400000214576721
+          0.483534,
+          0.2745925,
+          0.730304
         ],
         "offset": [
           0.0,
-          0.0,
-          0.5400000214576721
-        ],
-        "type": "static"
+          -4.999999999866223e-07,
+          0.0
+        ]
       },
       "position": [
         -0.5,
-        -1.0559346675872803,
-        -3.049999952316284
+        -1.6999996747929629,
+        -2.5750000417232513
       ],
       "rotation": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        0
       ],
       "scale": [
-        2.4000000953674316,
-        2.0,
-        1.2999999523162842
+        0.6504140741389887,
+        0.6504140741389887,
+        0.6504140741389887
       ]
     },
     {
       "id": "armario_lateral_este",
-      "model": "../models/escape_pack/lab/cabinet_cabinet_two_shelves/cabinet_cabinet_two_shelves.obj",
+      "model": "../models/escape_pack/extended/Medical_furniture_02/Medical_furniture_02.obj",
       "physics": {
+        "type": "static",
         "halfSize": [
-          0.3100000023841858,
-          0.1599999964237213,
-          0.3100000023841858
+          0.712866,
+          0.820561,
+          0.28209850000000003
         ],
         "offset": [
           0.0,
           0.0,
-          0.3100000023841858
-        ],
-        "type": "static"
+          -4.999999999866223e-07
+        ]
       },
       "position": [
-        5.800000190734863,
-        3.5999999046325684,
-        -3.049999952316284
+        6.450000472237896,
+        3.55,
+        -2.2750000417232514
       ],
       "rotation": [
-        0.0,
-        0.0,
-        0.0
+        90,
+        0,
+        90
       ],
       "scale": [
-        1.7000000476837158,
-        1.7000000476837158,
-        2.0
+        0.9444757915621143,
+        0.9444757915621143,
+        0.9444757915621143
       ]
     },
     {
       "id": "armario_lateral_oeste",
-      "model": "../models/escape_pack/lab/cabinet_cabinet/cabinet_cabinet.obj",
+      "model": "../models/escape_pack/extended/Medical_shelf_01/Medical_shelf_01.obj",
       "physics": {
+        "type": "static",
         "halfSize": [
-          0.3100000023841858,
-          0.1599999964237213,
-          0.3100000023841858
+          0.110786,
+          0.192462,
+          0.19871650000000002
         ],
         "offset": [
           0.0,
           0.0,
-          0.3100000023841858
-        ],
-        "type": "static"
+          -5.000000000005e-07
+        ]
       },
       "position": [
         -1.5,
-        6.699999809265137,
-        -3.049999952316284
+        5.95,
+        -2.4749985949385103
       ],
       "rotation": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        90
       ],
       "scale": [
-        1.7000000476837158,
-        1.7000000476837158,
-        2.0
+        2.893569482151708,
+        2.893569482151708,
+        2.893569482151708
       ]
     },
     {
@@ -2893,34 +2893,34 @@
     },
     {
       "id": "silla_isla_central",
-      "model": "../models/escape_pack/kenney/chairDesk.obj",
+      "model": "../models/escape_pack/extended/taburetka_01/taburetka_01.obj",
       "physics": {
+        "type": "static",
         "halfSize": [
-          0.33500000834465027,
-          0.3140000104904175,
-          0.6079999804496765
+          0.195002,
+          0.248876,
+          0.195002
         ],
         "offset": [
           0.0,
           0.0,
-          0.6079999804496765
-        ],
-        "type": "static"
+          0.0
+        ]
       },
       "position": [
         2.0,
-        1.2000000476837158,
-        -3.049999952316284
+        1.25,
+        -2.810000041723251
       ],
       "rotation": [
-        0.0,
-        0.0,
-        0.0
+        90,
+        0,
+        0
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
+        0.9643356530963211,
+        0.9643356530963211,
+        0.9643356530963211
       ]
     },
     {
@@ -7222,12 +7222,204 @@
         1.0,
         1.449998378753662
       ]
+    },
+    {
+      "id": "redesign_lab_camilla_01",
+      "model": "../models/escape_pack/extended/Medical_Bed_01/Medical_Bed_01.obj",
+      "position": [
+        -4.8,
+        5.350000508790574,
+        -2.585431509402662
+      ],
+      "rotation": [
+        90,
+        0,
+        90
+      ],
+      "scale": [
+        1.0175811476722607,
+        1.0175811476722607,
+        1.0175811476722607
+      ],
+      "physics": {
+        "type": "static",
+        "halfSize": [
+          0.5650655,
+          0.3710755,
+          1.01251
+        ],
+        "offset": [
+          -4.999999999588667e-07,
+          -0.0854665,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "redesign_lab_camilla_02",
+      "model": "../models/escape_pack/extended/Medical_Bed_002/Medical_Bed_002.obj",
+      "position": [
+        -4.7,
+        -5.249999491209426,
+        -2.585431509402662
+      ],
+      "rotation": [
+        90,
+        0,
+        90
+      ],
+      "scale": [
+        1.0175811476722607,
+        1.0175811476722607,
+        1.0175811476722607
+      ],
+      "physics": {
+        "type": "static",
+        "halfSize": [
+          0.5650655,
+          0.3710755,
+          1.01251
+        ],
+        "offset": [
+          -4.999999999588667e-07,
+          -0.0854665,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "redesign_lab_mesa_auxiliar",
+      "model": "../models/escape_pack/extended/Table_01/Table_01.obj",
+      "position": [
+        -2.2,
+        -4.75,
+        -2.600000041723251
+      ],
+      "rotation": [
+        90,
+        0,
+        90
+      ],
+      "scale": [
+        0.9790888381696695,
+        0.9790888381696695,
+        0.9790888381696695
+      ],
+      "physics": {
+        "type": "static",
+        "halfSize": [
+          0.411483,
+          0.459611,
+          0.813642
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "redesign_lab_estanteria",
+      "model": "../models/escape_pack/extended/Rack_01/Rack_01.obj",
+      "position": [
+        -0.1,
+        -5.95000099082293,
+        -2.1749329732608036
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9908229296925716,
+        0.9908229296925716,
+        0.9908229296925716
+      ],
+      "physics": {
+        "type": "static",
+        "halfSize": [
+          0.731715,
+          0.270957,
+          0.883172
+        ],
+        "offset": [
+          0.0,
+          1.000000000001e-06,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": "redesign_lab_armario_aux",
+      "model": "../models/escape_pack/extended/Medical_furniture_02/Medical_furniture_02.obj",
+      "position": [
+        -0.05000000000000002,
+        5.949999527762104,
+        -2.2750000417232514
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        0.9444757915621143,
+        0.9444757915621143,
+        0.9444757915621143
+      ],
+      "physics": {
+        "type": "static",
+        "halfSize": [
+          0.712866,
+          0.820561,
+          0.28209850000000003
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          -4.999999999866223e-07
+        ]
+      }
+    },
+    {
+      "id": "redesign_lab_taburete_aux",
+      "model": "../models/escape_pack/extended/taburetka_01/taburetka_01.obj",
+      "position": [
+        -2.1,
+        -3.65,
+        -2.810000041723251
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        0.9643356530963211,
+        0.9643356530963211,
+        0.9643356530963211
+      ],
+      "physics": {
+        "type": "static",
+        "halfSize": [
+          0.195002,
+          0.248876,
+          0.195002
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
     }
   ],
   "playerSpawn": {
     "feetPosition": [
       -3.75,
-      -16.70,
+      -16.7,
       -3.05
     ],
     "lookDirection": [
