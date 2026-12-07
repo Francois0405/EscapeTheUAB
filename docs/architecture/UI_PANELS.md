@@ -26,7 +26,7 @@ Ninguno tiene botón de cierre ni bandera propia.
 | Ventana | Contenido | Estado que modifica |
 |---|---|---|
 | `Movil FPS` | Teléfono en mano: visibilidad, transformación, balanceo | `showPhone`, `phonePosition/Rotation/Scale`, intensidades |
-| `Movimiento FPS` | Velocidades, estamina, balanceo de cámara, contador de FPS, métricas, render optimizado | `fps::PlayerMovement`, `fps::CameraBob`, `showFpsCounter`, `optimizedRendering` |
+| `Movimiento FPS` | Velocidades, estamina, duración de cordura (10–900 s; 900 s por defecto), balanceo de cámara, contador de FPS, métricas, render optimizado | `fps::PlayerMovement`, `fps::CameraBob`, duración de `sanitySystem`, `showFpsCounter`, `optimizedRendering` |
 | `Graficos retro` | Presets, parámetros de imagen, subtítulos, viewmodel, aviso de agarre | `retroSettings` |
 | `Diagnostico de iluminacion` | Vista de depuración del shader Phong | `lightingDiagnosticMode` |
 | `Demo puerta` | Demostración de animación | `demoDoorPlayback` |

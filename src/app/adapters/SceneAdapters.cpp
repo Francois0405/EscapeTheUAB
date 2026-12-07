@@ -11,7 +11,8 @@
 const scene::runtime::SceneRuntimeContext& sceneBindings()
 {
 	static const scene::runtime::SceneRuntimeContext contexto{
-		sceneObjects, roomModels, sceneMaterialTextures, sceneAnimatedData, animatedObjects,
+		sceneObjects, roomModels, hirityFacesDirectory, hirityFaceLoadAttempted,
+		sceneMaterialTextures, sceneAnimatedData, animatedObjects,
 		animatedObjectsReady, sceneSerializer, physicsWorld, physicsScene,
 		activeSceneName, activeSceneSpawn, sceneIndirectIntensity, sceneBaseAmbientIntensity,
 		sceneDirectLightScale, sceneGroundBounceColor, sceneSkyBounceColor,

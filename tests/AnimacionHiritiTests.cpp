@@ -2,9 +2,15 @@
 #include "src/gameplay/hirity/HiritiSoundVolume.h"
 #include "src/gameplay/hirity/HiritiAudioTimer.h"
 #include "src/rendering/HirityGaze.h"
+#include "src/scene/ObjTextureOrientation.h"
 
+#include <array>
 #include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 
 namespace
 {
@@ -22,6 +28,63 @@ namespace
 
 int main()
 {
+	// An intentionally asymmetric top-down texture: TL=1, TR=2, BL=3, BR=4.
+	// This distinguishes V inversion from U inversion and from no inversion.
+	{
+		using Texture = std::array<int, 4>; // OpenGL upload rows, bottom to top.
+		const Texture stbiTopDown{1, 2, 3, 4};
+		const Texture desktopSoilRows{3, 4, 1, 2}; // SOIL_FLAG_INVERT_Y.
+		const auto sample = [](const Texture& pixels, glm::vec2 uv) {
+			const int x = uv.x < 0.5f ? 0 : 1;
+			const int y = uv.y < 0.5f ? 0 : 1;
+			return pixels[static_cast<std::size_t>(y * 2 + x)];
+		};
+		const std::array<glm::vec2, 4> objCorners{
+			glm::vec2(0.25f, 0.25f), glm::vec2(0.75f, 0.25f),
+			glm::vec2(0.25f, 0.75f), glm::vec2(0.75f, 0.75f)};
+		const std::array<int, 4> expected{3, 4, 1, 2};
+		for (std::size_t i = 0; i < objCorners.size(); ++i) {
+			const int quest = sample(stbiTopDown, scene::ObjUvForOpenGL(objCorners[i]));
+			const int desktop = sample(desktopSoilRows, objCorners[i]);
+			comprobar(quest == expected[i], "Quest conserva las cuatro esquinas de textura OBJ asimetrica");
+			comprobar(quest == desktop, "Quest UV y SOIL_FLAG_INVERT_Y producen la misma orientacion");
+		}
+	}
+	{
+		const std::filesystem::path faces = std::filesystem::path(__FILE__).parent_path().parent_path()
+			/ "assets/models/hirity";
+		for (int variant = 0; variant < 13; ++variant) {
+			char name[32]{};
+			std::snprintf(name, sizeof(name), "face_%02d", variant);
+			std::ifstream obj(faces / (std::string(name) + ".obj"));
+			std::ifstream mtl(faces / (std::string(name) + ".mtl"));
+			std::string line;
+			std::size_t uvCount = 0, textureCount = 0;
+			while (std::getline(obj, line)) {
+				std::istringstream row(line);
+				std::string token;
+				float u = 0.0f, v = 0.0f;
+				if (row >> token && token == "vt" && row >> u >> v) {
+					const glm::vec2 converted = scene::ObjUvForOpenGL({u, v});
+					comprobar(std::abs(converted.x - u) < 1.0e-6f && std::abs(converted.y - (1.0f - v)) < 1.0e-6f,
+						"la orientacion UV se aplica sin espejo horizontal en todas las variantes faciales");
+					++uvCount;
+				}
+			}
+			while (std::getline(mtl, line)) {
+				std::istringstream row(line);
+				std::string token, image;
+				if (row >> token && token == "map_Kd" && row >> image) {
+					comprobar(std::filesystem::is_regular_file(faces / image),
+						"la textura facial referenciada existe para cada variante");
+					++textureCount;
+				}
+			}
+			comprobar(uvCount > 0 && textureCount >= 2,
+				"las 13 variantes faciales conservan geometria UV y sus texturas");
+		}
+	}
+
 	const glm::vec3 origen(0.0f);
 	const glm::vec3 centro(0.0f, 5.0f, 0.0f);
 	const glm::vec3 haciaHiriti(0.0f, 1.0f, 0.0f);

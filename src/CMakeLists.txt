@@ -71,8 +71,8 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/gameplay/interaction/InteractionQueries.cpp
 	${REPO_ROOT}/src/gameplay/interaction/InteractionRuntime.cpp
 	${REPO_ROOT}/src/gameplay/player/PlayerRuntime.cpp
-	${REPO_ROOT}/src/gameplay/slidingPuzzle/SlidingPuzzle.cpp
-	${REPO_ROOT}/src/gameplay/slidingPuzzle/SlidingPuzzleObj.cpp
+	${REPO_ROOT}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
+	${REPO_ROOT}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
 	${REPO_ROOT}/src/networking/session/NetworkSessionRuntime.cpp
 	${REPO_ROOT}/src/scene/escena.cpp
 	${REPO_ROOT}/src/rendering/glut_geometry.cpp
@@ -124,6 +124,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/rendering/material.cpp
 	${REPO_ROOT}/src/networking/replication/NetAvatar.cpp
 	${REPO_ROOT}/src/scene/objLoader.cpp
+	${REPO_ROOT}/src/scene/HirityFaceModelLoader.cpp
 	${REPO_ROOT}/src/scene/SceneRuntime.cpp
 	${REPO_ROOT}/src/rendering/ObjMeshOptimization.cpp
 	${REPO_ROOT}/src/vr/OpenXRManager.cpp
@@ -131,10 +132,11 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/rendering/RuntimeRenderControls.cpp
 	${REPO_ROOT}/src/rendering/RuntimeRenderer.cpp
 	${REPO_ROOT}/src/rendering/shader.cpp
-	${REPO_ROOT}/src/ui/DebugPanels.cpp
 	${REPO_ROOT}/src/ui/CinematicMenu.cpp
 	${REPO_ROOT}/src/ui/NetworkPanels.cpp
 	${REPO_ROOT}/src/ui/RuntimeUi.cpp
+	${REPO_ROOT}/src/platform/SystemUsageMetrics.cpp
+	${REPO_ROOT}/src/ui/SanityOverlay.cpp
 	${REPO_ROOT}/src/ui/StatusBar.cpp
 	${REPO_ROOT}/src/rendering/visualitzacio.cpp
 )
@@ -151,6 +153,20 @@ set(IMGUI_SOURCES
 
 add_executable(EntornVGI ${ENTORNVGI_SOURCES} ${IMGUI_SOURCES})
 target_sources(EntornVGI PRIVATE "${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}")
+target_sources(EntornVGI PRIVATE
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanels.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGeneral.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelPhysics.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelScene.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGraphics.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGameplay.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelDiagnostics.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelTools.cpp>"
+)
+target_compile_definitions(EntornVGI PRIVATE
+	"$<$<CONFIG:Debug>:ENTORNVGI_LOAD_DIAGNOSTICS=1>"
+	"$<$<CONFIG:Debug>:ENTORNVGI_DEBUG_UI=1>"
+)
 if(ENTORNVGI_MESHOPT_TARGET)
     target_link_libraries(EntornVGI PRIVATE ${ENTORNVGI_MESHOPT_TARGET})
     target_compile_definitions(EntornVGI PRIVATE ENTORNVGI_HAS_MESHOPTIMIZER=1)

@@ -159,6 +159,7 @@
     <ClCompile Include="..\src\ui\DebugPanels.cpp" />
     <ClCompile Include="..\src\ui\NetworkPanels.cpp" />
     <ClCompile Include="..\src\ui\RuntimeUi.cpp" />
+    <ClCompile Include="..\src\ui\SanityOverlay.cpp" />
     <ClCompile Include="..\src\ui\StatusBar.cpp" />
     <ClCompile Include="..\src\vr\OpenXRManager.cpp" />
     <ClCompile Include="..\third_party\imgui\imgui.cpp" />
@@ -236,6 +237,8 @@
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h" />
     <ClInclude Include="..\src\gameplay\player\Teleport.h" />
     <ClInclude Include="..\src\gameplay\player\VrMovement.h" />
+    <ClInclude Include="..\src\gameplay\sanity\Sanity.h" />
+    <ClInclude Include="..\src\gameplay\sanity\SanityEffects.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.h" />
     <ClInclude Include="..\src\legacy_vgi\constants.h" />
@@ -308,6 +311,7 @@
     <ClInclude Include="..\src\ui\CinematicMenu.h" />
     <ClInclude Include="..\src\ui\RuntimeUi.h" />
     <ClInclude Include="..\src\ui\RuntimeUiLogic.h" />
+    <ClInclude Include="..\src\ui\SanityOverlay.h" />
     <ClInclude Include="..\src\ui\StatusBar.h" />
     <ClInclude Include="..\src\ui\UiScale.h" />
     <ClInclude Include="..\src\vr\OpenXRManager.h" />

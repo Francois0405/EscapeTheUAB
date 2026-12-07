@@ -88,7 +88,8 @@ int main()
     std::size_t mapasNormales = 0;
     for (const SceneObject& objeto : aulaMateriales.objetos)
         if (!objeto.material.texturaNormal.empty()) ++mapasNormales;
-    comprobar(mapasNormales == 63, "el aula, el techo y el laberinto tienen normal maps referenciados");
+    // Master elimina una pared duplicada del laberinto que llevaba uno de estos mapas.
+    comprobar(mapasNormales == 62, "el aula, el techo y el laberinto conservan los normal maps de objetos existentes");
     const auto materialId = [&](const std::string& id) -> const SceneMaterial* {
         for (const SceneObject& objeto : aulaMateriales.objetos) if (objeto.id == id) return &objeto.material;
         return nullptr;

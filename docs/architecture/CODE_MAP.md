@@ -5,6 +5,7 @@ Documento de referencia sobre el código **actual**. Si discrepa del código, ma
 | Para | Documento |
 |---|---|
 | Dónde está cada cosa y cómo funciona | este |
+| Ciclo, lógica y efectos de Sanity | [../SANITY.md](../SANITY.md) |
 | Paneles ImGui | [UI_PANELS.md](UI_PANELS.md) |
 | Pulido de experiencia de escritorio | [../desktop-ux-polish/PLAN.md](../desktop-ux-polish/PLAN.md), [TASKS.md](../desktop-ux-polish/TASKS.md), [VALIDATION.md](../desktop-ux-polish/VALIDATION.md) |
 | Estado y validación del trabajo visual retro | [../midnight-hoops/TASKS.md](../midnight-hoops/TASKS.md), [VALIDATION.md](../midnight-hoops/VALIDATION.md) |
@@ -74,6 +75,7 @@ Resto de `app/`: `input/` (`KeyboardInput`, `MouseInput`, `CursorCapture`), `ren
 | Carpeta | Archivos y función |
 |---|---|
 | `gameplay/player/` | `FpsMovement.h` (velocidad, estamina, balanceo; puro), `PlayerRuntime.*` (cámara y cápsula) |
+| `gameplay/sanity/` | `Sanity.h` (degradación y efectos derivados), `SanityEffects.h` (eventos visuales temporizados) |
 | `gameplay/interaction/` | `InteractionRuntime.*` (objetivo, coger, soltar, lanzar, puertas), `ThrowCharge.h` (tiempos y velocidades) |
 | `gameplay/hirity/` | `HiritiRuntime.*`, `HiritiDirector.*` (diálogos, caras, tutorial; compartido con Quest), `HiritiAnimation.h` (mirada, seguimiento, reaparición), `HiritiAudioTimer.h`, `HiritiSoundVolume.h` |
 | `scene/` | `SceneLoader.*` (JSON → datos), `SceneRuntime.*` (carga transaccional), `escena.*` (dibujo VGI), `objLoader.*` |
@@ -250,6 +252,9 @@ compatibilidad. Los cambios visuales no pasan por la red. Más en
   solo el host puede editar. [../EDITOR_PAREDES_PUERTAS.md](../EDITOR_PAREDES_PUERTAS.md).
 - **Escenas:** `assets/scenes/*.json` (`objects`, `animated`, `architecture`, `playerSpawn`,
   `indirectLighting`). La carga es transaccional.
+- **Diagnóstico de carga (Debug):** la ventana ImGui «Diagnostico de carga» y los logs `[LoadDiag]` muestran
+  tiempos por escena/variante de Hirity, reutilización OBJ, solicitudes/aciertos/cargas OBJ/MTL y memoria
+  estimada con mipmaps. La estimación no mide memoria GPU; no se compila en Release.
 - **Audio:** `AudioManager::playOneShot` devuelve un identificador; `isPlaying`, `playbackCursorSeconds` y
   `stopOneShot` actúan sobre él. El audio no se detiene en pausa.
 - **Subtítulos:** `SubtitleManager` recibe cada reproducción real y muestra la de mayor prioridad mientras

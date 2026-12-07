@@ -1,5 +1,6 @@
 #include "QuestSceneRenderer.h"
 #include "src/physics/PhysicsScene.h"
+#include "src/scene/ObjTextureOrientation.h"
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/SceneLightUniforms.h"
 #include "src/rendering/HirityGaze.h"
@@ -303,9 +304,7 @@ bool LoadObj(const std::filesystem::path& path, ObjModel& model, std::string& er
 			glm::vec2 value{};
 
 			if (stream >> value.x >> value.y) {
-				// Match desktop OBJ texture orientation.
-				value.y = 1.0f - value.y;
-				uvs.push_back(value);
+				uvs.push_back(scene::ObjUvForOpenGL(value));
 			}
 		}
 		else if (command == "mtllib") {

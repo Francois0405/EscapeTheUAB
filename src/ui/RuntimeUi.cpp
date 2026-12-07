@@ -15,9 +15,13 @@
 
 #include "src/audio/AudioManager.h"
 #include "src/gameplay/player/FpsMovement.h"
+#include "src/gameplay/sanity/Sanity.h"
+#include "src/gameplay/sanity/SanityEffects.h"
+#include "src/ui/SanityOverlay.h"
 #include "src/physics/PhysicsScene.h"
 #include "src/ui/RuntimeUiLogic.h"
 #include "src/ui/UiScale.h"
+#include "src/platform/SystemUsageMetrics.h"
 #include "src/audio/SubtitleManager.h"
 #include "src/rendering/RetroSettings.h"
 
@@ -26,6 +30,21 @@ namespace runtimeui
 namespace
 {
 float uiScale = 1.0f;
+platform::SystemUsageSampler systemUsageSampler;
+
+const char* GetGpuRendererName()
+{
+	static const std::string renderer = []
+	{
+		const GLubyte* value = glGetString(GL_RENDERER);
+		if (value == nullptr || *value == '\0') return std::string("GPU");
+		std::string name(reinterpret_cast<const char*>(value));
+		const std::size_t suffix = name.find("/PCIe");
+		if (suffix != std::string::npos) name.erase(suffix);
+		return name;
+	}();
+	return renderer.c_str();
+}
 
 // Barra de estamina: se dibuja en la lista de primer plano de ImGui (no es una ventana: no recibe raton ni toma el foco).
 // Aparece al correr o mientras no esta llena y se desvanece sola. Solo se ve en la ventana, nunca dentro del visor VR.
@@ -53,6 +72,51 @@ void DrawStaminaBar(const HudContext& context)
 		std::snprintf(texto, sizeof(texto), "%d%%", static_cast<int>(playerMovement.StaminaFraction() * 100.0f + 0.5f));
 		dl->AddText(ImVec2(x0 + ancho + 8 * escala, y0 - 4 * escala), IM_COL32(230, 230, 220, static_cast<int>(200 * a)), texto);
 	}
+}
+
+// Tinte rojo por baja cordura: rectangulo a pantalla completa en la lista de fondo de ImGui (bajo el HUD y los
+// menus, sobre la escena ya compuesta). Funciona con o sin efectos retro. Alfa 0 con cordura plena.
+void DrawSanityTint(const HudContext& context)
+{
+	if (!context.isFpsMode() || context.isEditorActive()) return;
+	const float alfa = context.sanitySystem.TintAlpha();
+	if (alfa <= 0.001f) return;
+	const ImGuiIO& io = ImGui::GetIO();
+	ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), io.DisplaySize,
+		IM_COL32(170, 0, 8, static_cast<int>(std::clamp(alfa, 0.0f, 1.0f) * 255.0f + 0.5f)));
+}
+
+void DrawSanityEffects(const HudContext& context)
+{
+	if (!context.isFpsMode() || context.isEditorActive()) return;
+	DrawSanityOverlay(context.sanityEffects, uiScale);
+}
+
+// Barra de cordura abajo a la derecha, anclada al borde de la ventana y escalada con uiScale.
+// Se encoge de derecha a izquierda y cambia de color de forma continua (rosa -> magenta -> rojo).
+void DrawSanityBar(const HudContext& context)
+{
+	if (!context.isFpsMode() || context.isEditorActive()) return;
+	const ImGuiIO& io = ImGui::GetIO();
+	if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
+	const float escala = uiScale;
+	const float margen = 24.0f * escala;
+	const float ancho = std::min(220.0f * escala, io.DisplaySize.x * 0.35f), alto = 14.0f * escala;
+	const float x1 = io.DisplaySize.x - margen, x0 = x1 - ancho;
+	const float y1 = io.DisplaySize.y - margen, y0 = y1 - alto;
+	const float fraccion = context.sanitySystem.Fraction();
+	const sanity::Color c = sanity::BarColor(fraccion);
+	const auto canal = [](float v) { return static_cast<int>(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+	ImDrawList* dl = ImGui::GetForegroundDrawList();
+	dl->AddRectFilled(ImVec2(x0 - 2 * escala, y0 - 2 * escala), ImVec2(x1 + 2 * escala, y1 + 2 * escala),
+		IM_COL32(10, 10, 10, 170), 3.0f * escala);
+	if (fraccion > 0.0f)
+		dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x0 + ancho * fraccion, y1),
+			IM_COL32(canal(c.r), canal(c.g), canal(c.b), 235), 2.0f * escala);
+	char texto[24];
+	std::snprintf(texto, sizeof(texto), "CORDURA %d%%", static_cast<int>(fraccion * 100.0f + 0.5f));
+	const ImVec2 tam = ImGui::CalcTextSize(texto);
+	dl->AddText(ImVec2(x1 - tam.x, y0 - tam.y - 5 * escala), IM_COL32(canal(c.r), canal(c.g), canal(c.b), 230), texto);
 }
 
 void DrawInteractionHud(const HudContext& context)
@@ -295,7 +359,10 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	// 1. La barra de estamina solo se dibuja mientras juegas
 	if (context.menu.state == GAME_STATE_PLAYING)
 	{
+		DrawSanityTint(context.hud);
+		DrawSanityEffects(context.hud);
 		DrawStaminaBar(context.hud);
+		DrawSanityBar(context.hud);
 		DrawInteractionHud(context.hud);
 	}
 
@@ -318,24 +385,66 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	}
 
 	if (context.menu.state == GAME_STATE_PLAYING) context.drawLegacyWindows();
+	#ifdef ENTORNVGI_DEBUG_UI
 	if (context.menu.state == GAME_STATE_PLAYING && context.hud.isFpsMode() && context.showDebugPanels)
 		DrawDebugPanels(context.debug);
+	#endif
 
 	context.drawEditor(static_cast<int>(ImGui::GetIO().DisplaySize.x), static_cast<int>(ImGui::GetIO().DisplaySize.y));
 
-	if (context.hud.isFpsMode() && context.showFpsCounter)
+	if (context.hud.isFpsMode() && context.fpsOverlayMode != FpsOverlayMode::Off)
 	{
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		const bool advanced = context.fpsOverlayMode == FpsOverlayMode::Advanced;
+		const platform::SystemUsageSnapshot* usage =
+			advanced ? &systemUsageSampler.Update() : nullptr;
 		ImGui::SetNextWindowPos(
-			ImVec2(viewport->Pos.x + viewport->Size.x - 12.0f, viewport->Pos.y + 12.0f),
+			ImVec2(viewport->WorkPos.x + viewport->WorkSize.x - 12.0f,
+				viewport->WorkPos.y + 12.0f),
 			ImGuiCond_Always, ImVec2(1.0f, 0.0f));
-		ImGui::SetNextWindowBgAlpha(0.7f);
 		const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
 			ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
 			ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs;
-		if (ImGui::Begin("FPS Overlay", nullptr, flags))
-			ImGui::Text("FPS: %.0f", ImGui::GetIO().Framerate);
+		ImGui::SetNextWindowBgAlpha(0.90f);
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(20, 23, 27, 255));
+		ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(175, 185, 195, 190));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 9.0f));
+		if (ImGui::Begin("Performance Overlay", nullptr, flags))
+		{
+			const std::string& detectedCpuName = systemUsageSampler.ProcessorName();
+			const char* cpuName = detectedCpuName == "CPU" ? "N/D" : detectedCpuName.c_str();
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(245, 248, 252, 255));
+			ImGui::Text("CPU (%s)", cpuName);
+			ImGui::PopStyleColor();
+			ImGui::SameLine();
+			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 224, 145, 255));
+			ImGui::Text("%.0f FPS", ImGui::GetIO().Framerate);
+			ImGui::PopStyleColor();
+			if (advanced)
+			{
+				ImGui::Separator();
+				ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(235, 239, 244, 255));
+				if (usage->cpuAvailable)
+					ImGui::Text("CPU (%s): %.0f%%", cpuName, usage->cpuPercent);
+				else
+					ImGui::Text("CPU (%s): N/D", cpuName);
+				if (usage->gpuAvailable) ImGui::Text("GPU (%s): %.0f%%", GetGpuRendererName(), usage->gpuPercent);
+				else ImGui::Text("GPU (%s): N/D", GetGpuRendererName());
+				if (usage->memoryAvailable)
+				{
+					constexpr double bytesPerGb = 1024.0 * 1024.0 * 1024.0;
+					ImGui::Text("RAM: %.1f / %.1f GB (%.0f%%)",
+						static_cast<double>(usage->memoryUsedBytes) / bytesPerGb,
+						static_cast<double>(usage->memoryTotalBytes) / bytesPerGb,
+						usage->memoryPercent);
+				}
+				else ImGui::TextUnformatted("RAM: N/D");
+				ImGui::PopStyleColor();
+			}
+		}
 		ImGui::End();
+		ImGui::PopStyleVar();
+		ImGui::PopStyleColor(2);
 	}
 
 	// Rendering ImGui Menus (src/app submits the draw data after the PS1 scene pass).
@@ -347,4 +456,3 @@ bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible)
 	return HandleCinematicMenuEscape(state, multiplayerPanelVisible);
 }
 }
-

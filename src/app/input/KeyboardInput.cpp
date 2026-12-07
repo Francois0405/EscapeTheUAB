@@ -131,11 +131,24 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		syncFpsCursor(window);
 		return;
 	}
+	#ifdef ENTORNVGI_DEBUG_UI
 	if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
 	{
 		showDebugPanels = !showDebugPanels;
-		if (showDebugPanels) show_EntornVGI_window = true;
 		syncFpsCursor(window);
+		return;
+	}
+	if (key == GLFW_KEY_F2 && action == GLFW_PRESS)
+	{
+		stereoTestMode = !stereoTestMode;
+		std::cout << "Vista estereoscopica de prueba: " << (stereoTestMode ? "ON" : "OFF") << std::endl;
+		return;
+	}
+	#endif
+	if (key == GLFW_KEY_F9 && action == GLFW_PRESS && mods == 0 &&
+		!io.WantTextInput && !io.WantCaptureKeyboard && !io.WantCaptureMouse)
+	{
+		fpsOverlayMode = runtimeui::NextFpsOverlayMode(fpsOverlayMode);
 		return;
 	}
 	// Mantener E carga el lanzamiento; soltarla lanza el objeto sujeto.
@@ -196,13 +209,6 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 	if (key == GLFW_KEY_F3 && action == GLFW_PRESS)
 	{
 		toggleOpenXr();
-		return;
-	}
-	// F2: alternar la vista estereoscópica de prueba (dos ojos en pantalla partida).
-	if (key == GLFW_KEY_F2 && action == GLFW_PRESS)
-	{
-		stereoTestMode = !stereoTestMode;
-		std::cout << "Vista estereoscopica de prueba: " << (stereoTestMode ? "ON" : "OFF") << std::endl;
 		return;
 	}
 	if (fpsPaused || !windowFocused) return;

@@ -74,7 +74,7 @@ if(ANDROID)
 	target_link_libraries(EntornVGI_interaction_queries PUBLIC EntornVGI_physics)
 	target_compile_features(EntornVGI_interaction_queries PUBLIC cxx_std_20)
 	add_library(EntornVGI_sliding_puzzle STATIC
-		"${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/SlidingPuzzle.cpp"
+		"${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp"
 		"${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp"
 	)
 	target_include_directories(EntornVGI_sliding_puzzle PUBLIC "${PROJECT_SOURCE_DIR}")
@@ -132,6 +132,7 @@ if(ANDROID)
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestAssets.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestSceneRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/PlatformPaths.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/SystemUsageMetrics.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/Sha256.cpp"
 		"${ANDROID_NATIVE_APP_GLUE_DIR}/android_native_app_glue.c"
 	)
