@@ -70,7 +70,6 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="$(VcpkgInstalledDir)$(VcpkgTriplet)\include\stb_vorbis.c" />
     <ClCompile Include="..\src\animation\GlbAnimatedObjects.cpp" />
     <ClCompile Include="..\src\app\adapters\GrabTrace.cpp" />
     <ClCompile Include="..\src\app\adapters\GraphicsAdapters.cpp" />
@@ -135,6 +134,7 @@
     <ClCompile Include="..\src\physics\ColliderDrawing.cpp" />
     <ClCompile Include="..\src\physics\PhysicsScene.cpp" />
     <ClCompile Include="..\src\physics\PhysicsWorld.cpp" />
+    <ClCompile Include="..\src\platform\SystemUsageMetrics.cpp" />
     <ClCompile Include="..\src\rendering\GlbDrawing.cpp" />
     <ClCompile Include="..\src\rendering\GlbModel.cpp" />
     <ClCompile Include="..\src\rendering\glut_geometry.cpp" />
@@ -152,15 +152,24 @@
     <ClCompile Include="..\src\rendering\shader.cpp" />
     <ClCompile Include="..\src\rendering\visualitzacio.cpp" />
     <ClCompile Include="..\src\scene\escena.cpp" />
+    <ClCompile Include="..\src\scene\HirityFaceModelLoader.cpp" />
     <ClCompile Include="..\src\scene\objLoader.cpp" />
     <ClCompile Include="..\src\scene\SceneLoader.cpp" />
     <ClCompile Include="..\src\scene\SceneRuntime.cpp" />
     <ClCompile Include="..\src\ui\CinematicMenu.cpp" />
+    <ClCompile Include="..\src\ui\DebugPanelDiagnostics.cpp" />
+    <ClCompile Include="..\src\ui\DebugPanelGameplay.cpp" />
+    <ClCompile Include="..\src\ui\DebugPanelGeneral.cpp" />
+    <ClCompile Include="..\src\ui\DebugPanelGraphics.cpp" />
+    <ClCompile Include="..\src\ui\DebugPanelPhysics.cpp" />
     <ClCompile Include="..\src\ui\DebugPanels.cpp" />
+    <ClCompile Include="..\src\ui\DebugPanelScene.cpp" />
+    <ClCompile Include="..\src\ui\DebugPanelTools.cpp" />
     <ClCompile Include="..\src\ui\NetworkPanels.cpp" />
     <ClCompile Include="..\src\ui\RuntimeUi.cpp" />
     <ClCompile Include="..\src\ui\SanityOverlay.cpp" />
     <ClCompile Include="..\src\ui\StatusBar.cpp" />
+    <ClCompile Include="..\src\ui\StudioPanels.cpp" />
     <ClCompile Include="..\src\vr\OpenXRManager.cpp" />
     <ClCompile Include="..\third_party\imgui\imgui.cpp" />
     <ClCompile Include="..\third_party\imgui\imgui_demo.cpp" />
@@ -170,14 +179,19 @@
     <ClCompile Include="..\third_party\imgui\imgui_tables.cpp" />
     <ClCompile Include="..\third_party\imgui\imgui_widgets.cpp" />
     <ClCompile Include="..\third_party\imguizmo\ImGuizmo.cpp" />
+    <ClCompile Include="..\third_party\imguizmo\ImSequencer.cpp" />
+    <ClCompile Include="..\third_party\implot\implot.cpp" />
+    <ClCompile Include="..\third_party\implot\implot_items.cpp" />
     <ClCompile Include="..\third_party\SOIL2\src\image_array.c" />
     <ClCompile Include="..\third_party\SOIL2\src\image_DXT.c" />
     <ClCompile Include="..\third_party\SOIL2\src\image_helper.c" />
     <ClCompile Include="..\third_party\SOIL2\src\SOIL2.c" />
     <ClCompile Include="..\third_party\SOIL2\src\wfETC.c" />
+    <ClCompile Include="..\third_party\stb_compat\stb_vorbis_impl.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\animation\DoorAnimation.h" />
+    <ClInclude Include="..\src\animation\EditorClip.h" />
     <ClInclude Include="..\src\animation\GlbAnimatedObjects.h" />
     <ClInclude Include="..\src\animation\GlbAnimation.h" />
     <ClInclude Include="..\src\app\adapters\GrabTrace.h" />
@@ -214,6 +228,8 @@
     <ClInclude Include="..\src\app\WindowCallbacks.h" />
     <ClInclude Include="..\src\app\WorkingDirectory.h" />
     <ClInclude Include="..\src\audio\AudioManager.h" />
+    <ClInclude Include="..\src\audio\EditorAudioSettings.h" />
+    <ClInclude Include="..\src\audio\EnvironmentAudio.h" />
     <ClInclude Include="..\src\audio\SubtitleManager.h" />
     <ClInclude Include="..\src\diagnostics\GrabDiagnostics.h" />
     <ClInclude Include="..\src\editor\EditorCamera.h" />
@@ -224,6 +240,8 @@
     <ClInclude Include="..\src\editor\SceneEditor.h" />
     <ClInclude Include="..\src\editor\SceneHistory.h" />
     <ClInclude Include="..\src\editor\SceneSerializer.h" />
+    <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzle.h" />
+    <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzleObj.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiAnimation.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiAudioTimer.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiDirector.h" />
@@ -233,12 +251,15 @@
     <ClInclude Include="..\src\gameplay\interaction\InteractionRuntime.h" />
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h" />
     <ClInclude Include="..\src\gameplay\interaction\Tutorial.h" />
+    <ClInclude Include="..\src\gameplay\intro\IntroSequence.h" />
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h" />
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h" />
     <ClInclude Include="..\src\gameplay\player\Teleport.h" />
     <ClInclude Include="..\src\gameplay\player\VrMovement.h" />
+    <ClInclude Include="..\src\gameplay\run\RunClock.h" />
     <ClInclude Include="..\src\gameplay\sanity\Sanity.h" />
     <ClInclude Include="..\src\gameplay\sanity\SanityEffects.h" />
+    <ClInclude Include="..\src\gameplay\slidingPuzzle\PuzzleReward.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.h" />
     <ClInclude Include="..\src\legacy_vgi\constants.h" />
@@ -275,11 +296,15 @@
     <ClInclude Include="..\src\platform\android\QuestAvatarRenderer.h" />
     <ClInclude Include="..\src\platform\android\QuestHandRenderer.h" />
     <ClInclude Include="..\src\platform\android\QuestHud.h" />
+    <ClInclude Include="..\src\platform\android\QuestObjParsing.h" />
     <ClInclude Include="..\src\platform\android\QuestPerf.h" />
     <ClInclude Include="..\src\platform\android\QuestSceneRenderer.h" />
     <ClInclude Include="..\src\platform\android\Sha256.h" />
     <ClInclude Include="..\src\platform\file_dialog_compat.h" />
     <ClInclude Include="..\src\platform\platform_compat.h" />
+    <ClInclude Include="..\src\platform\SystemUsageMetrics.h" />
+    <ClInclude Include="..\src\rendering\AmbientDust.h" />
+    <ClInclude Include="..\src\rendering\FlashlightShadow.h" />
     <ClInclude Include="..\src\rendering\FrustumCulling.h" />
     <ClInclude Include="..\src\rendering\GlbDrawing.h" />
     <ClInclude Include="..\src\rendering\GlbModel.h" />
@@ -291,6 +316,7 @@
     <ClInclude Include="..\src\rendering\LegacyVgiSceneRenderer.h" />
     <ClInclude Include="..\src\rendering\LegacyVgiViewControls.h" />
     <ClInclude Include="..\src\rendering\material.h" />
+    <ClInclude Include="..\src\rendering\NightApparition.h" />
     <ClInclude Include="..\src\rendering\ObjMeshOptimization.h" />
     <ClInclude Include="..\src\rendering\PhongOccluders.h" />
     <ClInclude Include="..\src\rendering\Ps1Framebuffer.h" />
@@ -302,17 +328,27 @@
     <ClInclude Include="..\src\rendering\RuntimeRenderer.h" />
     <ClInclude Include="..\src\rendering\SceneLightUniforms.h" />
     <ClInclude Include="..\src\rendering\shader.h" />
+    <ClInclude Include="..\src\rendering\TextureFallback.h" />
     <ClInclude Include="..\src\rendering\UniformCache.h" />
     <ClInclude Include="..\src\rendering\visualitzacio.h" />
+    <ClInclude Include="..\src\rendering\WindowGlassPass.h" />
     <ClInclude Include="..\src\scene\escena.h" />
+    <ClInclude Include="..\src\scene\HirityFaceModelLoader.h" />
+    <ClInclude Include="..\src\scene\LoadDiagnostics.h" />
     <ClInclude Include="..\src\scene\objLoader.h" />
+    <ClInclude Include="..\src\scene\ObjTextureCache.h" />
+    <ClInclude Include="..\src\scene\ObjTextureOrientation.h" />
     <ClInclude Include="..\src\scene\SceneLoader.h" />
     <ClInclude Include="..\src\scene\SceneRuntime.h" />
     <ClInclude Include="..\src\ui\CinematicMenu.h" />
+    <ClInclude Include="..\src\ui\DebugPanelsInternal.h" />
+    <ClInclude Include="..\src\ui\FpsOverlay.h" />
+    <ClInclude Include="..\src\ui\RunResultScreen.h" />
     <ClInclude Include="..\src\ui\RuntimeUi.h" />
     <ClInclude Include="..\src\ui\RuntimeUiLogic.h" />
     <ClInclude Include="..\src\ui\SanityOverlay.h" />
     <ClInclude Include="..\src\ui\StatusBar.h" />
+    <ClInclude Include="..\src\ui\StudioPanels.h" />
     <ClInclude Include="..\src\ui\UiScale.h" />
     <ClInclude Include="..\src\vr\OpenXRManager.h" />
     <ClInclude Include="..\src\vr\StereoView.h" />
@@ -320,6 +356,7 @@
     <ClInclude Include="..\src\vr\VrMenuModel.h" />
     <ClInclude Include="..\src\vr\VrSpaceTransforms.h" />
     <ClInclude Include="..\src\vr\VrView.h" />
+    <ClInclude Include="..\src\vr\VrWatch.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Import Project="$(VcpkgDirectory)\scripts\buildsystems\msbuild\vcpkg.targets" Condition="Exists('$(VcpkgDirectory)\scripts\buildsystems\msbuild\vcpkg.targets')" />

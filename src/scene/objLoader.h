@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <glm/vec3.hpp>
 
 // M�xima mida vector VAOList
 #define MAX_SIZE_VAOLIST 125
@@ -99,7 +100,15 @@ class OBJLOADER_CLASS_DECL COBJModel
 	void DrawShadowDepth(); // opaque geometry only; shader and model matrix supplied by caller
 	bool HasWindowGlass() const;
 	void SetWindowGlassPass(bool enabled) { windowGlassPass = enabled; }
-	void SetInstanceMaterialOverride(GLuint textureId, float shininess) { instanceTextureOverride = textureId; instanceShininessOverride = shininess; }
+	void SetInstanceMaterialOverride(GLuint textureId, float shininess,
+		const glm::vec3& tint = glm::vec3(1.0f))
+	{
+		instanceTextureOverride = textureId;
+		instanceShininessOverride = shininess;
+		instanceMaterialTint[0] = tint.r;
+		instanceMaterialTint[1] = tint.g;
+		instanceMaterialTint[2] = tint.b;
+	}
 	bool GetLocalBounds(Vector3D& minimum, Vector3D& maximum) const { if (!hasBounds) return false; minimum = boundsMin; maximum = boundsMax; return true; }
 
 private:
@@ -132,6 +141,7 @@ private:
 	bool windowGlassPass = false;
 	GLuint instanceTextureOverride = 0;
 	float instanceShininessOverride = -1.0f;
+	float instanceMaterialTint[3] = { 1.0f, 1.0f, 1.0f };
 	Vector3D boundsMin{}, boundsMax{};
 	bool hasBounds = false;
 

@@ -14,9 +14,12 @@
     <Filter Include="src\diagnostics" />
     <Filter Include="src\editor" />
     <Filter Include="src\gameplay" />
+    <Filter Include="src\gameplay\chemicalPuzzle" />
     <Filter Include="src\gameplay\hirity" />
     <Filter Include="src\gameplay\interaction" />
+    <Filter Include="src\gameplay\intro" />
     <Filter Include="src\gameplay\player" />
+    <Filter Include="src\gameplay\run" />
     <Filter Include="src\gameplay\sanity" />
     <Filter Include="src\gameplay\slidingPuzzle" />
     <Filter Include="src\legacy_vgi" />
@@ -38,12 +41,10 @@
     <Filter Include="third_party\SOIL2\src" />
     <Filter Include="third_party\imgui" />
     <Filter Include="third_party\imguizmo" />
-    <Filter Include="vcpkg" />
+    <Filter Include="third_party\implot" />
+    <Filter Include="third_party\stb_compat" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="$(VcpkgInstalledDir)$(VcpkgTriplet)\include\stb_vorbis.c">
-      <Filter>vcpkg</Filter>
-    </ClCompile>
     <ClCompile Include="..\src\animation\GlbAnimatedObjects.cpp">
       <Filter>src\animation</Filter>
     </ClCompile>
@@ -236,6 +237,9 @@
     <ClCompile Include="..\src\physics\PhysicsWorld.cpp">
       <Filter>src\physics</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\platform\SystemUsageMetrics.cpp">
+      <Filter>src\platform</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\rendering\GlbDrawing.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
@@ -287,6 +291,9 @@
     <ClCompile Include="..\src\scene\escena.cpp">
       <Filter>src\scene</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\scene\HirityFaceModelLoader.cpp">
+      <Filter>src\scene</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\scene\objLoader.cpp">
       <Filter>src\scene</Filter>
     </ClCompile>
@@ -299,7 +306,28 @@
     <ClCompile Include="..\src\ui\CinematicMenu.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\ui\DebugPanelDiagnostics.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\ui\DebugPanelGameplay.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\ui\DebugPanelGeneral.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\ui\DebugPanelGraphics.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\ui\DebugPanelPhysics.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\ui\DebugPanels.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\ui\DebugPanelScene.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\ui\DebugPanelTools.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
     <ClCompile Include="..\src\ui\NetworkPanels.cpp">
@@ -312,6 +340,9 @@
       <Filter>src\ui</Filter>
     </ClCompile>
     <ClCompile Include="..\src\ui\StatusBar.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\ui\StudioPanels.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
     <ClCompile Include="..\src\vr\OpenXRManager.cpp">
@@ -341,6 +372,15 @@
     <ClCompile Include="..\third_party\imguizmo\ImGuizmo.cpp">
       <Filter>third_party\imguizmo</Filter>
     </ClCompile>
+    <ClCompile Include="..\third_party\imguizmo\ImSequencer.cpp">
+      <Filter>third_party\imguizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\implot\implot.cpp">
+      <Filter>third_party\implot</Filter>
+    </ClCompile>
+    <ClCompile Include="..\third_party\implot\implot_items.cpp">
+      <Filter>third_party\implot</Filter>
+    </ClCompile>
     <ClCompile Include="..\third_party\SOIL2\src\image_array.c">
       <Filter>third_party\SOIL2\src</Filter>
     </ClCompile>
@@ -356,7 +396,13 @@
     <ClCompile Include="..\third_party\SOIL2\src\wfETC.c">
       <Filter>third_party\SOIL2\src</Filter>
     </ClCompile>
+    <ClCompile Include="..\third_party\stb_compat\stb_vorbis_impl.c">
+      <Filter>third_party\stb_compat</Filter>
+    </ClCompile>
     <ClInclude Include="..\src\animation\DoorAnimation.h">
+      <Filter>src\animation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\animation\EditorClip.h">
       <Filter>src\animation</Filter>
     </ClInclude>
     <ClInclude Include="..\src\animation\GlbAnimatedObjects.h">
@@ -467,6 +513,12 @@
     <ClInclude Include="..\src\audio\AudioManager.h">
       <Filter>src\audio</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\audio\EditorAudioSettings.h">
+      <Filter>src\audio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\audio\EnvironmentAudio.h">
+      <Filter>src\audio</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\audio\SubtitleManager.h">
       <Filter>src\audio</Filter>
     </ClInclude>
@@ -497,6 +549,12 @@
     <ClInclude Include="..\src\editor\SceneSerializer.h">
       <Filter>src\editor</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzle.h">
+      <Filter>src\gameplay\chemicalPuzzle</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzleObj.h">
+      <Filter>src\gameplay\chemicalPuzzle</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\hirity\HiritiAnimation.h">
       <Filter>src\gameplay\hirity</Filter>
     </ClInclude>
@@ -524,6 +582,9 @@
     <ClInclude Include="..\src\gameplay\interaction\Tutorial.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\intro\IntroSequence.h">
+      <Filter>src\gameplay\intro</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h">
       <Filter>src\gameplay\player</Filter>
     </ClInclude>
@@ -536,11 +597,17 @@
     <ClInclude Include="..\src\gameplay\player\VrMovement.h">
       <Filter>src\gameplay\player</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\run\RunClock.h">
+      <Filter>src\gameplay\run</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\sanity\Sanity.h">
       <Filter>src\gameplay\sanity</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\sanity\SanityEffects.h">
       <Filter>src\gameplay\sanity</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\slidingPuzzle\PuzzleReward.h">
+      <Filter>src\gameplay\slidingPuzzle</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h">
       <Filter>src\gameplay\slidingPuzzle</Filter>
@@ -650,6 +717,9 @@
     <ClInclude Include="..\src\platform\android\QuestHud.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestObjParsing.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\platform\android\QuestPerf.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
@@ -664,6 +734,15 @@
     </ClInclude>
     <ClInclude Include="..\src\platform\platform_compat.h">
       <Filter>src\platform</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\SystemUsageMetrics.h">
+      <Filter>src\platform</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\AmbientDust.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\FlashlightShadow.h">
+      <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\FrustumCulling.h">
       <Filter>src\rendering</Filter>
@@ -696,6 +775,9 @@
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\material.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\NightApparition.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\ObjMeshOptimization.h">
@@ -731,16 +813,34 @@
     <ClInclude Include="..\src\rendering\shader.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\TextureFallback.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\UniformCache.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\visualitzacio.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\WindowGlassPass.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\scene\escena.h">
       <Filter>src\scene</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\scene\HirityFaceModelLoader.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\scene\LoadDiagnostics.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\scene\objLoader.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\scene\ObjTextureCache.h">
+      <Filter>src\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\scene\ObjTextureOrientation.h">
       <Filter>src\scene</Filter>
     </ClInclude>
     <ClInclude Include="..\src\scene\SceneLoader.h">
@@ -750,6 +850,15 @@
       <Filter>src\scene</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\CinematicMenu.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\DebugPanelsInternal.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\FpsOverlay.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\RunResultScreen.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\RuntimeUi.h">
@@ -762,6 +871,9 @@
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\StatusBar.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\StudioPanels.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\UiScale.h">
@@ -783,6 +895,9 @@
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\VrView.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrWatch.h">
       <Filter>src\vr</Filter>
     </ClInclude>
   </ItemGroup>

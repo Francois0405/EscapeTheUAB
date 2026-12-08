@@ -193,9 +193,9 @@ namespace physics
 		// Solo se sujeta un objeto a la vez (una mano). Al soltar, recupera la gravedad.
 
 		// Primer cuerpo (estático, cinemático o dinámico; el jugador no) que toca el rayo dentro de
-		// 'alcance' metros, o CuerpoInvalido. Sirve para saber qué se está mirando.
+		// 'alcance' metros, o CuerpoInvalido. Sirve para saber qué se está mirando; puede ignorar un cuerpo.
 		IdCuerpo BodyAtRayEnd(const glm::vec3& origen, const glm::vec3& direccion, float alcance,
-			float* distanciaImpacto = nullptr) const;
+			float* distanciaImpacto = nullptr, IdCuerpo ignorar = CuerpoInvalido) const;
 		float ObstacleDistanceOnRay(const glm::vec3& origen, const glm::vec3& direccion,
 			float alcance, IdCuerpo ignorar = CuerpoInvalido) const;
 

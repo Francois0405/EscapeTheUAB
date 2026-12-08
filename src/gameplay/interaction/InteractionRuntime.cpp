@@ -6,6 +6,76 @@
 
 namespace game::interaction
 {
+	namespace
+	{
+		bool HeldObjectAimedAtGlassware(const InteractionContext& context, int& glasswareIndex)
+		{
+			if (context.session.IsActive() || !context.chemicalPuzzle ||
+				!context.physicsScene || !context.physicsScene->HasGrab()) return false;
+
+			glm::vec3 origin, direction;
+			context.lookRay(origin, direction);
+			const physics::IdCuerpo body = context.physicsWorld.BodyAtRayEnd(origin, direction,
+				std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION),
+				nullptr, context.physicsWorld.HeldBody());
+			glasswareIndex = context.physicsScene->IndexObjectOfBody(body);
+			return context.chemicalPuzzle->esVasoPrincipal(glasswareIndex);
+		}
+
+		bool HeldChemicalAimedAtGlassware(const InteractionContext& context,
+			int& bottleIndex, int& glasswareIndex, int& chemicalIndex)
+		{
+			if (!context.chemicalPuzzle || !context.physicsScene || !context.physicsScene->HasGrab())
+				return false;
+			bottleIndex = context.physicsScene->GrabbedObject();
+			chemicalIndex = context.chemicalPuzzle->indiceQuimicoDeObjeto(bottleIndex);
+			return chemicalIndex >= 0 && HeldObjectAimedAtGlassware(context, glasswareIndex);
+		}
+
+		std::string ChemicalPourPrompt(const ChemicalPuzzleObj& puzzle, int chemicalIndex)
+		{
+			std::string prompt = "[E] Verter color " + std::to_string(chemicalIndex + 1) + " | Mezcla:";
+			const auto& amounts = puzzle.puzzle().getActuales();
+			for (int i = 0; i < ChemicalPuzzle::NUM_QUIMICOS; ++i)
+				prompt += " " + std::to_string(amounts[static_cast<std::size_t>(i)]);
+			return prompt;
+		}
+
+		std::string ChemicalValidationPrompt(const ChemicalPuzzleObj& puzzle)
+		{
+			switch (puzzle.resultadoValidacion()) {
+			case ChemicalPuzzleObj::ResultadoValidacion::Correcto:
+				return "Solución correcta";
+			case ChemicalPuzzleObj::ResultadoValidacion::Incorrecto:
+				return "Solución incorrecta. Mezcla reiniciada";
+			case ChemicalPuzzleObj::ResultadoValidacion::Ninguno:
+				return "[E] Comprobar mezcla";
+			}
+			return "[E] Comprobar mezcla";
+		}
+
+		bool TryPourHeldChemical(const InteractionContext& context)
+		{
+			int bottleIndex = -1, glasswareIndex = -1, chemicalIndex = -1;
+			return HeldChemicalAimedAtGlassware(context, bottleIndex, glasswareIndex, chemicalIndex) &&
+				context.chemicalPuzzle->verterDesdeFrascoObjeto(bottleIndex);
+		}
+
+		bool TryValidateHeldObjectAtGlassware(const InteractionContext& context)
+		{
+			if (!context.chemicalPuzzle || !context.physicsScene || !context.physicsScene->HasGrab())
+				return false;
+			const int heldIndex = context.physicsScene->GrabbedObject();
+			if (context.chemicalPuzzle->indiceQuimicoDeObjeto(heldIndex) >= 0)
+				return false;
+			int glasswareIndex = -1;
+			if (!HeldObjectAimedAtGlassware(context, glasswareIndex))
+				return false;
+			context.chemicalPuzzle->validarMezcla();
+			return true;
+		}
+	}
+
 	bool PlayerHasGrab(const InteractionContext& context)
 	{
 		auto& physicsScene = context.physicsScene;
@@ -17,14 +87,35 @@ namespace game::interaction
 
 	InteractionTarget FindInteractionTarget(const InteractionContext& context)
 	{
-		if (PlayerHasGrab(context)) return {};
-
+		if (PlayerHasGrab(context))
+		{
+			int bottleIndex = -1, glasswareIndex = -1, chemicalIndex = -1;
+			if (HeldChemicalAimedAtGlassware(context, bottleIndex, glasswareIndex, chemicalIndex))
+				return { InteractionAction::PourChemical, glasswareIndex, nullptr, 0.0f,
+					ChemicalPourPrompt(*context.chemicalPuzzle, chemicalIndex) };
+			if (HeldObjectAimedAtGlassware(context, glasswareIndex) &&
+				context.chemicalPuzzle->indiceQuimicoDeObjeto(context.physicsScene->GrabbedObject()) < 0)
+				return { InteractionAction::ValidateChemical, glasswareIndex, nullptr, 0.0f,
+					ChemicalValidationPrompt(*context.chemicalPuzzle) };
+			return {};
+		}
 		glm::vec3 origen, direccion;
 		context.lookRay(origen, direccion);
 		const WorldTarget target = FindWorldTarget(context.sceneObjects, *context.physicsScene,
 			context.physicsWorld, context.animatedObjects, origen, direccion);
+		if (target.kind == WorldTargetKind::SceneObject) {
+			const int index = target.objectIndex;
+			if (!context.session.IsActive() && context.chemicalPuzzle &&
+				index >= 0 && index < static_cast<int>(context.sceneObjects.size()) &&
+				context.sceneObjects[static_cast<std::size_t>(index)].id == "obj_Glassware" &&
+				context.chemicalPuzzle->esVasoPrincipal(index))
+				return { InteractionAction::ValidateChemical, index, nullptr, target.distance,
+					ChemicalValidationPrompt(*context.chemicalPuzzle) };
+			return {};
+		}
 		if (target.kind == WorldTargetKind::DynamicObject) {
 			const auto& id = context.sceneObjects[target.objectIndex].id;
+			if (id == "obj_Glassware") return {};
 			const char* prompt = "[E] Coger";
 			if (game::puzzle::IsKey(id)) prompt = "[E] Recoger llave";
 			else if (id.rfind("obj_pieza", 0) == 0)
@@ -45,7 +136,7 @@ namespace game::interaction
 	{
 		context.currentTarget = {};
 		if (!allowed || !context.fpsInputActive() || context.editorActive() ||
-			context.debugPanelsVisible || context.xrSessionRunning() || PlayerHasGrab(context)) return;
+			context.debugPanelsVisible || context.xrSessionRunning()) return;
 		context.currentTarget = FindInteractionTarget(context);
 	}
 
@@ -66,6 +157,14 @@ namespace game::interaction
 			glm::vec3 origenRed, direccionRed;
 			context.lookRay(origenRed, direccionRed);
 			if (networkGame.ToggleAnimatedObject(origenRed, direccionRed, context.clockSeconds())) return;
+		}
+		if (objetivo.accion == InteractionAction::PourChemical) {
+			TryPourHeldChemical(context);
+			return;
+		}
+		if (objetivo.accion == InteractionAction::ValidateChemical) {
+			if (context.chemicalPuzzle) context.chemicalPuzzle->validarMezcla();
+			return;
 		}
 
 		if (objetivo.indiceDinamico >= 0 && objetivo.indiceDinamico < static_cast<int>(sceneObjects.size())) {
@@ -152,6 +251,8 @@ namespace game::interaction
 	void StartThrowCharge(const InteractionContext& context)
 	{
 		if (!PlayerHasGrab(context)) return;
+		if (TryPourHeldChemical(context)) return;
+		if (TryValidateHeldObjectAtGlassware(context)) return;
 		context.throwChargeActive = true;
 		context.throwChargeSeconds = 0.0f;
 	}

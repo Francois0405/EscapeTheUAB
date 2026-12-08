@@ -1379,9 +1379,13 @@ void _stdcall COBJModel::UseMaterial_ShaderID(GLuint sh_programID, Material pMat
 			pMaterial.fEmmissive[0], pMaterial.fEmmissive[1], pMaterial.fEmmissive[2], 1.0f);
 		glUniform1i(glcache::UniformLocation(sh_programID, "uMaterialEmission"), emissive ? GL_TRUE : GL_FALSE);
 
-		color[0] = pMaterial.fAmbient[0]; color[1] = pMaterial.fAmbient[1]; color[2] = pMaterial.fAmbient[2];
+		color[0] = pMaterial.fAmbient[0] * instanceMaterialTint[0];
+		color[1] = pMaterial.fAmbient[1] * instanceMaterialTint[1];
+		color[2] = pMaterial.fAmbient[2] * instanceMaterialTint[2];
 		glUniform4f(glcache::UniformLocation(sh_programID, "material.ambient"), color[0], color[1], color[2], color[3]);
-		color[0] = pMaterial.fDiffuse[0]; color[1] = pMaterial.fDiffuse[1]; color[2] = pMaterial.fDiffuse[2];
+		color[0] = pMaterial.fDiffuse[0] * instanceMaterialTint[0];
+		color[1] = pMaterial.fDiffuse[1] * instanceMaterialTint[1];
+		color[2] = pMaterial.fDiffuse[2] * instanceMaterialTint[2];
 		glUniform4f(glcache::UniformLocation(sh_programID, "material.diffuse"), color[0], color[1], color[2], color[3]);
 		color[0] = pMaterial.fSpecular[0]; color[1] = pMaterial.fSpecular[1]; color[2] = pMaterial.fSpecular[2];
 		glUniform4f(glcache::UniformLocation(sh_programID, "material.specular"), color[0], color[1], color[2], color[3]);

@@ -24,7 +24,7 @@
 namespace game::interaction
 {
 	// El valor numerico aparece en los registros de diagnostico de agarre: no reordenar.
-	enum class InteractionAction { None, PickUp, Open, Close };
+	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical };
 
 	struct InteractionTarget
 	{
@@ -32,7 +32,7 @@ namespace game::interaction
 		int indiceDinamico = -1;
 		glb::AnimatedObject* objetoAnimado = nullptr;
 		float distancia = std::numeric_limits<float>::infinity();
-		const char* texto = "";
+		std::string texto;
 	};
 
 	struct InteractionContext

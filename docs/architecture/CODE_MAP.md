@@ -77,6 +77,7 @@ Resto de `app/`: `input/` (`KeyboardInput`, `MouseInput`, `CursorCapture`), `ren
 | `gameplay/player/` | `FpsMovement.h` (velocidad, estamina, balanceo; puro), `PlayerRuntime.*` (cámara y cápsula) |
 | `gameplay/sanity/` | `Sanity.h` (degradación y efectos derivados), `SanityEffects.h` (eventos visuales temporizados) |
 | `gameplay/interaction/` | `InteractionRuntime.*` (objetivo, coger, soltar, lanzar, puertas), `ThrowCharge.h` (tiempos y velocidades) |
+| `gameplay/chemicalPuzzle/` | `chemicalPuzzle.*`, `chemicalPuzzleObj.*` (seis colores, tinte ponderado de mezcla y validación con reinicio incorrecto en `obj_Glassware`) |
 | `gameplay/hirity/` | `HiritiRuntime.*`, `HiritiDirector.*` (diálogos, caras, tutorial; compartido con Quest), `HiritiAnimation.h` (mirada, seguimiento, reaparición), `HiritiAudioTimer.h`, `HiritiSoundVolume.h` |
 | `scene/` | `SceneLoader.*` (JSON → datos), `SceneRuntime.*` (carga transaccional), `escena.*` (dibujo VGI), `objLoader.*` |
 | `physics/` | `PhysicsWorld.*` (Bullet, pimpl), `PhysicsScene.*` (puente escena ↔ cuerpos), `ColliderDrawing.*` |

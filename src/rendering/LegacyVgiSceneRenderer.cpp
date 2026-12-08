@@ -327,7 +327,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			const GLuint mapaNormal = ctx.materialNormalTexture(obj.material);
 			const float rugosidad = std::clamp(obj.material.roughness, 0.0f, 1.0f);
 			const float brilloPhong = 4.0f + std::pow(1.0f - rugosidad, 4.0f) * 124.0f;
-			model->SetInstanceMaterialOverride(texturaOverride, obj.material.presente ? brilloPhong : -1.0f);
+			model->SetInstanceMaterialOverride(texturaOverride, obj.material.presente ? brilloPhong : -1.0f,
+				obj.material.runtimeTintEnabled ? obj.material.runtimeTint : glm::vec3(1.0f));
 			glUseProgram(ctx.shader_programID);
 			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uWorldTiling"),
 				obj.material.presente ? GL_TRUE : GL_FALSE);
@@ -545,7 +546,9 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		const float rugosidad = std::clamp(objetoEnMano->material.roughness, 0.0f, 1.0f);
 		const float brilloPhong = 4.0f + std::pow(1.0f - rugosidad, 4.0f) * 124.0f;
 		modeloEnMano->SetInstanceMaterialOverride(texturaOverride,
-			objetoEnMano->material.presente ? brilloPhong : -1.0f);
+			objetoEnMano->material.presente ? brilloPhong : -1.0f,
+			objetoEnMano->material.runtimeTintEnabled
+				? objetoEnMano->material.runtimeTint : glm::vec3(1.0f));
 		glUseProgram(ctx.shader_programID);
 		glUniform1i(uWorldTiling, objetoEnMano->material.presente ? GL_TRUE : GL_FALSE);
 		glUniform2f(uWorldTileSize,

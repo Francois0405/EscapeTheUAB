@@ -1185,7 +1185,7 @@ private:
 	game::interaction::InteractionContext MakeInteractionContext()
 	{
 		return game::interaction::InteractionContext{
-			sceneRenderer_.SceneForGameplay().objetos, slidingPuzzle_.get(), physicsScene_, physicsWorld_,
+			sceneRenderer_.SceneForGameplay().objetos, slidingPuzzle_.get(), nullptr, physicsScene_, physicsWorld_,
 			networkGame_, sceneRenderer_.AnimatedSceneForGameplay(), networkDoors_, interactionTarget_,
 			throwChargeActive_, throwChargeSeconds_, interactionDebugPanels_,
 			[] { return true; },

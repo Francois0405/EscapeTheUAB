@@ -1,16 +1,16 @@
-#include "src/gameplay/chemicalPuzzle/ChemicalPuzzle.h"
+#include "src/gameplay/chemicalPuzzle/chemicalPuzzle.h"
 
 ChemicalPuzzle::ChemicalPuzzle() {
     iniciar();
 }
 
 void ChemicalPuzzle::iniciar() {
-    m_objetivo = { 2, 1, 0, 3 };
+    m_objetivo = { 2, 1, 0, 3, 0, 0 };
     vaciarVaso();
 }
 
 void ChemicalPuzzle::vaciarVaso() {
-    m_actuales = { 0, 0, 0, 0 };
+    m_actuales = { 0, 0, 0, 0, 0, 0 };
 }
 
 void ChemicalPuzzle::setObjetivo(const Dosis& objetivo) {

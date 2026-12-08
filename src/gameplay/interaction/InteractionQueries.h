@@ -10,7 +10,7 @@
 
 namespace game::interaction
 {
-	enum class WorldTargetKind { None, DynamicObject, AnimatedObject };
+	enum class WorldTargetKind { None, DynamicObject, AnimatedObject, SceneObject };
 
 	struct WorldTarget
 	{

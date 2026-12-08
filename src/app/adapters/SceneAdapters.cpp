@@ -45,6 +45,20 @@ void resetSlidingPuzzle(bool physicsAuthority)
 	}
 }
 
+void resetChemicalPuzzle(bool physicsAuthority)
+{
+	chemicalPuzzle.reset();
+	if (!physicsAuthority || !physicsScene) return;
+	const bool hasGlassware = std::any_of(sceneObjects.begin(), sceneObjects.end(),
+		[](const SceneObject& obj) { return obj.id == "obj_Glassware" && obj.puzzle.tipo == physics::PuzzleType::chem; });
+	if (!hasGlassware) return;
+	chemicalPuzzle = std::make_unique<ChemicalPuzzleObj>(sceneObjects, *physicsScene);
+	if (!chemicalPuzzle->iniciar()) {
+		std::cerr << "Error al iniciar el puzle quimico\n";
+		chemicalPuzzle.reset();
+	}
+}
+
 namespace {
 void applyEditorClips()
 {
@@ -76,6 +90,7 @@ bool loadAndApplyScene(const std::filesystem::path& ruta)
 	if (!scene::runtime::LoadAndApplyScene(sceneBindings(), ruta)) return false;
 	applyEditorClips();
 	resetSlidingPuzzle();
+	resetChemicalPuzzle();
 	return true;
 }
 
@@ -84,6 +99,7 @@ bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 	if (!scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority)) return false;
 	applyEditorClips();
 	resetSlidingPuzzle(physicsAuthority);
+	resetChemicalPuzzle(physicsAuthority);
 	return true;
 }
 

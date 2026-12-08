@@ -751,12 +751,21 @@ namespace physics
 	// ---- Agarre --------------------------------------------------------------
 
 	IdCuerpo PhysicsWorld::BodyAtRayEnd(const glm::vec3& origen, const glm::vec3& direccion, float alcance,
-		float* distanciaImpacto) const
+		float* distanciaImpacto, IdCuerpo ignorar) const
 	{
 		if (distanciaImpacto != nullptr) *distanciaImpacto = std::numeric_limits<float>::infinity();
 		if (glm::length(direccion) < 1.0e-6f) return CuerpoInvalido;
 		const glm::vec3 fin = origen + glm::normalize(direccion) * alcance;
-		btCollisionWorld::ClosestRayResultCallback resultado(ABullet(origen), ABullet(fin));
+		struct ClosestRayIgnoringBody : btCollisionWorld::ClosestRayResultCallback
+		{
+			const btCollisionObject* ignored;
+			ClosestRayIgnoringBody(const btVector3& from, const btVector3& to, const btCollisionObject* ignoredBody)
+				: ClosestRayResultCallback(from, to), ignored(ignoredBody) {}
+			bool needsCollision(btBroadphaseProxy* proxy) const override
+			{
+				return proxy->m_clientObject != ignored && ClosestRayResultCallback::needsCollision(proxy);
+			}
+		} resultado(ABullet(origen), ABullet(fin), impl->Buscar(ignorar));
 		// El jugador (grupo "Character") no cuenta: el ojo está dentro de su propia cápsula.
 		resultado.m_collisionFilterMask = btBroadphaseProxy::StaticFilter | btBroadphaseProxy::DefaultFilter;
 		impl->mundo.rayTest(ABullet(origen), ABullet(fin), resultado);

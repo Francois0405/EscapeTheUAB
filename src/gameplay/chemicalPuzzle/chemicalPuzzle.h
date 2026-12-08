@@ -4,7 +4,7 @@
 
 class ChemicalPuzzle {
 public:
-    static constexpr int NUM_QUIMICOS = 4;
+    static constexpr int NUM_QUIMICOS = 6;
 
     using Dosis = std::array<int, NUM_QUIMICOS>;
 
@@ -29,6 +29,6 @@ public:
     bool mezclaPasada() const;
 
 private:
-    Dosis m_objetivo{ 2, 1, 0, 3 };
-    Dosis m_actuales{ 0, 0, 0, 0 };
+    Dosis m_objetivo{ 2, 3, 1, 4, 2, 4 };
+    Dosis m_actuales{ 0, 0, 0, 0, 0, 0 };
 };

@@ -1,6 +1,19 @@
-#include "src/gameplay/chemicalPuzzle/ChemicalPuzzleObj.h"
+#include "src/gameplay/chemicalPuzzle/chemicalPuzzleObj.h"
 
+#include <array>
 #include <iostream>
+
+namespace
+{
+	const std::array<glm::vec3, ChemicalPuzzleObj::NUM_FRASCOS> kColoresQuimicos = {
+		glm::vec3(146.0f, 55.0f, 48.0f) / 255.0f,
+		glm::vec3(87.0f, 143.0f, 65.0f) / 255.0f,
+		glm::vec3(79.0f, 90.0f, 140.0f) / 255.0f,
+		glm::vec3(147.0f, 138.0f, 47.0f) / 255.0f,
+		glm::vec3(231.0f, 231.0f, 231.0f) / 255.0f,
+		glm::vec3(121.0f, 28.0f, 141.0f) / 255.0f
+	};
+}
 
 ChemicalPuzzleObj::ChemicalPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica)
     : m_objetosEscena(objetosEscena), m_escenaFisica(escenaFisica) {
@@ -10,11 +23,13 @@ ChemicalPuzzleObj::ChemicalPuzzleObj(std::vector<SceneObject>& objetosEscena, ph
 bool ChemicalPuzzleObj::iniciar() {
     vaciar();
     m_puzzle.iniciar();
+    m_resultadoValidacion = ResultadoValidacion::Ninguno;
 
     if (!localizarObjetos()) {
         return false;
     }
 
+    actualizarColorVaso();
     return true;
 }
 
@@ -27,11 +42,14 @@ void ChemicalPuzzleObj::vaciar() {
 
 void ChemicalPuzzleObj::vaciarVaso() {
     m_puzzle.vaciarVaso();
+    m_resultadoValidacion = ResultadoValidacion::Ninguno;
+    actualizarColorVaso();
 }
 
 bool ChemicalPuzzleObj::localizarObjetos() {
     for (int i = 0; i < static_cast<int>(m_objetosEscena.size()); ++i) {
-        if (m_objetosEscena[i].id == m_idVaso) {
+        if (m_objetosEscena[i].id == m_idVaso &&
+            m_objetosEscena[i].puzzle.tipo == physics::PuzzleType::chem) {
             m_indiceVaso = i;
             break;
         }
@@ -45,7 +63,8 @@ bool ChemicalPuzzleObj::localizarObjetos() {
     for (int q = 0; q < NUM_FRASCOS; ++q) {
         m_indicesFrascos[q] = -1;
         for (int i = 0; i < static_cast<int>(m_objetosEscena.size()); ++i) {
-            if (m_objetosEscena[i].id == m_idsFrascos[q]) {
+            if (m_objetosEscena[i].id == m_idsFrascos[q] &&
+                m_objetosEscena[i].puzzle.tipo == physics::PuzzleType::chem) {
                 m_indicesFrascos[q] = i;
                 break;
             }
@@ -69,10 +88,28 @@ bool ChemicalPuzzleObj::verterDesdeFrascoObjeto(int indiceFrascoEscena, int dosi
 }
 
 bool ChemicalPuzzleObj::verterQuimico(int indiceQuimico, int dosis) {
+    if (m_indiceVaso < 0 || !m_puzzle.anadirQuimico(indiceQuimico, dosis)) {
+        return false;
+    }
+    m_resultadoValidacion = ResultadoValidacion::Ninguno;
+    actualizarColorVaso();
+    return true;
+}
+
+bool ChemicalPuzzleObj::validarMezcla() {
     if (m_indiceVaso < 0) {
         return false;
     }
-    return m_puzzle.anadirQuimico(indiceQuimico, dosis);
+
+    if (m_puzzle.estaResuelto()) {
+        m_resultadoValidacion = ResultadoValidacion::Correcto;
+        return true;
+    }
+
+    m_puzzle.vaciarVaso();
+    actualizarColorVaso();
+    m_resultadoValidacion = ResultadoValidacion::Incorrecto;
+    return false;
 }
 
 int ChemicalPuzzleObj::indiceQuimicoDeObjeto(int indiceObjetoEscena) const {
@@ -94,6 +131,25 @@ bool ChemicalPuzzleObj::estaResuelto() const {
 
 bool ChemicalPuzzleObj::mezclaPasada() const {
     return m_puzzle.mezclaPasada();
+}
+
+void ChemicalPuzzleObj::actualizarColorVaso() {
+    SceneObject* vaso = objetoVaso();
+    if (!vaso) {
+        return;
+    }
+
+    const auto& cantidades = m_puzzle.getActuales();
+    int totalDosis = 0;
+    glm::vec3 colorMezcla(0.0f);
+    for (int i = 0; i < NUM_FRASCOS; ++i) {
+        const int cantidad = cantidades[static_cast<std::size_t>(i)];
+        totalDosis += cantidad;
+        colorMezcla += kColoresQuimicos[static_cast<std::size_t>(i)] * static_cast<float>(cantidad);
+    }
+
+    vaso->material.runtimeTintEnabled = totalDosis > 0;
+    vaso->material.runtimeTint = totalDosis > 0 ? colorMezcla / static_cast<float>(totalDosis) : glm::vec3(1.0f);
 }
 
 SceneObject* ChemicalPuzzleObj::objetoVaso() {

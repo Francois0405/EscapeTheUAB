@@ -135,7 +135,7 @@ void draw_Menu_ImGui()
 			staminaBar, playerMovement, showStaminaPercent,
 			throwChargeActive, throwChargeTime, kMaxThrowChargeDuration, physicsScene,
 			[]() -> const char* { return currentInteractionTarget.accion == InteractionAction::None
-				? nullptr : currentInteractionTarget.texto; },
+				? nullptr : currentInteractionTarget.texto.c_str(); },
 			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled,
 			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects, &runClock },
 		// Menus

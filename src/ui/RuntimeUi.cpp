@@ -291,6 +291,14 @@ void DrawInteractionHud(const HudContext& context)
 
 	if (agarrado)
 	{
+		const char* prompt = context.interactionPrompt();
+		if (prompt && *prompt)
+		{
+			const float x = io.DisplaySize.x * 0.5f + 42.0f * escala;
+			const float y = io.DisplaySize.y * 0.5f + 26.0f * escala;
+			dl->AddText(ImVec2(x + escala, y + escala), IM_COL32(0, 0, 0, 220), prompt);
+			dl->AddText(ImVec2(x, y), IM_COL32(245, 248, 240, 255), prompt);
+		}
 		// Abajo a la derecha, lejos de la mira y de los subtitulos.
 		const char* ayuda = "Mantén E: cargar | Suelta E: lanzar";
 		const float anchoMax = std::max(80.0f * escala, io.DisplaySize.x * 0.42f);

@@ -8224,6 +8224,13 @@
       "puzzle": {
         "type": "chem"
       },
+      "physics": {
+        "type": "dynamic",
+        "shape": "box",
+        "halfSize": [1.6633, 3.0534, 1.6633],
+        "offset": [0.0218, 1.8945, -0.2203],
+        "mass": 0.1
+      },
       "rotation": [
         90.0,
         0.0,
@@ -8245,6 +8252,13 @@
       ],
       "puzzle": {
         "type": "chem"
+      },
+      "physics": {
+        "type": "dynamic",
+        "shape": "box",
+        "halfSize": [1.6633, 3.0534, 1.6633],
+        "offset": [0.136, 1.8945, -0.1356],
+        "mass": 0.1
       },
       "rotation": [
         90.0,
@@ -8268,6 +8282,13 @@
       "puzzle": {
         "type": "chem"
       },
+      "physics": {
+        "type": "dynamic",
+        "shape": "box",
+        "halfSize": [1.6633, 3.0534, 1.6633],
+        "offset": [0.136, 1.8945, -0.0428],
+        "mass": 0.1
+      },
       "rotation": [
         90.0,
         0.0,
@@ -8289,6 +8310,12 @@
       ],
       "puzzle": {
         "type": "chem"
+      },
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.3711, 0.5254, 0.3711],
+        "offset": [-1.1197, 0.0257, 0.0]
       },
       "rotation": [
         90.0,
@@ -8312,6 +8339,13 @@
       "puzzle": {
         "type": "chem"
       },
+      "physics": {
+        "type": "dynamic",
+        "shape": "box",
+        "halfSize": [1.6633, 3.0534, 1.6633],
+        "offset": [0.136, 1.8945, -0.0714],
+        "mass": 0.1
+      },
       "rotation": [
         90.0,
         0.0,
@@ -8334,6 +8368,13 @@
       "puzzle": {
         "type": "chem"
       },
+      "physics": {
+        "type": "dynamic",
+        "shape": "box",
+        "halfSize": [1.6633, 3.0534, 1.6633],
+        "offset": [0.136, 1.8945, -0.2133],
+        "mass": 0.1
+      },
       "rotation": [
         90.0,
         0.0,
@@ -8355,6 +8396,13 @@
       ],
       "puzzle": {
         "type": "chem"
+      },
+      "physics": {
+        "type": "dynamic",
+        "shape": "box",
+        "halfSize": [1.6633, 3.0534, 1.6633],
+        "offset": [0.136, 1.8945, -0.186],
+        "mass": 0.1
       },
       "rotation": [
         90.0,

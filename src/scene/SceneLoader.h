@@ -53,6 +53,8 @@ struct SceneMaterial
     float dirtStrength = 0.0f;
     float dirtScale = 0.45f; // frecuencia en celdas por metro
     float dirtSeed = 0.0f;
+    bool runtimeTintEnabled = false;
+    glm::vec3 runtimeTint{ 1.0f };
 };
 
 // Apertura rectangular en una pared paramétrica. centerU y base se expresan en metros

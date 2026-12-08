@@ -10,6 +10,7 @@
 class ChemicalPuzzleObj {
 public:
     static constexpr int NUM_FRASCOS = ChemicalPuzzle::NUM_QUIMICOS;
+    enum class ResultadoValidacion { Ninguno, Correcto, Incorrecto };
 
     ChemicalPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica);
 
@@ -24,11 +25,13 @@ public:
 
     // Añade una dosis usando el índice lógico del químico (0..3).
     bool verterQuimico(int indiceQuimico, int dosis = 1);
+    bool validarMezcla();
 
     int indiceQuimicoDeObjeto(int indiceObjetoEscena) const;
     bool esVasoPrincipal(int indiceObjetoEscena) const;
     bool estaResuelto() const;
     bool mezclaPasada() const;
+    ResultadoValidacion resultadoValidacion() const { return m_resultadoValidacion; }
 
     SceneObject* objetoVaso();
     SceneObject* objetoFrasco(int indiceQuimico);
@@ -41,14 +44,18 @@ private:
 
     int m_indiceVaso = -1;
     int m_indicesFrascos[NUM_FRASCOS];
+    ResultadoValidacion m_resultadoValidacion = ResultadoValidacion::Ninguno;
 
-    std::string m_idVaso = "obj_vaso_quimico";
+    std::string m_idVaso = "obj_Glassware";
     std::string m_idsFrascos[NUM_FRASCOS] = {
-        "obj_quimico1",
-        "obj_quimico2",
-        "obj_quimico3",
-        "obj_quimico4"
+        "obj_bot2.1",
+        "obj_bot2.2",
+        "obj_bot2.3",
+        "obj_bot2.4",
+        "obj_bot2.5",
+        "obj_bot2.6"
     };
 
     bool localizarObjetos();
+    void actualizarColorVaso();
 };
