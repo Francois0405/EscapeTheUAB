@@ -18,6 +18,9 @@
 #include <algorithm>
 #include <cmath>
 
+//cap a los fps - 1 = 60 fps, 0 = unlocked
+#define FPS_CAP 0
+
 void ParseNetworkArguments(int argc, char** argv)
 {
 	{	// Red: --host [--port N] | --connect HOST[:PUERTO] [--name N]. Sin argumentos: OFFLINE.
@@ -110,6 +113,8 @@ bool CreateMainWindow()
 
 // Make the window's context current
 	glfwMakeContextCurrent(window);
+
+	glfwSwapInterval(FPS_CAP);
 
 // Llegir resolució actual de pantalla
 	glfwGetWindowSize(window, &width_old, &height_old);
