@@ -1,0 +1,70 @@
+#pragma once
+
+// Local presentation only: no networking messages, no authority or gameplay changes.
+#include "src/audio/AudioManager.h"
+#include "src/animation/GlbAnimatedObjects.h"
+#include <algorithm>
+#include <cmath>
+#include <unordered_map>
+
+namespace audio
+{
+    // Observe the actual animation state (including host-replicated doors). No action
+    // sounds for locked doors, initial snapshots, completed animations or paused frames.
+    class DoorSoundTracker
+    {
+    public:
+        template<class Emit>
+        void Update(const glb::AnimatedScene& scene, bool active, Emit emit)
+        {
+            for (const auto& door : scene.objetos)
+            {
+                auto [it, inserted] = previous_.try_emplace(door.id, door.estado);
+                if (!inserted && it->second != door.estado && active &&
+                    (door.estado == glb::DoorState::Opening || door.estado == glb::DoorState::Closing))
+                    emit(door);
+                it->second = door.estado;
+            }
+            std::erase_if(previous_, [&](const auto& entry) {
+                return std::none_of(scene.objetos.begin(), scene.objetos.end(),
+                    [&](const auto& door) { return door.id == entry.first; });
+            });
+        }
+    private:
+        std::unordered_map<std::string, glb::DoorState> previous_;
+    };
+
+    class EnvironmentAudio
+    {
+    public:
+        void Update(AudioManager& manager, const glb::AnimatedScene& doors, float delta,
+            bool active, bool grounded, fps::StepState step, const glm::vec3& feet)
+        {
+            manager.setEnvironmentActive(active);
+            const float distance = previousFeetValid_ && active
+                ? glm::length(glm::vec2(feet - previousFeet_)) : 0.0f;
+            previousFeet_ = feet;
+            previousFeetValid_ = active;
+            // Do not turn a teleport or a respawn into a burst of footsteps.
+            if (!active || step == fps::StepState::Idle || !grounded || !std::isfinite(distance) || distance > 1.0f)
+                footsteps_.Reset();
+            else if (footsteps_.Update(delta, distance, grounded, active, step))
+                manager.playFootstep(step);
+            doors_.Update(doors, active, [&](const glb::AnimatedObject& door) {
+                const glm::vec3 point = glb::InteractionPoint(door);
+                manager.playDoorSound(door.estado == glb::DoorState::Opening, point.x, point.y, point.z);
+            });
+        }
+        void Suspend(AudioManager& manager)
+        {
+            manager.setEnvironmentActive(false);
+            previousFeetValid_ = false;
+            footsteps_.Reset();
+        }
+    private:
+        fps::StepController footsteps_;
+        DoorSoundTracker doors_;
+        glm::vec3 previousFeet_{0.0f};
+        bool previousFeetValid_ = false;
+    };
+}
