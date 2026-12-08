@@ -14,6 +14,7 @@ std::vector<SceneObject> sceneObjects;
 
 std::unordered_map<std::string, std::unique_ptr<COBJModel>> roomModels;
 std::unique_ptr<SlidingPuzzleObj> slidingPuzzle;
+std::unique_ptr<ChemicalPuzzleObj> chemicalPuzzle;
 editor::SceneEditor sceneEditor;
 
 editor::SceneSerializer sceneSerializer;

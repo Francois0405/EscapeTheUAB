@@ -1,5 +1,6 @@
 #include "src/gameplay/run/RunClock.h"
 #include "src/gameplay/slidingPuzzle/SlidingPuzzle.h"
+#include "src/gameplay/chemicalPuzzle/chemicalPuzzle.h"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif

@@ -172,7 +172,7 @@ void updateGameplayTutorial(bool active)
 game::interaction::InteractionContext interactionBindings()
 {
 	const game::interaction::InteractionContext contexto{
-		sceneObjects, slidingPuzzle.get(), physicsScene, physicsWorld, networkGame, animatedObjects, networkDoors,
+		sceneObjects, slidingPuzzle.get(), chemicalPuzzle.get(), physicsScene, physicsWorld, networkGame, animatedObjects, networkDoors,
 		currentInteractionTarget, throwChargeActive, throwChargeTime, showDebugPanels,
 		[] { return fpsInputActive(); },
 		[] { return sceneEditor.IsEnabled(); },

@@ -35,6 +35,7 @@
 #include "src/gameplay/interaction/InteractionRuntime.h"
 #include "src/gameplay/hirity/HiritiAudioTimer.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
+#include "src/gameplay/chemicalPuzzle/chemicalPuzzleObj.h"
 #include "src/networking/replication/NetGame.h"
 #include "src/networking/replication/NetAdapters.h"
 #include "src/networking/replication/NetAvatar.h"

@@ -37,6 +37,7 @@
 #include "src/gameplay/interaction/InteractionQueries.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
 #include "src/gameplay/slidingPuzzle/PuzzleReward.h"
+#include "src/gameplay/chemicalPuzzle/chemicalPuzzleObj.h"
 #include "src/gameplay/run/RunClock.h"
 #include "src/gameplay/sanity/Sanity.h"
 #include "src/physics/PhysicsScene.h"
@@ -2675,6 +2676,7 @@ private:
 	physics::PhysicsWorld physicsWorld_;
 	std::unique_ptr<physics::PhysicsScene> physicsScene_;
 	std::unique_ptr<SlidingPuzzleObj> slidingPuzzle_;
+	std::unique_ptr<ChemicalPuzzleObj> chemicalPuzzle_;
 	game::run::Clock runClock_;
 	vr::watch::ActiveDelta watchDelta_;
 	double watchAlertSeconds_{};

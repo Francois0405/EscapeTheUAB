@@ -14,7 +14,7 @@ namespace vr::menu
 {
 	enum class Page {
 		Main, Settings, VrSettings, GraphicsSettings, AudioSettings, AccessibilitySettings,
-		Multiplayer, Connect, Controls, ConfirmQuit
+		WatchSettings, Multiplayer, Connect, Controls, ConfirmQuit
 	};
 	enum class RowKind { Button, Choice, Info };
 
@@ -46,6 +46,7 @@ namespace vr::menu
 		case Page::GraphicsSettings: return "GRAFICOS";
 		case Page::AudioSettings: return "AUDIO";
 		case Page::AccessibilitySettings: return "ACCESIBILIDAD";
+		case Page::WatchSettings: return "RELOJ NOCTURNO";
 		case Page::Multiplayer: return "MULTIJUGADOR";
 		case Page::Connect: return "CONECTAR A UNA PARTIDA";
 		case Page::Controls: return "CONTROLES";
@@ -57,7 +58,7 @@ namespace vr::menu
 	inline Page ParentOf(Page page)
 	{
 		switch (page) {
-		case Page::VrSettings: case Page::GraphicsSettings: case Page::AudioSettings: case Page::AccessibilitySettings: return Page::Settings;
+		case Page::VrSettings: case Page::GraphicsSettings: case Page::AudioSettings: case Page::AccessibilitySettings: case Page::WatchSettings: return Page::Settings;
 		case Page::Connect: return Page::Multiplayer;
 		case Page::Settings: case Page::Multiplayer: case Page::Controls: case Page::ConfirmQuit: return Page::Main;
 		default: return Page::Main;
@@ -77,7 +78,7 @@ namespace vr::menu
 				button("controls", "Controles"), button("quit", "Salir del juego", true), info("update.status", "")};
 		case Page::Settings:
 			return {button("settings.vr", "Realidad virtual"), button("settings.graphics", "Graficos"), button("settings.audio", "Audio"),
-				button("settings.access", "Accesibilidad"), button("back", "Atras")};
+				button("settings.access", "Accesibilidad"), button("settings.watch", "Reloj nocturno"), button("back", "Atras")};
 		case Page::VrSettings:
 			return {choice("vr.profile", "Perfil de confort"), choice("vr.locomotion", "Desplazamiento"), choice("vr.walkspeed", "Velocidad al caminar"),
 				choice("vr.turnmode", "Tipo de giro"), choice("vr.turnspeed", "Velocidad de giro"), choice("vr.vignette", "Vineta de confort"),
@@ -91,6 +92,8 @@ namespace vr::menu
 			return {choice("acc.subtitles", "Subtitulos"), choice("acc.captions", "Describir sonidos"), choice("acc.textsize", "Tamano del texto"),
 				choice("acc.hints", "Ayudas de interaccion"), choice("acc.tutorial", "Tutorial"),
 				button("acc.tutorial.reset", "Repetir el tutorial"), button("back", "Atras")};
+		case Page::WatchSettings:
+			return {choice("watch.mode", "Mostrar reloj"), choice("watch.sound", "Avisos sonoros"), choice("watch.haptic", "Avisos tactiles"), button("back", "Atras")};
 		case Page::Multiplayer:
 			return {info("net.status", ""), info("net.players", ""), button("net.host", "Crear partida (anfitrion)"),
 				button("net.connect", "Conectar a una partida"), button("net.disconnect", "Desconectar"), button("back", "Atras")};
@@ -186,6 +189,7 @@ namespace vr::menu
 			if (id == "settings.graphics") { GoTo(Page::GraphicsSettings); return; }
 			if (id == "settings.audio") { GoTo(Page::AudioSettings); return; }
 			if (id == "settings.access") { GoTo(Page::AccessibilitySettings); return; }
+			if (id == "settings.watch") { GoTo(Page::WatchSettings); return; }
 			if (id == "multiplayer") { GoTo(Page::Multiplayer); return; }
 			if (id == "controls") { GoTo(Page::Controls); return; }
 			if (id == "net.connect") { GoTo(Page::Connect); return; }

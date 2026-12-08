@@ -76,7 +76,7 @@ int main()
 	const bool debugPanels = false;
 	glm::vec3 rayOrigin(0.0f), rayDirection(0.0f, 1.0f, 0.0f);
 	const game::interaction::InteractionContext context{
-		objects, &puzzle, scene, world, network, animated, doors, target, charging, chargeSeconds, debugPanels,
+		objects, &puzzle, nullptr, scene, world, network, animated, doors, target, charging, chargeSeconds, debugPanels,
 		[] { return true; }, [] { return false; }, [] { return true; },
 		[&](glm::vec3& origin, glm::vec3& direction) { origin = rayOrigin; direction = rayDirection; },
 		[] { return 0.0; },
