@@ -29,7 +29,55 @@ La versión del juego vive en un solo sitio: `gameVersionName` en `android/app/b
 
 ## Integración continua
 
-`.github/workflows/build.yml` compila las tres plataformas, ejecuta las pruebas y guarda **artefactos del workflow** (nombre con versión y commit). Se lanza con cambios en `master`, en ramas `experimental/**` (canal de prueba de APK), en pull requests y a mano. **No publica nada por sí solo**: el trabajo `publish` solo se ejecuta con `workflow_dispatch` + `publish: true` y tras la aprobación del entorno protegido `release`. El workflow no está activado mientras no se suba a GitHub.
+El workflow [build.yml](../.github/workflows/build.yml) se ejecuta en pushes a
+`master` y `experimental/**`, pull requests y manualmente. Primero valida los
+manifiestos y ejecuta las pruebas Python; un trabajo independiente analiza el
+workflow con actionlint. Después compila y prueba Windows x64, macOS ARM64 y Meta Quest ARM64 por separado.
+Una plataforma que falla no cancela las otras. Los pushes sucesivos a la misma
+rama cancelan una ejecución obsoleta; las ejecuciones manuales son independientes.
+
+| Plataforma | Runner estándar |
+|---|---|
+| Windows x64 | `windows-2025-vs2026` |
+| macOS ARM64 | `macos-15` |
+| Quest ARM64 | `ubuntu-24.04` + JDK 17 Temurin |
+
+Las tres plataformas usan el commit exacto de `builtin-baseline` de
+`vcpkg.json`, con cachés de binarios independientes. Python 3.12 es común.
+`tools/ci_config.py` obtiene los paquetes SDK de Gradle y comprueba su
+concordancia con `tools/quest_environment.py`. No se solicita el antiguo
+paquete Android `tools`. Quest utiliza el Gradle Wrapper del proyecto,
+comprueba el entorno antes de compilar y verifica el índice, los hashes y la
+biblioteca nativa ARM64 del APK antes de preparar la copia local. CTest falla si
+no encuentra ninguna prueba.
+
+### Mantenimiento y diagnóstico
+
+- Ante un fallo, abre Actions → build → trabajo rojo → primer paso que falla.
+  Si es de aprovisionamiento (p. ej. runner retirado), no es un fallo del juego.
+  Consulta [runner-images](https://github.com/actions/runner-images), cambia
+  la etiqueta a una imagen compatible y revisa también su clave de caché.
+- Las Actions se fijan a commits completos; `.github/dependabot.yml` propone
+  semanalmente actualizaciones agrupadas para revisarlas antes de fusionar.
+  No se presupone que una actualización mayor sea compatible.
+- Para cambiar el SDK/NDK/CMake, actualiza Gradle, `tools/quest_environment.py`
+  y [quest/ANDROID_TOOLCHAIN.md](quest/ANDROID_TOOLCHAIN.md) en el mismo cambio,
+  y ejecuta `python tools/ci_config.py` y las pruebas Python. Para vcpkg,
+  actualiza el baseline del manifiesto y valida las tres plataformas.
+- Una ejecución verde demuestra compilación y pruebas automáticas; no prueba
+  que la escena, entrada, audio o rendimiento funcionen en un visor físico.
+
+### Artefactos y publicación
+
+La compilación y las pruebas funcionan incluso si no se permite distribuir
+el juego. Conforme a `AGENTS.md` y [el inventario de licencias](../assets/licenses/README.md),
+no se suben paquetes ni manifiestos hasta que el equipo resuelva y documente
+los derechos pendientes. Después de esa revisión, el administrador puede
+habilitar la variable de repositorio `ESCAPETHEUAB_ASSETS_CLEARED=true`.
+Los pull requests nunca suben paquetes del juego. La publicación a Pages,
+además, solo se permite desde `master` con `workflow_dispatch` y
+`publish: true`, y requiere configurar el entorno protegido `release`
+con revisores y permisos de Pages. No se publica automáticamente.
 
 ## Comprobación de actualizaciones
 
