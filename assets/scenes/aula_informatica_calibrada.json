@@ -60,7 +60,7 @@
         }
       ],
       "id": "puerta_acceso_laboratorio",
-      "model": "../animations/Puerta_Lab.glb",
+      "model": "../animations/Puerta_laboratorio_original.glb",
       "position": [
         -8.149999618530273,
         3.9000000953674316,
@@ -133,7 +133,7 @@
         }
       ],
       "id": "Puerta_Lab",
-      "model": "../animations/Puerta_Lab.glb",
+      "model": "../animations/Puerta_laboratorio_original.glb",
       "openingId": "Puerta_Lab_opening",
       "position": [
         7.849999904632568,
@@ -208,7 +208,7 @@
         }
       ],
       "id": "Puerta_Lab_1",
-      "model": "../animations/Puerta_Lab.glb",
+      "model": "../animations/Puerta_servicio_original.glb",
       "openingId": "Puerta_Lab_1_opening",
       "position": [
         7.849999904632568,
@@ -283,7 +283,7 @@
         }
       ],
       "id": "Puerta_Lab_2",
-      "model": "../animations/Puerta_Lab.glb",
+      "model": "../animations/Puerta_pasillo_original.glb",
       "openingId": "Puerta_Lab_2_opening",
       "position": [
         7.849999904632568,
@@ -358,7 +358,7 @@
         }
       ],
       "id": "Puerta_Lab_3",
-      "model": "../animations/Puerta_Lab.glb",
+      "model": "../animations/Puerta_pasillo_original.glb",
       "position": [
         -8.149999618530273,
         -3.8759756088256836,

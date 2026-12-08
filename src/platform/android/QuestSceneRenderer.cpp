@@ -1,4 +1,5 @@
 #include "QuestSceneRenderer.h"
+#include "QuestObjParsing.h"
 #include "src/physics/PhysicsScene.h"
 #include "src/scene/ObjTextureOrientation.h"
 #include "src/rendering/PhongOccluders.h"
@@ -27,6 +28,7 @@
 #include <fstream>
 #include <map>
 #include <limits>
+#include <locale>
 #include <sstream>
 #include <string_view>
 #include <unordered_map>
@@ -60,7 +62,7 @@ struct Batch {
 };
 struct WindowGlassDraw { const Batch* batch; glm::mat4 matrix; };
 struct ObjModel { std::vector<Batch> batches; };
-struct GpuLight { glm::vec3 position{}; glm::vec3 color{}; };
+struct GpuLight { glm::vec3 position{}, color{}, direction{}, attenuation{}; float outerCos{}, innerCos{}; };
 struct GpuGlbPrimitive { GLuint vao{}, vbo{}, ebo{}, texture{}; GLsizei indexCount{}; glm::vec4 color{1.0f}; };
 
 std::vector<std::string> SplitMtlArguments(std::string_view text)
@@ -178,6 +180,16 @@ uniform mat4 uXrToGame;  // world tiling must use game coordinates (Z up), as ph
 uniform int uLightCount;
 uniform vec4 uLightPosition[MAX_LIGHTS];
 uniform vec4 uLightColor[MAX_LIGHTS];
+uniform vec4 uLightSpot[MAX_LIGHTS]; // direction in XR world, outer cone cosine
+uniform vec4 uLightAttenuation[MAX_LIGHTS]; // quadratic, linear, constant, inner cone cosine
+uniform vec3 uCameraPosition;
+uniform float uFogDensity;
+uniform float uDirectScale;
+uniform float uAmbientBase;
+uniform float uIndirectIntensity;
+uniform vec3 uIndirectFloorColor;
+uniform vec3 uIndirectSkyColor;
+uniform vec3 uMaterialEmission;
 out vec4 outColor;
 void main() {
     vec3 normal = normalize(vWorldNormal);
@@ -209,45 +221,39 @@ void main() {
     }
     vec4 base = uBaseColor;
     if (uHasTexture) base *= texture(uTexture, uv);
-    vec3 illumination = vec3(0.20);
+    // Quest atmosphere: cheap, full-resolution approximation of desktop Phong.
+    // XR has Y-up. Keep nonzero local fill so clues are readable in the dark.
+    float hemi = clamp(normal.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 indirectColor = mix(uIndirectFloorColor, uIndirectSkyColor, hemi);
+    vec3 illumination = vec3(0.075 + 0.075 * hemi) + indirectColor * uAmbientBase;
+    float nearbyLamp = 0.0;
     for (int i = 0; i < MAX_LIGHTS; ++i) {
         if (i >= uLightCount) break;
         vec3 delta = uLightPosition[i].xyz - vWorldPosition;
-        float distanceToLight = max(length(delta), 0.01);
-        float diffuse = max(dot(normal, delta / distanceToLight), 0.0);
-        float attenuation = 1.0 / (1.0 + 0.035 * distanceToLight + 0.012 * distanceToLight * distanceToLight);
-        illumination += uLightColor[i].rgb * diffuse * attenuation;
+        float d = max(length(delta), 0.02);
+        // Keep lamps local. This is not a shadow-map or portal occlusion pass.
+        if (d >= 11.0) continue;
+        vec3 L = delta / d;
+        vec4 spot = uLightSpot[i];
+        vec4 coeff = uLightAttenuation[i];
+        float cone = smoothstep(spot.w, coeff.w, dot(-L, spot.xyz));
+        float rangeFade = 1.0 - smoothstep(7.0, 11.0, d);
+        float attenuation = rangeFade / max(coeff.z + coeff.y * d + coeff.x * d * d, 0.01);
+        float diffuse = max(dot(normal, L), 0.0);
+        illumination += clamp(uLightColor[i].rgb * diffuse * cone * attenuation, 0.0, 1.0) * uDirectScale;
+        nearbyLamp = max(nearbyLamp, (1.0 - smoothstep(2.0, 7.0, d)) * clamp(attenuation, 0.0, 1.0));
     }
-    // Compress overlapping point lights smoothly instead of clipping the whole material to white.
-    illumination = illumination / (vec3(1.0) + illumination);
-    outColor = vec4(base.rgb * illumination, base.a);
+    illumination += indirectColor * uIndirectIntensity * nearbyLamp * (0.45 + 0.55 * hemi);
+    // Match the gamma-space lighting of desktop while retaining sRGB textures.
+    // Soft compression only for bright overlaps; leave normal lamp highlights visible.
+    illumination = illumination / (vec3(1.0) + 0.28 * illumination);
+    vec3 linearColor = base.rgb * pow(max(illumination, vec3(0.0)), vec3(2.2));
+    linearColor += pow(clamp(uMaterialEmission, 0.0, 1.0), vec3(2.2));
+    // Same scene fog as PC: first three metres clear; distance from each real eye.
+    float clear = exp(-uFogDensity * max(length(vWorldPosition - uCameraPosition) - 3.0, 0.0));
+    vec3 fogLinear = vec3(0.00109, 0.00170, 0.00386); // PC gamma fog (0.045, 0.055, 0.080)
+    outColor = vec4(mix(fogLinear, linearColor, clear), base.a);
 })";
-
-bool ParseIndex(std::string_view token, std::size_t count, std::size_t& result)
-{
-	if (token.empty()) return false;
-	int index = 0;
-	try { index = std::stoi(std::string(token)); } catch (...) { return false; }
-	if (index == 0) return false;
-	const long long resolved = index > 0 ? static_cast<long long>(index - 1) : static_cast<long long>(count) + index;
-	if (resolved < 0 || static_cast<std::size_t>(resolved) >= count) return false;
-	result = static_cast<std::size_t>(resolved);
-	return true;
-}
-
-bool ParseFaceVertex(const std::string& token, std::size_t positionCount, std::size_t uvCount,
-	std::size_t normalCount, std::size_t& position, std::size_t& uv, std::size_t& normal)
-{
-	const auto first = token.find('/');
-	const auto second = first == std::string::npos ? std::string::npos : token.find('/', first + 1);
-	if (!ParseIndex(token.substr(0, first), positionCount, position)) return false;
-	uv = normal = 0;
-	if (first != std::string::npos && second != first + 1 &&
-		!ParseIndex(token.substr(first + 1, second == std::string::npos ? std::string::npos : second - first - 1), uvCount, uv)) return false;
-	if (second != std::string::npos && second + 1 < token.size() &&
-		!ParseIndex(token.substr(second + 1), normalCount, normal)) return false;
-	return true;
-}
 
 std::map<std::string, MaterialData> LoadMtl(const std::filesystem::path& path)
 {
@@ -296,18 +302,28 @@ bool LoadObj(const std::filesystem::path& path, ObjModel& model, std::string& er
 		return model.batches.back();
 	};
 	std::string currentMaterial, line;
+	std::size_t lineNumber = 0;
 	while (std::getline(input, line)) {
+		++lineNumber;
 		std::istringstream stream(line);
+		stream.imbue(std::locale::classic());
 		std::string command;
 		if (!(stream >> command) || command.starts_with('#')) continue;
-		if (command == "v") { glm::vec3 value{}; if (stream >> value.x >> value.y >> value.z) positions.push_back(value); }
-		else if (command == "vn") { glm::vec3 value{}; if (stream >> value.x >> value.y >> value.z) normals.push_back(value); }
+		if (command == "v" || command == "vn") {
+			glm::vec3 value{};
+			if (!obj::ReadVector3(stream, value.x, value.y, value.z)) {
+				error = path.filename().string() + ":" + std::to_string(lineNumber) + ": invalid OBJ " + command + " record";
+				return false;
+			}
+			(command == "v" ? positions : normals).push_back(value);
+		}
 		else if (command == "vt") {
 			glm::vec2 value{};
-
-			if (stream >> value.x >> value.y) {
-				uvs.push_back(scene::ObjUvForOpenGL(value));
+			if (!obj::ReadUv(stream, value.x, value.y)) {
+				error = path.filename().string() + ":" + std::to_string(lineNumber) + ": invalid OBJ vt record";
+				return false;
 			}
+			uvs.push_back(scene::ObjUvForOpenGL(value));
 		}
 		else if (command == "mtllib") {
 			std::string libraries;
@@ -321,9 +337,14 @@ bool LoadObj(const std::filesystem::path& path, ObjModel& model, std::string& er
 			std::vector<Vertex> face;
 			std::string token;
 			while (stream >> token) {
+				if (token.starts_with('#')) break;
 				std::size_t pi = 0, ti = 0, ni = 0;
-				if (!ParseFaceVertex(token, positions.size(), uvs.size(), normals.size(), pi, ti, ni)) {
-					error = "OBJ has an invalid face index: " + path.filename().string(); return false;
+				if (!obj::ParseFaceVertex(token, positions.size(), uvs.size(), normals.size(), pi, ti, ni)) {
+					error = path.filename().string() + ":" + std::to_string(lineNumber) +
+						": invalid OBJ face index '" + token + "' (v/vt/vn=" +
+						std::to_string(positions.size()) + "/" + std::to_string(uvs.size()) + "/" +
+						std::to_string(normals.size()) + ")";
+					return false;
 				}
 				face.push_back({positions[pi], ni < normals.size() ? normals[ni] : glm::vec3(0.0f), ti < uvs.size() ? uvs[ti] : glm::vec2(0.0f)});
 			}
@@ -393,7 +414,9 @@ struct QuestSceneRenderer::Impl {
 	rendering::SceneLighting lighting;
 	std::vector<rendering::SceneLight> sceneLights;
 	GLint xrToGame{-1}, viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, normalTexture{-1}, hasNormalMap{-1}, normalMapStrength{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
-	std::array<GLint, kMaxLights> lightPositions{}, lightColors{};
+	std::array<GLint, kMaxLights> lightPositions{}, lightColors{}, lightSpots{}, lightAttenuations{};
+	GLint cameraPosition{-1}, fogDensity{-1}, directScale{-1}, ambientBase{-1}, indirectIntensity{-1},
+		indirectFloorColor{-1}, indirectSkyColor{-1}, materialEmission{-1};
 	std::unordered_map<std::string, ObjModel> models;
 	std::unordered_map<std::string, GLuint> textures;
 	std::unordered_map<const glb::GlbImage*, GLuint> glbTextures;
@@ -643,11 +666,23 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	impl->tileSize = glGetUniformLocation(impl->program, "uTileSize");
 	impl->xrToGame = glGetUniformLocation(impl->program, "uXrToGame");
 	impl->lightCount = glGetUniformLocation(impl->program, "uLightCount");
+	impl->cameraPosition = glGetUniformLocation(impl->program, "uCameraPosition");
+	impl->fogDensity = glGetUniformLocation(impl->program, "uFogDensity");
+	impl->directScale = glGetUniformLocation(impl->program, "uDirectScale");
+	impl->ambientBase = glGetUniformLocation(impl->program, "uAmbientBase");
+	impl->indirectIntensity = glGetUniformLocation(impl->program, "uIndirectIntensity");
+	impl->indirectFloorColor = glGetUniformLocation(impl->program, "uIndirectFloorColor");
+	impl->indirectSkyColor = glGetUniformLocation(impl->program, "uIndirectSkyColor");
+	impl->materialEmission = glGetUniformLocation(impl->program, "uMaterialEmission");
 	for (int i = 0; i < kMaxLights; ++i) {
 		const std::string positionName = "uLightPosition[" + std::to_string(i) + "]";
 		const std::string colorName = "uLightColor[" + std::to_string(i) + "]";
 		impl->lightPositions[static_cast<std::size_t>(i)] = glGetUniformLocation(impl->program, positionName.c_str());
 		impl->lightColors[static_cast<std::size_t>(i)] = glGetUniformLocation(impl->program, colorName.c_str());
+		const std::string spotName = "uLightSpot[" + std::to_string(i) + "]";
+		const std::string attenuationName = "uLightAttenuation[" + std::to_string(i) + "]";
+		impl->lightSpots[static_cast<std::size_t>(i)] = glGetUniformLocation(impl->program, spotName.c_str());
+		impl->lightAttenuations[static_cast<std::size_t>(i)] = glGetUniformLocation(impl->program, attenuationName.c_str());
 	}
 
 	// Shared desktop shader: phong_shdrML.{vert,frag} are compiled from the SAME files the desktop uses
@@ -763,11 +798,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 			if (!LoadObj(modelPath, model, error)) { impl->DestroyGpu(); return false; }
 			impl->models.emplace(key, std::move(model));
 		}
-		if (object.luz.presente && object.luz.encendida && impl->lights.size() < kMaxLights) {
-			glm::mat4 rotation = ObjectMatrix(object);
-			const glm::vec3 position = glm::vec3(rotation * glm::vec4(object.luz.desplazamiento, 0.0f)) + object.position;
-			impl->lights.push_back({position, object.luz.color * object.luz.intensidad});
-		}
+		// Lamps are collected from the shared desktop profile below.
 	}
 	// Las expresiones comparten los recursos oficiales con escritorio.
 	{
@@ -903,7 +934,16 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	}
 
 	impl->lighting = rendering::LightingFromScene(loadedScene);
+	// The scene already stores the intended direct-light exposure (0.56 in the current laboratory).
+	impl->lighting.directLightScale = loadedScene.directSceneLightScale;
 	impl->sceneLights = rendering::BuildSceneLights(loadedScene.objetos, true);
+	for (const auto& light : impl->sceneLights) {
+		impl->lights.push_back({glm::vec3(light.position), glm::vec3(light.diffuse),
+			light.spotDirection, light.attenuation, light.spotCosCutoff, light.spotInnerCosCutoff});
+	}
+	__android_log_print(ANDROID_LOG_INFO, kTag,
+		"Quest atmosphere: %zu lamps, directScale=%.2f, indirect=%.2f, fog=%.3f",
+		impl->lights.size(), impl->lighting.directLightScale, impl->lighting.indirectIntensity, impl->lighting.fogDensity);
 	if (impl->phong.ready) {
 		auto& ph = impl->phong;
 		glUseProgram(ph.program);
@@ -1008,12 +1048,26 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	counters_.Reset();
 	if (sharedShader_ && impl_->phong.ready && projection && view) { DrawShared(*projection, *view, physicsScene); return; }
 	glUseProgram(impl_->program);
+	const auto& lighting = impl_->lighting;
+	const glm::vec3 eye = view ? glm::vec3(glm::inverse(*view)[3]) : glm::vec3(0.0f);
+	glUniform3fv(impl_->cameraPosition, 1, glm::value_ptr(eye));
+	glUniform1f(impl_->fogDensity, view ? lighting.fogDensity : 0.0f);
+	glUniform1f(impl_->directScale, lighting.directLightScale);
+	glUniform1f(impl_->ambientBase, lighting.indirectAmbientBase);
+	glUniform1f(impl_->indirectIntensity, lighting.indirectIntensity);
+	glUniform3fv(impl_->indirectFloorColor, 1, glm::value_ptr(lighting.indirectFloorColor));
+	glUniform3fv(impl_->indirectSkyColor, 1, glm::value_ptr(lighting.indirectSkyColor));
+	glUniform3f(impl_->materialEmission, 0.0f, 0.0f, 0.0f);
 	glUniform1i(impl_->lightCount, static_cast<GLint>(impl_->lights.size()));
 	for (std::size_t i = 0; i < impl_->lights.size(); ++i) {
 		const glm::vec3 worldPosition = glm::vec3(gameToXr_ * glm::vec4(impl_->lights[i].position, 1.0f));
 		const GLint positionLocation = impl_->lightPositions[i], colorLocation = impl_->lightColors[i];
 		if (positionLocation >= 0) glUniform4f(positionLocation, worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
 		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r, impl_->lights[i].color.g, impl_->lights[i].color.b, 1.0f);
+		const auto& light = impl_->lights[i];
+		const glm::vec3 direction = glm::normalize(glm::mat3(gameToXr_) * light.direction);
+		glUniform4f(impl_->lightSpots[i], direction.x, direction.y, direction.z, light.outerCos);
+		glUniform4f(impl_->lightAttenuations[i], light.attenuation.x, light.attenuation.y, light.attenuation.z, light.innerCos);
 	}
 	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
 	{ const glm::mat4 xrToGame = glm::inverse(gameToXr_); glUniformMatrix4fv(impl_->xrToGame, 1, GL_FALSE, glm::value_ptr(xrToGame)); }
@@ -1054,6 +1108,8 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 				const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
 				glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
 				glUniform4f(impl_->color, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
+				const glm::vec3 emission = batch.emission * rendering::LampEmissionScale(object, true);
+				glUniform3fv(impl_->materialEmission, 1, glm::value_ptr(emission));
 				if (textureName != boundTexture) {
 					glBindTexture(GL_TEXTURE_2D, textureName);
 					boundTexture = textureName;
@@ -1065,6 +1121,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			}
 		}
 	}
+	glUniform3f(impl_->materialEmission, 0.0f, 0.0f, 0.0f);
 	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
 	for (const glb::AnimatedObject& object : animated_.objetos) {
 		const glm::mat4 base = gameToXr_ * glb::ObjectBaseMatrix(object) * glb::YUpToZUpMatrix();

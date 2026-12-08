@@ -24,6 +24,32 @@ class QuestAssetPackagingTests(unittest.TestCase):
         self.material.write_text('newmtl wall\nmap_Kd -o 1 0 0 "diffuse map.png"\n', encoding="utf-8")
         self.texture.write_bytes(b"texture")
 
+    def test_scene_material_normal_maps_are_packaged(self):
+        names = ["ceiling normal.jpg", "wall normal.png", "animated normal.png"]
+        for name in names:
+            (self.model.parent / name).write_bytes(b"normal")
+        data = {
+            "architecture": [{"model": "../models/model.obj", "material": {
+                "texture": "../models/diffuse map.png", "normalTexture": "../models/" + names[0]}}],
+            "objects": [{"model": "../models/model.obj", "material": {
+                "normalTexture": "../models/" + names[1]}}],
+            "animated": [{"material": {"normalTexture": "../models/" + names[2]}}],
+        }
+        self.scene.write_text(json.dumps(data), encoding="utf-8")
+        output = self.temp / "generated"
+        package(self.root, self.scene, output)
+        bundled = output / "quest" / "assets" / "models"
+        for name in names:
+            self.assertEqual((bundled / name).read_bytes(), b"normal")
+        index = json.loads((output / "quest" / "asset-index.json").read_text(encoding="utf-8"))
+        self.assertTrue({"models/" + name for name in names}.issubset({e["path"] for e in index["assets"]}))
+
+    def test_missing_scene_material_normal_is_rejected(self):
+        self.scene.write_text(json.dumps({"architecture": [{"model": "../models/model.obj",
+            "material": {"normalTexture": "../models/missing.png"}}]}), encoding="utf-8")
+        with self.assertRaises(FileNotFoundError):
+            package(self.root, self.scene, self.temp / "bad")
+
     def test_mtl_map_reference_is_included_in_bundle(self):
         _, assets = collect_assets(self.root, self.scene)
 
@@ -45,7 +71,7 @@ class QuestAssetPackagingTests(unittest.TestCase):
 
     def test_environment_audio_is_included_in_bundle(self):
         names = [f"audio/paso_{i}.wav" for i in range(1, 4)]
-        names += ["audio/sfx/door_open.wav", "audio/sfx/door_close.wav", "audio/sfx/wind.wav"]
+        names += ["audio/sfx/door_open.wav", "audio/sfx/door_close.wav", "audio/sfx/wind.wav", "audio/sfx/hourly_chime.wav", "audio/sanity/heartbeat.wav"]
         for name in names:
             asset = self.root / name
             asset.parent.mkdir(parents=True, exist_ok=True)
@@ -54,6 +80,38 @@ class QuestAssetPackagingTests(unittest.TestCase):
         package(self.root, self.scene, output)
         for name in names:
             self.assertEqual((output / "quest" / "assets" / name).read_bytes(), b"wav")
+
+    def test_custom_audio_mix_and_heartbeat_are_packaged(self):
+        names = ["custom/steps/a.ogg", "custom/steps/b.ogg", "custom/steps/c.ogg",
+                 "custom/wind.wav", "custom/open.wav", "custom/close.wav",
+                 "music/laboratory.ogg", "sanity/heartbeat.wav"]
+        for name in names:
+            asset = self.root / "audio" / name
+            asset.parent.mkdir(parents=True, exist_ok=True)
+            asset.write_bytes(name.encode())
+        mix = self.root / "audio" / "editor_mix.json"
+        mix.write_text(json.dumps({"footsteps": names[:3], "wind": names[3],
+                                   "door_open": names[4], "door_close": names[5], "music": names[6]}))
+        output = self.temp / "generated"
+        package(self.root, self.scene, output)
+        bundled = output / "quest" / "assets" / "audio"
+        self.assertEqual((bundled / "editor_mix.json").read_bytes(), mix.read_bytes())
+        for name in names:
+            self.assertEqual((bundled / name).read_bytes(), name.encode())
+
+    def test_invalid_audio_reference_is_rejected(self):
+        audio = self.root / "audio"
+        audio.mkdir()
+        (audio / "editor_mix.json").write_text(json.dumps({"music": "../models/model.obj"}))
+        with self.assertRaises(ValueError):
+            collect_assets(self.root, self.scene)
+
+    def test_missing_selected_audio_is_rejected(self):
+        audio = self.root / "audio"
+        audio.mkdir()
+        (audio / "editor_mix.json").write_text(json.dumps({"wind": "custom/missing.wav"}))
+        with self.assertRaises(FileNotFoundError):
+            collect_assets(self.root, self.scene)
 
     def test_hirity_faces_and_materials_are_packaged_from_assets(self):
         faces = self.root / "models" / "hirity"

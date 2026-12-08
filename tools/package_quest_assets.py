@@ -37,8 +37,11 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
             if instance.get("model"):
                 pending.append(_safe_asset(root, scene.parent, instance["model"]))
             material = instance.get("material", {})
-            if isinstance(material, dict) and material.get("texture"):
-                pending.append(_safe_asset(root, scene.parent, material["texture"]))
+            if isinstance(material, dict):
+                # SceneLoader requires both diffuse and normal map paths on Android.
+                for key in ("texture", "normalTexture"):
+                    if material.get(key):
+                        pending.append(_safe_asset(root, scene.parent, material[key]))
 
     if any(instance.get("id") == "hiriti" for instance in data.get("objects", [])):
         for index in range(13):
@@ -96,13 +99,39 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
     for footstep in sorted((root / "audio").glob("paso_*.wav")):
         if footstep.is_file():
             seen.add(footstep.resolve(strict=True))
-    for runtime_dir in ("audio/hirity", "audio/sfx", "subtitles"):
+    for runtime_dir in ("audio/hirity", "audio/sfx", "audio/sanity", "subtitles"):
         base = root / runtime_dir
         if base.is_dir():
             for extra in sorted(base.rglob("*")):
                 # Android's asset packager drops dot-files (e.g. .gitkeep placeholders), so never index them.
                 if extra.is_file() and not extra.name.startswith("."):
                     seen.add(extra.resolve(strict=True))
+
+    # Carry the actual desktop mixer selection, not just filenames matching a fixed glob.
+    # User-selected recordings can live in any subdirectory of assets/audio.
+    audio_root = root / "audio"
+    mix = audio_root / "editor_mix.json"
+    if mix.is_file():
+        seen.add(_safe_asset(root, audio_root, "editor_mix.json"))
+        settings = json.loads(mix.read_text(encoding="utf-8"))
+        if not isinstance(settings, dict):
+            raise ValueError("audio/editor_mix.json must be an object")
+        footsteps = settings.get("footsteps", [])
+        if "footsteps" in settings and (not isinstance(footsteps, list) or len(footsteps) != 3):
+            raise ValueError("audio/editor_mix.json: footsteps must contain three paths")
+        refs = list(footsteps)
+        refs.extend(settings[key] for key in ("wind", "door_open", "door_close") if key in settings)
+        if settings.get("music", "") != "":
+            refs.append(settings["music"])
+        for ref in refs:
+            if (not isinstance(ref, str) or not ref or "\\" in ref or
+                    PurePosixPath(ref).is_absolute() or ":" in ref or
+                    any(part in ("", ".", "..") or part.startswith(".") for part in ref.split("/"))):
+                raise ValueError(f"unsafe audio reference in editor_mix.json: {ref!r}")
+            chosen = _safe_asset(root, audio_root, ref)
+            if chosen.relative_to(audio_root.resolve()).as_posix() != ref:
+                raise ValueError(f"audio reference changes path during resolution: {ref}")
+            seen.add(chosen)
 
     # Desktop GLSL shared with the Quest GLES renderer (compiled there through a GLES preamble).
     for shader_name in ("phong_shdrML.vert", "phong_shdrML.frag"):

@@ -56,6 +56,17 @@ calefactora, analizador digital, kit de protección y gradilla de muestras.
 Son geometrías originales generadas proceduralmente con colores de material,
 sin mallas ni texturas extraídas de otros juegos.
 
+## Acabados originales de puertas
+
+`animations/Puerta_laboratorio_original.glb`, `Puerta_pasillo_original.glb` y
+`Puerta_servicio_original.glb` reutilizan exclusivamente la geometría, los
+nodos y la animación del rig de puertas aportado por el equipo
+(`Puerta_Lab.glb`). Las tres texturas de cada variante son originales,
+sintetizadas por `tools/generate_original_doors.py`; no se reutilizan
+imágenes de la puerta base ni recursos procedentes de otros videojuegos.
+La atribución y derechos del rig de origen siguen siendo los del equipo
+(ver entrada de animaciones más abajo).
+
 ## Derechos de distribución desconocidos
 
 Sin autor, origen o licencia comprobables. **No publicar ni distribuir sin resolverlos.** No se les atribuye nada.

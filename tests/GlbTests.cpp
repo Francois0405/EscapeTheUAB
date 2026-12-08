@@ -744,6 +744,8 @@ int main()
 
 	ProbarPuertaReal(fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets" / "animations" / "Puerta.glb");
 	ProbarPuertaLaboratorio(fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets" / "animations" / "Puerta_Lab.glb");
+	for (const char* puerta : {"Puerta_laboratorio_original.glb", "Puerta_pasillo_original.glb", "Puerta_servicio_original.glb"})
+		ProbarPuertaLaboratorio(fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets" / "animations" / puerta);
 
 	const auto unico = std::chrono::steady_clock::now().time_since_epoch().count();
 	const fs::path carpeta = fs::temp_directory_path() / ("EscapeTheUAB-GlbTests-" + std::to_string(unico));

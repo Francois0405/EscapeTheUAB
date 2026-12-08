@@ -12,6 +12,9 @@
 #include "src/audio/AudioManager.h"
 #include <iostream>
 #include <filesystem>
+#ifdef __ANDROID__
+#include <android/log.h>
+#endif
 
 AudioManager::AudioManager() {}
 
@@ -31,17 +34,45 @@ bool AudioManager::init(bool noDevice, const std::string& audioRoot) {
     ma_result result = ma_engine_init(&config, m_engine);
     
     if (result != MA_SUCCESS) {
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_ERROR, "EntornVGI_quest", "Quest audio engine init failed: %d", static_cast<int>(result));
+#endif
         std::cerr << "[AudioManager] Error al iniciar motor de audio. El juego continuara sin sonido.\n";
         delete m_engine;
         m_engine = nullptr;
         return false; // No cerramos el juego si no hay tarjeta de sonido
     }
 
+#ifdef __ANDROID__
+    if (!noDevice) {
+        const ma_device* device = ma_engine_get_device(m_engine);
+        if (!device || !device->pContext || device->pContext->backend == ma_backend_null) {
+            __android_log_print(ANDROID_LOG_ERROR, "EntornVGI_quest", "Quest audio has no physical output backend");
+            ma_engine_uninit(m_engine);
+            delete m_engine;
+            m_engine = nullptr;
+            return false;
+        }
+        __android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest", "Quest audio backend=%s",
+            ma_get_backend_name(device->pContext->backend));
+    }
+#endif
     m_initialized = true;
     ma_engine_set_volume(m_engine, m_masterVolume);
 
     ma_engine_listener_set_world_up(m_engine, 0, 0.0f, 0.0f, 1.0f);
-    configureAudio(audioRoot, audioeditor::Load(audioRoot), true);
+    const bool mixReady = configureAudio(audioRoot, audioeditor::Load(audioRoot), true);
+#ifdef __ANDROID__
+    __android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest",
+        "Quest audio mix: %zu sounds, footsteps=%d wind=%d doors=%d/%d music=%d, effects=%.2f ambience=%.2f musicGain=%.2f (%s)",
+        m_sounds.size(), static_cast<int>(m_sounds.contains("paso_0")) + static_cast<int>(m_sounds.contains("paso_1")) + static_cast<int>(m_sounds.contains("paso_2")),
+        static_cast<int>(m_sounds.contains("wind")), static_cast<int>(m_sounds.contains("door_open_0")),
+        static_cast<int>(m_sounds.contains("door_close_0")), static_cast<int>(m_sounds.contains("editor_music")),
+        m_editorSettings.effects, m_editorSettings.ambience, m_editorSettings.musicGain,
+        mixReady ? "ready" : "some assets missing");
+#else
+    (void)mixReady;
+#endif
     return true;
 }
 
@@ -53,7 +84,11 @@ bool AudioManager::configureAudio(const std::string& root, const audioeditor::Se
         const auto path = (std::filesystem::path(root) / file).string();
         auto* sound = new ma_sound();
         const ma_uint32 flags = spatial ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION;
-        if (ma_sound_init_from_file(m_engine, path.c_str(), flags, nullptr, nullptr, sound) != MA_SUCCESS) {
+        const ma_result loaded = ma_sound_init_from_file(m_engine, path.c_str(), flags, nullptr, nullptr, sound);
+        if (loaded != MA_SUCCESS) {
+#ifdef __ANDROID__
+            __android_log_print(ANDROID_LOG_WARN, "EntornVGI_quest", "Quest audio unable to load %s (%d)", path.c_str(), static_cast<int>(loaded));
+#endif
             delete sound; ok = false;
             std::cerr << "[AudioManager] No se pudo cargar " << path << '\n';
             return false;
@@ -166,6 +201,9 @@ unsigned int AudioManager::playOneShot(const std::string& filepath, float volume
         return 0;
     }
     if (!std::filesystem::exists(filepath)) {
+#ifdef __ANDROID__
+        __android_log_print(ANDROID_LOG_WARN, "EntornVGI_quest", "Quest audio missing voice/effect: %s", filepath.c_str());
+#endif
         std::cerr << "[AudioManager] Archivo no encontrado: " << filepath << "\n";
         return 0;
     }
@@ -383,6 +421,9 @@ void AudioManager::resetMusicCursor() {
 void AudioManager::setEnvironmentActive(bool active) {
     if (!m_initialized || active == m_environmentActive) return;
     m_environmentActive = active;
+#ifdef __ANDROID__
+    __android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest", "Quest environmental audio %s", active ? "active" : "paused");
+#endif
     if (active) {
         playSound("wind", 0.14f * m_ambientVolume);
         if (!m_editorSettings.music.empty()) {

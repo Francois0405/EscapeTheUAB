@@ -216,6 +216,16 @@ target_include_directories(VrMenuTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(VrMenuTests PRIVATE cxx_std_20)
 add_test(NAME VrMenuTests COMMAND VrMenuTests)
 
+add_executable(VrWatchTests VrWatchTests.cpp)
+target_include_directories(VrWatchTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(VrWatchTests PRIVATE cxx_std_20)
+if(TARGET glm::glm)
+	target_link_libraries(VrWatchTests PRIVATE glm::glm)
+else()
+	target_link_libraries(VrWatchTests PRIVATE glm)
+endif()
+add_test(NAME VrWatchTests COMMAND VrWatchTests)
+
 add_executable(UpdateCheckTests UpdateCheckTests.cpp)
 target_include_directories(UpdateCheckTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(UpdateCheckTests PRIVATE cxx_std_20)
@@ -242,6 +252,12 @@ if(TARGET GLEW::GLEW)
 else()
 	set(TEST_GLEW_TARGET unofficial::glew::glew)
 endif()
+
+# Quest OBJ parsing tests are CPU-only and do not require a visor or GLES.
+add_executable(QuestObjParsingTests QuestObjParsingTests.cpp)
+target_include_directories(QuestObjParsingTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(QuestObjParsingTests PRIVATE cxx_std_20)
+add_test(NAME QuestObjParsingTests COMMAND QuestObjParsingTests)
 
 add_executable(ObjLoaderTests
 	ObjLoaderTests.cpp

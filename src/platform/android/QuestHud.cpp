@@ -134,7 +134,8 @@ struct QuestHud::Impl {
 	ImFont* font{};
 	GLuint texture{}, program{}, vao{}, vbo{};
 	GLint mvp{-1}, scale{-1}, sampler{-1}, alpha{-1};
-	std::vector<HudVertex> canvas;
+	std::vector<HudVertex> canvas, watchCanvas;
+	CanvasLayer activeCanvas{CanvasLayer::Main};
 	GLuint pointerProgram{}, pointerVao{}, pointerVbo{};
 	GLint pointerViewProjection{-1};
 	GLuint vignetteProgram{}, vignetteVao{}, textureProgram{};
@@ -343,7 +344,12 @@ void QuestHud::DrawVignette(float centerX, float centerY, float intensity)
 	if (!blend) glDisable(GL_BLEND);
 }
 
-void QuestHud::CanvasBegin() { if (impl_) impl_->canvas.clear(); }
+void QuestHud::CanvasBegin(CanvasLayer layer)
+{
+	if (!impl_) return;
+	impl_->activeCanvas = layer;
+	(layer == CanvasLayer::Watch ? impl_->watchCanvas : impl_->canvas).clear();
+}
 
 void QuestHud::CanvasRect(float x0, float y0, float x1, float y1, const glm::vec4& c)
 {
@@ -351,7 +357,7 @@ void QuestHud::CanvasRect(float x0, float y0, float x1, float y1, const glm::vec
 	const ImVec2 white = impl_->atlas.TexUvWhitePixel;
 	const auto b = [](float f) { return static_cast<uint8_t>(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
 	const uint8_t r = b(c.r), g = b(c.g), bl = b(c.b), a = b(c.a);
-	auto& v = impl_->canvas;
+	auto& v = impl_->activeCanvas == CanvasLayer::Watch ? impl_->watchCanvas : impl_->canvas;
 	v.push_back({x0, y0, white.x, white.y, r, g, bl, a}); v.push_back({x1, y0, white.x, white.y, r, g, bl, a}); v.push_back({x1, y1, white.x, white.y, r, g, bl, a});
 	v.push_back({x0, y0, white.x, white.y, r, g, bl, a}); v.push_back({x1, y1, white.x, white.y, r, g, bl, a}); v.push_back({x0, y1, white.x, white.y, r, g, bl, a});
 }
@@ -374,7 +380,7 @@ void QuestHud::CanvasText(float x, float y, const std::string& text, float scale
 	if (!impl_ || !impl_->font) return;
 	const auto b = [](float f) { return static_cast<uint8_t>(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
 	const uint8_t r = b(c.r), g = b(c.g), bl = b(c.b), a = b(c.a);
-	auto& v = impl_->canvas;
+	auto& v = impl_->activeCanvas == CanvasLayer::Watch ? impl_->watchCanvas : impl_->canvas;
 	for (const char* p = text.c_str(); *p;) {
 		const ImFontGlyph* glyph = impl_->font->FindGlyph(NextUtf8Codepoint(p));
 		if (!glyph) continue;
@@ -387,9 +393,11 @@ void QuestHud::CanvasText(float x, float y, const std::string& text, float scale
 	}
 }
 
-void QuestHud::CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld, float pixelToMeter, float alpha)
+void QuestHud::CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld, float pixelToMeter, float alpha, CanvasLayer layer)
 {
-	if (!IsAvailable() || impl_->canvas.empty() || !(alpha > 0.002f)) return;
+	if (!IsAvailable() || !(alpha > 0.002f)) return;
+	const auto& canvas = layer == CanvasLayer::Watch ? impl_->watchCanvas : impl_->canvas;
+	if (canvas.empty()) return;
 	const GLboolean depth = glIsEnabled(GL_DEPTH_TEST), blend = glIsEnabled(GL_BLEND);
 	glDisable(GL_DEPTH_TEST);
 	glEnable(GL_BLEND);
@@ -404,8 +412,8 @@ void QuestHud::CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& pane
 	glUniform1i(impl_->sampler, 0);
 	glBindVertexArray(impl_->vao);
 	glBindBuffer(GL_ARRAY_BUFFER, impl_->vbo);
-	glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(impl_->canvas.size() * sizeof(HudVertex)), impl_->canvas.data(), GL_STREAM_DRAW);
-	glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(impl_->canvas.size()));
+	glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(canvas.size() * sizeof(HudVertex)), canvas.data(), GL_STREAM_DRAW);
+	glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(canvas.size()));
 	glBindVertexArray(0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindTexture(GL_TEXTURE_2D, 0);
