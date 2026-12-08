@@ -109,6 +109,7 @@ fps::CameraBob cameraBob;
 
 fps::StaminaBar staminaBar;
 
+game::run::Clock runClock;
 sanity::SanitySystem sanitySystem;
 sanity::SanityEffects sanityEffects;
 

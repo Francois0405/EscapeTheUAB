@@ -1,5 +1,6 @@
 #include "src/ui/RuntimeUi.h"
 #include "src/ui/CinematicMenu.h"
+#include "src/ui/RunResultScreen.h"
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
@@ -16,8 +17,7 @@
 #include "src/audio/AudioManager.h"
 #include "src/gameplay/player/FpsMovement.h"
 #include "src/gameplay/sanity/Sanity.h"
-#include "src/gameplay/sanity/SanityEffects.h"
-#include "src/ui/SanityOverlay.h"
+#include "src/gameplay/run/RunClock.h"
 #include "src/physics/PhysicsScene.h"
 #include "src/ui/RuntimeUiLogic.h"
 #include "src/ui/UiScale.h"
@@ -44,6 +44,35 @@ const char* GetGpuRendererName()
 		return name;
 	}();
 	return renderer.c_str();
+}
+
+// Fullscreen gradient mesh is a presentation layer, not a scene shader: the objective,
+// flashlight and interaction HUD stay intact and the player never loses the central view.
+void DrawExhaustionVignette(const HudContext& context)
+{
+	if (!context.isDesktopHudVisible || !context.isDesktopHudVisible() ||
+		!context.isFpsInputActive()) return;
+	const auto& effect = context.staminaBar.exhaustion;
+	if (effect.Strength() < 0.003f) return;
+	const auto* viewport = ImGui::GetMainViewport();
+	const ImVec2 origin = viewport->Pos, size = viewport->Size;
+	if (size.x <= 0.0f || size.y <= 0.0f) return;
+	constexpr int columns = 32, rows = 24;
+	ImU32 colors[(rows+1)*(columns+1)];
+	for (int y=0;y<=rows;++y)
+		for (int x=0;x<=columns;++x)
+			colors[y*(columns+1)+x] = IM_COL32(0,0,0,static_cast<int>(255.0f *
+				effect.Alpha(static_cast<float>(x)/columns,static_cast<float>(y)/rows)+0.5f));
+	ImDrawList* dl = ImGui::GetForegroundDrawList();
+	for (int y=0;y<rows;++y)
+		for (int x=0;x<columns;++x)
+		{
+			const int k = y*(columns+1)+x;
+			dl->AddRectFilledMultiColor(
+				ImVec2(origin.x+size.x*x/columns,origin.y+size.y*y/rows),
+				ImVec2(origin.x+size.x*(x+1)/columns,origin.y+size.y*(y+1)/rows),
+				colors[k], colors[k+1], colors[k+columns+2], colors[k+columns+1]);
+		}
 }
 
 // Barra de estamina: se dibuja en la lista de primer plano de ImGui (no es una ventana: no recibe raton ni toma el foco).
@@ -74,49 +103,63 @@ void DrawStaminaBar(const HudContext& context)
 	}
 }
 
-// Tinte rojo por baja cordura: rectangulo a pantalla completa en la lista de fondo de ImGui (bajo el HUD y los
-// menus, sobre la escena ya compuesta). Funciona con o sin efectos retro. Alfa 0 con cordura plena.
-void DrawSanityTint(const HudContext& context)
-{
-	if (!context.isFpsMode() || context.isEditorActive()) return;
-	const float alfa = context.sanitySystem.TintAlpha();
-	if (alfa <= 0.001f) return;
-	const ImGuiIO& io = ImGui::GetIO();
-	ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), io.DisplaySize,
-		IM_COL32(170, 0, 8, static_cast<int>(std::clamp(alfa, 0.0f, 1.0f) * 255.0f + 0.5f)));
-}
-
-void DrawSanityEffects(const HudContext& context)
-{
-	if (!context.isFpsMode() || context.isEditorActive()) return;
-	DrawSanityOverlay(context.sanityEffects, uiScale);
-}
-
-// Barra de cordura abajo a la derecha, anclada al borde de la ventana y escalada con uiScale.
-// Se encoge de derecha a izquierda y cambia de color de forma continua (rosa -> magenta -> rojo).
+// Indicador compacto, sin tinte de pantalla ni mensajes que oculten las pistas.
 void DrawSanityBar(const HudContext& context)
 {
-	if (!context.isFpsMode() || context.isEditorActive()) return;
+	if (!context.isDesktopHudVisible || !context.isDesktopHudVisible()) return;
 	const ImGuiIO& io = ImGui::GetIO();
 	if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
-	const float escala = uiScale;
-	const float margen = 24.0f * escala;
-	const float ancho = std::min(220.0f * escala, io.DisplaySize.x * 0.35f), alto = 14.0f * escala;
-	const float x1 = io.DisplaySize.x - margen, x0 = x1 - ancho;
-	const float y1 = io.DisplaySize.y - margen, y0 = y1 - alto;
-	const float fraccion = context.sanitySystem.Fraction();
-	const sanity::Color c = sanity::BarColor(fraccion);
-	const auto canal = [](float v) { return static_cast<int>(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+	const float scale = uiScale;
+	const float margin = 20.0f * scale;
+	const float fraction = context.sanitySystem.Fraction();
+	const float pulse = context.sanitySystem.HeartbeatPulse();
+	const sanity::Color c = sanity::BarColor(fraction);
+	const auto channel = [](float v) { return static_cast<int>(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+	const ImU32 accent = IM_COL32(channel(c.r), channel(c.g), channel(c.b), 235);
+	char text[32];
+	std::snprintf(text, sizeof(text), "CORDURA %d%%", static_cast<int>(fraction * 100.0f + 0.5f));
+	const ImVec2 textSize = ImGui::CalcTextSize(text);
+	const float width = std::min(std::max(148.0f * scale, textSize.x + 37.0f * scale), io.DisplaySize.x * 0.45f);
+	const float x1 = io.DisplaySize.x - margin, x0 = x1 - width;
+	const float y0 = margin, h = textSize.y + 18.0f * scale;
 	ImDrawList* dl = ImGui::GetForegroundDrawList();
-	dl->AddRectFilled(ImVec2(x0 - 2 * escala, y0 - 2 * escala), ImVec2(x1 + 2 * escala, y1 + 2 * escala),
-		IM_COL32(10, 10, 10, 170), 3.0f * escala);
-	if (fraccion > 0.0f)
-		dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x0 + ancho * fraccion, y1),
-			IM_COL32(canal(c.r), canal(c.g), canal(c.b), 235), 2.0f * escala);
-	char texto[24];
-	std::snprintf(texto, sizeof(texto), "CORDURA %d%%", static_cast<int>(fraccion * 100.0f + 0.5f));
-	const ImVec2 tam = ImGui::CalcTextSize(texto);
-	dl->AddText(ImVec2(x1 - tam.x, y0 - tam.y - 5 * escala), IM_COL32(canal(c.r), canal(c.g), canal(c.b), 230), texto);
+	dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y0 + h), IM_COL32(10, 10, 14, 185), 3.0f * scale);
+	dl->AddRect(ImVec2(x0, y0), ImVec2(x1, y0 + h), IM_COL32(180, 160, 170, 45), 3.0f * scale);
+	const float left = x0 + 8.0f * scale, baseline = y0 + 6.0f * scale + textSize.y * 0.5f;
+	const float a = (2.8f + pulse * 2.4f) * scale;
+	const ImVec2 ecg[] = {
+		{left, baseline}, {left + 4*scale, baseline}, {left + 7*scale, baseline + a*0.45f},
+		{left + 10*scale, baseline - a}, {left + 13*scale, baseline + a*0.65f},
+		{left + 16*scale, baseline}, {left + 21*scale, baseline}
+	};
+	dl->AddPolyline(ecg, 7, accent, 0, (1.0f + pulse * 0.65f) * scale);
+	dl->AddText(ImVec2(x1 - 8.0f * scale - textSize.x, y0 + 6.0f * scale), accent, text);
+	const float barX = left, barW = width - 16.0f * scale, barY = y0 + h - 7.0f * scale;
+	dl->AddRectFilled(ImVec2(barX, barY), ImVec2(barX + barW, barY + 3.0f * scale), IM_COL32(65, 53, 61, 190));
+	if (fraction > 0.0f)
+		dl->AddRectFilled(ImVec2(barX, barY), ImVec2(barX + barW * fraction, barY + 3.0f * scale), accent);
+}
+
+void DrawRunClock(const HudContext& context)
+{
+	if (!context.clock || !context.isDesktopHudVisible || !context.isDesktopHudVisible()) return;
+	const ImGuiIO& io = ImGui::GetIO();
+	if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f) return;
+	const float scale = uiScale;
+	// Separate the timed challenge (above objective, left) from sanity (right).
+	const float x = 20.0f * scale, y = 20.0f * scale;
+	const auto& clock = *context.clock;
+	const std::string text = clock.HudText();
+	const ImVec2 ts = ImGui::CalcTextSize(text.c_str());
+	const float maxWidth = std::max(1.0f, io.DisplaySize.x * 0.50f - x - 8.0f * scale);
+	const float fit = std::min(1.0f, maxWidth / std::max(1.0f, ts.x));
+	const float textW = ts.x * fit, textH = ts.y * fit;
+	const ImU32 color = clock.Finished() && !clock.Overtime() ? IM_COL32(170,230,170,255)
+		: clock.NightHour() >= 5 ? IM_COL32(255,154,100,255) : IM_COL32(240,202,101,255);
+	ImDrawList* dl = ImGui::GetForegroundDrawList();
+	dl->AddRectFilled(ImVec2(x-8*scale, y-5*scale),
+		ImVec2(x+textW+8*scale, y+textH+5*scale), IM_COL32(10,10,14,205), 3.0f*scale);
+	dl->AddText(ImGui::GetFont(), ImGui::GetFontSize()*fit, ImVec2(x,y), color, text.c_str());
 }
 
 void DrawInteractionHud(const HudContext& context)
@@ -356,13 +399,26 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	// ImGui's framebuffer scale remains a raster-density concern handled by its backend.
 	const float menuScale = uiScale;
 
+	if (context.menu.state == GAME_STATE_RESULT && context.hud.clock) {
+		const auto action = DrawRunResultScreen(*context.hud.clock, context.hud.sanitySystem.Percent(),
+			menuScale, context.menu.restartError);
+		if (action == RunResultAction::Retry) {
+			context.menu.state = GAME_STATE_PLAYING;
+			context.menu.resetMouseLook();
+		} else if (action == RunResultAction::MainMenu) {
+			context.menu.state = GAME_STATE_MAIN_MENU;
+		}
+		ImGui::Render();
+		return;  // no HUD, dev panels, subtitles or options over the final result
+	}
+
 	// 1. La barra de estamina solo se dibuja mientras juegas
 	if (context.menu.state == GAME_STATE_PLAYING)
 	{
-		DrawSanityTint(context.hud);
-		DrawSanityEffects(context.hud);
+		DrawExhaustionVignette(context.hud);
 		DrawStaminaBar(context.hud);
 		DrawSanityBar(context.hud);
+		DrawRunClock(context.hud);
 		DrawInteractionHud(context.hud);
 	}
 
@@ -386,7 +442,7 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 
 	if (context.menu.state == GAME_STATE_PLAYING) context.drawLegacyWindows();
 	#ifdef ENTORNVGI_DEBUG_UI
-	if (context.menu.state == GAME_STATE_PLAYING && context.hud.isFpsMode() && context.showDebugPanels)
+	if (context.menu.state == GAME_STATE_PLAYING && (context.hud.isFpsMode() || context.hud.isEditorActive()) && context.showDebugPanels)
 		DrawDebugPanels(context.debug);
 	#endif
 

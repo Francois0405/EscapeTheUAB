@@ -3,6 +3,7 @@
 #include "src/audio/SubtitleManager.h"
 #include "src/rendering/HeldViewModel.h"
 #include "src/rendering/RetroSettings.h"
+#include "src/rendering/AmbientDust.h"
 
 #include <cmath>
 #include <iostream>
@@ -119,11 +120,13 @@ namespace
 			!retro::Parse("version=3\npreset=2\nmodified=0\n").largeSubtitles,
 			"large subtitle preference round trips and defaults to existing size");
 		const std::string defaultsSerialized = retro::Serialize(retro::Settings{});
-		Check(defaultsSerialized.rfind("version=4\n", 0) == 0 &&
+		Check(defaultsSerialized.rfind("version=5\n", 0) == 0 &&
 			defaultsSerialized.find("heldViewModel=1\n") != std::string::npos &&
 			defaultsSerialized.find("retroHudEnabled=1\n") != std::string::npos &&
 			defaultsSerialized.find("mouseSensitivity=1\n") != std::string::npos,
 			"new settings persist enabled visual defaults");
+		Check(retro::Settings{}.dustParticles && retro::Parse("version=4\ndustParticles=0\n").dustParticles &&
+			!retro::Parse("version=5\ndustParticles=0\n").dustParticles, "dust migration happens once and opt-out persists");
 		retro::Settings inputPreferences;
 		inputPreferences.mouseSensitivity = 2.25f;
 		inputPreferences.automaticUiScale = false;
@@ -325,6 +328,23 @@ namespace
 
 int main()
 {
+
+	std::array<rendering::DustEmitter, 13> lamps{};
+	for (int i=0;i<13;++i)
+		lamps[i] = {{0.1f*i,0,3},{0,0,-1},{1,0.8f,0.7f},{1,0,0},{0,1,0},{0.5f,0.2f},i+4};
+	const auto empty = rendering::BuildAmbientDust(lamps, 0, {0,0,2}, 96, 2.0f);
+	const auto limited = rendering::BuildAmbientDust(lamps, lamps.size(), {0,0,2}, 96, 2.0f);
+	const auto capped = rendering::BuildAmbientDust(lamps, lamps.size(), {0,0,2}, 9999, 2.0f);
+	const auto moved = rendering::BuildAmbientDust(lamps, lamps.size(), {0,0,2}, 96, 3.0f);
+	Check(empty.count == 0 && limited.count == 96 && capped.count == 256, "dust respects emitter and capacity limits");
+	Check(rendering::BuildAmbientDust(lamps, lamps.size(), {100,0,2}, 96, 2.0f).count == 0, "distant lamps do not emit visible particles");
+	Check(rendering::BuildAmbientDust(lamps, lamps.size(), {0,0,2}, 0, 2.0f).count == 0, "dust can be disabled");
+	for (int i=0;i<limited.count;++i) {
+		const auto& v=limited.particles[i].v;
+		Check(v[2]<3.0f && v[2]>1.0f && v[6]>=0 && v[6]<=0.42f && v[7]>=1.7f && v[7]<3.0f,
+			"small subtle dust below the lamps");
+	}
+	Check(!Near(limited.particles[0].v[2],moved.particles[0].v[2]), "particles float over time");
 	TestSettings();
 	TestDithering();
 	TestViewModel();

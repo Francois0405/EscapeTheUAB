@@ -1,4 +1,5 @@
 #include "src/app/AppIncludes.h"
+#include "src/animation/EditorClip.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/state/RenderState.h"
 #include "src/app/state/GameplayState.h"
@@ -30,14 +31,60 @@ const scene::runtime::SceneRuntimeContext& sceneBindings()
 
 void releaseSceneAnimations() { scene::runtime::ReleaseAnimatedObjects(sceneBindings()); }
 
+void resetSlidingPuzzle(bool physicsAuthority)
+{
+	slidingPuzzle.reset();
+	if (!physicsAuthority || !physicsScene) return;
+	const bool hasBoard = std::any_of(sceneObjects.begin(), sceneObjects.end(),
+		[](const SceneObject& obj) { return obj.id == "obj_tauler"; });
+	if (!hasBoard) return;
+	slidingPuzzle = std::make_unique<SlidingPuzzleObj>(sceneObjects, *physicsScene);
+	if (!slidingPuzzle->iniciar()) {
+		std::cerr << "Error al iniciar el sliding puzzle\n";
+		slidingPuzzle.reset();
+	}
+}
+
+namespace {
+void applyEditorClips()
+{
+    if (networkGame.IsOnline() || networkGame.IsActive()) {
+        for (auto& object : animatedObjects.objetos)
+            if (object.editorAnimation) glb::SetEditorAnimation(object, std::nullopt);
+        if (physicsScene) physicsScene->SyncKinematics(animatedObjects);
+        return;
+    }
+    for (auto& object : animatedObjects.objetos) {
+        if (!object.modelo) continue;
+        animation::editor::Clip clip;
+        glb::GlbAnimation animation;
+        auto file = animation::editor::ClipPath("assets", activeSceneName, object.id);
+#ifdef ENTORNVGI_DEBUG_UI
+        const auto source = animation::editor::ClipPath(ENTORNVGI_SOURCE_ASSETS_DIR, activeSceneName, object.id);
+        std::error_code ec;
+        if (std::filesystem::is_directory(ENTORNVGI_SOURCE_ASSETS_DIR, ec)) file = source;
+#endif
+        if (animation::editor::Load(file, *object.modelo, clip) &&
+            animation::editor::Build(*object.modelo, clip, animation))
+            glb::SetEditorAnimation(object, std::move(animation));
+    }
+    if (physicsScene) physicsScene->SyncKinematics(animatedObjects);
+}
+}
 bool loadAndApplyScene(const std::filesystem::path& ruta)
 {
-	return scene::runtime::LoadAndApplyScene(sceneBindings(), ruta);
+	if (!scene::runtime::LoadAndApplyScene(sceneBindings(), ruta)) return false;
+	applyEditorClips();
+	resetSlidingPuzzle();
+	return true;
 }
 
 bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 {
-	return scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority);
+	if (!scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority)) return false;
+	applyEditorClips();
+	resetSlidingPuzzle(physicsAuthority);
+	return true;
 }
 
 bool loadEditorModel(const std::filesystem::path& ruta, std::string& modeloCargado, std::string& error)

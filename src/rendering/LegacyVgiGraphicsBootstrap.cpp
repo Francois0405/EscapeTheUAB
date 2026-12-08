@@ -356,7 +356,7 @@ void LegacyVgiGraphicsBootstrap::InitInteractionAndObjectState()
 
 // TRIEDRE DE FRENET / DARBOUX: VT: vector Tangent, VNP: Vector Normal Principal, VBN: vector BiNormal
 	dibuixa_TriedreFrenet = false;		dibuixa_TriedreDarboux = false;
-	VT = { 0.0, 0.0, 1.0 };		VNP = { 1.0, 0.0, 0.0 };	VBN = { 0.0, 1.0, 0.0 };
+	VT = { 0.0, 0.0, 1.0, 0.0 };		VNP = { 1.0, 0.0, 0.0, 0.0 };	VBN = { 0.0, 1.0, 0.0, 0.0 };
 
 // Entorn VGI: Variables del Timer
 	t = 0;			anima = false;

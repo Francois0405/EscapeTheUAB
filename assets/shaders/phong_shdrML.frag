@@ -17,6 +17,9 @@
 uniform bool uMaterialEmission;
 #define MaxOccluders 12
 #define MaxIndirectOccluders 24
+#define MaxFlashlightOccluders 24
+#define MaxPortalWallOccluders 32
+#define MaxAnimatedOccluders 24
 uniform int uOccluderCount;
 uniform int uIndirectOccluderCount;
 struct PhongOccluderData
@@ -28,8 +31,15 @@ layout(std140) uniform PhongOccludersBlock
 {
 	PhongOccluderData directOccluders[MaxOccluders];
 	PhongOccluderData indirectOccluders[MaxIndirectOccluders];
+	PhongOccluderData flashlightOccluders[MaxFlashlightOccluders];
+	PhongOccluderData portalWallOccluders[MaxPortalWallOccluders];
+	PhongOccluderData animatedOccluders[MaxAnimatedOccluders];
 };
 uniform float uLampEmissionScale;
+// Optional desktop depth atlas. Defaults to false on Quest and standalone tests.
+uniform bool uFlashlightShadowEnabled;
+uniform mat4 uFlashlightShadowVP;
+uniform sampler2D uFlashlightShadowMap;
 
 // ---- L14- Estructures Font de LLum i Material (coeficients reflectivitat).
 struct Light
@@ -74,6 +84,9 @@ uniform mat4 modelMatrix;	// Model Matrix
 uniform sampler2D texture0;	// Imatge textura
 uniform bool textur;		// Booleana d�activaci� (TRUE) de textures o no (FALSE).
 uniform bool flag_invert_y;	// Booleana que activa la inversi� coordenada textura t (o Y) a 1.0-cty segons llibreria SOIL (TRUE) o no (FALSE).
+uniform sampler2D uNormalMap;
+uniform bool uHasNormalMap;
+uniform float uNormalMapStrength;
 uniform bool modulate;		// Booleana d'activaci� de barreja color textura- color intensitat llum (TRUE) o nom�s color textura (FALSE)
 uniform bool fixedLight;	// Booleana que defineix la font de llum fixe en Coordenades M�n (TRUE) o no (FALSE).
 uniform bool sw_material;	// Booleana que indica si el color del v�rtex ve del Material emission, ambient, diffuse, specular (TRUE) o del vector de color del v�rtex in_Color (FALSE)
@@ -97,6 +110,53 @@ uniform float uFogDensity;	// Niebla por distancia (estilo retro). 0 = desactiva
 // ---- L63- Variables out
 out vec4 FragColor; 		// Color fragment (r,g,b,a)
 
+// One shared test for apertures and animated doors (direct, bounce and phone).
+// The endpoint bias is in metres, not local GLB units; a receiver on the near
+// face is illuminated, but a receiver beyond the full slab is shadowed.
+bool portalBoxBlocks(PhongOccluderData box, vec3 origin, vec3 target, float margin)
+{
+    vec3 a = (box.worldToLocal * vec4(origin, 1.0)).xyz;
+    vec3 b = (box.worldToLocal * vec4(target, 1.0)).xyz;
+    vec3 h = box.halfSize.xyz;
+    if (any(greaterThan(min(a,b), h)) || any(lessThan(max(a,b), -h))) return false;
+    vec3 ray = b - a;
+    float enter = 0.0, leave = 1.0;
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        if (abs(ray[axis]) < 1.0e-7)
+        {
+            if (abs(a[axis]) > h[axis]) return false;
+        }
+        else
+        {
+            float t0 = (-h[axis] - a[axis]) / ray[axis];
+            float t1 = ( h[axis] - a[axis]) / ray[axis];
+            enter = max(enter, min(t0,t1));
+            leave = min(leave, max(t0,t1));
+            if (leave < enter) return false;
+        }
+    }
+    return leave > max(enter, margin) && leave < 1.0 - margin;
+}
+
+bool portalBlocks(vec3 origin, vec3 target)
+{
+    float distance = length(target-origin);
+    if (distance < 1.0e-4) return false;
+    float margin = 0.005 / distance;
+    for (int i = 0; i < MaxAnimatedOccluders; ++i)
+    {
+        if (animatedOccluders[i].halfSize.w < 0.5) break;
+        if (portalBoxBlocks(animatedOccluders[i], origin, target, margin)) return true;
+    }
+    for (int i = 0; i < MaxPortalWallOccluders; ++i)
+    {
+        if (portalWallOccluders[i].halfSize.w < 0.5) break;
+        if (portalBoxBlocks(portalWallOccluders[i], origin, target, margin)) return true;
+    }
+    return false;
+}
+
 bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 {
 	vec3 segmento = destinoMundo - origenMundo;
@@ -109,6 +169,12 @@ bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 		vec3 origen = (directOccluders[indice].worldToLocal * vec4(origenMundo, 1.0)).xyz;
 		vec3 destino = (directOccluders[indice].worldToLocal * vec4(destinoMundo, 1.0)).xyz;
 		vec3 direccion = destino - origen;
+		bool origenDentro = all(lessThanEqual(abs(origen), directOccluders[indice].halfSize.xyz + vec3(1.0e-5)));
+		bool destinoDentro = all(lessThanEqual(abs(destino), directOccluders[indice].halfSize.xyz + vec3(1.0e-5)));
+		// Si el emisor ha atravesado una pared/caja, esta sigue bloqueando la luz
+		// que sale hacia el otro lado. El punto receptor dentro de la misma caja
+		// queda exento para no auto-ocluir la superficie que toca el emisor.
+		if (origenDentro && !destinoDentro) return true;
 		float entrada = 0.0;
 		float salida = 1.0;
 		bool interseca = true;
@@ -128,10 +194,85 @@ bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 			}
 		}
 		// No auto-sombrear el emisor ni la cara receptora que coincide con la caja.
-		if (interseca && entrada <= salida && salida > margenT && entrada > margenT && salida < 1.0 - margenT)
+		if (interseca && entrada <= salida && salida > margenT && salida < 1.0 - margenT)
 			return true;
 	}
-	return false;
+	return portalBlocks(origenMundo, destinoMundo);
+}
+
+// Separate local shadow test for slot 3. A narrow bias protects the receiver's
+// own collider; grazing rays fade instead of drawing a hard circular boundary.
+// Coarse collision geometry is an approximation, not a triangle shadow map.
+float flashlightVisibility(vec3 originWorld, vec3 targetWorld)
+{
+    float distance = length(targetWorld - originWorld);
+    if (distance < 1.0e-4) return 1.0;
+    float visibility = 1.0;
+    for (int i = 0; i < MaxFlashlightOccluders; ++i)
+    {
+        if (flashlightOccluders[i].halfSize.w < 0.5) break;
+        vec3 a = (flashlightOccluders[i].worldToLocal * vec4(originWorld, 1.0)).xyz;
+        vec3 b = (flashlightOccluders[i].worldToLocal * vec4(targetWorld, 1.0)).xyz;
+        vec3 halfSize = flashlightOccluders[i].halfSize.xyz;
+        if (all(lessThanEqual(abs(a), halfSize)) ||
+            all(lessThanEqual(abs(b), halfSize + vec3(0.015)))) continue;
+        // A small proportional inset avoids self-shadow from coarse boxes;
+        // preserve thin puzzle pieces and doors instead of erasing them.
+        vec3 inset = min(halfSize * 0.15, vec3(0.012));
+        halfSize -= inset;
+        vec3 ray = b - a;
+        float enter = 0.0, leave = 1.0;
+        bool hit = true;
+        for (int axis = 0; axis < 3; ++axis)
+        {
+            if (abs(ray[axis]) < 1.0e-7)
+            {
+                if (abs(a[axis]) > halfSize[axis]) hit = false;
+            }
+            else
+            {
+                float t0 = (-halfSize[axis] - a[axis]) / ray[axis];
+                float t1 = ( halfSize[axis] - a[axis]) / ray[axis];
+                enter = max(enter, min(t0, t1));
+                leave = min(leave, max(t0, t1));
+            }
+        }
+        if (!hit || leave <= enter || leave >= 1.0) continue;
+        float penetration = (leave - enter) * distance;
+        float behind = (1.0 - leave) * distance;
+        float softWidth = min(0.05, max(0.006, min(min(halfSize.x, halfSize.y), halfSize.z) * 0.6));
+        float shadow = smoothstep(0.0, softWidth, penetration) * smoothstep(0.015, 0.06, behind);
+        visibility = min(visibility, 1.0 - shadow);
+        if (visibility < 0.001) return 0.0;
+    }
+    return visibility;
+}
+
+// Convert the stored perspective depth to metres along the light view axis.
+// Values match FlashlightShadow::Near/Far. texelFetch bypasses Quest's
+// gamma wrapper for colour textures; no hardware comparison sampler is needed.
+float flashlightDepthVisibility(vec3 position, float normalFacing)
+{
+    vec4 clip = uFlashlightShadowVP * vec4(position,1.0);
+    if (clip.w <= 0.04) return 1.0;
+    vec3 ndc = clip.xyz / clip.w;
+    if (any(greaterThan(abs(ndc.xy),vec2(1.0))) || ndc.z >= 1.0 || ndc.z <= -1.0)
+        return 1.0;
+    const float nearPlane = 0.04, farPlane = 14.0;
+    ivec2 size = textureSize(uFlashlightShadowMap,0);
+    ivec2 pixel = ivec2((ndc.xy * 0.5 + 0.5) * vec2(size));
+    float bias = max(0.003, clip.w * 0.0015) + 0.012 * (1.0 - clamp(normalFacing,0.0,1.0));
+    float lit = 0.0;
+    // 3x3 PCF softens the transition without drawing a screen-space disc.
+    for (int y = -1; y <= 1; ++y)
+        for (int x = -1; x <= 1; ++x)
+        {
+            ivec2 tap = clamp(pixel + ivec2(x,y), ivec2(0), size - ivec2(1));
+            float depth = texelFetch(uFlashlightShadowMap, tap, 0).r;
+            float stored = nearPlane * farPlane / (farPlane - depth * (farPlane - nearPlane));
+            lit += step(clip.w - bias, stored);
+        }
+    return lit / 9.0;
 }
 
 bool segmentoBloqueadoParaRebote(vec3 origenMundo, vec3 destinoMundo)
@@ -146,6 +287,9 @@ bool segmentoBloqueadoParaRebote(vec3 origenMundo, vec3 destinoMundo)
 		vec3 origen = (indirectOccluders[indice].worldToLocal * vec4(origenMundo, 1.0)).xyz;
 		vec3 destino = (indirectOccluders[indice].worldToLocal * vec4(destinoMundo, 1.0)).xyz;
 		vec3 direccion = destino - origen;
+		bool origenDentro = all(lessThanEqual(abs(origen), indirectOccluders[indice].halfSize.xyz + vec3(1.0e-5)));
+		bool destinoDentro = all(lessThanEqual(abs(destino), indirectOccluders[indice].halfSize.xyz + vec3(1.0e-5)));
+		if (origenDentro && !destinoDentro) return true;
 		float entrada = 0.0;
 		float salida = 1.0;
 		bool interseca = true;
@@ -164,10 +308,10 @@ bool segmentoBloqueadoParaRebote(vec3 origenMundo, vec3 destinoMundo)
 				salida = min(salida, max(t0, t1));
 			}
 		}
-		if (interseca && entrada <= salida && salida > margenT && entrada > margenT && salida < 1.0 - margenT)
+		if (interseca && entrada <= salida && salida > margenT && salida < 1.0 - margenT)
 			return true;
 	}
-	return false;
+	return portalBlocks(origenMundo, destinoMundo);
 }
 
 vec3 phongModel(inout int numMat, inout float aValue)
@@ -175,6 +319,25 @@ vec3 phongModel(inout int numMat, inout float aValue)
 // ---- L68- Calcul variables previes
     //mat4 NormalMatrix = transpose(inverse(viewMatrix * modelMatrix));
     vec3 N = normalize(vertexNormalPV);
+    if (uHasNormalMap)
+    {
+        vec3 dp1 = dFdx(vertexPV);
+        vec3 dp2 = dFdy(vertexPV);
+        vec2 duv1 = dFdx(vertexTexCoord);
+        vec2 duv2 = dFdy(vertexTexCoord);
+        float determinant = duv1.x * duv2.y - duv1.y * duv2.x;
+        if (abs(determinant) > 1.0e-8)
+        {
+            vec3 tangent = (dp1 * duv2.y - dp2 * duv1.y) / determinant;
+            vec3 bitangent = (-dp1 * duv2.x + dp2 * duv1.x) / determinant;
+            tangent = normalize(tangent - N * dot(N, tangent));
+            bitangent = normalize(bitangent - N * dot(N, bitangent) - tangent * dot(tangent, bitangent));
+            if (dot(cross(tangent, bitangent), N) < 0.0) bitangent = -bitangent;
+            vec3 mapped = texture(uNormalMap, vertexTexCoord).rgb * 2.0 - 1.0;
+            mapped.xy *= clamp(uNormalMapStrength, 0.0, 1.0);
+            N = normalize(mat3(tangent, bitangent, N) * normalize(mapped));
+        }
+    }
     vec3 V = normalize(-vertexPV);
   
 // ---- L73- Multiples llums
@@ -276,10 +439,21 @@ vec3 phongModel(inout int numMat, inout float aValue)
             if (LightSource[i].position.w == 1.0)
             {
                 vec3 lightToFragment = vertexPV - samplePositionPV.xyz;
-                float distanceToLight = length(lightToFragment);
+                // Un fragmento puede coincidir con el LED o quedar dentro del
+                // modelo al tocar una superficie. Evitar normalize(0) mantiene
+                // deterministas la dirección difusa y la atenuación.
+                float distanceToLight = max(length(lightToFragment), 0.02);
                 sampleFatt = 1.0 / (LightSource[i].attenuation.x * distanceToLight * distanceToLight +
                     LightSource[i].attenuation.y * distanceToLight + LightSource[i].attenuation.z);
-                L = normalize(-lightToFragment);
+                L = -lightToFragment / distanceToLight;
+                // Do not burn a small disc when a surface almost touches the LED.
+                if (i == 3)
+                {
+                    if (uFlashlightShadowEnabled)
+                        sampleFatt *= smoothstep(0.08, 0.32, distanceToLight)
+                            * (1.0 - smoothstep(10.0, 13.5, distanceToLight));
+                    else sampleFatt *= smoothstep(0.06, 0.22, distanceToLight);
+                }
             }
             else L = normalize(-samplePositionPV.xyz);
 
@@ -288,13 +462,27 @@ vec3 phongModel(inout int numMat, inout float aValue)
                 spotDot = dot(-L, spotDirectionPV);
                 if (spotDot > LightSource[i].spotCosCutoff)
                 {
-                    spotDot = smoothstep(LightSource[i].spotCosCutoff, LightSource[i].spotInnerCosCutoff, spotDot);
-                    sampleFatt *= pow(max(spotDot, 0.0), max(LightSource[i].spotExponent, 0.001));
+                    // For a handheld beam the inner cosine is 1.0, so the same
+                    // smooth profile falls continuously from the axis to the outer edge
+                    // instead of leaving a uniform bright core.
+                    float spotProfile = smoothstep(LightSource[i].spotCosCutoff,
+                        LightSource[i].spotInnerCosCutoff, spotDot);
+                    sampleFatt *= pow(max(spotProfile, 0.0), max(LightSource[i].spotExponent, 0.001));
                 }
                 else sampleFatt = 0.0;
             }
-            if (sampleFatt > 0.0 && LightSource[i].position.w == 1.0 &&
-                segmentoBloqueadoPorArquitectura(samplePositionWorld, vertexWorldPosition)) sampleFatt = 0.0;
+            if (sampleFatt > 0.0 && LightSource[i].position.w == 1.0)
+            {
+                if (i == 3)
+                {
+                    if (portalBlocks(samplePositionWorld, vertexWorldPosition))
+                        sampleFatt = 0.0;
+                    else if (uFlashlightShadowEnabled)
+                        sampleFatt *= flashlightDepthVisibility(vertexWorldPosition, dot(N,L));
+                    else sampleFatt *= flashlightVisibility(samplePositionWorld, vertexWorldPosition);
+                }
+                else if (segmentoBloqueadoPorArquitectura(samplePositionWorld, vertexWorldPosition)) sampleFatt = 0.0;
+            }
 
             Idiffuse = vec3(0.0);
             if (sw_intensity[2])
@@ -391,6 +579,16 @@ void main ()
 {
 
 // --- L173- Transpar�ncia
+    // Camera-space lighting reserved for the isolated Hirity defeat shot.
+    if (uLightingDebugMode == 6) {
+        vec3 base = sw_material ? material.diffuse.rgb : vertexColor.rgb;
+        if (textur) base *= texture(texture0, vertexTexCoord).rgb;
+        vec3 normalView = normalize(vertexNormalPV);
+        float key = max(0.0, dot(normalView, normalize(vec3(-0.45, -0.5, 0.8))));
+        float rim = pow(1.0 - clamp(abs(normalView.z), 0.0, 1.0), 2.0);
+        FragColor = vec4(base * (0.32 + 0.65 * key) + vec3(0.025,0.07,0.06)*rim, 1.0);
+        return;
+    }
     vec2 uvG = insanityUv();
     int numMaterials = 0;		// Numero de materials actius a sw_material[].
     float aValor = 0.0;			// Valor de coordenada a de transpar�ncia acumulat dels materials. 

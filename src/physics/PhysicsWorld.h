@@ -117,6 +117,8 @@ namespace physics
 
 		// Quita del mundo un cuerpo concreto y libera su memoria (no hace nada si no existe).
 		void RemoveBody(IdCuerpo id);
+		bool SetBodyEnabled(IdCuerpo id, bool enabled);
+		bool IsBodyEnabled(IdCuerpo id) const;
 
 		// Crea una caja estática (masa 0). 'mitadTamano' son las MEDIAS dimensiones
 		// (como en test.obj, que mide ±1 antes de escalarse).

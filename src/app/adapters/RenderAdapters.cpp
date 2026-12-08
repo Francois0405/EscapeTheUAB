@@ -15,6 +15,8 @@
 #include "src/app/render/HandheldDevices.h"
 #include "src/app/render/MaterialTextures.h"
 #include "src/app/render/SceneLighting.h"
+#include "src/app/render/RetroCapture.h"
+#include "src/rendering/NightApparition.h"
 
 // State used only by this file.
 namespace
@@ -101,8 +103,11 @@ void configura_Escena() {
 
 void dibuixa_Escena()
 {
+	const bool result = currentGameState == GAME_STATE_RESULT;
+	const bool defeat = result && runClock.Result() == game::run::Outcome::TimeExpired && runClock.EndingActive();
+	const int face = defeat ? rendering::night::kScaryFace : hiritiAnimator.FaceVariant();
 	if (!sceneEditor.IsEnabled())
-		scene::runtime::EnsureHirityFaceModelLoaded(sceneBindings(), hiritiAnimator.FaceVariant());
+		scene::runtime::EnsureHirityFaceModelLoaded(sceneBindings(), face);
 
 	RenderLegacyVgiScene({
 		.shader_programID = shader_programID,
@@ -140,18 +145,20 @@ void dibuixa_Escena()
 		.sceneSkyBounceColor = sceneSkyBounceColor,
 		.labLampsEnabled = labLampsEnabled,
 		.llumGL = llumGL,
-		.showHeldViewModel = retroSettings.heldViewModel && currentGameState != GAME_STATE_MAIN_MENU && !stereoTestMode && !openXrManager.IsSessionRunning(),
+		.showHeldViewModel = retroSettings.heldViewModel && !result && currentGameState != GAME_STATE_MAIN_MENU && !stereoTestMode && !openXrManager.IsSessionRunning(),
+		.desktopFlashlightShadows = !stereoTestMode && !openXrManager.IsSessionRunning(),
 		.fogDensity = retro::IsActive(retroSettings, sceneEditor.IsEnabled(), stereoTestMode,
 			openXrManager.IsSessionRunning()) ? retroSettings.fogDensity : 0.0f,
-		// Deformacion por cordura: solo en la vista de juego de escritorio (no editor, F2 ni OpenXR).
-		.sanityInsanity = (currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !stereoTestMode &&
-			!openXrManager.IsSessionRunning()) ? sanitySystem.Insanity() : 0.0f,
-		.sanityTime = static_cast<float>(std::fmod(glfwGetTime(), 1000.0)),
-		.showPhone = showPhone && currentGameState != GAME_STATE_MAIN_MENU,
+		// La cordura ya no altera geometria, texturas ni color; se conserva el contrato de uniforms.
+		.sanityInsanity = 0.0f,
+		.sanityTime = 0.0f,
+		.showPhone = showPhone && !result && currentGameState != GAME_STATE_MAIN_MENU,
+		.introPhoneOnDesk = desktopIntroPhoneOnDesk(),
+		.introPhoneWorldMatrix = desktopIntroPhoneWorldMatrix(),
 		.phoneOBJ = phoneOBJ,
 		.phoneScale = phoneScale,
 		.sceneObjects = sceneObjects,
-		.hirityFaceVariant = hiritiAnimator.FaceVariant(),
+		.hirityFaceVariant = face,
 		.hirityGazeWeight = hiritiAnimator.HasGaze() ? hiritiAnimator.GazeWeight() : 0.0f,
 		.hirityGazeRotation = hiritiAnimator.VisualGaze(),
 		.roomModels = roomModels,
@@ -174,7 +181,16 @@ void dibuixa_Escena()
 		.updatePhoneFlashlight = updatePhoneFlashlight,
 		.uploadPhoneFlashlight = uploadPhoneFlashlight,
 		.materialTexture = materialTexture,
+		.materialNormalTexture = materialNormalTexture,
 		.drawVrControllerRay = drawVrControllerRay,
 		.endGpuQuery = endGpuQuery,
+		.drawWorldDust = [] {
+			if (currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled() || !retroSettings.dustParticles ||
+				stereoTestMode || openXrManager.IsSessionRunning() || !fpsModeActive()) return;
+			beginGpuDustQuery();
+			drawAmbientDust(retroSettings.dustBudget, retroCaptureEnabled() ? 2.0f : static_cast<float>(glfwGetTime()));
+			endGpuDustQuery();
+		},
+		.defeatEndingTime = defeat ? static_cast<float>(runClock.EndingTime()) : -1.0f,
 	});
 }

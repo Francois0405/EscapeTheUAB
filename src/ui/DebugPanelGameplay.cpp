@@ -1,3 +1,4 @@
+#include "src/gameplay/run/RunClock.h"
 #include "src/ui/DebugPanelsInternal.h"
 
 #include <algorithm>
@@ -88,8 +89,24 @@ namespace runtimeui::debugpanels
 		ImGui::Spacing();
 		ImGui::SeparatorText("Tutorial y cordura");
 		if (ImGui::Button("Reiniciar tutorial")) context.resetTutorial();
+		if (context.runClock) {
+			ImGui::Text("Tiempo de partida: %s / objetivo 10:00", context.runClock->Text().c_str());
+			if (context.runClock->KeySplit() >= 0.0)
+				ImGui::Text("Primera llave: %s", game::run::Clock::Format(context.runClock->KeySplit()).c_str());
+		}
+		if (context.finishRehearsal && ImGui::Button("Finalizar cronometro de ensayo"))
+			context.finishRehearsal();
+		if (context.canPreviewResult && context.previewResult) {
+			ImGui::SeparatorText("Resultado de partida (Developer)");
+			ImGui::BeginDisabled(!context.canPreviewResult());
+			if (ImGui::Button("Probar victoria")) context.previewResult(true);
+			ImGui::SameLine();
+			if (ImGui::Button("Probar derrota")) context.previewResult(false);
+			ImGui::EndDisabled();
+			ImGui::TextWrapped("Vista de ensayo: no desbloquea puertas ni resuelve puzles.");
+		}
 		ImGui::SliderFloat("Duracion de cordura (s)", &context.sanityDegradationDurationSeconds,
-			10.0f, 900.0f, "%.0f");
+			10.0f, 3600.0f, "%.0f");
 		if (ImGui::IsItemHovered())
 		{
 			ImGui::BeginTooltip();

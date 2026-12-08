@@ -2,6 +2,15 @@
 #include "src/app/state/SceneState.h"
 #include "src/app/state/PlayerState.h"
 #include "src/app/state/VrState.h"
+#include "src/app/state/RenderState.h"
+#include "src/app/state/GameplayState.h"
+#include "src/app/state/NetworkState.h"
+#include "src/app/adapters/HirityAdapters.h"
+#include "src/app/render/RetroCapture.h"
+#include "src/gameplay/intro/IntroSequence.h"
+#include <algorithm>
+#include <cmath>
+#include <iterator>
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/legacy_vgi/VgiMenuCallbacks.h"
@@ -10,6 +19,47 @@
 namespace
 {
 	glm::vec3 previousFrameFeet(0.0f);
+	game::intro::Sequence intro;
+	glm::vec3 introPhoneCenter(0.0f);
+	glm::vec3 introSeatedEyes(0.0f);
+	game::intro::CameraTrack introTrack;
+
+	bool IntroModeSupported()
+	{
+		return fpsModeActive() && !sceneEditor.IsEnabled() && !networkGame.IsOnline() &&
+			!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureEnabled();
+	}
+
+	game::intro::GazePose IntroGaze(const glm::vec3& v)
+	{
+		return { std::atan2(v.y, v.x), std::atan2(v.z, glm::length(glm::vec2(v.x, v.y))) };
+	}
+
+	void SetIntroLook(game::intro::GazePose pose)
+	{
+		const glm::vec3 forward(std::cos(pose.pitch) * std::cos(pose.yaw),
+			std::cos(pose.pitch) * std::sin(pose.yaw), std::sin(pose.pitch));
+		n[0] = opvN.x + forward.x;
+		n[1] = opvN.y + forward.y;
+		n[2] = opvN.z + forward.z;
+	}
+
+	// A seated head is above the chair, not at crouching height above the feet.
+	// Keep the collision capsule in the clear gap between the chair and desk.
+	void SetIntroEyePosition(const glm::vec3& eyes)
+	{
+		const glm::dvec3 move = glm::dvec3(eyes) - glm::dvec3(opvN.x, opvN.y, opvN.z);
+		opvN.x += move.x; opvN.y += move.y; opvN.z += move.z;
+		n[0] += move.x; n[1] += move.y; n[2] += move.z;
+	}
+
+	void IntroPhoneInstruction()
+	{
+		// Scripted introduction records the discovery without the normal
+		// first-look impulse or duplicate wakeup dialogue.
+		hiritiAnimator.DiscoverByInteraction();
+		triggerHirityDialogue("intro.phone", true);
+	}
 }
 
 gameplay::player::PlayerContext& playerBindings()
@@ -104,7 +154,18 @@ void moveFirstPersonPlayer(GLFWwindow* window, double velocidadJugador, double s
 // Después de simular: la cámara va a donde está la cápsula (conservando hacia dónde mira).
 // Si NO estamos en modo FPS (cámaras de depuración), ocurre lo contrario: la cápsula sigue a la
 // cámara, para que al volver al modo FPS esté donde toca y no haya un salto.
-void syncPlayerWithCamera() { gameplay::player::synchronizePlayerAndCamera(playerBindings()); }
+void syncPlayerWithCamera()
+{
+	gameplay::player::synchronizePlayerAndCamera(playerBindings());
+	if (!intro.Active() || !IntroModeSupported() || !physicsWorld.HasPlayerBody()) return;
+
+	// The eyes stay seated until pickup. During StandUp they travel smoothly
+	// from the seat to the normal standing eye position as the capsule expands.
+	const glm::vec3 standingEyes = physicsWorld.PlayerFeetPosition() +
+		glm::vec3(0.0f, 0.0f, physics::PlayerDimensions::AlturaOjos);
+	const float seatedWeight = intro.ForceSeated() ? 1.0f : physicsWorld.CrouchFraction();
+	SetIntroEyePosition(glm::mix(standingEyes, introSeatedEyes, seatedWeight));
+}
 
 void updatePhoneMotion(GLFWwindow* window, float deltaTime) { (void)window; gameplay::player::updateMobile(playerBindings(), deltaTime); }
 
@@ -135,4 +196,150 @@ glm::dvec3 cameraSanityLookOffset()
 	right /= rightLength;
 	const glm::dvec3 up = glm::cross(right, dir);
 	return (right * std::tan(static_cast<double>(shake.yaw)) + up * std::tan(static_cast<double>(shake.pitch))) * length;
+}
+
+// First desktop/offline opening. The phone is the existing render model, not
+// a second network object. Its table pose uses the current scene collider.
+void resetDesktopIntro()
+{
+	intro.Reset();
+	introPhoneCenter = introSeatedEyes = glm::vec3(0.0f);
+	introTrack = {};
+	phoneFlashlightEnabled = false;
+	fpsHasPreviousPosition = hasPreviousFrameFeet = false;
+	mouseDeltaX = mouseDeltaY = 0.0;
+	walkWeight = walkPhase = mouseSwayX = mouseSwayY = 0.0f;
+	fpsTime = 0.0f;
+	playerMovement.Reset();
+	cameraBob.Reset();
+	staminaBar = {};
+}
+
+void beginDesktopIntro()
+{
+	if (intro.Current() != game::intro::Phase::NotStarted) return;
+	const auto desk = std::find_if(sceneObjects.begin(), sceneObjects.end(),
+		[](const SceneObject& obj) { return obj.id == "obj_desk_7"; });
+	const auto chair = std::find_if(sceneObjects.begin(), sceneObjects.end(),
+		[](const SceneObject& obj) { return obj.id == "obj_chairCushion_copy_copy_copy_copy_copy_copy_copy_copy_copy_copy"; });
+	if (!IntroModeSupported() || phoneOBJ == nullptr || !showPhone || !physicsScene || !physicsWorld.HasPlayerBody() ||
+		!physicsWorld.IsPlayerCrouched() || desk == sceneObjects.end() || !desk->fisica.presente ||
+		chair == sceneObjects.end() ||
+		std::abs(desk->eulerRotation.x) > 0.01f || std::abs(desk->eulerRotation.y) > 0.01f)
+	{
+		intro.Begin(false);
+		return;
+	}
+
+	const glm::mat4 yaw = glm::rotate(glm::mat4(1.0f), glm::radians(desk->eulerRotation.z), glm::vec3(0, 0, 1));
+	const glm::vec3 center = desk->position +
+		glm::vec3(yaw * glm::vec4(desk->escala * desk->fisica.desplazamiento, 0.0f));
+	const glm::vec3 feet = physicsWorld.PlayerFeetPosition();
+	const glm::vec2 toward(feet.x - center.x, feet.y - center.y);
+	const float distance = glm::length(toward);
+	// The calibrated spawn is directly behind this table. If the editor
+	// moves the spawn, fail open rather than locking an inaccessible pickup.
+	if (!std::isfinite(distance) || distance < 0.2f || distance > 1.0f)
+	{
+		intro.Begin(false);
+		return;
+	}
+	// The Kenney chair has a 0.48 m seat. Eyes sit 0.80 m above it,
+	// slightly forward of its centre, while the feet remain on the floor.
+	const glm::vec3 eyes(physics::ObjectMatrix(*chair) * glm::vec4(0.0f, 0.04f, 1.28f, 1.0f));
+	if (glm::length(glm::vec2(eyes.x - feet.x, eyes.y - feet.y)) > 0.65f)
+	{
+		intro.Begin(false);
+		return;
+	}
+	const glm::vec2 offset = toward / distance * 0.26f;
+	introPhoneCenter = center + glm::vec3(offset, std::abs(desk->escala.z) * desk->fisica.halfExtents.z + 0.015f);
+	const glm::vec3 look = introPhoneCenter - eyes;
+	if (glm::length(look) < 0.01f || glm::length(look) > 1.2f)
+	{
+		intro.Begin(false);
+		return;
+	}
+	const auto hirity = std::find_if(sceneObjects.begin(), sceneObjects.end(),
+		[](const SceneObject& obj) { return obj.id == "hiriti"; });
+	if (hirity == sceneObjects.end()) { intro.Begin(false); return; }
+	glm::vec3 hirityPosition = hirity->position;
+	physicsScene->DynamicObjectPosition(static_cast<int>(std::distance(sceneObjects.begin(), hirity)), hirityPosition);
+	introTrack.phone = IntroGaze(look);
+	introTrack.forward = IntroGaze(activeSceneSpawn.direccion);
+	introTrack.forward.pitch = 0.0f;
+	introTrack.left = { introTrack.forward.yaw + glm::radians(35.0f), 0.0f };
+	introTrack.hirity = IntroGaze(hirityPosition - eyes);
+	if (intro.Begin(true))
+	{
+		introSeatedEyes = eyes;
+		phoneFlashlightEnabled = false;
+		playerSpawnCrouchPending = true;
+		SetIntroEyePosition(introSeatedEyes);
+		SetIntroLook(introTrack.Sample(0.0f));
+	}
+}
+
+void updateDesktopIntro(float delta, bool running)
+{
+	if (!intro.Active())
+	{
+		intro.Advance(delta, running, false); // expire completion notice
+		return;
+	}
+	if (!IntroModeSupported() || !showPhone || !physicsWorld.HasPlayerBody())
+	{
+		intro.BypassUnsupportedMode();
+		playerSpawnCrouchPending = false;
+		return;
+	}
+	if (!running) return;
+	const bool wasCinematic = intro.CameraControlled();
+	const bool reachedHirity = intro.Advance(delta, true, !physicsWorld.IsPlayerCrouched());
+	if (wasCinematic)
+		SetIntroLook(introTrack.Sample(intro.CinematicTime()));
+	if (reachedHirity) IntroPhoneInstruction();
+	if (!intro.ForceSeated()) playerSpawnCrouchPending = false;
+}
+
+bool desktopIntroActive() { return intro.Active(); }
+bool desktopIntroCameraControlled() { return intro.CameraControlled(); }
+bool desktopIntroPhoneOnDesk() { return intro.PhoneOnDesk(); }
+
+glm::mat4 desktopIntroPhoneWorldMatrix()
+{
+	// The rear camera is on +Y (see HandheldDevices): rotate screen -Y towards +Z.
+	glm::mat4 model = glm::translate(glm::mat4(1.0f), introPhoneCenter);
+	model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(1, 0, 0));
+	return glm::scale(model, glm::vec3(phoneScale));
+}
+
+void skipDesktopIntroCinematic()
+{
+	if (intro.SkipCinematic()) IntroPhoneInstruction();
+}
+
+void interactDesktopIntro()
+{
+	if (intro.Current() != game::intro::Phase::AwaitPhone || !IntroModeSupported()) return;
+	glm::vec3 origin, direction;
+	gazeOriginAndDirection(origin, direction);
+	if (glm::length(direction) < 0.001f) return;
+	direction = glm::normalize(direction);
+	const glm::vec3 toPhone = introPhoneCenter - origin;
+	const float along = glm::dot(toPhone, direction);
+	const bool hit = along > 0.0f && along <= 1.2f &&
+		glm::length(toPhone - along * direction) <= 0.16f;
+	if (intro.CollectPhone(hit)) playerSpawnCrouchPending = false;
+}
+
+const char* desktopIntroPrompt()
+{
+	switch (intro.Current())
+	{
+	case game::intro::Phase::Cinematic: return "Despertando... [Espacio] Saltar animacion";
+	case game::intro::Phase::AwaitPhone: return "OBJETIVO: Recoge el movil [E]";
+	case game::intro::Phase::StandUp: return "OBJETIVO COMPLETADO: Movil recogido";
+	default: return intro.CompletionNotice() ? "OBJETIVO COMPLETADO: Movil recogido" : nullptr;
+	}
 }

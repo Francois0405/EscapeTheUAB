@@ -5,6 +5,7 @@
 #include "imgui.h"
 
 #include "src/ui/DebugPanelsInternal.h"
+#include "src/ui/StudioPanels.h"
 
 namespace runtimeui
 {
@@ -75,10 +76,10 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 		std::max(260.0f, boundedHeight - 28.0f));
 
 	ApplyDebugStyle();
-	ImGui::SetNextWindowPos(position, ImGuiCond_Always);
-	ImGui::SetNextWindowSize(size, ImGuiCond_Always);
-	const ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoMove |
-		ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
+	ImGui::SetNextWindowPos(position, ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(size, ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSizeConstraints(ImVec2(360, 260), viewport->WorkSize);
+	const ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoCollapse |
 		ImGuiWindowFlags_NoSavedSettings;
 	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(245, 247, 249, 255));
 	const bool visible = ImGui::Begin("ESCAPETHEUAB  /  HERRAMIENTAS DE DESARROLLO", nullptr, windowFlags);
@@ -92,7 +93,19 @@ void DrawDebugPanels(const DebugPanelsContext& context)
 
 		if (ImGui::BeginTabBar("##debug-tabs"))
 		{
-			if (BeginDebugTab("General", "##debug-general"))
+			if (BeginDebugTab("Audio", "##studio-audio"))
+            {
+                DrawAudioStudio(context); EndDebugTab();
+            }
+            if (BeginDebugTab("Animaciones", "##studio-animation"))
+            {
+                DrawAnimationStudio(context); EndDebugTab();
+            }
+            if (BeginDebugTab("Developer", "##studio-developer"))
+            {
+                DrawDeveloperStudio(context); EndDebugTab();
+            }
+            if (BeginDebugTab("General", "##debug-general"))
 			{
 				debugpanels::DrawGeneral(context);
 				EndDebugTab();

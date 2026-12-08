@@ -1,7 +1,8 @@
 # Created by Kenney (www.kenney.nl) 
 
 newmtl wood
+map_Kd ../../../textures/materials/white_maple_veneer_diff_512.jpg
 Ka 0.000000 0.000000 0.000000 
-Kd 0.8962264 0.6015712 0.3931559 
+Kd 1.0000000 1.0000000 1.0000000
 Ks 0.330000 0.330000 0.330000 
 

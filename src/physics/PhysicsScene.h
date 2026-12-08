@@ -67,6 +67,9 @@ namespace physics
 		bool ApplyDynamicObjectHorizontalAcceleration(int objectIndex, const glm::vec3& aceleracion,
 			float deltaSegundos);
 		bool TeleportDynamicObject(int objectIndex, const glm::vec3& centro);
+		bool SetDynamicObjectEnabled(int objectIndex, bool enabled);
+		bool IsObjectEnabled(int objectIndex) const;
+		bool SetRewardPose(int objectIndex, const glm::vec3& centro);
 		bool CanPlaceDynamicObject(int objectIndex, const glm::vec3& centro) const;
 		float DynamicObjectObstacleDistanceOnRay(int objectIndex, const glm::vec3& origen,
 			const glm::vec3& direccion, float alcance) const;

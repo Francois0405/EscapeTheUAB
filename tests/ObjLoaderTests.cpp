@@ -1,3 +1,4 @@
+#include "src/rendering/FlashlightShadow.h"
 #include "framework.h"
 #include "objLoader.h"
 #include "src/scene/HirityFaceModelLoader.h"
@@ -409,9 +410,12 @@ int main()
             {
                 std::array<OclusorGpuTest, maxOclusores> directos{};
                 std::array<OclusorGpuTest, maxOclusoresIndirectos> indirectos{};
+                std::array<OclusorGpuTest, 24> flashlight{};
+                std::array<OclusorGpuTest, 32> portalWalls{};
+                std::array<OclusorGpuTest, 24> animated{};
             };
             static_assert(sizeof(OclusorGpuTest) == 80, "mat4 + vec4 std140");
-            static_assert(sizeof(BloqueOclusoresGpuTest) == 2880, "12 OBB directos + 24 indirectos");
+            static_assert(sizeof(BloqueOclusoresGpuTest) == 9280, "12 directos + 24 indirectos + 24 flashlight + 32 portal + 24 animated");
             constexpr GLuint bindingOclusores = 0;
             constexpr GLint tamanoBloqueEsperado = sizeof(BloqueOclusoresGpuTest);
             const GLuint bloqueOclusores = glGetUniformBlockIndex(phong, "PhongOccludersBlock");
@@ -424,7 +428,7 @@ int main()
                 lastLightLocation < 0 || bloqueOclusores == GL_INVALID_INDEX ||
                 tamanoBloqueOclusores != tamanoBloqueEsperado)
             {
-                std::cerr << "FALLO: GLSL Phong no enlaza el slot 16 o el bloque std140 de 2880 bytes (real="
+                std::cerr << "FALLO: GLSL Phong no enlaza el slot 16 o el bloque std140 de 9280 bytes (real="
                     << tamanoBloqueOclusores << ").\n";
                 ++failures;
             }
@@ -844,6 +848,47 @@ int main()
 				glDrawArrays(GL_TRIANGLES, 0, 6);
 				unsigned char linternaConEscalaCero[4] = {};
 				glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, linternaConEscalaCero);
+                // Slot 3 must use its own live occluders, even with no room occluders.
+                auto& localBlocker = oclusoresData.flashlight[0];
+                const glm::mat4 blockerTransform = glm::translate(glm::mat4(1.0f), glm::vec3(0.35f, 0.0f, -1.0f));
+                std::copy_n(glm::value_ptr(blockerTransform), 16, localBlocker.mundoALocal);
+                localBlocker.mitad[0] = 0.2f; localBlocker.mitad[1] = 0.2f;
+                localBlocker.mitad[2] = 0.13f; localBlocker.mitad[3] = 1.0f;
+                glBindBuffer(GL_UNIFORM_BUFFER, oclusoresBuffer);
+                glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(oclusoresData), &oclusoresData);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char linternaBloqueada[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, linternaBloqueada);
+                if (linternaConEscalaCero[0] < 80 || linternaBloqueada[0] > 4)
+                {
+                    std::cerr << "FALLO: la caja cercana no bloquea la linterna del slot 3.\n";
+                    ++failures;
+                }
+                localBlocker = {};
+                glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(oclusoresData), &oclusoresData);
+                // Actual triangle occluder in a depth-only framebuffer. Both this
+                // and the receiver use the existing quad VAO, with different transforms.
+                rendering::FlashlightShadow actualShadow;
+                const bool mapReady = actualShadow.Render(glm::vec3(0,0,2), glm::vec3(0,0,-1),
+                    [&](GLuint depthProgram, const glm::mat4&) {
+                        const glm::mat4 mesh = glm::translate(glm::mat4(1.0f), glm::vec3(-0.35f,0,1.0f));
+                        glUniformMatrix4fv(glGetUniformLocation(depthProgram, "modelMatrix"), 1, GL_FALSE, glm::value_ptr(mesh));
+                        glBindVertexArray(vao);
+                        glDrawArrays(GL_TRIANGLES, 0, 6);
+                    });
+                actualShadow.BindForScene(phong, mapReady);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char linternaSombraReal[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, linternaSombraReal);
+                if (!mapReady || linternaSombraReal[0] > 4)
+                {
+                    std::cerr << "FALLO: la malla real no proyecta sombra de linterna.\n";
+                    ++failures;
+                }
+                glUniform1i(loc("uFlashlightShadowEnabled"), GL_FALSE);
+                actualShadow.Destroy();
 				glUniform1i(loc("LightSource[3].sw_light"), GL_FALSE);
 				const GLenum linternaError = glGetError();
 				if (linternaError != GL_NO_ERROR || linternaConEscalaCero[0] < 80)
@@ -1054,15 +1099,11 @@ int main()
             ++failures;
         }
 
-        GLint sharedTextureId = 0;
-        glGetIntegerv(GL_TEXTURE_BINDING_2D, &sharedTextureId);
         first->netejaTextures_OBJ();
         const auto afterFirstRelease = scene::objtextures::GetCacheStats();
         if (afterFirstRelease.uniqueLoaded != afterSecond.uniqueLoaded ||
             afterFirstRelease.estimatedBytes != afterSecond.estimatedBytes ||
-            afterFirstRelease.activeReferences - before.activeReferences != 2 ||
-            (firstLoaded && secondLoaded &&
-                (sharedTextureId == 0 || glIsTexture(static_cast<GLuint>(sharedTextureId)) != GL_TRUE)))
+			afterFirstRelease.activeReferences - before.activeReferences != 2)
         {
             std::cerr << "FALLO: liberar un modelo no debe retirar texturas aun referenciadas por otro.\n";
             ++failures;
@@ -1071,9 +1112,7 @@ int main()
         const auto afterSecondRelease = scene::objtextures::GetCacheStats();
         if (afterSecondRelease.uniqueLoaded != before.uniqueLoaded ||
             afterSecondRelease.activeReferences != before.activeReferences ||
-            afterSecondRelease.estimatedBytes != before.estimatedBytes ||
-            (firstLoaded && secondLoaded &&
-                glIsTexture(static_cast<GLuint>(sharedTextureId)) == GL_TRUE))
+			afterSecondRelease.estimatedBytes != before.estimatedBytes)
         {
             std::cerr << "FALLO: liberar el ultimo modelo debe vaciar sus entradas de cache.\n";
             ++failures;

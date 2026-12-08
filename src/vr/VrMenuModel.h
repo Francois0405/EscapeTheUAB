@@ -13,7 +13,7 @@
 namespace vr::menu
 {
 	enum class Page {
-		Main, Settings, VrSettings, GraphicsSettings, AudioSettings, AccessibilitySettings,
+		Main, Settings, VrSettings, GraphicsSettings, AudioSettings, AccessibilitySettings, WatchSettings,
 		Multiplayer, Connect, Controls, ConfirmQuit
 	};
 	enum class RowKind { Button, Choice, Info };
@@ -46,6 +46,7 @@ namespace vr::menu
 		case Page::GraphicsSettings: return "GRAFICOS";
 		case Page::AudioSettings: return "AUDIO";
 		case Page::AccessibilitySettings: return "ACCESIBILIDAD";
+		case Page::WatchSettings: return "RELOJ DE LA NOCHE";
 		case Page::Multiplayer: return "MULTIJUGADOR";
 		case Page::Connect: return "CONECTAR A UNA PARTIDA";
 		case Page::Controls: return "CONTROLES";
@@ -57,7 +58,7 @@ namespace vr::menu
 	inline Page ParentOf(Page page)
 	{
 		switch (page) {
-		case Page::VrSettings: case Page::GraphicsSettings: case Page::AudioSettings: case Page::AccessibilitySettings: return Page::Settings;
+		case Page::VrSettings: case Page::GraphicsSettings: case Page::AudioSettings: case Page::AccessibilitySettings: case Page::WatchSettings: return Page::Settings;
 		case Page::Connect: return Page::Multiplayer;
 		case Page::Settings: case Page::Multiplayer: case Page::Controls: case Page::ConfirmQuit: return Page::Main;
 		default: return Page::Main;
@@ -74,19 +75,23 @@ namespace vr::menu
 		switch (page) {
 		case Page::Main:
 			return {button("resume", "Continuar"), button("settings", "Ajustes"), button("multiplayer", "Multijugador"),
-				button("controls", "Controles"), button("quit", "Salir del juego", true), info("update.status", "")};
+				button("controls", "Controles"), button("quit", "Salir del juego", true), info("run.status", ""), info("update.status", "")};
 		case Page::Settings:
 			return {button("settings.vr", "Realidad virtual"), button("settings.graphics", "Graficos"), button("settings.audio", "Audio"),
-				button("settings.access", "Accesibilidad"), button("back", "Atras")};
+				button("settings.access", "Accesibilidad"), button("settings.watch", "Reloj y avisos"), button("back", "Atras")};
 		case Page::VrSettings:
 			return {choice("vr.profile", "Perfil de confort"), choice("vr.locomotion", "Desplazamiento"), choice("vr.walkspeed", "Velocidad al caminar"),
 				choice("vr.turnmode", "Tipo de giro"), choice("vr.turnspeed", "Velocidad de giro"), choice("vr.vignette", "Vineta de confort"),
 				choice("vr.posture", "Postura"), button("vr.recenter", "Recentrar altura y posicion"), button("back", "Atras")};
 		case Page::GraphicsSettings:
 			return {choice("gfx.shader", "Shader de escena"), choice("gfx.pointer", "Rayo del puntero"),
-				info("gfx.info1", "Compartido = phong_shdrML de escritorio (experimental, sin oclusores todavia)."), button("back", "Atras")};
+				info("gfx.info1", "Compartido = efecto PSX de escritorio (experimental)."), button("back", "Atras")};
 		case Page::AudioSettings:
 			return {choice("audio.master", "Volumen general"), choice("audio.voices", "Voces y ambiente (Hirity)"), button("back", "Atras")};
+		case Page::WatchSettings:
+			return {choice("watch.mode", "Mostrar reloj"), choice("watch.sound", "Aviso sonoro"), choice("watch.haptic", "Vibracion"),
+				info("watch.hint", "Acerca el mando izquierdo y miralo."), info("watch.hour", "Cada hora son 100 segundos activos."),
+				button("back", "Atras")};
 		case Page::AccessibilitySettings:
 			return {choice("acc.subtitles", "Subtitulos"), choice("acc.captions", "Describir sonidos"), choice("acc.textsize", "Tamano del texto"),
 				choice("acc.hints", "Ayudas de interaccion"), choice("acc.tutorial", "Tutorial"),
@@ -106,7 +111,7 @@ namespace vr::menu
 			return {info("c1", "Joystick izquierdo: moverte segun la mirada"), info("c2", "  (o apuntar y soltar para teletransportarte)"),
 				info("c3", "Joystick derecho: girar"), info("c4", "Gatillo derecho: abrir puertas, puzles y confirmar"),
 				info("c5", "Grip derecho: agarrar y soltar objetos"), info("c6", "Gatillo con objeto: mantener y soltar = lanzar"),
-				info("c7", "Boton Menu (izquierdo): pausa"), button("back", "Atras")};
+				info("c7", "Boton Menu (izquierdo): pausa"), info("c8", "Mira el mando izquierdo para ver la hora"), button("back", "Atras")};
 		case Page::ConfirmQuit:
 			return {info("quit.ask", "Volveras al inicio de Quest."), button("quit.yes", "Si, salir", true), button("quit.no", "No, seguir jugando")};
 		}
@@ -185,6 +190,7 @@ namespace vr::menu
 			if (id == "settings.vr") { GoTo(Page::VrSettings); return; }
 			if (id == "settings.graphics") { GoTo(Page::GraphicsSettings); return; }
 			if (id == "settings.audio") { GoTo(Page::AudioSettings); return; }
+			if (id == "settings.watch") { GoTo(Page::WatchSettings); return; }
 			if (id == "settings.access") { GoTo(Page::AccessibilitySettings); return; }
 			if (id == "multiplayer") { GoTo(Page::Multiplayer); return; }
 			if (id == "controls") { GoTo(Page::Controls); return; }

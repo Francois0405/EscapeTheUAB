@@ -151,10 +151,18 @@ set(IMGUI_SOURCES
 	${IMGUI_DIR}/imgui_widgets.cpp
 )
 
+entornvgi_vendor_imgui_warnings(${IMGUI_SOURCES} "${REPO_ROOT}/third_party/imguizmo/ImGuizmo.cpp"
+    "${REPO_ROOT}/third_party/imguizmo/ImSequencer.cpp"
+    "${REPO_ROOT}/third_party/implot/implot.cpp"
+    "${REPO_ROOT}/third_party/implot/implot_items.cpp")
 add_executable(EntornVGI ${ENTORNVGI_SOURCES} ${IMGUI_SOURCES})
 target_sources(EntornVGI PRIVATE "${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}")
 target_sources(EntornVGI PRIVATE
 	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanels.cpp>"
+    "$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/StudioPanels.cpp>"
+    "$<$<CONFIG:Debug>:${REPO_ROOT}/third_party/imguizmo/ImSequencer.cpp>"
+    "$<$<CONFIG:Debug>:${REPO_ROOT}/third_party/implot/implot.cpp>"
+    "$<$<CONFIG:Debug>:${REPO_ROOT}/third_party/implot/implot_items.cpp>"
 	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGeneral.cpp>"
 	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelPhysics.cpp>"
 	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelScene.cpp>"
@@ -177,10 +185,14 @@ target_include_directories(EntornVGI PRIVATE
 	${REPO_ROOT}/src/legacy_vgi
 	${REPO_ROOT}/src/scene
 	${REPO_ROOT}/src/platform
+)
+# External headers are system includes; warnings in our own sources stay visible.
+target_include_directories(EntornVGI SYSTEM PRIVATE
 	${IMGUI_DIR}
 	${REPO_ROOT}/third_party/stb_compat
 	${REPO_ROOT}/third_party
 	${REPO_ROOT}/third_party/imguizmo
+	${REPO_ROOT}/third_party/implot
 	${REPO_ROOT}/third_party/SOIL2/src
 	${REPO_ROOT}/third_party/cgltf
 	${REPO_ROOT}/third_party/miniaudio
@@ -198,14 +210,13 @@ if(ENTORNVGI_USE_SYSTEM_DEPENDENCIES)
 	target_link_libraries(EntornVGI PRIVATE nfd)
 else()
 	target_compile_definitions(EntornVGI PRIVATE ENTORNVGI_USE_NFD_EXTENDED)
-	set_property(TARGET EntornVGI PROPERTY NO_SYSTEM_FROM_IMPORTED ON)
 	# The repository also contains an older third_party/imgui/nfd.h. Resolve the
 	# Extended header path from its imported target instead of assuming vcpkg
 	# toolchain variables are set by every CMake caller.
 	get_target_property(ENTORNVGI_NFD_INCLUDE_DIRS
 		${ENTORNVGI_NFD_TARGET} INTERFACE_INCLUDE_DIRECTORIES)
 	if(ENTORNVGI_NFD_INCLUDE_DIRS)
-		target_include_directories(EntornVGI BEFORE PRIVATE ${ENTORNVGI_NFD_INCLUDE_DIRS})
+		target_include_directories(EntornVGI SYSTEM BEFORE PRIVATE ${ENTORNVGI_NFD_INCLUDE_DIRS})
 	else()
 		message(FATAL_ERROR "The Native File Dialog target did not provide its include directory.")
 	endif()

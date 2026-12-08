@@ -6,3 +6,17 @@ Kd 0.40000000 0.40000000 0.40000000
 Ks 0.40000000 0.40000000 0.40000000
 Ns 1.00000000
 map_Kd Solid.png
+
+newmtl MetalSurface
+Ka 0.18 0.18 0.18
+Kd 1.0 1.0 1.0
+Ks 0.25 0.25 0.25
+Ns 64.0
+map_Kd ../../../../textures/materials/Metal050C_512_Color.jpg
+
+newmtl WoodSurface
+Ka 0.18 0.18 0.18
+Kd 1.0 1.0 1.0
+Ks 0.12 0.12 0.12
+Ns 24.0
+map_Kd ../../../../textures/materials/white_maple_veneer_diff_512.jpg

@@ -364,10 +364,35 @@ namespace physics
 		if (id == impl->heldBodyId) impl->heldBodyId = CuerpoInvalido;   // no dejar un agarre colgando
 		impl->destinosSujecion.erase(id);
 		Impl::Cuerpo& c = impl->cuerpos[id];
-		impl->mundo.removeRigidBody(c.cuerpo.get());   // primero se saca del mundo...
+		if (c.cuerpo->getBroadphaseHandle()) impl->mundo.removeRigidBody(c.cuerpo.get());
 		c.cuerpo.reset();                              // ...y luego se libera (cuerpo, estado, forma)
 		c.estadoMovimiento.reset();
 		c.forma.reset();
+	}
+
+	bool PhysicsWorld::IsBodyEnabled(IdCuerpo id) const
+	{
+		const btRigidBody* body = impl->Buscar(id);
+		return body && body->getBroadphaseHandle() != nullptr;
+	}
+
+	bool PhysicsWorld::SetBodyEnabled(IdCuerpo id, bool enabled)
+	{
+		btRigidBody* body = const_cast<btRigidBody*>(impl->Buscar(id));
+		if (!body) return false;
+		if (IsBodyEnabled(id) == enabled) return true;
+		if (enabled) {
+			impl->mundo.addRigidBody(body);
+			body->activate(true);
+		} else {
+			if (id == impl->heldBodyId) impl->heldBodyId = CuerpoInvalido;
+			impl->destinosSujecion.erase(id);
+			body->setLinearVelocity(btVector3(0, 0, 0));
+			body->setAngularVelocity(btVector3(0, 0, 0));
+			body->clearForces();
+			impl->mundo.removeRigidBody(body);
+		}
+		return true;
 	}
 
 	IdCuerpo PhysicsWorld::CreateStaticBox(const glm::vec3& centro, const glm::vec3& halfExtents)
@@ -443,7 +468,7 @@ namespace physics
 		cuerpo->setWorldTransform(transformacion);
 		cuerpo->setInterpolationWorldTransform(transformacion);
 		if (cuerpo->getMotionState()) cuerpo->getMotionState()->setWorldTransform(transformacion);
-		impl->mundo.updateSingleAabb(cuerpo);
+		if (cuerpo->getBroadphaseHandle()) impl->mundo.updateSingleAabb(cuerpo);
 		cuerpo->activate(true);
 		return true;
 	}
@@ -468,7 +493,7 @@ namespace physics
 		for (std::size_t i = 0; i < impl->cuerpos.size(); ++i)
 		{
 			const Impl::Cuerpo& c = impl->cuerpos[i];
-			if (!c.cuerpo) continue;
+			if (!c.cuerpo || !IsBodyEnabled(static_cast<IdCuerpo>(i))) continue;
 			CollisionBox caja;
 			caja.tipo = c.tipo;
 			caja.pose = PoseOf(static_cast<IdCuerpo>(i));
@@ -778,7 +803,7 @@ namespace physics
 
 	bool PhysicsWorld::IsDynamic(IdCuerpo id) const
 	{
-		return impl->Buscar(id) != nullptr && IsDynamicBody(impl->cuerpos[id].tipo);
+		return IsBodyEnabled(id) && IsDynamicBody(impl->cuerpos[id].tipo);
 	}
 
 	bool PhysicsWorld::HoldBody(IdCuerpo id)

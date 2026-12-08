@@ -9,13 +9,10 @@
 void Teclat_Shift(int key, GLFWwindow* window)
 {
 	//const char* nomfitxer;
-	bool testA = false;
-	int error = 0;
 
 	//	nfdchar_t* nomFitxer = NULL;
 	//	nfdresult_t result; // = NFD_OpenDialog(NULL, NULL, &nomFitxer);
 
-	CColor color_Mar = { 0.0,0.0,0.0,1.0 };
 
 	switch (key)
 	{
@@ -1336,19 +1333,28 @@ void Teclat_TransEscala(int key, int action)
 		case GLFW_KEY_INSERT:
 			// Acumular transformacions Geomètriques (variable TG) i de pan en variables fixes (variable TGF)
 			TGF.VScal.x *= TG.VScal.x;	TGF.VScal.y *= TG.VScal.y; TGF.VScal.z *= TG.VScal.z;
-			if (TGF.VScal.x > 8192.0) TGF.VScal.x = 8192.0;		if (TG.VScal.x < 0.125) TG.VScal.x = 0.125;
-			if (TGF.VScal.y > 8192.0) TGF.VScal.y = 8192.0;		if (TG.VScal.y < 0.125) TG.VScal.y = 0.125;
-			if (TGF.VScal.z > 8192.0) TGF.VScal.z = 8192.0;		if (TG.VScal.z < 0.125) TG.VScal.z = 0.125;
+			if (TGF.VScal.x > 8192.0) TGF.VScal.x = 8192.0;
+			if (TG.VScal.x < 0.125) TG.VScal.x = 0.125;
+			if (TGF.VScal.y > 8192.0) TGF.VScal.y = 8192.0;
+			if (TG.VScal.y < 0.125) TG.VScal.y = 0.125;
+			if (TGF.VScal.z > 8192.0) TGF.VScal.z = 8192.0;
+			if (TG.VScal.z < 0.125) TG.VScal.z = 0.125;
 			TG.VScal.x = 1.0;				TG.VScal.y = 1.0;		TG.VScal.z = 1.0;
 			TGF.VRota.x += TG.VRota.x;		TGF.VRota.y += TG.VRota.y;	TGF.VRota.z += TG.VRota.z;
-			if (TGF.VRota.x >= 360.0) TGF.VRota.x -= 360.0; 		if (TGF.VRota.x < 0) TGF.VRota.x += 360.0;
-			if (TGF.VRota.y >= 360.0) TGF.VRota.y -= 360.0;		if (TGF.VRota.y < 0.0) TGF.VRota.y += 360.0;
-			if (TGF.VRota.z >= 360.0) TGF.VRota.z -= 360.0;		if (TGF.VRota.z < 0.0) TGF.VRota.z += 360.0;
+			if (TGF.VRota.x >= 360.0) TGF.VRota.x -= 360.0;
+			if (TGF.VRota.x < 0) TGF.VRota.x += 360.0;
+			if (TGF.VRota.y >= 360.0) TGF.VRota.y -= 360.0;
+			if (TGF.VRota.y < 0.0) TGF.VRota.y += 360.0;
+			if (TGF.VRota.z >= 360.0) TGF.VRota.z -= 360.0;
+			if (TGF.VRota.z < 0.0) TGF.VRota.z += 360.0;
 			TG.VRota.x = 0.0;				TG.VRota.y = 0.0;			TG.VRota.z = 0.0;
 			TGF.VTras.x += TG.VTras.x;		TGF.VTras.y += TG.VTras.y;	TGF.VTras.z += TG.VTras.z;
-			if (TGF.VTras.x < -100000.0) TGF.VTras.x = 100000.0;	if (TGF.VTras.x > 10000.0) TGF.VTras.x = 100000.0;
-			if (TGF.VTras.y < -100000.0) TGF.VTras.y = 100000.0;	if (TGF.VTras.y > 10000.0) TGF.VTras.y = 100000.0;
-			if (TGF.VTras.z < -100000.0) TGF.VTras.z = 100000.0;	if (TGF.VTras.z > 10000.0) TGF.VTras.z = 100000.0;
+			if (TGF.VTras.x < -100000.0) TGF.VTras.x = 100000.0;
+			if (TGF.VTras.x > 10000.0) TGF.VTras.x = 100000.0;
+			if (TGF.VTras.y < -100000.0) TGF.VTras.y = 100000.0;
+			if (TGF.VTras.y > 10000.0) TGF.VTras.y = 100000.0;
+			if (TGF.VTras.z < -100000.0) TGF.VTras.z = 100000.0;
+			if (TGF.VTras.z > 10000.0) TGF.VTras.z = 100000.0;
 			TG.VTras.x = 0.0;				TG.VTras.y = 0.0;		TG.VTras.z = 0.0;
 			break;
 
@@ -1499,19 +1505,28 @@ void Teclat_TransRota(int key, int action)
 			}
 			else {
 				TGF.VScal.x *= TG.VScal.x;		TGF.VScal.y *= TG.VScal.y; TGF.VScal.z *= TG.VScal.z;
-				if (TGF.VScal.x > 8192.0) TGF.VScal.x = 8192.0;			if (TG.VScal.x < 0.125) TG.VScal.x = 0.125;
-				if (TGF.VScal.y > 8192.0) TGF.VScal.y = 8192.0;			if (TG.VScal.y < 0.125) TG.VScal.y = 0.125;
-				if (TGF.VScal.z > 8192.0) TGF.VScal.z = 8192.0;			if (TG.VScal.z < 0.125) TG.VScal.z = 0.125;
+				if (TGF.VScal.x > 8192.0) TGF.VScal.x = 8192.0;
+				if (TG.VScal.x < 0.125) TG.VScal.x = 0.125;
+				if (TGF.VScal.y > 8192.0) TGF.VScal.y = 8192.0;
+				if (TG.VScal.y < 0.125) TG.VScal.y = 0.125;
+				if (TGF.VScal.z > 8192.0) TGF.VScal.z = 8192.0;
+				if (TG.VScal.z < 0.125) TG.VScal.z = 0.125;
 				TG.VScal.x = 1.0;				TG.VScal.y = 1.0;			TG.VScal.z = 1.0;
 				TGF.VRota.x += TG.VRota.x;		TGF.VRota.y += TG.VRota.y;	TGF.VRota.z += TG.VRota.z;
-				if (TGF.VRota.x >= 360.0) TGF.VRota.x -= 360.0; 		if (TGF.VRota.x < 0.0) TGF.VRota.x += 360.0;
-				if (TGF.VRota.y >= 360.0) TGF.VRota.y -= 360.0;			if (TGF.VRota.y < 0.0) TGF.VRota.y += 360.0;
-				if (TGF.VRota.z >= 360.0) TGF.VRota.z -= 360.0;			if (TGF.VRota.z < 0.0) TGF.VRota.z += 360.0;
+				if (TGF.VRota.x >= 360.0) TGF.VRota.x -= 360.0;
+				if (TGF.VRota.x < 0.0) TGF.VRota.x += 360.0;
+				if (TGF.VRota.y >= 360.0) TGF.VRota.y -= 360.0;
+				if (TGF.VRota.y < 0.0) TGF.VRota.y += 360.0;
+				if (TGF.VRota.z >= 360.0) TGF.VRota.z -= 360.0;
+				if (TGF.VRota.z < 0.0) TGF.VRota.z += 360.0;
 				TG.VRota.x = 0.0;				TG.VRota.y = 0.0;			TG.VRota.z = 0.0;
 				TGF.VTras.x += TG.VTras.x;		TGF.VTras.y += TG.VTras.y;	TGF.VTras.z += TG.VTras.z;
-				if (TGF.VTras.x < -100000.0) TGF.VTras.x = 100000.0;	if (TGF.VTras.x > 10000.0) TGF.VTras.x = 100000.0;
-				if (TGF.VTras.y < -100000.0) TGF.VTras.y = 100000.0;	if (TGF.VTras.y > 10000.0) TGF.VTras.y = 100000.0;
-				if (TGF.VTras.z < -100000.0) TGF.VTras.z = 100000.0;	if (TGF.VTras.z > 10000.0) TGF.VTras.z = 100000.0;
+				if (TGF.VTras.x < -100000.0) TGF.VTras.x = 100000.0;
+				if (TGF.VTras.x > 10000.0) TGF.VTras.x = 100000.0;
+				if (TGF.VTras.y < -100000.0) TGF.VTras.y = 100000.0;
+				if (TGF.VTras.y > 10000.0) TGF.VTras.y = 100000.0;
+				if (TGF.VTras.z < -100000.0) TGF.VTras.z = 100000.0;
+				if (TGF.VTras.z > 10000.0) TGF.VTras.z = 100000.0;
 				TG.VTras.x = 0.0;				TG.VTras.y = 0.0;			TG.VTras.z = 0.0;
 				}
 			break;
@@ -1571,8 +1586,6 @@ void Teclat_TransRota(int key, int action)
 // Teclat_TransTraslada: Teclat pels canvis del valor de traslació per X,Y,Z.
 void Teclat_TransTraslada(int key, int action)
 {
-	GLdouble vdir[3] = { 0, 0, 0 };
-	double modul = 0;
 
 	if (action == GLFW_PRESS)
 	{	switch (key)
@@ -1654,19 +1667,28 @@ void Teclat_TransTraslada(int key, int action)
 		case GLFW_KEY_INSERT:
 			// Acumular transformacions Geomètriques (variable TG) i de pan en variables fixes (variable TGF)
 			TGF.VScal.x *= TG.VScal.x;		TGF.VScal.y *= TG.VScal.y; TGF.VScal.z *= TG.VScal.z;
-			if (TGF.VScal.x > 8192.0) TGF.VScal.x = 8192.0;			if (TG.VScal.x < 0.125) TG.VScal.x = 0.125;
-			if (TGF.VScal.y > 8192.0) TGF.VScal.y = 8192.0;			if (TG.VScal.y < 0.125) TG.VScal.y = 0.125;
-			if (TGF.VScal.z > 8192.0) TGF.VScal.z = 8192.0;			if (TG.VScal.z < 0.125) TG.VScal.z = 0.125;
+			if (TGF.VScal.x > 8192.0) TGF.VScal.x = 8192.0;
+			if (TG.VScal.x < 0.125) TG.VScal.x = 0.125;
+			if (TGF.VScal.y > 8192.0) TGF.VScal.y = 8192.0;
+			if (TG.VScal.y < 0.125) TG.VScal.y = 0.125;
+			if (TGF.VScal.z > 8192.0) TGF.VScal.z = 8192.0;
+			if (TG.VScal.z < 0.125) TG.VScal.z = 0.125;
 			TG.VScal.x = 1.0;				TG.VScal.y = 1.0;			TG.VScal.z = 1.0;
 			TGF.VRota.x += TG.VRota.x;		TGF.VRota.y += TG.VRota.y;	TGF.VRota.z += TG.VRota.z;
-			if (TGF.VRota.x >= 360.0) TGF.VRota.x -= 360.0; 		if (TGF.VRota.x < 0) TGF.VRota.x += 360.0;
-			if (TGF.VRota.y >= 360.0) TGF.VRota.y -= 360.0;			if (TGF.VRota.y < 0.0) TGF.VRota.y += 360.0;
-			if (TGF.VRota.z >= 360.0) TGF.VRota.z -= 360.0;			if (TGF.VRota.z < 0.0) TGF.VRota.z += 360,0;
+			if (TGF.VRota.x >= 360.0) TGF.VRota.x -= 360.0;
+			if (TGF.VRota.x < 0) TGF.VRota.x += 360.0;
+			if (TGF.VRota.y >= 360.0) TGF.VRota.y -= 360.0;
+			if (TGF.VRota.y < 0.0) TGF.VRota.y += 360.0;
+			if (TGF.VRota.z >= 360.0) TGF.VRota.z -= 360.0;
+			if (TGF.VRota.z < 0.0) TGF.VRota.z += 360.0;
 			TG.VRota.x = 0.0;				TG.VRota.y = 0.0;			TG.VRota.z = 0.0;
 			TGF.VTras.x += TG.VTras.x;		TGF.VTras.y += TG.VTras.y; TGF.VTras.z += TG.VTras.z;
-			if (TGF.VTras.x < -100000.0) TGF.VTras.x = 100000.0;	if (TGF.VTras.x > 10000.0) TGF.VTras.x = 100000.0;
-			if (TGF.VTras.y < -100000.0) TGF.VTras.y = 100000.0;	if (TGF.VTras.y > 10000.0) TGF.VTras.y = 100000.0;
-			if (TGF.VTras.z < -100000.0) TGF.VTras.z = 100000.0;	if (TGF.VTras.z > 10000.0) TGF.VTras.z = 100000.0;
+			if (TGF.VTras.x < -100000.0) TGF.VTras.x = 100000.0;
+			if (TGF.VTras.x > 10000.0) TGF.VTras.x = 100000.0;
+			if (TGF.VTras.y < -100000.0) TGF.VTras.y = 100000.0;
+			if (TGF.VTras.y > 10000.0) TGF.VTras.y = 100000.0;
+			if (TGF.VTras.z < -100000.0) TGF.VTras.z = 100000.0;
+			if (TGF.VTras.z > 10000.0) TGF.VTras.z = 100000.0;
 			TG.VTras.x = 0.0;				TG.VTras.y = 0.0;			TG.VTras.z = 0.0;
 			break;
 

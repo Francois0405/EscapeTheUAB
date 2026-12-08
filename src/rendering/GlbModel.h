@@ -55,6 +55,7 @@ namespace glb
 		unsigned int vao = 0;
 		unsigned int vbo = 0;
 		unsigned int ebo = 0;
+		unsigned int texture = 0;
 	};
 
 	// Una malla de Blender puede tener varias primitivas (una por material).

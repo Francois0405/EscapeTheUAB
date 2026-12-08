@@ -109,7 +109,7 @@ void ShowArxiusOptions()
 			}
 
 			//int error = ObOBJ->LoadModel(nomfitx);			// Carregar objecte OBJ amb textura com a varis VAO's
-			int error = ObOBJ->LoadModel(nomFitxer);			// Carregar objecte OBJ amb textura com a varis VAO's
+			[[maybe_unused]] int error = ObOBJ->LoadModel(nomFitxer);			// Carregar objecte OBJ amb textura com a varis VAO's
 
 			//	Pas de paràmetres textura al shader
 			glUniform1i(glcache::UniformLocation(shader_programID, "textur"), textura);

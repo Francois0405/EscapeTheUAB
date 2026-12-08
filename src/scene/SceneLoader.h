@@ -45,6 +45,8 @@ struct SceneMaterial
 {
     bool presente = false;
     std::string textura; // relativa al JSON de escena
+    std::string texturaNormal; // tangent-space OpenGL, relativa al JSON de escena
+    float normalStrength = 1.0f;
     glm::vec2 tileSize = glm::vec2(1.0f);
     float roughness = 0.85f;
     // Máscara procedural determinista en coordenadas de mundo. strength=0 conserva escenas antiguas.

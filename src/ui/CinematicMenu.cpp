@@ -26,7 +26,6 @@ enum class Page
 	Multiplayer
 };
 
-constexpr ImU32 kInk = IM_COL32(7, 16, 18, 255);
 constexpr ImU32 kPaper = IM_COL32(230, 227, 216, 255);
 constexpr ImU32 kGold = IM_COL32(233, 193, 110, 255);
 constexpr ImU32 kMuted = IM_COL32(170, 178, 166, 255);
@@ -362,7 +361,7 @@ void DrawMultiplayerPage(ImVec2 position, float scale, const MultiplayerContext&
 
 void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multiplayer, float uiScale)
 {
-	if (menu.state == GAME_STATE_PLAYING) return;
+	if (menu.state == GAME_STATE_PLAYING || menu.state == GAME_STATE_RESULT) return;
 	if (menu.state == GAME_STATE_MAIN_MENU && rememberedStatePage != Page::Main && page == Page::Main)
 		ResetNavigation(Page::Main);
 	if (menu.state == GAME_STATE_PAUSED && rememberedStatePage != Page::Pause && page == Page::Main)

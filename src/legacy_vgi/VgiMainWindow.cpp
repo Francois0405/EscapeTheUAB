@@ -11,27 +11,12 @@
 // You may then search for keywords in the code when you are interested by a specific feature.
 void ShowEntornVGIWindow(bool* p_open, bool embedded)
 {
-	int i = 0; // Variable per a menús de selecció.
-	static int selected = -1;
 
 // Exceptionally add an extra assert here for people confused about initial Dear ImGui setup
 // Most functions would normally just crash if the context is missing.
 	IM_ASSERT(ImGui::GetCurrentContext() != NULL && "Missing dear imgui context. Refer to examples app!");
 
 // Examples Apps(accessible from the "Examples" menu)
-	static bool show_app_main_menu_bar = false;
-	static bool show_app_documents = false;
-	static bool show_app_console = false;
-	static bool show_app_log = false;
-	static bool show_app_layout = false;
-	static bool show_app_property_editor = false;
-	static bool show_app_long_text = false;
-	static bool show_app_auto_resize = false;
-	static bool show_app_constrained_resize = false;
-	static bool show_app_simple_overlay = false;
-	static bool show_app_fullscreen = false;
-	static bool show_app_window_titles = false;
-	static bool show_app_custom_rendering = false;
 
 // Examples Apps (accessible from the "Examples" menu)
 	//static bool show_window_about = false;
@@ -354,8 +339,6 @@ void ShowEntornVGIWindow(bool* p_open, bool embedded)
 			}
 
 		// EntornVGI: Variables associades a Pop Up OBJECTE
-		bool testA = false;
-		int error = 0;
 
 		// Entorn VGI. Gestió opcions desplegable OBJECTES segons el valor de la variable selected
 		switch (oObjecte)
@@ -463,9 +446,6 @@ void ShowEntornVGIWindow(bool* p_open, bool embedded)
 		ImGui::PopStyleColor();
 
 		// Guardar valors de les variables prèvies.
-		bool transX_old = transX;
-		bool transY_old = transY;
-		bool transZ_old = transZ;
 
 		ImGui::Checkbox("Mobil Eix X? (<Ctrl>+X)", &transX); ImGui::SameLine();
 		ImGui::Checkbox("Mobil Eix y? (<Ctrl>+Y)", &transY); ImGui::SameLine();
@@ -509,7 +489,7 @@ void ShowEntornVGIWindow(bool* p_open, bool embedded)
 
 		// Combo Boxes are also called "Dropdown" in other systems
 		// Expose flags as checkbox for the demo
-		static ImGuiComboFlags flags = (0 && ImGuiComboFlags_PopupAlignLeft && ImGuiComboFlags_NoPreview && ImGuiComboFlags_NoArrowButton);
+		static ImGuiComboFlags flags = ImGuiComboFlags_None;
 
 		// Using the generic BeginCombo() API, you have full control over how to display the combo contents.
 		// (your selection data could be an index, a pointer to the object, an id for the object, a flag intrusively
@@ -653,7 +633,7 @@ void ShowEntornVGIWindow(bool* p_open, bool embedded)
 	if (ImGui::CollapsingHeader("SHADERS"))
 	{	// Combo Boxes are also called "Dropdown" in other systems
 		// Expose flags as checkbox for the demo
-		static ImGuiComboFlags flagsS = (0 && ImGuiComboFlags_PopupAlignLeft && ImGuiComboFlags_NoPreview && ImGuiComboFlags_NoArrowButton);
+		static ImGuiComboFlags flagsS = ImGuiComboFlags_None;
 
 		// Using the generic BeginCombo() API, you have full control over how to display the combo contents.
 		// (your selection data could be an index, a pointer to the object, an id for the object, a flag intrusively
@@ -673,7 +653,6 @@ void ShowEntornVGIWindow(bool* p_open, bool embedded)
 			ImGui::EndCombo();
 		}
 		// Entorn VGI. Definició de nou Program que substituirà l'actual
-		GLuint newShaderID = 0;
 		// Entorn VGI. Gestió opcions desplegable TIPUS ILUMINACIO segons el valor de la variable selected
 		switch (oShader)
 		{	case 0: // Opció SHADER Flat

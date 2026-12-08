@@ -22,7 +22,7 @@ namespace retro
 	constexpr int kMaxWidth = 4096;
 
 	// Version del formato de retro_settings.ini. 3: viewmodel y HUD retro pasan a estar activos por defecto.
-	constexpr int kSettingsVersion = 4;
+	constexpr int kSettingsVersion = 5;
 
 	// Los valores iniciales son el aspecto oficial aprobado por el equipo (PSX Classic).
 	// ApplyPreset define TODOS los parametros de imagen de cada preset: cambiar estos
@@ -47,7 +47,7 @@ namespace retro
 		float fogDensity = 0.040f;    // 0..0.08 por metro a partir de 3 m
 		bool nearestTextures = true;
 		bool lampBloom = false;           // bloom selectivo experimental; independiente del preset
-		bool dustParticles = false;        // particulas locales, desactivadas por defecto
+		bool dustParticles = true;         // polvo local bajo las lamparas, independiente del preset
 		int dustBudget = 96;               // maximo de particulas simultaneas
 
 		// Independientes del preset.
@@ -295,6 +295,8 @@ namespace retro
 			s.heldViewModel = true;
 			s.retroHudEnabled = true;
 		}
+		// v5 activa el nuevo polvo ambiental una vez; posteriores opt-outs se conservan.
+		if (version < 5) s.dustParticles = true;
 		return s;
 	}
 }

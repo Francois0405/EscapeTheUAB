@@ -1,5 +1,33 @@
 # Entorno Android local para Quest
 
+## Arranque multiplataforma sin exports manuales
+
+Con Python 3 y las herramientas ya instaladas, el launcher común localiza el SDK,
+JDK y vcpkg en cada equipo, solo para el proceso de build. No modifica
+`~/.zshrc`, el registro de Windows, `PATH` global ni `android/local.properties`.
+
+- macOS: `bash run-quest.sh --doctor` y luego `bash run-quest.sh`.
+- Windows PowerShell: `pwsh -NoProfile -File .\run-quest.ps1 -Doctor` y luego
+  `pwsh -NoProfile -File .\run-quest.ps1`.
+- Solo compilar: `--no-install` en macOS, `-NoInstall` en Windows.
+- Solo instalar el APK existente: `--install-only` / `-InstallOnly`.
+
+Orden del SDK: `ANDROID_HOME` / `ANDROID_SDK_ROOT`, raíz personalizada
+`ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT/android-sdk`, `sdk.dir` de
+`android/local.properties`, ubicaciones habituales del usuario
+(`~/Library/Android/sdk` en macOS, `%LOCALAPPDATA%/Android/Sdk` en Windows),
+raíz persistente predeterminada QuestNative y `build/android-toolchain/android-sdk`.
+Si un SDK automático está incompleto se busca otro completo; una configuración
+explícita incompatible o ausente se diagnostica sin sobreescribirla. Se conserva
+el NDK 27.3.13750724 fijado por el proyecto. El JDK se busca en JAVA_HOME, el
+sistema macOS, instalaciones existentes y cachés Gradle, y PATH; vcpkg se busca
+en VCPKG_ROOT, el checkout, el HOME, PATH y Visual Studio mediante vswhere.
+No se instalan herramientas ni se aceptan licencias automáticamente. En una
+máquina nueva, primero debe instalarse el toolchain fijado. Para ubicaciones
+no convencionales se puede definir la raíz explícita o sdk.dir local (no versionar
+rutas personales). Las instalaciones en Quest conservan la selección de ADB,
+verificación del APK y build previo a instalar.
+
 ## Último APK candidato conservado (2026-12-01)
 
 - Código fuente: commit `ed0ead3adb8eaaec72c842ad05f0c3d40392cd2d`. Artefacto `build/quest-artifacts/app-local-debug-ed0ead3-srgb-color-textures.apk`, version `0.1.0-dev`/code 1, ABI `arm64-v8a`, 45,631,562 bytes, SHA-256 `95f90158b9e07d36a82234ac6491140151f52de896afe3dc8d5cd4049bb054b3`.

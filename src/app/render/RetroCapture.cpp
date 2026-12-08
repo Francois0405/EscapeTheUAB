@@ -244,6 +244,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 	}
 	// Presentational fixture only: it sets the already-smoothed HUD state after gameplay update.
 	// It does not alter sprint/throw mechanics or provide gameplay QA.
+	staminaBar.exhaustion = {};
 	if (actual.stamina >= 0.0f)
 	{
 		fps::MovementInput input;
@@ -261,6 +262,8 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 		else if (drainSteps == 0) playerMovement.Update(0.0f, input);
 		staminaBar.mostrada = actual.stamina;
 		staminaBar.visible = (actual.stamina < 0.999f || actual.sprinting) ? 1.0f : 0.0f;
+		if (playerMovement.IsExhausted())
+			for (int i=0;i<24;++i) staminaBar.exhaustion.Update(0.05f,true,true);
 	}
 	if (actual.charge >= 0.0f)
 	{

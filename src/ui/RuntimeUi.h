@@ -17,6 +17,7 @@ namespace animation { struct Playback; }
 namespace physics { class FallingCubeDemo; class PhysicsScene; class PhysicsWorld; }
 namespace fps { class CameraBob; class StaminaBar; class PlayerMovement; }
 namespace sanity { class SanitySystem; class SanityEffects; }
+namespace game::run { class Clock; }
 namespace glb { struct AnimatedScene; }
 namespace game { class HiritiAnimator; }
 namespace netgame { class NetworkGame; struct NetworkConfig; }
@@ -27,7 +28,8 @@ namespace vr { class OpenXrManager; }
 enum GameState {
 	GAME_STATE_MAIN_MENU,
 	GAME_STATE_PLAYING,
-	GAME_STATE_PAUSED
+	GAME_STATE_PAUSED,
+	GAME_STATE_RESULT
 };
 
 namespace runtimeui
@@ -54,6 +56,7 @@ namespace runtimeui
 		std::function<const char*()> tutorialPrompt;
 		const sanity::SanitySystem& sanitySystem;
 		const sanity::SanityEffects& sanityEffects;
+		const game::run::Clock* clock = nullptr;
 	};
 
 	struct MenuContext
@@ -64,6 +67,7 @@ namespace runtimeui
 		AudioManager& audio;
 		retro::Settings& retroSettings;
 		std::function<void()> resetMouseLook;
+		const char* restartError = nullptr;
 	};
 
 	struct SubtitleContext
@@ -139,6 +143,16 @@ namespace runtimeui
 		std::function<void()> resetTutorial;
 		float& sanityDegradationDurationSeconds;
 		std::function<void()> drawVgiTools;
+		std::function<void()> finishRehearsal;
+		const game::run::Clock* runClock = nullptr;
+		std::function<bool()> canPreviewResult;
+		std::function<void(bool)> previewResult;
+        AudioManager& audio;
+        const std::string& studioSceneName;
+        std::function<bool()> studioCanEdit;
+        std::function<bool()> studioEditorActive;
+        std::function<bool()> studioCanSkip;
+        std::function<bool(bool collect)> studioSolvePuzzle;
 	};
 	#endif
 

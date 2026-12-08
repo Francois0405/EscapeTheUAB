@@ -65,6 +65,7 @@ int main()
     fs::create_directories(temp / "models");
     escribir(temp / "models" / "cube.obj", "# OBJ fixture\n");
     escribir(temp / "models" / "floor.png", "fixture texture");
+    escribir(temp / "models" / "normal.png", "fixture normal map");
 
     std::vector<SceneObject> objetos;
     std::string error;
@@ -79,6 +80,29 @@ int main()
     SceneData escenaAntigua;
     comprobar(LoadSceneDataJson(habitacion, escenaAntigua, error) && !escenaAntigua.spawn.presente,
         "escenas antiguas sin playerSpawn siguen siendo válidas y usan fallback de cámara");
+
+    SceneData aulaMateriales;
+    const fs::path escenaAula = fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/scenes/aula_informatica_calibrada.json";
+    comprobar(LoadSceneDataJson(escenaAula, aulaMateriales, error),
+        "la escena de aula carga las nuevas rutas de materiales y mapas normales");
+    std::size_t mapasNormales = 0;
+    for (const SceneObject& objeto : aulaMateriales.objetos)
+        if (!objeto.material.texturaNormal.empty()) ++mapasNormales;
+    // Master elimina una pared duplicada del laberinto que llevaba uno de estos mapas.
+    comprobar(mapasNormales == 62, "el aula, el techo y el laberinto conservan los normal maps de objetos existentes");
+    const auto materialId = [&](const std::string& id) -> const SceneMaterial* {
+        for (const SceneObject& objeto : aulaMateriales.objetos) if (objeto.id == id) return &objeto.material;
+        return nullptr;
+    };
+    const auto* yesoAula = materialId("pared_sur_s3");
+    const auto* ladrilloPasillo = materialId("pared_sur_s3_copy_copy");
+    const auto* techoAcustico = materialId("techo");
+    const auto* ladrilloLaberinto = materialId("laberinto_sala3_pared_03");
+    comprobar(yesoAula && yesoAula->textura.find("white_plaster_02") != std::string::npos &&
+        ladrilloPasillo && ladrilloPasillo->textura.find("brick_wall_08") != std::string::npos &&
+        ladrilloLaberinto && ladrilloLaberinto->textura.find("dark_brick_wall") != std::string::npos &&
+        techoAcustico && techoAcustico->normalStrength == 0.14f,
+        "el yeso queda limitado al paño del aula y se conservan ladrillo de pasillo/laberinto y techo acústico");
 
     escribir(temp / "malformed.json", "{no-json");
     comprobar(!cargar(temp / "malformed.json", objetos, error, nombre), "JSON malformado se rechaza");
@@ -130,6 +154,25 @@ int main()
         datosMaterial.objetos[0].material.dirtScale == 0.42f &&
         datosMaterial.objetos[0].material.dirtSeed == 17.0f,
         "el material conserva sus parametros por instancia");
+    std::string conNormal = object;
+    conNormal.insert(conNormal.size() - 1,
+        ",\"material\":{\"texture\":\"models/floor.png\",\"normalTexture\":\"models/normal.png\",\"normalStrength\":0.25}");
+    escribir(temp / "scene-material-normal.json", escena("[" + conNormal + "]"));
+    comprobar(LoadSceneDataJson(temp / "scene-material-normal.json", datosMaterial, error) &&
+        datosMaterial.objetos[0].material.texturaNormal == "models/normal.png" &&
+        datosMaterial.objetos[0].material.normalStrength == 0.25f,
+        "el mapa normal relativo y su intensidad se cargan como parte del material de instancia");
+    std::string normalDemasiadoFuerte = conNormal;
+    normalDemasiadoFuerte.replace(normalDemasiadoFuerte.find("\"normalStrength\":0.25"),
+        std::string("\"normalStrength\":0.25").size(), "\"normalStrength\":1.25");
+    escribir(temp / "scene-normal-strength-invalid.json", escena("[" + normalDemasiadoFuerte + "]"));
+    comprobar(!LoadSceneDataJson(temp / "scene-normal-strength-invalid.json", datosMaterial, error),
+        "se rechaza una intensidad de mapa normal fuera del rango 0..1");
+    std::string normalInexistente = conNormal;
+    normalInexistente.replace(normalInexistente.find("models/normal.png"), std::string("models/normal.png").size(), "models/missing-normal.png");
+    escribir(temp / "scene-material-normal-invalid.json", escena("[" + normalInexistente + "]"));
+    comprobar(!LoadSceneDataJson(temp / "scene-material-normal-invalid.json", datosMaterial, error),
+        "se rechaza un mapa normal inexistente");
     std::string materialAntiguo = object;
     materialAntiguo.insert(materialAntiguo.size() - 1,
         ",\"material\":{\"texture\":\"models/floor.png\",\"tileSize\":[1.0,1.0],\"roughness\":0.92}");

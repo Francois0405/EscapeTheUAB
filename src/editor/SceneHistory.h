@@ -37,7 +37,7 @@ namespace editor
 			a.luz.desplazamiento == b.luz.desplazamiento && a.luz.color == b.luz.color &&
 			a.luz.intensidad == b.luz.intensidad && a.luz.areaSize == b.luz.areaSize &&
 			a.material.presente == b.material.presente && a.material.textura == b.material.textura &&
-			a.material.tileSize == b.material.tileSize && a.material.roughness == b.material.roughness &&
+			a.material.texturaNormal == b.material.texturaNormal && a.material.tileSize == b.material.tileSize && a.material.roughness == b.material.roughness &&
 			a.material.dirtStrength == b.material.dirtStrength && a.material.dirtScale == b.material.dirtScale &&
 			a.material.dirtSeed == b.material.dirtSeed &&
 			a.permitirPenetracionArquitectura == b.permitirPenetracionArquitectura;

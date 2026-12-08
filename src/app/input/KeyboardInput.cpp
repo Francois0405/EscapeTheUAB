@@ -29,13 +29,11 @@
 //    - mods: Variable que identifica si la tecla s'ha pulsat directa (mods=0), juntament amb la tecla Shift (mods=1) o la tecla Ctrl (mods=2).
 void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
-	const double incr = 0.025f;
-	double modul = 0;
-	GLdouble vdir[3] = { 0, 0, 0 };
-
 	// EntornVGI.ImGui: Test si events de mouse han sigut filtrats per ImGui (io.WantCaptureMouse)
 	// (1) ALWAYS forward mouse data to ImGui! This is automatic with default backends. With your own backend:
 	ImGuiIO& io = ImGui::GetIO();
+	// ImGui owns navigation on the result screen. No FPS/legacy/editor shortcuts.
+	if (currentGameState == GAME_STATE_RESULT) return;
 	// F4 es global: el panel se puede recuperar desde PLAY, EDIT, pausa o VR,
 	// incluso cuando los paneles de depuracion estan cerrados.
 	if (key == GLFW_KEY_F4 && action == GLFW_PRESS && mods == 0 &&
@@ -78,6 +76,14 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		return;
 	}
 
+	#ifdef ENTORNVGI_DEBUG_UI
+	if (key == GLFW_KEY_F1 && action == GLFW_PRESS && currentGameState == GAME_STATE_PLAYING && (fpsModeActive() || sceneEditor.IsEnabled()))
+	{
+		showDebugPanels = !showDebugPanels;
+		syncFpsCursor(window);
+		return;
+	}
+	#endif
 	if (sceneEditor.IsEnabled())
 	{
 		sceneEditor.Shortcut(key, action, mods, io.WantTextInput);
@@ -85,8 +91,16 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		return;
 	}
 
+	// Skip only the camera animation; the phone remains a mandatory objective.
+	if (key == GLFW_KEY_SPACE && action == GLFW_PRESS && desktopIntroActive() &&
+		fpsInputActive() && !io.WantTextInput && !io.WantCaptureKeyboard)
+	{
+		skipDesktopIntroCinematic();
+		return;
+	}
+
 	// F: encender/apagar linterna solo durante el juego.
-	if (key == GLFW_KEY_F &&
+	if (key == GLFW_KEY_F && !desktopIntroPhoneOnDesk() &&
 		action == GLFW_PRESS &&
 		currentGameState == GAME_STATE_PLAYING &&
 		fpsInputActive() &&
@@ -132,12 +146,6 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		return;
 	}
 	#ifdef ENTORNVGI_DEBUG_UI
-	if (key == GLFW_KEY_F1 && action == GLFW_PRESS)
-	{
-		showDebugPanels = !showDebugPanels;
-		syncFpsCursor(window);
-		return;
-	}
 	if (key == GLFW_KEY_F2 && action == GLFW_PRESS)
 	{
 		stereoTestMode = !stereoTestMode;

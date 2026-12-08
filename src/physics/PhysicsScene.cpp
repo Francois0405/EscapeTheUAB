@@ -1,5 +1,6 @@
 // EscenaFisica.cpp
 #include "src/physics/PhysicsScene.h"
+#include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -115,7 +116,10 @@ namespace physics
 			const glm::vec3 centro = objeto.position + glm::vec3(giro * glm::vec4(desplazamiento, 0.0f));
 			const glm::vec3 mitad = glm::abs(objeto.escala) * objeto.fisica.halfExtents;
 
-			const BodyType tipoFisico = IsDynamicBody(objeto.fisica.tipo) && !physicsAuthority
+			// The reward is a collectible, not a throwable rigid body. It stays
+			// exactly on the board until picked up, including in an uncovered board.
+			const bool reward = game::puzzle::IsKey(objeto.id);
+			const BodyType tipoFisico = reward || (IsDynamicBody(objeto.fisica.tipo) && !physicsAuthority)
 				? BodyType::Kinematic : objeto.fisica.tipo;
 			const float masaFisica = IsDynamicBody(tipoFisico) ? objeto.fisica.masa : 0.0f;
 			const IdCuerpo id = objeto.fisica.forma == BodyShape::Sphere
@@ -125,6 +129,7 @@ namespace physics
 				return fallar("no se pudo crear la caja fisica de '" + objeto.id + "' (tamano o masa no validos)");
 			todos.push_back(id);
 			asociacionesObjetos.push_back({ i, id });
+			if (reward) mundo.SetBodyEnabled(id, false);
 			if (IsDynamicBody(objeto.fisica.tipo))
 				dinamicos.push_back({ i, id, desplazamiento, objeto.escala, objeto.fisica.forma,
 					glm::quat_cast(glm::mat3(giro)) });
@@ -206,6 +211,27 @@ namespace physics
 		for (const DynamicEntry& dinamico : dinamicos)
 			if (dinamico.objectIndex == objectIndex)
 				return mundo.TeleportDynamicBody(dinamico.cuerpo, centro);
+		return false;
+	}
+
+	bool PhysicsScene::SetDynamicObjectEnabled(int objectIndex, bool enabled)
+	{
+		for (const DynamicEntry& d : dinamicos)
+			if (d.objectIndex == objectIndex) return mundo.SetBodyEnabled(d.cuerpo, enabled);
+		return false;
+	}
+
+	bool PhysicsScene::IsObjectEnabled(int objectIndex) const
+	{
+		for (const DynamicEntry& d : dinamicos)
+			if (d.objectIndex == objectIndex) return mundo.IsBodyEnabled(d.cuerpo);
+		return true;
+	}
+
+	bool PhysicsScene::SetRewardPose(int objectIndex, const glm::vec3& centro)
+	{
+		for (const DynamicEntry& d : dinamicos)
+			if (d.objectIndex == objectIndex) return mundo.SetKinematicPose(d.cuerpo, centro, d.rotacionInicial);
 		return false;
 	}
 

@@ -25,7 +25,15 @@
 int main(int argc, char** argv)
 {
 	SetWorkingDirectoryToAssetRoot(argc > 0 ? argv[0] : nullptr);
-	audioManager.init();
+	std::string audioRoot = "assets/audio";
+#ifdef ENTORNVGI_DEBUG_UI
+    const auto sourceAudio = std::filesystem::path(ENTORNVGI_SOURCE_ASSETS_DIR) / "audio";
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(sourceAudio / "editor_mix.json", ec))
+        audioRoot = sourceAudio.string();
+#endif
+    if (audioManager.init(false, audioRoot))
+		audioManager.loadSound("sanity_heartbeat", "assets/audio/sanity/heartbeat.wav", false, false);
 	{
 		std::string error;
 		if (!subtitleManager.LoadFile("assets/subtitles/hirity.json", error))

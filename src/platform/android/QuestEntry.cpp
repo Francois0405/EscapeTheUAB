@@ -13,6 +13,7 @@
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/vr/VrInputState.h"
 #include "src/vr/VrSpaceTransforms.h"
+#include "src/vr/VrWatch.h"
 #include "src/gameplay/player/VrMovement.h"
 #include "src/gameplay/interaction/InteractionRuntime.h"
 #include "src/platform/android/PlatformPaths.h"
@@ -20,11 +21,11 @@
 #include "src/platform/SystemUsageMetrics.h"
 #include "src/platform/android/QuestHud.h"
 #include "src/audio/AudioManager.h"
+#include "src/audio/EnvironmentAudio.h"
 #include "src/audio/SubtitleManager.h"
 #include "src/app/update/UpdateCheck.h"
 #include "src/gameplay/player/Teleport.h"
 #include "src/vr/VrMenuModel.h"
-#include "src/rendering/RetroSettings.h"
 #include "src/ui/RuntimeUiLogic.h"
 #include <android/native_activity.h>
 #include <sys/system_properties.h>
@@ -35,6 +36,9 @@
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
+#include "src/gameplay/slidingPuzzle/PuzzleReward.h"
+#include "src/gameplay/run/RunClock.h"
+#include "src/gameplay/sanity/Sanity.h"
 #include "src/physics/PhysicsScene.h"
 #include "src/animation/GlbAnimatedObjects.h"
 #include "src/networking/session/NetworkSessionRuntime.h"
@@ -263,6 +267,13 @@ public:
 				const auto* changed = reinterpret_cast<const XrEventDataSessionStateChanged*>(&event);
 				sessionState_ = changed->state;
 				if (sessionState_ != XR_SESSION_STATE_FOCUSED) {
+					if (!audioReady_) audioInitAttempted_ = false;
+					environmentAudio_.Suspend(audio_);
+					if (audioReady_) audio_.stopSound("sanity_heartbeat");
+					lastDisplayTime_ = 0;
+					watchDelta_.Reset();
+					watchAlertSeconds_ = 0.0;
+					if (hourChimeReady_) audio_.stopSound("night_hour");
 					NeutralizeInput();
 					headOrientationValid_ = false;
 				}
@@ -297,11 +308,17 @@ public:
 	// Hiriti and the ambient layer use the desktop paths ("assets/audio/..."): the staged bundle keeps that layout.
 	void StartAudio()
 	{
-		if (audioReady_ || assetRoot_.empty()) return;
+		if (audioReady_ || audioInitAttempted_ || assetRoot_.empty() ||
+			sessionState_ != XR_SESSION_STATE_FOCUSED) return;
+		audioInitAttempted_ = true; // one attempt per focus acquisition; never retry every frame
 		if (chdir(assetRoot_.c_str()) != 0) { Log(ANDROID_LOG_WARN, "Quest audio: could not enter the asset root"); return; }
-		audioReady_ = audio_.init();
+		audioReady_ = audio_.init(false, assetRoot_ + "/assets/audio");
 		ApplyAudioPrefs();
 		if (audioReady_) {
+			const bool heartbeat = audio_.loadSound("sanity_heartbeat", "assets/audio/sanity/heartbeat.wav", false, false);
+			__android_log_print(ANDROID_LOG_INFO, kLogTag, "Quest audio: heartbeat=%s master=%.2f voices=%.2f",
+				heartbeat ? "ready" : "missing", masterVolume_, voiceVolume_);
+				hourChimeReady_ = audio_.loadSound("night_hour", "assets/audio/sfx/hourly_chime.wav", false, false);
 			std::string error;
 			if (subtitles_.LoadFile("assets/subtitles/hirity.json", error)) {
 				audio_.setPlaybackListener([this](const std::string& path, unsigned int playback, float) { subtitles_.OnPlay(path, playback); });
@@ -341,8 +358,12 @@ public:
 			return false;
 		}
 		spawnFeet_ = feet;
-		StartAudio();  // during load, so the first frame does not pay for the audio device
+		StartAudio();  // initialize only once the real headset session is focused
 		gameplayReady_ = true;
+		runClock_.Start();
+		watchDelta_.Reset();
+		watchAlertSeconds_ = 0.0;
+		sanity_.Reset();
 		CreateNetworkContext();
 		__android_log_print(ANDROID_LOG_INFO, kLogTag, "Quest shared Bullet gameplay ready: %d scene colliders, spawn (%.2f, %.2f, %.2f)",
 			physicsScene_->BodyCount(), feet.x, feet.y, feet.z);
@@ -407,6 +428,7 @@ public:
 		if (lastDisplayTime_ != 0 && frameState.predictedDisplayTime > lastDisplayTime_)
 			deltaSeconds = static_cast<float>(frameState.predictedDisplayTime - lastDisplayTime_) / 1'000'000'000.0f;
 		lastDisplayTime_ = frameState.predictedDisplayTime;
+		const double rawRunDeltaSeconds = deltaSeconds;
 		deltaSeconds = std::min(deltaSeconds, 0.1f);
 
 		std::array<XrCompositionLayerProjectionView, 2> projectionViews{};
@@ -453,6 +475,28 @@ public:
 		UpdateVirtualHeadDerivedState();
 		UpdateMenu(deltaSeconds);  // menu rays/anchors now use this frame's located head pose
 		const bool pauseSim = menuBlocking_ && !networkGame_.IsOnline();
+		const bool runActive = gameplayReady_ && !menuBlocking_ && headOrientationValid_ &&
+			sessionState_ == XR_SESSION_STATE_FOCUSED;
+		const double runDeltaSeconds = watchDelta_.Step(rawRunDeltaSeconds, runActive);
+		const int previousHour = runClock_.NightHour();
+		runClock_.Advance(runDeltaSeconds, runActive);
+		watchAlertSeconds_ = std::max(0.0, watchAlertSeconds_ - runDeltaSeconds);
+		if (const int hour = vr::watch::CrossedHour(previousHour, runClock_.NightHour()); hour != 0) {
+			watchAlertSeconds_ = 2.8;
+			if (watchSound_ && hourChimeReady_) audio_.playSound("night_hour", 0.70f);
+			if (watchHaptic_ && controllerPoseValid_[0]) PulseHaptic(0.32f, 0.12f, true);
+		}
+		if (!runActive && watchAlertSeconds_ > 0.0) {
+			if (hourChimeReady_) audio_.stopSound("night_hour");
+			watchAlertSeconds_ = 0.0;
+		}
+		if (runActive && !runClock_.Finished()) {
+			if (sanity_.Update(static_cast<float>(runDeltaSeconds)) && audioReady_)
+				audio_.playSound("sanity_heartbeat", sanity_.HeartbeatVolume());
+		} else {
+			if (sanity_.HeartbeatActive() && audioReady_) audio_.stopSound("sanity_heartbeat");
+			sanity_.SuspendHeartbeat();
+		}
 		{
 			const float turnApplied = vr::input::UpdateTurn(snapTurnState_, comfort_.turn,
 				input_.turnActive && !menuBlocking_ && headOrientationValid_, input_.turnStickX, deltaSeconds);
@@ -482,7 +526,7 @@ public:
 			char shaderProperty[PROP_VALUE_MAX] = {};
 			if (__system_property_get("debug.escapetheuab.shader", shaderProperty) > 0) shaderMode_ = shaderProperty[0] == '1' ? 1 : 0;   // measurement aid
 			sceneRenderer_.SetSharedShader(shaderMode_ == 1);
-			Log(ANDROID_LOG_INFO, shaderMode_ == 1 ? "Scene shader: shared phong_shdrML requested" : "Scene shader: original Quest shader");
+			Log(ANDROID_LOG_INFO, shaderMode_ == 1 ? "Scene shader: desktop full-resolution requested (profiling)" : "Scene shader: Quest atmosphere, full resolution, no pixelation");
 		}
 		if (comfort_.seated && !autoRecentered_ && headOrientationValid_ && gameplayReady_) { autoRecentered_ = true; recenterRequested_ = true; }
 		UpdateTeleport(deltaSeconds);
@@ -496,6 +540,14 @@ public:
 			networkTimeSeconds_ += deltaSeconds;
 			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
 		}
+		const bool environmentActive = gameplayReady_ && audioReady_ && headOrientationValid_ &&
+			sessionState_ == XR_SESSION_STATE_FOCUSED && !pauseSim && !menuBlocking_;
+		const bool walking = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous &&
+			std::hypot(input_.move.x, input_.move.y) > 0.18f;
+		environmentAudio_.Update(audio_, sceneRenderer_.AnimatedScene(), deltaSeconds, environmentActive,
+			gameplayReady_ && physicsWorld_.IsPlayerGrounded(),
+			walking ? fps::StepState::Walking : fps::StepState::Idle,
+			gameplayReady_ ? physicsWorld_.PlayerFeetPosition() : glm::vec3(0.0f));
 		sample.net = mark(perfNet_);
 		const auto beforeRender = perf::PerfClock::now();
 		perfSim_.Add(perf::MsBetween(afterWait, beforeRender));
@@ -582,12 +634,6 @@ public:
 			if (physicsScene_) physicsScene_->ClearBodies();
 			handRenderer_.Shutdown();
 			hud_.Shutdown();
-			for (int e = 0; e < 2; ++e) {
-				if (sceneFbo_[e]) glDeleteFramebuffers(1, &sceneFbo_[e]);
-				if (sceneColor_[e]) glDeleteTextures(1, &sceneColor_[e]);
-				if (sceneDepth_[e]) glDeleteRenderbuffers(1, &sceneDepth_[e]);
-				sceneFbo_[e] = sceneColor_[e] = sceneDepth_[e] = 0;
-			}
 			DestroyMsaaTarget();
 			if (audioReady_) { audio_.shutdown(); audioReady_ = false; }
 			sceneRenderer_.Release();
@@ -607,6 +653,7 @@ public:
 		if (rightAAction_ != XR_NULL_HANDLE) xrDestroyAction(rightAAction_);
 		if (rightBAction_ != XR_NULL_HANDLE) xrDestroyAction(rightBAction_);
 		if (rightHapticAction_ != XR_NULL_HANDLE) xrDestroyAction(rightHapticAction_);
+		if (leftHapticAction_ != XR_NULL_HANDLE) xrDestroyAction(leftHapticAction_);
 		if (leftMenuAction_ != XR_NULL_HANDLE) xrDestroyAction(leftMenuAction_);
 		if (leftStickClickAction_ != XR_NULL_HANDLE) xrDestroyAction(leftStickClickAction_);
 		if (rightStickClickAction_ != XR_NULL_HANDLE) xrDestroyAction(rightStickClickAction_);
@@ -919,7 +966,9 @@ private:
 		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/a/click", &rightAClick), "xrStringToPath(right a)", instance_);
 		CheckXr(xrStringToPath(instance_, "/user/hand/right/input/b/click", &rightBClick), "xrStringToPath(right b)", instance_);
 		createAction(XR_ACTION_TYPE_VIBRATION_OUTPUT, rightHandPath_, "right_haptic", "Right haptic", rightHapticAction_);
-		XrPath rightHapticPath = XR_NULL_PATH;
+		createAction(XR_ACTION_TYPE_VIBRATION_OUTPUT, leftHandPath_, "left_haptic", "Left haptic", leftHapticAction_);
+		XrPath leftHapticPath = XR_NULL_PATH, rightHapticPath = XR_NULL_PATH;
+		CheckXr(xrStringToPath(instance_, "/user/hand/left/output/haptic", &leftHapticPath), "xrStringToPath(left haptic)", instance_);
 		CheckXr(xrStringToPath(instance_, "/user/hand/right/output/haptic", &rightHapticPath), "xrStringToPath(right haptic)", instance_);
 		XrPath leftMenuClick = XR_NULL_PATH;
 		CheckXr(xrStringToPath(instance_, "/user/hand/left/input/menu/click", &leftMenuClick), "xrStringToPath(left menu)", instance_);
@@ -936,7 +985,7 @@ private:
 			{leftGripAction_, leftSqueezeValue}, {rightGripAction_, rightSqueezeValue},
 			{leftStickClickAction_, leftStickClick}, {rightStickClickAction_, rightStickClick},
 			{leftMenuAction_, leftMenuClick},
-			{rightHapticAction_, rightHapticPath},
+			{rightHapticAction_, rightHapticPath}, {leftHapticAction_, leftHapticPath},
 			{rightAAction_, rightAClick}, {rightBAction_, rightBClick}
 		};
 		XrInteractionProfileSuggestedBinding suggested{XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING};
@@ -1090,8 +1139,10 @@ private:
 			} else {
 				interactionTarget_ = hintTarget_;
 				const bool pickUp = interactionTarget_.accion == gi::InteractionAction::PickUp;
-				const bool puzzlePiece = interactionTarget_.indiceDinamico >= 0 &&
-					IsSlidingPuzzlePiece(interactionTarget_.indiceDinamico);
+				const bool reward = slidingPuzzle_ && interactionTarget_.indiceDinamico >= 0 &&
+					interactionTarget_.indiceDinamico == slidingPuzzle_->keyObjectIndex();
+				const bool puzzlePiece = (interactionTarget_.indiceDinamico >= 0 &&
+					IsSlidingPuzzlePiece(interactionTarget_.indiceDinamico)) || reward;
 				// Grip only grabs loose objects; the trigger also toggles doors and moves puzzle pieces.
 				if (triggerPressed || (pickUp && !puzzlePiece)) {
 					const bool doorTarget = interactionTarget_.accion == gi::InteractionAction::Open || interactionTarget_.accion == gi::InteractionAction::Close;
@@ -1199,6 +1250,10 @@ private:
 		tutorialState_.Observe(event);
 		if (!wasComplete && tutorialState_.Prompt(game::tutorial::Platform::QuestControllers) == nullptr && hiritiAnimator_.IsDiscovered() && audioReady_)
 			hiritiDirector_.Trigger("tutorial.complete");
+		if (event == game::tutorial::Event::PuzzleKey) {
+			runClock_.MarkKey();
+			if (audioReady_) hiritiDirector_.Trigger("progress.key");
+		}
 		if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle_ && slidingPuzzle_->estaResuelto() && hiritiAnimator_.IsDiscovered() && audioReady_)
 			hiritiDirector_.Trigger("progress.puzzle_complete");
 	}
@@ -1360,7 +1415,10 @@ private:
 			lines.push_back({"Gatillo derecho: cerrar puerta", accent});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::PickUp) {
 			if (hintTarget_.indiceDinamico >= 0 && IsSlidingPuzzlePiece(hintTarget_.indiceDinamico))
-				lines.push_back({"Gatillo derecho: mover pieza", accent});
+				lines.push_back({slidingPuzzle_ && slidingPuzzle_->puedeMoverObjeto(hintTarget_.indiceDinamico)
+					? "Gatillo derecho: mover pieza" : "Solo piezas junto al hueco", accent});
+			else if (slidingPuzzle_ && hintTarget_.indiceDinamico == slidingPuzzle_->keyObjectIndex())
+				lines.push_back({"Gatillo derecho: recoger llave", accent});
 			else
 				lines.push_back({"Grip: agarrar", accent});
 		} else if (!tutorialDone_ && gameplayReady_ && headOrientationValid_) {
@@ -1378,6 +1436,17 @@ private:
 				Log(ANDROID_LOG_INFO, "Tutorial completed");
 			}
 			if (!lines.empty()) lines.push_back({"Menu (izquierdo): pausa y ajustes", dim});
+		}
+		if (gameplayReady_ && !menuBlocking_) {
+			if (slidingPuzzle_ && !networkGame_.IsActive() && slidingPuzzle_->llaveDisponible())
+				lines.push_back({"Recoge la llave del tablero", accent});
+			else if (slidingPuzzle_ && !networkGame_.IsActive() && slidingPuzzle_->llaveRecogida())
+				lines.push_back({"LLAVE CONSEGUIDA", accent});
+			if (!watchOnWrist_ || !controllerPoseValid_[0] || watchAlertSeconds_ > 0.0)
+				lines.push_back({runClock_.HudText(), accent});
+			else if (hintsEnabled_ && runClock_.Elapsed() < 12.0)
+				lines.push_back({"Mira el mando izquierdo: reloj", dim});
+			lines.push_back({"CORDURA " + std::to_string(static_cast<int>(sanity_.Percent() + 0.5f)) + "%", dim});
 		}
 		hud_.SetLines(std::move(lines));
 	}
@@ -1452,49 +1521,18 @@ private:
 	}
 
 	// Short pulse on the right controller when an interaction completes (door, puzzle piece, grab).
-	void PulseHaptic(float amplitude = 0.55f, float seconds = 0.035f)
+	void PulseHaptic(float amplitude = 0.55f, float seconds = 0.035f, bool left = false)
 	{
-		if (rightHapticAction_ == XR_NULL_HANDLE || sessionState_ != XR_SESSION_STATE_FOCUSED) return;
+		const XrAction action = left ? leftHapticAction_ : rightHapticAction_;
+		if (action == XR_NULL_HANDLE || sessionState_ != XR_SESSION_STATE_FOCUSED) return;
 		XrHapticActionInfo info{XR_TYPE_HAPTIC_ACTION_INFO};
-		info.action = rightHapticAction_;
-		info.subactionPath = rightHandPath_;
+		info.action = action;
+		info.subactionPath = left ? leftHandPath_ : rightHandPath_;
 		XrHapticVibration vibration{XR_TYPE_HAPTIC_VIBRATION};
 		vibration.amplitude = amplitude;
 		vibration.duration = static_cast<XrDuration>(seconds * 1.0e9);
 		vibration.frequency = XR_FREQUENCY_UNSPECIFIED;
 		xrApplyHapticFeedback(session_, &info, reinterpret_cast<const XrHapticBaseHeader*>(&vibration));
-	}
-
-	// Off-screen target for the low-resolution scene pass (sRGB like the swapchain so the blit copies values 1:1).
-	bool EnsureSceneTarget(uint32_t eye, GLsizei width, GLsizei height)
-	{
-		if (sceneFbo_[eye] && sceneWidth_ == width && sceneHeight_ == height) return true;
-		if (sceneFbo_[eye]) glDeleteFramebuffers(1, &sceneFbo_[eye]);
-		if (sceneColor_[eye]) glDeleteTextures(1, &sceneColor_[eye]);
-		if (sceneDepth_[eye]) glDeleteRenderbuffers(1, &sceneDepth_[eye]);
-		sceneFbo_[eye] = sceneColor_[eye] = sceneDepth_[eye] = 0;
-		glGenTextures(1, &sceneColor_[eye]);
-		glBindTexture(GL_TEXTURE_2D, sceneColor_[eye]);
-		glTexStorage2D(GL_TEXTURE_2D, 1, static_cast<GLenum>(format_), width, height);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		glGenRenderbuffers(1, &sceneDepth_[eye]);
-		glBindRenderbuffer(GL_RENDERBUFFER, sceneDepth_[eye]);
-		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
-		glGenFramebuffers(1, &sceneFbo_[eye]);
-		glBindFramebuffer(GL_FRAMEBUFFER, sceneFbo_[eye]);
-		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, sceneColor_[eye], 0);
-		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, sceneDepth_[eye]);
-		const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
-		glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
-		glBindTexture(GL_TEXTURE_2D, 0);
-		sceneWidth_ = width; sceneHeight_ = height;
-		char line[96]; std::snprintf(line, sizeof(line), "Scene target %dx%d (internal resolution) %s", width, height, complete ? "ready" : "INCOMPLETE");
-		Log(complete ? ANDROID_LOG_INFO : ANDROID_LOG_WARN, line);
-		if (!complete) { glDeleteFramebuffers(1, &sceneFbo_[eye]); sceneFbo_[eye] = 0; }
-		return complete;
 	}
 
 	void DestroyMsaaTarget()
@@ -1775,7 +1813,7 @@ private:
 			if (eq == std::string::npos) continue;
 			const std::string key = line.substr(0, eq), value = line.substr(eq + 1);
 			if (key == "pointer") pointerMode_ = value == "1" ? 1 : 0;
-			else if (key == "shader") shaderMode_ = value == "1" ? 1 : 0;
+			else if (key == "scene_shader_v2") shaderMode_ = value == "1" ? 1 : 0; // migrate old experimental settings to the native profile
 			else if (key == "hints") hintsEnabled_ = value != "0";
 			else if (key == "textscale") textScaleIndex_ = std::clamp(std::atoi(value.c_str()), 0, 2);
 			else if (key == "master") masterVolume_ = std::clamp(std::strtof(value.c_str(), nullptr), 0.0f, 1.0f);
@@ -1783,6 +1821,9 @@ private:
 			else if (key == "address") address = value;
 			else if (key == "subtitles") subtitlesOn_ = value != "0";
 			else if (key == "captions") captionsOn_ = value != "0";
+			else if (key == "watch_mode") watchOnWrist_ = value != "0";
+			else if (key == "watch_sound") watchSound_ = value != "0";
+			else if (key == "watch_haptic") watchHaptic_ = value != "0";
 		}
 		if (!address.empty()) menu_.SetAddress(address);
 		hud_.SetTextScale(TextScaleFactor());
@@ -1804,8 +1845,10 @@ private:
 		if (menuPrefsPath_.empty()) return;
 		std::ofstream file(menuPrefsPath_, std::ios::trunc);
 		if (!file) return;
-		file << "shader=" << shaderMode_ << "\npointer=" << pointerMode_ << "\nhints=" << (hintsEnabled_ ? 1 : 0) << "\ntextscale=" << textScaleIndex_
-			<< "\nsubtitles=" << (subtitlesOn_ ? 1 : 0) << "\ncaptions=" << (captionsOn_ ? 1 : 0) << "\nmaster=" << masterVolume_ << "\nvoices=" << voiceVolume_ << "\naddress=" << menu_.Address() << "\n";
+		file << "scene_shader_v2=" << shaderMode_ << "\npointer=" << pointerMode_ << "\nhints=" << (hintsEnabled_ ? 1 : 0) << "\ntextscale=" << textScaleIndex_
+			<< "\nsubtitles=" << (subtitlesOn_ ? 1 : 0) << "\ncaptions=" << (captionsOn_ ? 1 : 0) << "\nmaster=" << masterVolume_ << "\nvoices=" << voiceVolume_ << "\naddress=" << menu_.Address()
+			<< "\nwatch_mode=" << watchOnWrist_ << "\nwatch_sound=" << watchSound_
+			<< "\nwatch_haptic=" << watchHaptic_ << "\n";
 	}
 
 	void ApplyAudioPrefs()
@@ -1834,11 +1877,14 @@ private:
 		if (id == "vr.turnspeed") { std::snprintf(text, sizeof(text), "%.0f grados/s", comfort_.turn.smoothDegreesPerSecond); return text; }
 		if (id == "vr.vignette") { std::snprintf(text, sizeof(text), "%.0f %%", comfort_.vignette * 100.0f); return text; }
 		if (id == "vr.posture") return comfort_.seated ? "Sentado" : "De pie";
-		if (id == "gfx.shader") return shaderMode_ == 0 ? "Quest (original)" : (sceneRenderer_.SharedShaderAvailable() ? "Compartido (experimental)" : "Compartido (no disponible)");
+		if (id == "gfx.shader") return shaderMode_ == 0 ? "Quest (atmosfera)" : (sceneRenderer_.SharedShaderAvailable() ? "PC (pruebas, lento)" : "PC (no disponible)");
 		if (id == "gfx.pointer") return pointerMode_ == 0 ? "Siempre" : "Al apuntar a algo";
 		if (id == "audio.master") { std::snprintf(text, sizeof(text), "%.0f %%", masterVolume_ * 100.0f); return text; }
 		if (id == "audio.voices") { std::snprintf(text, sizeof(text), "%.0f %%", voiceVolume_ * 100.0f); return text; }
 		if (id == "acc.textsize") return textScaleIndex_ == 0 ? "Normal" : textScaleIndex_ == 1 ? "Grande" : "Muy grande";
+		if (id == "watch.mode") return watchOnWrist_ ? "Mando izquierdo" : "HUD";
+		if (id == "watch.sound") return watchSound_ ? "Si" : "No";
+		if (id == "watch.haptic") return watchHaptic_ ? "Si" : "No";
 		if (id == "acc.hints") return hintsEnabled_ ? "Activadas" : "Desactivadas";
 		if (id == "acc.subtitles") return subtitlesOn_ ? "Si" : "No";
 		if (id == "acc.captions") return captionsOn_ ? "Si" : "No";
@@ -1855,6 +1901,8 @@ private:
 			return menuNetMessage_.empty() ? text : text + " | " + menuNetMessage_;
 		}
 		if (id == "update.status") return updateNotice_;
+		if (id == "run.status") return runClock_.NightText() + " | Tiempo real " + runClock_.Text()
+			+ (runClock_.Overtime() ? " (EXTRA)" : " / 10:00");
 		if (id == "net.players") {
 			const auto d = networkGame_.GetDiagnosticInfo();
 			char text[96]; std::snprintf(text, sizeof(text), "Jugadores remotos conectados: %zu   Tu numero: %u", d.remotos, static_cast<unsigned>(d.peerLocal));
@@ -1872,6 +1920,9 @@ private:
 		else if (id == "audio.master") { masterVolume_ = std::clamp(std::round((masterVolume_ + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f); ApplyAudioPrefs(); }
 		else if (id == "audio.voices") { voiceVolume_ = std::clamp(std::round((voiceVolume_ + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f); ApplyAudioPrefs(); }
 		else if (id == "acc.textsize") { textScaleIndex_ = (textScaleIndex_ + step + 3) % 3; hud_.SetTextScale(TextScaleFactor()); }
+		else if (id == "watch.mode") watchOnWrist_ = !watchOnWrist_;
+		else if (id == "watch.sound") watchSound_ = !watchSound_;
+		else if (id == "watch.haptic") watchHaptic_ = !watchHaptic_;
 		else if (id == "acc.hints") hintsEnabled_ = !hintsEnabled_;
 		else if (id == "acc.subtitles") subtitlesOn_ = !subtitlesOn_;
 		else if (id == "acc.captions") captionsOn_ = !captionsOn_;
@@ -2325,6 +2376,41 @@ private:
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	}
 
+	bool BuildWatchPanel(const glm::vec3& playerOffset, glm::mat4& panel)
+	{
+		using entornvgi::platform::android::CanvasLayer;
+		if (!watchOnWrist_ || !gameplayReady_ || menuBlocking_ || menuVisibility_ > 0.001f ||
+			!headOrientationValid_ || !controllerPoseValid_[0] || !hud_.IsAvailable()) return false;
+		const auto rigPose = [](const XrPosef& p) -> vr::space::RigPose {
+			return {{p.position.x, p.position.y, p.position.z}, {p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z}};
+		};
+		const auto head = rigPose(WithVirtualOrigin(lastGameHeadPose_, virtualOrigin_, playerOffset));
+		const auto hand = rigPose(WithVirtualOrigin(controllerPoses_[0], virtualOrigin_, playerOffset));
+		if (!vr::watch::Panel(head, hand, true, panel)) return false;
+
+		const glm::vec4 trim(0.23f, 0.26f, 0.28f, 1), dark(0.025f, 0.035f, 0.04f, 1);
+		const glm::vec4 gold = runClock_.Overtime() ? glm::vec4(1, 0.38f, 0.30f, 1) : glm::vec4(1, 0.82f, 0.35f, 1);
+		const glm::vec4 pink(0.96f, 0.57f, 0.68f, 1);
+		hud_.CanvasBegin(CanvasLayer::Watch);
+		hud_.CanvasRect(-90, -58, 90, 58, trim);
+		hud_.CanvasRect(-86, -54, 86, 54, dark);
+		const auto center = [&](float y, const std::string& value, float scale, const glm::vec4& color) {
+			const float width = hud_.CanvasTextWidth(value, scale);
+			if (width > 158.0f) scale *= 158.0f / width;
+			hud_.CanvasText(-hud_.CanvasTextWidth(value, scale) * 0.5f, y, value, scale, color);
+		};
+		center(-49, runClock_.Overtime() ? "TIEMPO EXTRA" : "HUYE DE LA UAB", 1.15f, gold);
+		center(-29, runClock_.NightText(), 2.6f, gold);
+		for (int i = 0; i < 6; ++i) {
+			const float x = -76.0f + i * 26.0f;
+			hud_.CanvasRect(x, 10, x + 22, 14, i < runClock_.NightHour() ? gold : trim);
+		}
+		center(22, "CORDURA " + std::to_string(static_cast<int>(sanity_.Percent() + 0.5f)) + "%", 1.15f, pink);
+		hud_.CanvasRect(-76, 43, 76, 48, trim);
+		hud_.CanvasRect(-76, 43, -76 + 152 * std::clamp(sanity_.Percent() / 100.0f, 0.0f, 1.0f), 48, pink);
+		return true;
+	}
+
 	void RenderViews(XrTime displayTime, const std::array<XrView, 2>& views,
 		std::array<XrCompositionLayerProjectionView, 2>& projectionViews)
 	{
@@ -2360,7 +2446,8 @@ private:
 		const glm::vec3 playerOffset = PlayerOffsetXr();
 
 		if (!hudTried_) { hudTried_ = true; if (!hud_.Initialize()) Log(ANDROID_LOG_WARN, "Quest HUD unavailable"); }
-		glm::mat4 hudPanel(1.0f), subtitlePanel(1.0f);
+		glm::mat4 hudPanel(1.0f), subtitlePanel(1.0f), watchPanel(1.0f);
+		const bool drawWatch = BuildWatchPanel(playerOffset, watchPanel);
 		glm::vec3 virtualPointerOrigin(0.0f), virtualPointerTip(0.0f);
 		if (pointerValid_) {
 			// Game-space points are already in the virtual world (physics offset + yaw included): to XR render space only.
@@ -2376,15 +2463,7 @@ private:
 				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.42f, -0.95f));
 		}
 		if (!gpuTimerTried_) { gpuTimerTried_ = true; Log(ANDROID_LOG_INFO, gpuTimer_.Initialize() ? "GPU timer: EXT_disjoint_timer_query enabled" : "GPU timer: EXT_disjoint_timer_query unavailable"); }
-		// The shared shader renders the SCENE at the desktop PSX Classic internal height (retro::Settings, 360 px) into
-		// its own target and the result is enlarged with nearest filtering; HUD, menu and pointer stay full resolution.
-		float internalScale = 1.0f;
-		if (sceneRenderer_.SharedShaderActive()) {
-			internalScale = std::clamp(static_cast<float>(retro::Settings{}.internalHeight) / static_cast<float>(height_), 0.2f, 1.0f);
-			char scaleProperty[PROP_VALUE_MAX] = {};
-			if (__system_property_get("debug.escapetheuab.renderscale", scaleProperty) > 0) internalScale = std::clamp(static_cast<float>(std::atof(scaleProperty)), 0.2f, 1.0f);
-		}
-		const GLsizei internalWidth = static_cast<GLsizei>(std::max(64.0f, width_ * internalScale)), internalHeight = static_cast<GLsizei>(std::max(64.0f, height_ * internalScale));
+		// VR renders at native swapchain resolution for both eyes; no desktop PSX downsampling.
 		gpuTimer_.Begin();
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
 			// World-space camera for our shaders: virtual yaw about the head plus the physics offset.
@@ -2403,20 +2482,7 @@ private:
 			if (sceneRenderer_.IsLoaded()) {
 				const glm::mat4 projectionMatrix = ToGlm(ProjectionFromFov(views[eye].fov)), viewMatrix = ToGlm(ViewFromPose(renderPose));
 				const glm::mat4 viewProjection = projectionMatrix * viewMatrix;
-				if (sceneRenderer_.SharedShaderActive() && EnsureSceneTarget(eye, internalWidth, internalHeight)) {
-					const bool useMsaa = EnsureMsaaTarget(internalWidth, internalHeight);
-					glBindFramebuffer(GL_FRAMEBUFFER, useMsaa ? msaaFramebuffer_ : sceneFbo_[eye]);
-					glViewport(0, 0, internalWidth, internalHeight);
-					glClearColor(0.035f, 0.045f, 0.075f, 1.0f);
-					glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
-					handRenderer_.Draw(viewProjection, playerOffset, virtualOrigin_);
-					DrawRemotePlayers(viewProjection);
-					if (useMsaa) ResolveMsaa(sceneFbo_[eye], internalWidth, internalHeight);
-					glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
-					glViewport(0, 0, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
-					hud_.DrawFullscreenTexture(sceneColor_[eye]);   // NEAREST enlargement: crisp PSX pixels
-				} else {
+				{ // full-resolution scene and depth, including hands
 					const bool useMsaa = EnsureMsaaTarget(static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
 					if (useMsaa) {
 						glBindFramebuffer(GL_FRAMEBUFFER, msaaFramebuffer_);
@@ -2452,10 +2518,15 @@ private:
 					hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
 						virtualPointerOrigin, virtualPointerTip, pointerHasCursor_, pointerInteractable_);
 				hud_.Draw(viewProjection, hudPanel);
+				if (drawWatch)
+					hud_.CanvasDraw(viewProjection, watchPanel, 0.00072f, 1.0f,
+						entornvgi::platform::android::CanvasLayer::Watch);
 				hud_.DrawFade(fadeAlpha_);
 			} else {
 				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));
 				glUseProgram(program_);
+				// Hand rendering unbinds the VAO after each eye. Restore it for this view.
+				glBindVertexArray(vertexArray_);
 				glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, mvp.data());
 				glDrawArrays(GL_TRIANGLES, 0, 36);
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
@@ -2528,7 +2599,7 @@ private:
 	bool rightADown_{}, rightBDown_{};
 	XrAction rightAAction_{XR_NULL_HANDLE}, rightBAction_{XR_NULL_HANDLE};
 	// Persisted menu preferences (vr_menu_prefs.ini).
-	int shaderMode_{0};             // 0 original Quest shader, 1 shared phong_shdrML (experimental)
+	int shaderMode_{0};             // 0 native atmosphere, 1 full-resolution desktop shader (profiling only)
 	int pointerMode_{0};            // 0 always visible, 1 only over interactable targets
 	bool hintsEnabled_{true};
 	int textScaleIndex_{0};         // 0 normal, 1 large, 2 extra large
@@ -2555,13 +2626,14 @@ private:
 	std::string turnSettingsPath_;
 	XrAction leftStickClickAction_{XR_NULL_HANDLE}, rightStickClickAction_{XR_NULL_HANDLE};
 	bool leftStickClickDown_{}, rightStickClickDown_{}, leftMenuDown_{};
-	XrAction leftMenuAction_{XR_NULL_HANDLE}, rightHapticAction_{XR_NULL_HANDLE};
+	XrAction leftMenuAction_{XR_NULL_HANDLE}, rightHapticAction_{XR_NULL_HANDLE}, leftHapticAction_{XR_NULL_HANDLE};
 	bool pointerValid_{}, pointerHasCursor_{}, pointerInteractable_{};
 	glm::vec3 pointerOriginXr_{0.0f}, pointerTipXr_{0.0f};
 	entornvgi::platform::android::QuestHud hud_;
 	bool hudTried_{};
 	AudioManager audio_;
-	bool audioReady_{};
+	audio::EnvironmentAudio environmentAudio_;
+	bool audioReady_{}, audioInitAttempted_{};
 	game::HiritiAnimator hiritiAnimator_;
 	entornvgi::platform::android::QuestAvatarRenderer avatarRenderer_;
 	game::HiritiAudioTimer hiritiAudioTimer_;
@@ -2603,6 +2675,11 @@ private:
 	physics::PhysicsWorld physicsWorld_;
 	std::unique_ptr<physics::PhysicsScene> physicsScene_;
 	std::unique_ptr<SlidingPuzzleObj> slidingPuzzle_;
+	game::run::Clock runClock_;
+	vr::watch::ActiveDelta watchDelta_;
+	double watchAlertSeconds_{};
+	bool watchOnWrist_{true}, watchSound_{true}, watchHaptic_{true}, hourChimeReady_{};
+	sanity::SanitySystem sanity_;
 	netgame::NetworkGame networkGame_;
 	std::unique_ptr<netgame::GlbDoors> networkDoors_;
 	netgame::session::SessionRuntimeState networkSessionState_;
@@ -2626,9 +2703,6 @@ private:
 	GLint glMaxSamples_{};
 	int msaaRequestedSamples_{}, msaaActiveSamples_{};
 	bool msaaAttempted_{}, msaaDisabledForSession_{};
-	GLuint sceneFbo_[2]{}, sceneColor_[2]{}, sceneDepth_[2]{};
-	bool lowResLogged_[2]{};
-	GLsizei sceneWidth_{}, sceneHeight_{};
 	GLint mvpLocation_{-1};
 	XrTime lastDisplayTime_{};
 	XrViewStateFlags lastViewStateFlags_{};

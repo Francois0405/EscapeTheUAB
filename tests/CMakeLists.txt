@@ -89,8 +89,15 @@ add_executable(EditorGizmoInteractionTests
 	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
 	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
 )
-target_include_directories(EditorGizmoInteractionTests PRIVATE
-	${PROJECT_SOURCE_DIR}
+entornvgi_vendor_imgui_warnings(
+	${PROJECT_SOURCE_DIR}/third_party/imguizmo/ImGuizmo.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+target_include_directories(EditorGizmoInteractionTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(EditorGizmoInteractionTests SYSTEM PRIVATE
 	${PROJECT_SOURCE_DIR}/third_party/imguizmo
 	${PROJECT_SOURCE_DIR}/third_party/imgui
 )
@@ -156,6 +163,34 @@ target_compile_features(SharedInteractionRuntimeTests PRIVATE cxx_std_20)
 target_link_libraries(SharedInteractionRuntimeTests PRIVATE EntornVGI_physics EntornVGI_network_game)
 add_test(NAME SharedInteractionRuntimeTests COMMAND SharedInteractionRuntimeTests)
 
+add_executable(DemoRunTests DemoRunTests.cpp ${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp)
+target_include_directories(DemoRunTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(DemoRunTests PRIVATE cxx_std_20)
+add_test(NAME DemoRunTests COMMAND DemoRunTests)
+
+# Result UI is tested with the pinned ImGui implementation but no GL or GLFW.
+add_executable(RunResultScreenTests
+    RunResultScreenTests.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+entornvgi_vendor_imgui_warnings(
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+target_include_directories(RunResultScreenTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(RunResultScreenTests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/imgui)
+target_compile_features(RunResultScreenTests PRIVATE cxx_std_20)
+if(TARGET glm::glm)
+    target_link_libraries(RunResultScreenTests PRIVATE glm::glm)
+endif()
+add_test(NAME RunResultScreenTests COMMAND RunResultScreenTests)
+
+
 add_executable(SceneDoorsTests
 	SceneDoorsTests.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
@@ -180,6 +215,16 @@ add_executable(VrMenuTests VrMenuTests.cpp)
 target_include_directories(VrMenuTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(VrMenuTests PRIVATE cxx_std_20)
 add_test(NAME VrMenuTests COMMAND VrMenuTests)
+
+add_executable(VrWatchTests VrWatchTests.cpp)
+target_include_directories(VrWatchTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(VrWatchTests PRIVATE cxx_std_20)
+if(TARGET glm::glm)
+	target_link_libraries(VrWatchTests PRIVATE glm::glm)
+else()
+	target_link_libraries(VrWatchTests PRIVATE glm)
+endif()
+add_test(NAME VrWatchTests COMMAND VrWatchTests)
 
 add_executable(UpdateCheckTests UpdateCheckTests.cpp)
 target_include_directories(UpdateCheckTests PRIVATE ${PROJECT_SOURCE_DIR})
@@ -207,6 +252,12 @@ if(TARGET GLEW::GLEW)
 else()
 	set(TEST_GLEW_TARGET unofficial::glew::glew)
 endif()
+
+# Quest OBJ parsing tests are CPU-only and do not require a visor or GLES.
+add_executable(QuestObjParsingTests QuestObjParsingTests.cpp)
+target_include_directories(QuestObjParsingTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(QuestObjParsingTests PRIVATE cxx_std_20)
+add_test(NAME QuestObjParsingTests COMMAND QuestObjParsingTests)
 
 add_executable(ObjLoaderTests
 	ObjLoaderTests.cpp
@@ -360,7 +411,7 @@ add_executable(AudioDecoderTests
 	AudioDecoderTests.cpp
 	"${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}"
 )
-target_include_directories(AudioDecoderTests PRIVATE
+target_include_directories(AudioDecoderTests SYSTEM PRIVATE
 	"${ENTORNVGI_STB_INCLUDE_DIR}"
 	"${PROJECT_SOURCE_DIR}/third_party/stb_compat"
 	"${PROJECT_SOURCE_DIR}/third_party/miniaudio"
@@ -445,8 +496,8 @@ add_executable(AudioPlaybackTests
 	${PROJECT_SOURCE_DIR}/src/audio/SubtitleManager.cpp
 	"${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}"
 )
-target_include_directories(AudioPlaybackTests PRIVATE
-	${PROJECT_SOURCE_DIR}
+target_include_directories(AudioPlaybackTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(AudioPlaybackTests SYSTEM PRIVATE
 	${PROJECT_SOURCE_DIR}/third_party
 	"${ENTORNVGI_STB_INCLUDE_DIR}"
 	"${PROJECT_SOURCE_DIR}/third_party/stb_compat"
@@ -464,6 +515,7 @@ endif()
 if(WIN32)
 	target_compile_definitions(AudioPlaybackTests PRIVATE NOMINMAX)
 endif()
+target_link_libraries(AudioPlaybackTests PRIVATE EntornVGI_animated_glb)
 target_compile_features(AudioPlaybackTests PRIVATE cxx_std_20)
 add_test(NAME AudioPlaybackTests COMMAND AudioPlaybackTests)
 
@@ -479,3 +531,15 @@ if(WIN32)
 	target_compile_definitions(FpsOverlayTests PRIVATE NOMINMAX)
 endif()
 add_test(NAME FpsOverlayTests COMMAND FpsOverlayTests)
+
+# Classroom introduction logic is platform independent and needs no renderer.
+add_executable(IntroSequenceTests IntroSequenceTests.cpp)
+target_include_directories(IntroSequenceTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(IntroSequenceTests PRIVATE cxx_std_20)
+add_test(NAME IntroSequenceTests COMMAND IntroSequenceTests)
+
+add_executable(StudioTests StudioTests.cpp)
+target_include_directories(StudioTests PRIVATE ${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/third_party)
+target_compile_features(StudioTests PRIVATE cxx_std_20)
+target_link_libraries(StudioTests PRIVATE EntornVGI_animated_glb)
+add_test(NAME StudioTests COMMAND StudioTests)

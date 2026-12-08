@@ -4,7 +4,7 @@
 // Quest can consume the same state without importing desktop UI, input or application globals.
 namespace game::tutorial
 {
-    enum class Event { Move, OpenDoor, Grab, Throw, PuzzleMove };
+    enum class Event { Move, OpenDoor, Grab, Throw, PuzzleMove, PuzzleKey };
     enum class Platform { Desktop, QuestControllers };
     class State
     {

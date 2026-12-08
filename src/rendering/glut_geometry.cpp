@@ -1163,8 +1163,8 @@ void fghCircleTable(double **sint,double **cost,const int n)
     const double angle = 2*PI/(double)( ( n == 0 ) ? 1 : n );
 
 /* Allocate memory for n samples, plus duplicate of first entry at the end */
-    *sint = (double *) calloc(sizeof(double), size+1);
-    *cost = (double *) calloc(sizeof(double), size+1);
+    *sint = (double *) calloc(size+1, sizeof(double));
+    *cost = (double *) calloc(size+1, sizeof(double));
 
 /* Bail out if memory allocation fails, fgError never returns */
     if (!(*sint) || !(*cost))
@@ -1966,8 +1966,8 @@ CVAO loadglutSolidTorus_VAO(GLdouble dInnerRadius, GLdouble dOuterRadius, GLint 
   nRings ++ ;
 
 /* Allocate the vertices array */
-  vertex = (double *)calloc( sizeof(double), 3.0 * nSides * nRings );
-  normal = (double *)calloc( sizeof(double), 3.0 * nSides * nRings );
+  vertex = (double *)calloc(3.0 * nSides * nRings, sizeof(double));
+  normal = (double *)calloc(3.0 * nSides * nRings, sizeof(double));
 
   dpsi =  2.0 * PI / (double)(nRings - 1.0) ;
   dphi = -2.0 * PI / (double)(nSides - 1.0) ;
@@ -2114,8 +2114,8 @@ CVAO loadglutSolidTorus_EBO(GLdouble dInnerRadius, GLdouble dOuterRadius, GLint 
 	nRings++;
 
 // Allocate the vertices array 
-	vertex = (double*)calloc(sizeof(double), 3.0 * nSides * nRings);
-	normal = (double*)calloc(sizeof(double), 3.0 * nSides * nRings);
+	vertex = (double*)calloc(3.0 * nSides * nRings, sizeof(double));
+	normal = (double*)calloc(3.0 * nSides * nRings, sizeof(double));
 
 	dpsi = 2.0 * PI / (double)(nRings - 1.0);
 	dphi = -2.0 * PI / (double)(nSides - 1.0);
@@ -2990,7 +2990,6 @@ CVAO loadglutSolidDodecahedron_VAO( void )
   textures.push_back(0.0);			textures.push_back(2.0);										// Vector textures
 
 // ------------------------ VAO
-  std::vector <int>::size_type nv = vertices.size();		// Tamany del vector vertices en elements.
 
 // Creaci� d'un VAO i un VBO i c�rrega de la geometria. Guardar identificador VAO i identificador VBO a struct CVAO.
   dodeVAO = load_TRIANGLES_VAO(vertices, normals, colors, textures);
@@ -3945,7 +3944,6 @@ CVAO loadglutSolidIcosahedron_VAO( void )
   //glEnd () ;
 
 // ----------------------- VAO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 
 // Creaci� d'un VAO i un VBO i c�rrega de la geometria. Guardar identificador VAO i identificador VBO a struct CVAO.
 	icosVAO = load_TRIANGLES_VAO(vertices, normals, colors, textures);
@@ -4015,7 +4013,6 @@ CVAO loadglutSolidIcosahedron_EBO(void)
 	//glEnd () ;
 
 // ----------------------- VAO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 
 // Creaci� d'un VAO i un VBO i c�rrega de la geometria. Guardar identificador VAO i identificador VBO a struct CVAO.
 	icosVAO = load_TRIANGLES_EBO(vertices, normals, colors, textures, indices);
@@ -4166,7 +4163,6 @@ CVAO loadglutSolidRhombicDodecahedron_EBO(void)
 	//glEnd () ;
 
   // ----------------------- VAO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 
 // Creaci� d'un VAO, VBO i EBO carregant la geometria. Guarda identificadors VAO, VBO, EBO i numero de vertex i indices a struct CVAO.
 	rhombicDodeVAO = load_TRIANGLES_EBO(vertices, normals, colors, textures, indices);
@@ -4210,7 +4206,6 @@ CVAO loadglutSolidSierpinskiSponge_VAO(int num_levels, GLdouble offset[3], GLdou
 	glutSolidSierpinskiSpongeR(num_levels, offset, scale, vertices, normals, colors, textures, indices, apuntador);
 
 // ----------------------- VAO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 
 // Creaci� d'un VAO i un VBO i c�rrega de la geometria. Guardar identificador VAO i identificador VBO en struct CVAO.
 	SierpinskySpongeVAO = load_TRIANGLES_VAO(vertices, normals, colors, textures);
@@ -4242,7 +4237,6 @@ CVAO loadglutSolidSierpinskiSponge_EBO(int num_levels, GLdouble offset[3], GLdou
 	glutSolidSierpinskiSpongeR(num_levels, offset, scale, vertices, normals, colors, textures, indices, apuntador);
 
 // ----------------------- VAO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 
 // Creaci� d'un VAO i un VBO i c�rrega de la geometria. Guardar identificador VAO i identificador VBO en struct CVAO.
 	SierpinskySpongeVAO = load_TRIANGLES_EBO(vertices, normals, colors, textures, indices);
@@ -4302,7 +4296,7 @@ void glutSolidSierpinskiSpongeR(int num_levels, GLdouble offset[3], GLdouble sca
 //CVAO fghTeapot(GLint grid, GLdouble scale, GLenum type)
 CVAO fghTeapot(bool flag_EBO)
 {
-	int i, numV = sizeof(strip_vertices) / 4, numI = sizeof(strip_normals) / 4, vidx, nidx;
+	[[maybe_unused]] int i, numV = sizeof(strip_vertices) / 4, numI = sizeof(strip_normals) / 4, vidx, nidx;
 
 	GLuint index = 0;	// Apuntador a v�rtexs per a indices.
 
@@ -4445,7 +4439,7 @@ CVAO loadgluCylinder_VAO(GLdouble baseRadius, GLdouble topRadius, GLdouble heigh
 	GLfloat zNormal;
 	GLfloat xyNormalRatio;
 	GLdouble radiusLow, radiusHigh;
-	int needCache2, needCache3;
+	[[maybe_unused]] int needCache2, needCache3;
 
 // VAO
 	CVAO cilindreVAO;
@@ -4550,7 +4544,6 @@ CVAO loadgluCylinder_VAO(GLdouble baseRadius, GLdouble topRadius, GLdouble heigh
 	}
 
 // ----------------------- VAO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 
 // Creaci� d'un VAO i un VBO i c�rrega de la geometria. Guardar identificador VAO identificador VBO a struct CVAO.
 	cilindreVAO = load_TRIANGLES_VAO(vertices, normals, colors, textures);
@@ -4574,7 +4567,7 @@ CVAO loadgluCylinder_EBO(GLdouble baseRadius, GLdouble topRadius, GLdouble heigh
 	GLfloat zNormal;
 	GLfloat xyNormalRatio;
 	GLdouble radiusLow, radiusHigh;
-	int needCache2, needCache3;
+	[[maybe_unused]] int needCache2, needCache3;
 
 	GLint index = 0;	// Apuntador a v�rtexs per a indices.
 
@@ -4671,7 +4664,6 @@ CVAO loadgluCylinder_EBO(GLdouble baseRadius, GLdouble topRadius, GLdouble heigh
 	}
 
 	// ----------------------- VAO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 
 // Creaci� d'un VAO, VBO i EBO carregant de la geometria. Guardar identificadors VAO, VBO, EBO, numero v�rtexs i indices a struct CVAO.
 	cilindreVAO = load_TRIANGLES_EBO(vertices, normals, colors, textures,indices);
@@ -4725,7 +4717,7 @@ CVAO loadgluPartialDisk_VAO(GLdouble innerRadius, GLdouble outerRadius, GLint sl
 	GLfloat radiusLow, radiusHigh;
 	GLdouble texLow = 0.0, texHigh = 0.0;
 	GLfloat angleOffset;
-	GLint slices2;
+	[[maybe_unused]] GLint slices2;
 	GLint finish;
 
 // VAO
@@ -4810,7 +4802,6 @@ CVAO loadgluPartialDisk_VAO(GLdouble innerRadius, GLdouble outerRadius, GLint sl
 		//glEnd();
 
 // ----------------------- VAO
-		  std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 		}
 	else finish = loops;
 
@@ -4895,7 +4886,7 @@ CVAO loadgluPartialDisk_EBO(GLdouble innerRadius, GLdouble outerRadius, GLint sl
 	GLfloat radiusLow, radiusHigh;
 	GLdouble texLow = 0.0, texHigh = 0.0;
 	GLfloat angleOffset;
-	GLint slices2;
+	[[maybe_unused]] GLint slices2;
 	GLint finish;
 
 	GLint index = 0;	// Apuntador a v�rtexs per a indices EBO.
@@ -4994,7 +4985,6 @@ CVAO loadgluPartialDisk_EBO(GLdouble innerRadius, GLdouble outerRadius, GLint sl
 		//glEnd();
 
 // ----------------------- VAO
-		std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 	}
 	else finish = loops;
 
@@ -5083,8 +5073,8 @@ CVAO loadgluSphere_VAO(GLdouble radius, GLint slices, GLint stacks)
 	GLfloat angle;
 	GLfloat zLow, zHigh;
 	GLfloat sintemp1 = 0.0, sintemp2 = 0.0, sintemp3 = 0.0, sintemp4 = 0.0;
-	GLfloat costemp1 = 0.0, costemp2 = 0.0, costemp3 = 0.0, costemp4 = 0.0;
-	GLboolean needCache2;
+	[[maybe_unused]] GLfloat costemp1 = 0.0, costemp2 = 0.0, costemp3 = 0.0, costemp4 = 0.0;
+	[[maybe_unused]] GLboolean needCache2;
 	GLint start, finish;
 
 // VAO
@@ -5234,8 +5224,8 @@ CVAO loadgluSphere_EBO(GLdouble radius, GLint slices, GLint stacks)
 	GLfloat angle;
 	GLfloat zLow, zHigh;
 	GLfloat sintemp1 = 0.0, sintemp2 = 0.0, sintemp3 = 0.0, sintemp4 = 0.0;
-	GLfloat costemp1 = 0.0, costemp2 = 0.0, costemp3 = 0.0, costemp4 = 0.0;
-	GLboolean needCache2;
+	[[maybe_unused]] GLfloat costemp1 = 0.0, costemp2 = 0.0, costemp3 = 0.0, costemp4 = 0.0;
+	[[maybe_unused]] GLboolean needCache2;
 	GLint start, finish;
 
 	GLint index = 0; // Index a v�rtexs dins indices de l'EBO.
@@ -5387,7 +5377,7 @@ CVAO loadCilindre_VAO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 	GLfloat zNormal;
 	GLfloat xyNormalRatio;
 	GLdouble radiusLow, radiusHigh;
-	int needCache2, needCache3;
+	[[maybe_unused]] int needCache2, needCache3;
 
 // Variables Disk
 	//GLint i, j;
@@ -5398,7 +5388,7 @@ CVAO loadCilindre_VAO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 	//GLfloat radiusLow, radiusHigh;
 	GLdouble texLow = 0.0, texHigh = 0.0;
 	GLfloat angleOffset;
-	GLint slices2;
+	[[maybe_unused]] GLint slices2;
 	GLint finish;
 	GLdouble startAngle = 0.0;
 	GLdouble sweepAngle = 360.0;
@@ -5526,7 +5516,6 @@ CVAO loadCilindre_VAO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 	else slices2 = slices + 1;
 
 // DISC INFERIOR (ROTAR 180 Graus el disc base pel vector normal cap a fora de l'objecte (x'=-x, y'=-y,z'=z)
-	const GLdouble rotaPi = -1.0;
 	//	outerRadius = baseRadius;		// Radi exterior disc correspon a radi base del cilindre.
 	// Compute length (needed for normal calculations)
 	deltaRadius = outerRadius - innerRadius;
@@ -5587,7 +5576,6 @@ CVAO loadCilindre_VAO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 		//glEnd();
 
 // ----------------------- VAO
-		std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 	}
 	else finish = loops;
 
@@ -5713,7 +5701,6 @@ CVAO loadCilindre_VAO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 		//glEnd();
 
 // ----------------------- VAO
-		std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 	}
 	else finish = loops;
 
@@ -5802,7 +5789,7 @@ CVAO loadCilindre_EBO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 	GLfloat zNormal;
 	GLfloat xyNormalRatio;
 	GLdouble radiusLow, radiusHigh;
-	int needCache2, needCache3;
+	[[maybe_unused]] int needCache2, needCache3;
 
 	// Variables Disk
 		//GLint i, j;
@@ -5813,7 +5800,7 @@ CVAO loadCilindre_EBO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 		//GLfloat radiusLow, radiusHigh;
 	GLdouble texLow = 0.0, texHigh = 0.0;
 	GLfloat angleOffset;
-	GLint slices2;
+	[[maybe_unused]] GLint slices2;
 	GLint finish;
 	GLdouble startAngle = 0.0;
 	GLdouble sweepAngle = 360.0;
@@ -5933,7 +5920,6 @@ CVAO loadCilindre_EBO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 	else slices2 = slices + 1;
 
 // DISC INFERIOR (ROTAR 180 Graus el disc base pel vector normal cap a fora de l'objecte (x'=-x, y'=-y,z'=z)
-	const GLdouble rotaPi = -1.0;
 	//	outerRadius = baseRadius;		// Radi exterior disc correspon a radi base del cilindre.
 	// Compute length (needed for normal calculations)
 	deltaRadius = outerRadius - innerRadius;
@@ -6001,7 +5987,6 @@ CVAO loadCilindre_EBO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 		//glEnd();
 
 // ----------------------- VAO
-		std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 	}
 	else finish = loops;
 
@@ -6126,7 +6111,6 @@ CVAO loadCilindre_EBO(GLdouble baseRadius, GLdouble topRadius, GLdouble height, 
 		//glEnd();
 
 // ----------------------- VAO
-		std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 	}
 	else finish = loops;
 
@@ -6498,9 +6482,6 @@ CVAO load_PolyLine_VAO(CPunt3D* ctr_points, int nptsPolyLine, float pas)
 	const GLfloat cColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 // TRIEDRE DE FRENET
-	CPunt3D VT = { 0.0, 0.0, 0.0f, 1.0f };
-	CPunt3D VNP = { 0.0f, 0.0f, 0.0f, 1.0f };
-	CPunt3D VBN = { 0.0f, 0.0f, 0.0f, 1.0f };
 
 // C�rrega primers punts de control.
 	for (int i = 0; i < 3; i++)
@@ -6675,7 +6656,7 @@ void draw_TFPolyLine(GLuint sh_programID, CPunt3D* ctr_points, int nptsPolyLine,
 //					par�metre t i els punts de control (extrems) ctr del segment (patch) 
 CPunt3D Punt_PolyLine(float t, CPunt3D* ctr)
 {
-	CPunt3D p = { (0.0f, 0.0f, 0.0f, 1.0f) };
+	CPunt3D p = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D lambda;
 
 	// C�lcul de la pendent
@@ -6745,7 +6726,6 @@ CPunt3D VBN_PolyLine(CPunt3D* ctr)
 	CPunt3D vt1 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vt2 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vbn = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float longitut = 0;
 
 	vt1 = D_PolyLine(ctr);  // Vector Tangent v1-v0
 	vt2 = D2_PolyLine(ctr); // Vector tangent V2-v0
@@ -6766,7 +6746,6 @@ CPunt3D VBN_PolyLine(CPunt3D* ctr)
 CPunt3D VNP_PolyLine(CPunt3D VBN, CPunt3D VT)
 {
 	CPunt3D vnp = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float longitut = 0;
 
 	vnp = Prod_Vectorial(VBN, VT);
 
@@ -6920,7 +6899,7 @@ void draw_TFLemniscata2D(GLuint sh_programID, float escala, float pas)
 // Punt_Lemniscata2D: Calcul de la posici� (x,y,z) segons lemniscata 2D (CPoint3D)
 CPunt3D Punt_Lemniscata2D(float t, float scale)
 {
-	CPunt3D p = { (0, 0, 0) };
+	CPunt3D p = { 0, 0, 0, 0 };
 	const double a = 1.0 * scale * (0.6); // par�metre lemniscata
 
 	float bet = sqrtf(2.0) / 2;
@@ -6946,7 +6925,6 @@ CPunt3D D_Lemniscata2D(float t, float scale)
 
 	float dx1 = -2 * a * sin(2 * t * PI / 180) * cos(t * PI / 180) - a * cos(2 * t * PI / 180) * sin(t * PI / 180);
 	float dy1 = -2 * a * sin(2 * t * PI / 180) * sin(t * PI / 180) + a * cos(2 * t * PI / 180) * cos(t * PI / 180);
-	float dz1 = 0.0f;	// Traject�ria 1
 
 // C�lcul de la Primera Derivada
 	dp.x = bet * dx1 + bet * dy1;
@@ -6968,7 +6946,6 @@ CPunt3D D2_Lemniscata2D(float t, float scale)
 
 	float dx1 = -4 * a * cos(2 * t * PI / 180) * cos(t * PI / 180) + 2 * a * sin(2 * t * PI / 180) * sin(t * PI / 180) + 2 * a * sin(2 * t * PI / 180) * sin(t * PI / 180) - a * cos(2 * t * PI / 180) * cos(t * PI / 180);
 	float dy1 = -4 * a * cos(2 * t * PI / 180) * sin(t * PI / 180) - 2 * a * sin(2 * t * PI / 180) * cos(t * PI / 180) - 2 * a * sin(2 * t * PI / 180) * cos(t * PI / 180) - a * cos(2 * t * PI / 180) * sin(t * PI / 180);
-	float dz1 = 0.0;		// Traject�ria 1
 
 // C�lcul de la Segona Derivada
 	dp.x = bet * dx1 + bet * dy1;
@@ -7006,7 +6983,6 @@ CPunt3D VBN_Lemniscata2D(float t, float scale)
 	CPunt3D vt1 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vt2 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vbn = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float longitut = 0;
 
 	vt1 = D_Lemniscata2D(t, scale);
 	vt2 = D2_Lemniscata2D(t, scale);
@@ -7165,7 +7141,7 @@ void draw_TFLemniscata3D(GLuint sh_programID, float escala, float pas)
 // Punt_Lemniscata3D: Calcul de la posici� (x,y,z) segons lemniscata 3D (CPunt3D)
 CPunt3D Punt_Lemniscata3D(float t, float scale)
 {
-	CPunt3D p = { (0, 0, 0) };
+	CPunt3D p = { 0, 0, 0, 0 };
 	const double a = 1.0*scale*(0.6); // par�metre lemniscata
 
 	float bet = sqrtf(2.0) / 2;
@@ -7267,7 +7243,6 @@ CPunt3D VBN_Lemniscata3D(float t, float scale)
 	CPunt3D vt1 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vt2 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vbn = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float longitut = 0;
 
 	vt1 = D_Lemniscata3D(t, scale);
 	vt2 = D2_Lemniscata3D(t, scale);
@@ -7504,7 +7479,6 @@ void draw_TFHermitte_Curve(GLuint sh_programID, CPunt3D* ctr_points, int nptsCor
 {
 	CPunt3D vertexL1, vertexL2;
 	CPunt3D ctr[4];		// Punts control del patch de la corba Hermitte.
-	CColor pColor = { 1.0, 1.0, 1.0, 1.0 };	// Vector de color pel Patch
 	int patch = 0;		// Patch actual.
 	GLfloat t = 0;
 // TRIEDRE DE FRENET
@@ -7670,7 +7644,6 @@ CPunt3D VBN_Hermitte_Curve(float t, CPunt3D* ctr)
 	CPunt3D vt1 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vt2 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vbn = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float longitut = 0;
 
 	vt1 = D_Hermitte_Curve(t, ctr);
 	vt2 = D2_Hermitte_Curve(t, ctr);
@@ -8053,7 +8026,6 @@ CPunt3D VBN_CatmullRom_Curve(float t, CPunt3D* ctr)
 	CPunt3D vt1 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vt2 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vbn = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float longitut = 0;
 
 	vt1 = D_CatmullRom_Curve(t, ctr);
 	vt2 = D2_CatmullRom_Curve(t, ctr);
@@ -8277,7 +8249,6 @@ void draw_TFBSpline_Curve(GLuint sh_programID, CPunt3D* ctr_points, int nptsCorb
 {
 	CPunt3D vertexL1, vertexL2;
 	CPunt3D ctr[4];		// Punts control del patch de la B-Spline.
-	CColor pColor = { 1.0, 1.0, 1.0, 1.0 };	// Vector de color pel Patch
 	int patch = 0;		// Patch actual.
 	GLfloat t = 0;
 	// TRIEDRE DE FRENET
@@ -8447,7 +8418,6 @@ CPunt3D VBN_BSpline_Curve(float t, CPunt3D* ctr)
 	CPunt3D vt1 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vt2 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vbn = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float longitut = 0;
 
 	vt1 = D_BSpline_Curve(t, ctr);
 	vt2 = D2_BSpline_Curve(t, ctr);
@@ -8861,7 +8831,6 @@ CPunt3D VBN_Bezier_Curve(float t, CPunt3D* ctr)
 	CPunt3D vt1 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vt2 = { 0.0f, 0.0f, 0.0f, 1.0f };
 	CPunt3D vbn = { 0.0f, 0.0f, 0.0f, 1.0f };
-	float longitut = 0;
 
 	vt1 = D_Bezier_Curve(t, ctr);
 	vt2 = D2_Bezier_Curve(t, ctr);
@@ -8887,8 +8856,6 @@ CVAO load_LINES_VAO(std::vector <double> vertices, std::vector <double> colors)
 	tmpVAO.vaoId = 0;	tmpVAO.vboId = 0;	tmpVAO.eboId = 0; tmpVAO.nVertexs = 0;	tmpVAO.nIndices = 0;
 
 // ----------------------- VAO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
-	std::vector <int>::size_type nc = colors.size();	// Tamany del vector colors en elements.
 
 // Create Vertex Array Object (VAO) for 3D Model Cube
 	glGenVertexArrays(1, &tmpVAO.vaoId);
@@ -8951,8 +8918,6 @@ CVAO load_LINES_EBO(std::vector <double> vertices, std::vector <double> colors, 
 	tmpVAO.vaoId = 0;	tmpVAO.vboId = 0;	tmpVAO.eboId = 0;	tmpVAO.nVertexs = 0;	tmpVAO.nIndices = 0;
 
 // ----------------------- VAO
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
-	std::vector <int>::size_type nc = colors.size();	// Tamany del vector colors en elements.
 
 // Create Vertex Array Object (VAO) for 3D Model Cube
 	glGenVertexArrays(1, &tmpVAO.vaoId);
@@ -9006,8 +8971,6 @@ CVAO load_LINES_EBO(std::vector <double> vertices, std::vector <double> colors, 
 
 void draw_LINES_EBO(GLint vaoList_indx)
 {
-	GLuint vaoId = VAOList[vaoList_indx].vaoId;
-	int nvert = VAOList[vaoList_indx].nVertexs;
 
 	// Dibuixar VAO 
 	if (VAOList[vaoList_indx].vaoId != 0) {
@@ -9033,7 +8996,6 @@ CVAO load_TRIANGLES_VAO(std::vector <double> vertices, std::vector <double> norm
 	CVAO tmpVAO;
 	tmpVAO.vaoId = 0;	tmpVAO.vboId = 0;	tmpVAO.nVertexs = 0;
 
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 	//std::vector <int>::size_type nn = normals.size();	// Tamany del vector normals en elements.
 	//std::vector <int>::size_type nc = colors.size();	// Tamany del vector colors en elements.
 	//std::vector <int>::size_type nt = textures.size();	// Tamany del vector textures en elements.
@@ -9109,7 +9071,6 @@ CVAO load_TRIANGLES_EBO(std::vector <double> vertices, std::vector <double> norm
 	CVAO tmpVAO;
 	tmpVAO.vaoId = 0;	tmpVAO.vboId = 0;	tmpVAO.eboId = 0;	tmpVAO.nVertexs = 0;	tmpVAO.nIndices = 0;
 
-	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
 	//std::vector <int>::size_type nn = normals.size();	// Tamany del vector normals en elements.
 	//std::vector <int>::size_type nc = colors.size();	// Tamany del vector colors en elements.
 	//std::vector <int>::size_type nt = textures.size();	// Tamany del vector textures en elements.
@@ -9206,7 +9167,6 @@ void draw_GL_LINES_VAO(std::vector <double> vertices, std::vector <double> color
 // ----------------------- VAO, VBO
 	GLuint vaoId = 0, vboId = 0;
 	std::vector <int>::size_type nv = vertices.size();	// Tamany del vector vertices en elements.
-	std::vector <int>::size_type nc = colors.size();	// Tamany del vector colors en elements.
 
 // Create Vertex Array Object (VAO) for 3D Model Cube
 	glGenVertexArrays(1, &vaoId);
