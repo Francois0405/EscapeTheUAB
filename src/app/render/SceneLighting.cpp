@@ -2,6 +2,115 @@
 #include "src/app/state/SceneState.h"
 #include "src/app/state/RenderState.h"
 #include "src/app/render/SceneLighting.h"
+#include "src/rendering/PhongOccluders.h"
+#include "src/rendering/AmbientDust.h"
+#include "src/rendering/SceneLightUniforms.h"
+#include <cstddef>
+
+namespace
+{
+	GLuint dustProgram = 0, dustVao = 0, dustVbo = 0;
+	GLuint compileDustShader(GLenum type, const char* source)
+	{
+		GLuint shader = glCreateShader(type);
+		glShaderSource(shader, 1, &source, nullptr);
+		glCompileShader(shader);
+		GLint ok = GL_FALSE;
+		glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+		if (!ok) { glDeleteShader(shader); return 0; }
+		return shader;
+	}
+	void ensureDustRenderer()
+	{
+		if (dustProgram) return;
+		static constexpr char vs[] = "#version 330 core\nlayout(location=0) in vec3 p; layout(location=1) in vec4 c; layout(location=2) in float s; uniform mat4 vp; out vec4 color; void main(){ gl_Position=vp*vec4(p,1.0); gl_PointSize=s; color=c; }";
+		static constexpr char fs[] = "#version 330 core\nin vec4 color; out vec4 outColor; void main(){ vec2 q=gl_PointCoord*2.0-1.0; float r=dot(q,q); if(r>1.0) discard; outColor=vec4(color.rgb,color.a*(1.0-smoothstep(0.15,1.0,r))); }";
+		GLuint v = compileDustShader(GL_VERTEX_SHADER, vs), f = compileDustShader(GL_FRAGMENT_SHADER, fs);
+		if (!v || !f) { if(v) glDeleteShader(v); if(f) glDeleteShader(f); return; }
+		dustProgram = glCreateProgram(); glAttachShader(dustProgram, v); glAttachShader(dustProgram, f); glLinkProgram(dustProgram);
+		glDeleteShader(v); glDeleteShader(f);
+		GLint linked = GL_FALSE; glGetProgramiv(dustProgram, GL_LINK_STATUS, &linked);
+		if (!linked) { glDeleteProgram(dustProgram); dustProgram = 0; return; }
+		glGenVertexArrays(1, &dustVao); glGenBuffers(1, &dustVbo);
+		glBindVertexArray(dustVao); glBindBuffer(GL_ARRAY_BUFFER, dustVbo);
+		glBufferData(GL_ARRAY_BUFFER, 256 * 8 * sizeof(float), nullptr, GL_STREAM_DRAW);
+		glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), nullptr); glEnableVertexAttribArray(0);
+		glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(3 * sizeof(float))); glEnableVertexAttribArray(1);
+		glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, 8 * sizeof(float), reinterpret_cast<void*>(7 * sizeof(float))); glEnableVertexAttribArray(2);
+		glBindVertexArray(0);
+	}
+}
+
+void drawAmbientDust(int budget, float timeSeconds)
+{
+	if (budget <= 0 || !std::isfinite(timeSeconds)) return;
+	std::array<rendering::DustEmitter, NUM_MAX_LLUMS - 4> emitters{};
+	std::size_t emitterCount = 0;
+	const auto xyz = [](const CPunt3D& p) { return glm::vec3(p.x, p.y, p.z); };
+	for (int slot = 4; slot < NUM_MAX_LLUMS; ++slot) {
+		const auto& light = llumGL[slot];
+		if (!light.encesa) continue;
+		const glm::vec3 direction = xyz(light.spotdirection);
+		glm::vec3 u = xyz(light.areaAxisU), v = xyz(light.areaAxisV);
+		if (!light.areaSource) {
+			const glm::vec3 helper = std::abs(direction.z) > 0.9f ? glm::vec3(0,1,0) : glm::vec3(0,0,1);
+			if (glm::length(direction) < 0.01f) continue;
+			u = glm::normalize(glm::cross(direction, helper));
+			v = glm::normalize(glm::cross(direction, u));
+		}
+		emitters[emitterCount++] = {xyz(light.posicio), direction,
+			glm::vec3(light.difusa.r,light.difusa.g,light.difusa.b), u,v,
+			light.areaSource ? glm::vec2(light.areaHalfSizeU,light.areaHalfSizeV) : glm::vec2(0), slot};
+	}
+	const auto dust = rendering::BuildAmbientDust(emitters, emitterCount, glm::vec3(glm::inverse(ViewMatrix)[3]), budget, timeSeconds);
+	if (!dust.count) return;
+	GLint program = 0, vao = 0, buffer = 0;
+	glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+	glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao);
+	glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &buffer);
+	ensureDustRenderer();
+	if (!dustProgram || !dustVao || !dustVbo) {
+		glBindVertexArray(static_cast<GLuint>(vao));
+		glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(buffer));
+		return;
+	}
+	glUseProgram(dustProgram);
+	const glm::mat4 vp = ProjectionMatrix * ViewMatrix;
+	glUniformMatrix4fv(glGetUniformLocation(dustProgram, "vp"), 1, GL_FALSE, glm::value_ptr(vp));
+	glBindBuffer(GL_ARRAY_BUFFER, dustVbo);
+	glBufferSubData(GL_ARRAY_BUFFER, 0, dust.count * sizeof(rendering::DustParticle), dust.particles.data());
+	glBindVertexArray(dustVao);
+	const GLboolean blendWasEnabled = glIsEnabled(GL_BLEND), depthTestWasEnabled = glIsEnabled(GL_DEPTH_TEST),
+		programPointSizeWasEnabled = glIsEnabled(GL_PROGRAM_POINT_SIZE);
+	GLboolean depthWriteWasEnabled = GL_TRUE;
+	GLint srcRgb = GL_ONE, dstRgb = GL_ZERO, srcAlpha = GL_ONE, dstAlpha = GL_ZERO, eqRgb = GL_FUNC_ADD, eqAlpha = GL_FUNC_ADD;
+	glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWriteWasEnabled);
+	glGetIntegerv(GL_BLEND_SRC_RGB, &srcRgb); glGetIntegerv(GL_BLEND_DST_RGB, &dstRgb);
+	glGetIntegerv(GL_BLEND_SRC_ALPHA, &srcAlpha); glGetIntegerv(GL_BLEND_DST_ALPHA, &dstAlpha);
+	glGetIntegerv(GL_BLEND_EQUATION_RGB, &eqRgb); glGetIntegerv(GL_BLEND_EQUATION_ALPHA, &eqAlpha);
+	glEnable(GL_BLEND); glBlendEquation(GL_FUNC_ADD); glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+	glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE);
+	glEnable(GL_PROGRAM_POINT_SIZE);
+	glDrawArrays(GL_POINTS, 0, dust.count);
+	glDepthMask(depthWriteWasEnabled);
+	glBlendEquationSeparate(eqRgb, eqAlpha);
+	glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+	if (!blendWasEnabled) glDisable(GL_BLEND);
+	if (!depthTestWasEnabled) glDisable(GL_DEPTH_TEST);
+	if (!programPointSizeWasEnabled) glDisable(GL_PROGRAM_POINT_SIZE);
+	glBindVertexArray(static_cast<GLuint>(vao));
+	glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(buffer));
+	glUseProgram(static_cast<GLuint>(program));
+
+}
+
+void releaseAmbientDust()
+{
+	if (dustVbo) glDeleteBuffers(1, &dustVbo);
+	if (dustVao) glDeleteVertexArrays(1, &dustVao);
+	if (dustProgram) glDeleteProgram(dustProgram);
+	dustVbo = dustVao = dustProgram = 0;
+}
 
 // Slots 4-16 pertenecen a las luces declaradas en JSON. Los slots 0-3 siguen
 // reservados para las fuentes generales y la linterna móvil.
@@ -20,38 +129,30 @@ void updateSceneLights()
 
 	if (!labLampsEnabled) return;
 
-	int slot = primerSlot;
+	// The parameters of every scene lamp come from src/rendering/SceneLightUniforms.h, shared with Quest.
 	std::size_t lucesSinSlot = 0;
-	for (const SceneObject& objeto : sceneObjects)
+	const auto compartidas = rendering::BuildSceneLights(sceneObjects, true, &lucesSinSlot);
+	int slot = primerSlot;
+	for (const rendering::SceneLight& origen : compartidas)
 	{
-		if (!objeto.luz.presente || !objeto.luz.encendida) continue;
-		if (slot >= NUM_MAX_LLUMS) { ++lucesSinSlot; continue; }
-
 		auto& luz = llumGL[slot++];
-		const glm::mat4 modelo = physics::ObjectMatrix(objeto);
-		const glm::vec3 ejeU = glm::normalize(glm::vec3(modelo[0]));
-		const glm::vec3 ejeV = glm::normalize(glm::vec3(modelo[2]));
-		const glm::vec3 direccion = glm::normalize(glm::mat3(modelo) * glm::vec3(0.0f, -1.0f, 0.0f));
-		const glm::vec3 position(modelo * glm::vec4(objeto.luz.desplazamiento, 1.0f));
-		luz.posicio = { position.x, position.y, position.z, 1.0 };
-		luz.difusa = { objeto.luz.color.r * objeto.luz.intensidad,
-			objeto.luz.color.g * objeto.luz.intensidad,
-			objeto.luz.color.b * objeto.luz.intensidad, 1.0f };
-		luz.especular = { 0.14f, 0.16f, 0.16f, 1.0f };
-		luz.atenuacio.a = 0.018;
-		luz.atenuacio.b = 0.08;
-		luz.atenuacio.c = 1.0;
-		luz.restringida = true;
-		luz.spotdirection = { direccion.x, direccion.y, direccion.z, 0.0 };
-		luz.spotcoscutoff = std::cos(glm::radians(68.0f));
-		luz.spotInnerCosCutoff = std::cos(glm::radians(48.0f));
-		luz.spotexponent = 1.0f;
-		luz.areaSource = objeto.luz.areaSize.x > 0.0f && objeto.luz.areaSize.y > 0.0f;
-		luz.areaAxisU = { ejeU.x, ejeU.y, ejeU.z, 0.0 };
-		luz.areaAxisV = { ejeV.x, ejeV.y, ejeV.z, 0.0 };
-		luz.areaHalfSizeU = objeto.luz.areaSize.x * glm::length(glm::vec3(modelo[0])) * 0.5f;
-		luz.areaHalfSizeV = objeto.luz.areaSize.y * glm::length(glm::vec3(modelo[2])) * 0.5f;
-		luz.encesa = true;
+		luz.posicio = { origen.position.x, origen.position.y, origen.position.z, origen.position.w };
+		luz.difusa = { origen.diffuse.r, origen.diffuse.g, origen.diffuse.b, origen.diffuse.a };
+		luz.especular = { origen.specular.r, origen.specular.g, origen.specular.b, origen.specular.a };
+		luz.atenuacio.a = origen.attenuation.x;
+		luz.atenuacio.b = origen.attenuation.y;
+		luz.atenuacio.c = origen.attenuation.z;
+		luz.restringida = origen.restricted;
+		luz.spotdirection = { origen.spotDirection.x, origen.spotDirection.y, origen.spotDirection.z, 0.0 };
+		luz.spotcoscutoff = origen.spotCosCutoff;
+		luz.spotInnerCosCutoff = origen.spotInnerCosCutoff;
+		luz.spotexponent = origen.spotExponent;
+		luz.areaSource = origen.areaSource;
+		luz.areaAxisU = { origen.areaAxisU.x, origen.areaAxisU.y, origen.areaAxisU.z, 0.0 };
+		luz.areaAxisV = { origen.areaAxisV.x, origen.areaAxisV.y, origen.areaAxisV.z, 0.0 };
+		luz.areaHalfSizeU = origen.areaHalfSize.x;
+		luz.areaHalfSizeV = origen.areaHalfSize.y;
+		luz.encesa = origen.on;
 	}
 	static std::size_t ultimoAviso = 0;
 	if (lucesSinSlot != ultimoAviso)
@@ -63,7 +164,7 @@ void updateSceneLights()
 	}
 }
 
-void updatePhongOccluders()
+void updatePhongOccluders(bool useFlashlightFallback)
 {
 	const auto inicio = std::chrono::steady_clock::now();
 	static std::size_t firmaAnterior = 0;
@@ -71,6 +172,7 @@ void updatePhongOccluders()
 	static GLuint programaBloqueAnterior = 0;
 	static GLuint indiceBloqueOclusores = GL_INVALID_INDEX;
 	static GLuint bufferOclusores = 0;
+	static bool hadFlashlightFallback = false;
 	size_t firma = 1469598103934665603ull;
 	auto mezclar = [&firma](size_t valor) { firma ^= valor; firma *= 1099511628211ull; };
 	for (const SceneObject& objeto : sceneObjects)
@@ -83,23 +185,17 @@ void updatePhongOccluders()
 			mezclar(std::hash<float>{}(objeto.fisica.desplazamiento[eje]));
 		}
 		mezclar(std::hash<std::string>{}(objeto.categoria));
+		mezclar(objeto.pared.presente);
+		mezclar(objeto.pared.aperturas.size());
+		for (const auto& apertura : objeto.pared.aperturas) {
+			mezclar(std::hash<float>{}(apertura.centerU)); mezclar(std::hash<float>{}(apertura.ancho));
+			mezclar(std::hash<float>{}(apertura.alto)); mezclar(std::hash<float>{}(apertura.base));
+		}
 	}
 	constexpr GLuint bindingOclusores = 0;
-	constexpr int maxOclusores = 12;
-	constexpr int maxOclusoresIndirectos = 24;
-	struct alignas(16) OclusorGpu
-	{
-		GLfloat mundoALocal[16]{};
-		GLfloat mitad[4]{};
-	};
-	struct alignas(16) BloqueOclusoresGpu
-	{
-		std::array<OclusorGpu, maxOclusores> directos{};
-		std::array<OclusorGpu, maxOclusoresIndirectos> indirectos{};
-	};
-	static_assert(sizeof(OclusorGpu) == 80, "std140: mat4 + vec4 ocupan 80 bytes");
-	static_assert(sizeof(BloqueOclusoresGpu) == 2880, "12+24 oclusores std140 ocupan 2880 bytes");
-	// GL 3.3 garantiza 16 KiB por UBO: quedan 13504 bytes.
+	// Block layout shared with Quest and the Phong shader.
+	using BloqueOclusoresGpu = rendering::OccluderBlock;
+	// 9280 bytes, below the guaranteed 16 KiB UBO minimum.
 	// En uniforms default activos del fragment shader: 17*32 + (16 view + 17 material + 4 ambient +
 	// 21 escalares/bool/int + 6 colores) = 608; sampler/matrices no usadas no cuentan; margen 416/1024.
 	// El GLuint static vive con el contexto principal, que OpenGL libera al destruirse.
@@ -121,46 +217,42 @@ void updatePhongOccluders()
 	}
 	// El binding point pertenece al contexto y se reafirma incluso si la firma de escena no cambió.
 	glBindBufferBase(GL_UNIFORM_BUFFER, bindingOclusores, bufferOclusores);
+	// Update the handheld list every frame (including a clear on switch-off),
+	// without invalidating the cached room lights and bounce occluders.
+	std::array<rendering::OccluderGpu, rendering::kMaxFlashlightOccluders> flashlight{};
+	const auto& luzMovil = llumGL[3]; // still in world coordinates
+	const bool fallbackActive = useFlashlightFallback && luzMovil.encesa;
+	if (fallbackActive)
+		flashlight = rendering::BuildFlashlightOccluders(physicsWorld.CollisionBoxes(),
+			glm::vec3(luzMovil.posicio.x, luzMovil.posicio.y, luzMovil.posicio.z),
+			glm::vec3(luzMovil.spotdirection.x, luzMovil.spotdirection.y, luzMovil.spotdirection.z));
+	const auto animatedOccluders = rendering::BuildAnimatedOccluders(sceneAnimatedData, animatedObjects);
 	if (optimizedRendering && !phongOccludersDirty && firma == firmaAnterior && programaAnterior == shader_programID)
 	{
+		if (indiceBloqueOclusores != GL_INVALID_INDEX && (fallbackActive || hadFlashlightFallback))
+		{
+			glBindBuffer(GL_UNIFORM_BUFFER, bufferOclusores);
+			glBufferSubData(GL_UNIFORM_BUFFER, offsetof(BloqueOclusoresGpu, flashlight),
+				sizeof(flashlight), flashlight.data());
+		}
+		if (indiceBloqueOclusores != GL_INVALID_INDEX)
+		{
+			glBindBuffer(GL_UNIFORM_BUFFER, bufferOclusores);
+			glBufferSubData(GL_UNIFORM_BUFFER, offsetof(BloqueOclusoresGpu, animated),
+				sizeof(animatedOccluders), animatedOccluders.data());
+		}
+		hadFlashlightFallback = fallbackActive;
 		if (renderMetrics::enabled) renderMetrics::oclusoresMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicio).count();
 		return;
 	}
-	BloqueOclusoresGpu bloque{};
-	int cantidad = 0;
-	int cantidadIndirecta = 0;
-	for (const SceneObject& objeto : sceneObjects)
-	{
-		if (!objeto.fisica.presente ||
-			objeto.fisica.tipo != physics::BodyType::Static) continue;
-		const glm::mat4 matrizObjeto = physics::ObjectMatrix(objeto);
-		glm::mat4 giro(1.0f);
-		giro = glm::rotate(giro, glm::radians(objeto.eulerRotation.z), glm::vec3(0, 0, 1));
-		giro = glm::rotate(giro, glm::radians(objeto.eulerRotation.y), glm::vec3(0, 1, 0));
-		giro = glm::rotate(giro, glm::radians(objeto.eulerRotation.x), glm::vec3(1, 0, 0));
-		const glm::vec3 centro = glm::vec3(matrizObjeto * glm::vec4(objeto.fisica.desplazamiento, 1.0f));
-		const glm::mat4 mundoCollider = glm::translate(glm::mat4(1.0f), centro) * giro;
-		const glm::vec3 mitad = glm::abs(objeto.escala) * objeto.fisica.halfExtents;
-		if (cantidad < maxOclusores)
-		{
-			const auto indice = static_cast<std::size_t>(cantidad);
-			const auto matriz = glm::inverse(mundoCollider);
-			std::copy_n(glm::value_ptr(matriz), 16, bloque.directos[indice].mundoALocal);
-			for (int eje = 0; eje < 3; ++eje) bloque.directos[indice].mitad[eje] = mitad[eje];
-			++cantidad;
-		}
-		// El rebote se bloquea por arquitectura, no por mesas/sillas: así una silla bajo
-		// una mesa recibe relleno local sin que la luz pueda saltar a otra habitación.
-		if (objeto.categoria == "architecture" && cantidadIndirecta < maxOclusoresIndirectos)
-		{
-			const auto matriz = glm::inverse(mundoCollider);
-			std::copy_n(glm::value_ptr(matriz), 16,
-				bloque.indirectos[static_cast<std::size_t>(cantidadIndirecta)].mundoALocal);
-			for (int eje = 0; eje < 3; ++eje)
-				bloque.indirectos[static_cast<std::size_t>(cantidadIndirecta)].mitad[eje] = mitad[eje];
-			++cantidadIndirecta;
-		}
-	}
+	// Shared with the Quest renderer (src/rendering/PhongOccluders.h): one implementation, identical bytes.
+	const rendering::OccluderSet oclusoresCompartidos = rendering::BuildOccluders(sceneObjects);
+	static_assert(sizeof(BloqueOclusoresGpu) == sizeof(rendering::OccluderBlock), "desktop and shared occluder blocks must match");
+	BloqueOclusoresGpu bloque = oclusoresCompartidos.block;
+	bloque.flashlight = flashlight;
+	bloque.animated = animatedOccluders;
+	const int cantidad = oclusoresCompartidos.direct;
+	const int cantidadIndirecta = oclusoresCompartidos.indirect;
 
 	glUseProgram(shader_programID);
 	if (shader_programID != 0 && (programaBloqueAnterior != shader_programID || phongOccludersDirty))
@@ -172,11 +264,12 @@ void updatePhongOccluders()
 	}
 	glUniform1i(glcache::UniformLocation(shader_programID, "uOccluderCount"), cantidad);
 	glUniform1i(glcache::UniformLocation(shader_programID, "uIndirectOccluderCount"), cantidadIndirecta);
-	if ((cantidad > 0 || cantidadIndirecta > 0) && indiceBloqueOclusores != GL_INVALID_INDEX)
+	if (indiceBloqueOclusores != GL_INVALID_INDEX)
 	{
 		glBindBuffer(GL_UNIFORM_BUFFER, bufferOclusores);
 		glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(BloqueOclusoresGpu), &bloque);
 	}
+	hadFlashlightFallback = fallbackActive;
 	firmaAnterior = firma; programaAnterior = shader_programID; phongOccludersDirty = false;
 	if (renderMetrics::enabled) renderMetrics::oclusoresMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicio).count();
 }

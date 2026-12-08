@@ -7,13 +7,171 @@
 #include "src/app/adapters/InteractionAdapters.h"
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
+#include "src/app/adapters/SceneAdapters.h"
+#include "src/app/render/RetroCapture.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/app/adapters/GrabTrace.h"
+#include "src/rendering/NightApparition.h"
+#include <filesystem>
+
+namespace
+{
+	game::tutorial::State tutorialState;
+	std::string restartError;
+	glm::vec2 defeatStartLook(0.0f), defeatTargetLook(0.0f);
+	glm::vec2 LookAngles(const glm::vec3& direction)
+	{
+		return {std::atan2(direction.y, direction.x),
+			std::atan2(direction.z, glm::length(glm::vec2(direction.x,direction.y)))};
+	}
+	void PrepareDefeatFocus()
+	{
+		glm::vec3 eye, direction;
+		gazeOriginAndDirection(eye, direction);
+		defeatStartLook = LookAngles(direction);
+		defeatTargetLook = {defeatStartLook.x, 0.0f};
+		if (!physicsScene) return;
+		for (std::size_t i = 0; i < sceneObjects.size(); ++i)
+		{
+			if (sceneObjects[i].id != "hiriti") continue;
+			const glm::vec3 target(physicsScene->VisualMatrixOf(static_cast<int>(i),sceneObjects[i])[3]);
+			const glm::vec3 offset = target-eye;
+			if (glm::length(offset) > 0.1f)
+			{
+				const glm::vec2 look = LookAngles(offset);
+				defeatTargetLook.x = defeatStartLook.x + std::remainder(look.x-defeatStartLook.x,6.28318531f);
+				defeatTargetLook.y = std::clamp(look.y,-1.3f,1.3f);
+			}
+			break;
+		}
+	}
+	bool movementOriginSet = false;
+	glm::vec3 movementOrigin(0.0f);
+	void observeTutorial(game::tutorial::Event event)
+	{
+		const bool wasComplete = tutorialState.Prompt(game::tutorial::Platform::Desktop) == nullptr;
+		tutorialState.Observe(event);
+		if (!wasComplete && tutorialState.Prompt(game::tutorial::Platform::Desktop) == nullptr && hiritiAnimator.IsDiscovered())
+			triggerHirityDialogue("tutorial.complete");
+	}
+}
+
+void resetGameplayTutorial() { tutorialState.Reset(); movementOriginSet = false; subtitleManager.ResetDialoguePrefix("tutorial."); subtitleManager.ResetDialoguePrefix("progress."); }
+bool canUseGameplayResult()
+{
+	// Never end a shared session locally or discard unsaved editor work on retry.
+	return currentGameState == GAME_STATE_PLAYING && fpsModeActive() && !sceneEditor.IsEnabled() &&
+		!sceneEditor.HasUnsavedChanges() && sceneSerializer.IsLoaded() &&
+		!networkGame.IsOnline() && !networkGame.IsActive() && !openXrManager.IsSessionRunning() &&
+		!stereoTestMode && !retroCaptureEnabled();
+}
+
+void showGameplayOutcome()
+{
+	if (runClock.Result() == game::run::Outcome::None || currentGameState != GAME_STATE_PLAYING) return;
+	if (runClock.Result() == game::run::Outcome::TimeExpired) PrepareDefeatFocus();
+	currentGameState = GAME_STATE_RESULT;
+	fpsPaused = true;
+	showDebugPanels = false;
+	showNetworkPanel = false;
+	restartError.clear();
+	cancelThrowChargeInput();
+	currentInteractionTarget = {};
+	physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
+	physicsWorld.SetPaused(true);
+	audioManager.stopSound("sanity_heartbeat");
+	audioManager.setEnvironmentActive(false);
+	audioManager.stopAllOneShots();
+	sanitySystem.SuspendHeartbeat();
+	subtitleManager.Clear();
+	syncFpsCursor(window);
+}
+
+void updateGameplayEnding(float delta)
+{
+    if (currentGameState != GAME_STATE_RESULT || !runClock.EndingActive()) return;
+    if (runClock.AdvanceEnding(delta, glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_TRUE)) {
+        // Original recorded line already listed in the project's verified audio catalog.
+        // Subtitle still appears if the recording is missing from this installation.
+        const char* path = "assets/audio/hirity/searching/venaquihirity.ogg";
+        if (std::filesystem::exists(path)) audioManager.playOneShot(path, hirityVoiceVolume());
+    }
+    if (runClock.Result() != game::run::Outcome::TimeExpired) return;
+    const float t = rendering::night::Ease(0.0f,rendering::night::kStageAt,static_cast<float>(runClock.EndingTime()));
+    const glm::vec2 look = glm::mix(defeatStartLook,defeatTargetLook,t);
+    n[0] = opvN.x + std::cos(look.y)*std::cos(look.x);
+    n[1] = opvN.y + std::cos(look.y)*std::sin(look.x);
+    n[2] = opvN.z + std::sin(look.y);
+}
+
+void finishGameplayRun()
+{
+	if (canUseGameplayResult() && runClock.Escape()) {
+		showGameplayOutcome();
+		// The dawn transition is the victory cue; no overlapping gameplay dialogue.
+	}
+}
+
+void previewGameplayResult(bool escaped)
+{
+	if (canUseGameplayResult() && runClock.Preview(escaped ? game::run::Outcome::Escaped : game::run::Outcome::TimeExpired))
+		showGameplayOutcome();
+}
+
+const std::string& gameplayRestartError() { return restartError; }
+
+bool restartCompletedGameplayRun()
+{
+	// Reload the saved scene, never serialize runtime transforms or delete editor changes.
+	if (sceneEditor.HasUnsavedChanges() || !sceneSerializer.IsLoaded() || networkGame.IsActive() ||
+		networkGame.IsOnline() || openXrManager.IsSessionRunning()) {
+		restartError = "No se puede reiniciar en este modo. Guarda la escena y termina la sesion.";
+		return false;
+	}
+	const auto path = sceneSerializer.Ruta();
+	cancelThrowChargeInput();
+	if (physicsScene) physicsScene->ReleaseGrab();
+	// The previous capsule may be crouched underneath furniture. Recreate it at spawn.
+	physicsWorld.RemovePlayerBody();
+	if (!loadAndApplyScene(path) || !spawnPhysicsPlayer()) {
+		restartError = "No se pudo recargar la escena. Revisa el registro y vuelve a intentarlo.";
+		return false;
+	}
+	audioManager.stopAllOneShots();
+	subtitleManager.ResetDialogue();
+	subtitleManager.Clear();
+	resetDesktopIntro();
+	demoDoorPlayback = {};
+	demoDoorAngle = 0.0f;
+	currentInteractionTarget = {};
+	restartError.clear();
+	return true;
+}
+const char* gameplayTutorialPrompt()
+{
+	if (const char* prompt = desktopIntroPrompt()) return prompt;
+	if (slidingPuzzle && !networkGame.IsActive() && slidingPuzzle->keyObjectIndex() >= 0) {
+		if (slidingPuzzle->llaveDisponible()) return "OBJETIVO: Recoge la llave del tablero [E]";
+		if (slidingPuzzle->llaveRecogida()) return "LLAVE CONSEGUIDA | Explora el laboratorio y el laberinto";
+		if (tutorialState.Has(game::tutorial::Event::Move)) return "OBJETIVO: Completa el puzle del laboratorio";
+	}
+	return tutorialState.Prompt(game::tutorial::Platform::Desktop);
+}
+void updateGameplayTutorial(bool active)
+{
+	if (!active || !physicsWorld.HasPlayerBody()) return;
+	const glm::vec3 feet = physicsWorld.PlayerFeetPosition();
+	if (!movementOriginSet) { movementOrigin = feet; movementOriginSet = true; }
+	if (mainWindow && movementKeyPressed(mainWindow) &&
+		glm::length(glm::vec2(feet.x - movementOrigin.x, feet.y - movementOrigin.y)) >= 1.5f)
+		observeTutorial(game::tutorial::Event::Move);
+	if (networkGame.IsClient() && playerHoldsObject()) observeTutorial(game::tutorial::Event::Grab);
+}
 
 // Contexto prestado a src/gameplay/interaction: el estado sigue siendo de src/app.
-const game::interaction::InteractionContext& interactionBindings()
+game::interaction::InteractionContext interactionBindings()
 {
-	static const game::interaction::InteractionContext contexto{
+	const game::interaction::InteractionContext contexto{
 		sceneObjects, slidingPuzzle.get(), physicsScene, physicsWorld, networkGame, animatedObjects, networkDoors,
 		currentInteractionTarget, throwChargeActive, throwChargeTime, showDebugPanels,
 		[] { return fpsInputActive(); },
@@ -27,10 +185,20 @@ const game::interaction::InteractionContext& interactionBindings()
 		[]
 		{
 			hiritiAnimator.DiscoverByInteraction();
-			if (hiritiAnimator.MarkGrabbed())
-				playHiritiSoundCue("assets/audio/hirity/story/lohashechobien.ogg");
+			hiritiAnimator.MarkGrabbed();
+			triggerHirityDialogue("interaction.grab");
 		},
-		[](float carga) { hiritiAnimator.MarkThrownByPlayer(carga); }
+		[](float carga) { hiritiAnimator.MarkThrownByPlayer(carga); triggerHirityDialogue("interaction.throw"); },
+		[](game::tutorial::Event event)
+		{
+			observeTutorial(event);
+			if (event == game::tutorial::Event::PuzzleKey) {
+				runClock.MarkKey();
+				triggerHirityDialogue("progress.key");
+			}
+			if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle && slidingPuzzle->estaResuelto() && hiritiAnimator.IsDiscovered())
+				triggerHirityDialogue("progress.puzzle_complete");
+		}
 	};
 	return contexto;
 }
@@ -48,6 +216,19 @@ InteractionTarget findCurrentInteractionTarget()
 void updateCurrentInteractionTarget(bool permitido)
 {
 	game::interaction::UpdateInteractionTarget(interactionBindings(), permitido);
+	if (!permitido || !fpsInputActive() || sceneEditor.IsEnabled() || openXrManager.IsSessionRunning() ||
+		!hiritiAnimator.IsDiscovered() || showDebugPanels) return;
+	if (currentInteractionTarget.accion == InteractionAction::Open && !tutorialState.Has(game::tutorial::Event::OpenDoor))
+		triggerHirityDialogue("tutorial.door");
+	else if (currentInteractionTarget.accion == InteractionAction::PickUp && currentInteractionTarget.indiceDinamico >= 0 &&
+		currentInteractionTarget.indiceDinamico < static_cast<int>(sceneObjects.size()))
+	{
+		const auto& id = sceneObjects[currentInteractionTarget.indiceDinamico].id;
+		if (id.rfind("obj_pieza", 0) == 0 && !tutorialState.Has(game::tutorial::Event::PuzzleMove))
+			triggerHirityDialogue("tutorial.puzzle");
+		else if (id != "obj_llave_puzle1" && id.rfind("obj_pieza", 0) != 0 && !tutorialState.Has(game::tutorial::Event::Grab))
+			triggerHirityDialogue("tutorial.grab");
+	}
 }
 
 void beginThrowCharge()
@@ -57,6 +238,7 @@ void beginThrowCharge()
 
 void performInteraction()
 {
+	if (desktopIntroActive()) { interactDesktopIntro(); return; }
 	game::interaction::Interact(interactionBindings());
 }
 

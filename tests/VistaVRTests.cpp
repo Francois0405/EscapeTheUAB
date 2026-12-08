@@ -1,6 +1,7 @@
 // VistaVRTests.cpp
 // Pruebas de la matemática VR (VistaVR.h) sin visor, ventana ni OpenGL.
 #include "src/vr/VrView.h"
+#include "src/gameplay/player/VrMovement.h"
 
 #include <cmath>
 #include <iostream>
@@ -21,6 +22,14 @@ namespace
 int main()
 {
 	const float PI = 3.14159265358979f;
+	{
+		const glm::vec2 forward = gameplay::player::VrMovementVector({ 0.0f, 1.0f }, { 0.0f, 1.0f });
+		const glm::vec2 right = gameplay::player::VrMovementVector({ 1.0f, 0.0f }, { 0.0f, 1.0f });
+		const glm::vec2 diagonal = gameplay::player::VrMovementVector({ 1.0f, 1.0f }, { 0.0f, 1.0f });
+		comprobar(glm::length(forward - glm::vec2(0, 1)) < 1e-5f, "stick delantero usa la direccion de la cabeza");
+		comprobar(glm::length(right - glm::vec2(1, 0)) < 1e-5f, "stick lateral se desplaza a la derecha");
+		comprobar(std::abs(glm::length(diagonal) - 1.0f) < 1e-5f, "stick diagonal normalizado");
+	}
 
 	// 1) La base es una rotación propia y lleva los ejes de OpenXR a los del motor (Z vertical).
 	{
@@ -69,6 +78,11 @@ int main()
 		const glm::mat4 mundo = EyeWorld(pose, a);
 		const glm::vec3 delanteOjo = glm::vec3(mundo * glm::vec4(0, 0, -1, 0));   // hacia donde mira el ojo
 		comprobar(casi(delanteOjo, glm::vec3(-1, 0, 0)), "girar a la izquierda mirando a +Y -> se mira hacia -X");
+		comprobar(casi(ForwardFromXrOrientation(pose.orientacion, a.adelante), glm::vec3(-1, 0, 0)),
+			"el stick avanza hacia el yaw horizontal de la cabeza");
+		const glm::quat mirandoArriba = glm::angleAxis(PI / 2.0f, glm::vec3(1, 0, 0));
+		comprobar(casi(ForwardFromXrOrientation(mirandoArriba, a.adelante), glm::vec3(0, 1, 0)),
+			"mirar arriba no añade componente vertical al avance");
 		comprobar(casi(glm::vec3(mundo * glm::vec4(0, 1, 0, 0)), glm::vec3(0, 0, 1)), "arriba de la cabeza sigue siendo +Z");
 	}
 

@@ -13,7 +13,9 @@
 //            bucle xrWaitFrame/xrBeginFrame/xrLocateViews/xrEndFrame con una capa de proyección.
 //                                                                     (solo Windows; falta PROBARLA con un visor real)
 //   La matemática de la vista (OpenXR -> motor, Z arriba) está aparte, en VistaVR.h, y tiene tests sin hardware.
-//   No hay manos, mandos, agarre con mandos ni locomoción VR todavía: solo imagen y seguimiento de cabeza.
+//   Etapa D (Windows): stick izquierdo para mover, gatillo derecho para interactuar/agarrar/lanzar,
+//   gatillo izquierdo para linterna y pose aim para el rayo. No hay mesh de mano, grip para objetos
+//   ni giro con stick derecho. El cliente Quest NativeActivity implementa su ciclo OpenXR por separado.
 //
 // REGLAS DE DISEÑO
 //   * OpenXR solo se inicia cuando el usuario lo pide (F3 o el botón del panel). Nunca al arrancar.
@@ -127,6 +129,8 @@ namespace vr
 
 		bool ControllerAimPose(int mano, XrPose& poseOut) const;
 		void GetLeftThumbstick(float& outX, float& outY, float deadzone = 0.15f) const;
+		float ConsumeSnapTurnRadians();
+		bool GetHeadForward(const glm::vec3& anchorForward, glm::vec3& outForward) const;
 	private:
 		struct Impl;   // oculta los tipos de OpenXR: el resto del juego no incluye sus cabeceras
 		std::unique_ptr<Impl> impl;

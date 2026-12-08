@@ -10,6 +10,8 @@
 #include "src/app/VrToggle.h"
 #include "src/app/adapters/SessionAdapters.h"
 #include "src/app/adapters/InteractionAdapters.h"
+#include "src/app/adapters/PlayerAdapters.h"
+#include "src/app/adapters/HirityAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/legacy_vgi/VgiMainWindow.h"
 
@@ -22,6 +24,9 @@ namespace
 // Ventanas ImGui heredadas del entorno VGI (demo, EntornVGI y "Status Menu").
 void drawLegacyImGuiWindows()
 {
+	#ifdef ENTORNVGI_DEBUG_UI
+	if (fpsModeActive() && showDebugPanels) return;
+	#endif
 	if (!fpsModeActive() || showDebugPanels)
 	{
 
@@ -44,8 +49,7 @@ void drawLegacyImGuiWindows()
 		ShowEntornVGIWindow(&show_EntornVGI_window); //ShowEntornVGIWindow(&show_EntornVGI_window);
 
 // 3. Show a simple window that we create ourselves. We use a Begin/End pair to create a named window.
-	{	static float f = 0.0f;
-		static int counter = 0;
+	{
 		static float PV[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 
 		ImGui::Begin("Status Menu");                          // Create a window called "Status Menu" and append into it.
@@ -53,7 +57,6 @@ void drawLegacyImGuiWindows()
 		ImGui::Text("Finestres EntornVGI:");               // Display some text (you can use a format strings too)
 		ImGui::SameLine();
 		ImGui::Checkbox("EntornVGI Window", &show_EntornVGI_window);
-		static bool preset = true;
 		ImGui::Separator();
 		ImGui::Spacing();
 
@@ -133,27 +136,59 @@ void draw_Menu_ImGui()
 			throwChargeActive, throwChargeTime, kMaxThrowChargeDuration, physicsScene,
 			[]() -> const char* { return currentInteractionTarget.accion == InteractionAction::None
 				? nullptr : currentInteractionTarget.texto; },
-			interactionHandTexture, retroSettings.pickupNotice },
+			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled,
+			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects, &runClock },
 		// Menus
-		{ window, currentGameState, menuBackgroundTexture, masterVolumePercent, audioManager,
-			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; } },
+		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
+			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str() },
 		// Multijugador
 		{ networkGame, pendingNetworkConfig, showNetworkPanel,
 			[](const netgame::NetworkConfig& cfg) { startNetwork(cfg); }, [] { stopNetwork(); } },
 		// Objetos dinamicos (F4)
 		{ networkGame, physicsScene, sceneObjects, hiritiFollowPlayerEnabled, hiritiAnimator },
+		#ifdef ENTORNVGI_DEBUG_UI
 		// Paneles de depuracion (F1)
 		{ showPhone, phonePosition, phoneRotation, phoneScale, idleSwayIntensity, walkSwayIntensity, mouseSwayIntensity, deltaFPS,
-			playerMovement, cameraBob, showStaminaPercent, showFpsCounter, optimizedRendering, lastGpuMs, lightingDiagnosticMode,
+			playerMovement, cameraBob, showStaminaPercent, fpsOverlayMode, optimizedRendering, lastGpuMs, lightingDiagnosticMode,
 			demoDoorPlayback, demoDoorAngle, showColliders, hiritiFollowPlayerEnabled, hiritiFollowStopDistance, hiritiFollowMaxSpeed,
 			stereoTestMode, openXrManager,
 			physicsWorld, physicsScene, fallingCubeDemo, networkGame, sceneObjects, animatedObjects,
-			[] { startDemoDoor(); }, [] { toggleOpenXr(); }, retroSettings },
+			[] { startDemoDoor(); }, [] { toggleOpenXr(); }, retroSettings, subtitleManager,
+			[](const std::string& id, bool force) { return triggerHirityDialogue(id, force); },
+			[] { subtitleManager.ResetDialogue([](unsigned int id) { audioManager.stopOneShot(id); }); hiritiAnimator.SetFaceVariant(10); }, hiritiAnimator,
+			hirityAmbientEnabled(), hirityVoiceVolume(), hirityAmbientInterval(), [] { resetGameplayTutorial(); },
+			sanitySystem.settings.degradationDuration, [] { ShowEntornVGIWindow(nullptr, true); },
+			[] { runClock.Finish(); }, &runClock,
+			[] { return canUseGameplayResult() && runClock.Result() == game::run::Outcome::None; },
+			[](bool escaped) { previewGameplayResult(escaped); }, audioManager, activeSceneName,
+            [] { return !networkGame.IsOnline() && !networkGame.IsActive() && !openXrManager.IsSessionRunning(); },
+            [] { return sceneEditor.IsEnabled(); },
+            [] { return currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() &&
+                !networkGame.IsOnline() && !networkGame.IsActive() && !openXrManager.IsSessionRunning() &&
+                !desktopIntroPhoneOnDesk() && slidingPuzzle && slidingPuzzle->keyObjectIndex() >= 0; },
+            [](bool collect) {
+                if (currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled() || networkGame.IsOnline() ||
+                    networkGame.IsActive() || openXrManager.IsSessionRunning() || desktopIntroPhoneOnDesk() || !slidingPuzzle) return false;
+                const bool solvedBefore = slidingPuzzle->estaResuelto();
+                if (!slidingPuzzle->resolverDeveloper()) return false;
+                const auto bindings = interactionBindings();
+                if (!solvedBefore && bindings.onConfirmedTutorialEvent)
+                    bindings.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleMove);
+                if (collect && !slidingPuzzle->llaveRecogida()) {
+                    if (!slidingPuzzle->recogerLlave(slidingPuzzle->keyObjectIndex())) return false;
+                    if (bindings.onConfirmedTutorialEvent) bindings.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
+                }
+                return true;
+            } },
+		#endif
 		// Subtitulos
 		{ subtitleManager, retroSettings, [](unsigned int id) { return audioManager.isPlaying(id); },
-			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); } },
+			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); }, showDebugPanels },
 		(c_fons.r < 0.5) || (c_fons.g < 0.5) || (c_fons.b < 0.5),
-		showDebugPanels, showFpsCounter,
+		#ifdef ENTORNVGI_DEBUG_UI
+		showDebugPanels,
+		#endif
+		fpsOverlayMode,
 		drawLegacyImGuiWindows,
 		[](int ancho, int alto) { sceneEditor.DrawEditorInterface(editor::EditorSceneContext{ sceneObjects, sceneAnimatedData, animatedObjects }, ancho, alto); }
 	};

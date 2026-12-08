@@ -17,7 +17,14 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
+
+if __package__:
+    from . import quest as quest_launcher
+else:
+    import quest as quest_launcher
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,7 +43,7 @@ def version() -> tuple[str, str]:
 
 
 def ctest(build_dir: Path) -> int:
-    return run(["ctest", "--test-dir", str(build_dir), "--output-on-failure"])
+    return run(["ctest", "--test-dir", str(build_dir), "--output-on-failure", "--no-tests=error"])
 
 
 def windows(release: bool, test: bool) -> int:
@@ -54,13 +61,16 @@ def quest(test: bool) -> int:
     if os.name == "nt":
         code = run(["pwsh", "-NoProfile", "-File", str(ROOT / "tools/quest-android-environment.ps1"), "-BuildApk"])
     else:
-        code = run([str(ROOT / "android/gradlew"), "-p", str(ROOT / "android"), ":app:assembleLocalDebug"])
+        # Use the same portable launcher and process-local environment as run-quest.sh.
+        quest_launcher.check_build_environment()
+        code = run(quest_launcher.gradle_command())
     if code:
         return code
     apk = ROOT / "android/app/build/outputs/apk/local/debug/app-local-debug.apk"
     if not apk.is_file():
         print("build.py: Gradle reported success but the APK is missing", file=sys.stderr)
         return 1
+    quest_launcher.verify_apk(apk)
     name, commit = version()
     dist = ROOT / "build" / "dist"
     dist.mkdir(parents=True, exist_ok=True)
@@ -83,7 +93,12 @@ def main() -> int:
         return windows(args.release, args.test)
     if args.target == "macos":
         return macos(args.release, args.test)
-    return quest(args.test)
+    try:
+        return quest(args.test)
+    except (quest_launcher.QuestError, quest_launcher.QuestEnvironmentError,
+            OSError, zipfile.BadZipFile, KeyError, ValueError) as error:
+        print(f"build.py: Quest build/verification failed: {error}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

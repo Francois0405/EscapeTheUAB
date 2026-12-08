@@ -64,7 +64,7 @@ void OnArxiuObrirFitxerObj()
 		}
 
 		//int error = ObOBJ->LoadModel(nomfitx);			// Carregar objecte OBJ amb textura com a varis VAO's
-		int error = ObOBJ->LoadModel(nomFitxer);			// Carregar objecte OBJ amb textura com a varis VAO's
+		[[maybe_unused]] int error = ObOBJ->LoadModel(nomFitxer);			// Carregar objecte OBJ amb textura com a varis VAO's
 
 		//	Pas de paràmetres textura al shader
 		glUniform1i(glcache::UniformLocation(shader_programID, "textur"), textura);
@@ -85,7 +85,7 @@ void OnArxiuObrirFitxerFontLlum()
 		puts("Success!");
 		puts(nomFitxer);
 
-		bool err = llegir_FontLlum(nomFitxer); // Llegir Fitxer de Paràmetres Font de Llum
+		[[maybe_unused]] bool err = llegir_FontLlum(nomFitxer); // Llegir Fitxer de Paràmetres Font de Llum
 		}
 }
 
@@ -128,7 +128,7 @@ void OnArxiuObrirSkybox()
 {
 	// TODO: Agregue aquí su código de controlador de comandos
 	nfdchar_t* folderPath = NULL;
-	nfdresult_t result = NFD_OpenDialog(NULL, NULL, &folderPath);
+	[[maybe_unused]] nfdresult_t result = NFD_OpenDialog(NULL, NULL, &folderPath);
 	std::vector<std::string> faces;
 
 /*
@@ -222,7 +222,7 @@ int llegir_ptsC(const char* nomf)
 	FILE* fd;
 
 // Inicialitzar vector punts de control de la corba spline
-	for (i = 0; i < MAX_PATCH_CORBA; i = i++)
+	for (i = 0; i < MAX_PATCH_CORBA; ++i)
 	{	PC_t[i].x = 0.0;
 		PC_t[i].y = 0.0;
 		PC_t[i].z = 0.0;
@@ -237,9 +237,8 @@ int llegir_ptsC(const char* nomf)
 		fprintf(stderr, "ERROR: File .crv was not opened");
 		return false;
 	}
-	fscanf(fd, "%d \n", &i);
-	if (i == 0) return false;
-	else {	for (j = 0; j < i; j = j++)
+	if (fscanf(fd, "%d \n", &i) != 1 || i <= 0 || i > MAX_PATCH_CORBA) { fclose(fd); return false; }
+	else {	for (j = 0; j < i; ++j)
 			{	//fscanf(fd, "%f", &corbaSpline[j].x);
 				//fscanf(fd, "%f", &corbaSpline[j].y);
 				//fscanf(fd, "%f \n", &corbaSpline[j].z);

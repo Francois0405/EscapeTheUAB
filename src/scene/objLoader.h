@@ -96,6 +96,9 @@ class OBJLOADER_CLASS_DECL COBJModel
 	void _stdcall netejaVAOList_OBJ();
 	void _stdcall netejaTextures_OBJ();
 	void _stdcall draw_TriVAO_OBJ(GLuint sh_programID);
+	void DrawShadowDepth(); // opaque geometry only; shader and model matrix supplied by caller
+	bool HasWindowGlass() const;
+	void SetWindowGlassPass(bool enabled) { windowGlassPass = enabled; }
 	void SetInstanceMaterialOverride(GLuint textureId, float shininess) { instanceTextureOverride = textureId; instanceShininessOverride = shininess; }
 	bool GetLocalBounds(Vector3D& minimum, Vector3D& maximum) const { if (!hasBounds) return false; minimum = boundsMin; maximum = boundsMax; return true; }
 
@@ -126,6 +129,7 @@ private:
 	CVAO VAOList_OBJ[MAX_SIZE_VAOLIST];
 	Material vMaterials[MAX_SIZE_VAOLIST]{};
 	unsigned int materialCount = 0;
+	bool windowGlassPass = false;
 	GLuint instanceTextureOverride = 0;
 	float instanceShininessOverride = -1.0f;
 	Vector3D boundsMin{}, boundsMax{};
@@ -137,9 +141,6 @@ private:
 	void _stdcall deleteVAOList_OBJ(GLint k);
 	void _stdcall draw_TriVAO_Object_OBJ(GLint k);
 };
-
-// Callback function for comparing two faces with qsort
-static int CompareFaceByMaterial(const void *Arg1, const void *Arg2);
 
 //Returns a newly created COBJModel object. 
 OBJLOADER_CLASS_DECL COBJModel* _stdcall InitObject();

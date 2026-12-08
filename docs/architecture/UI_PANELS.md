@@ -26,7 +26,7 @@ Ninguno tiene botón de cierre ni bandera propia.
 | Ventana | Contenido | Estado que modifica |
 |---|---|---|
 | `Movil FPS` | Teléfono en mano: visibilidad, transformación, balanceo | `showPhone`, `phonePosition/Rotation/Scale`, intensidades |
-| `Movimiento FPS` | Velocidades, estamina, balanceo de cámara, contador de FPS, métricas, render optimizado | `fps::PlayerMovement`, `fps::CameraBob`, `showFpsCounter`, `optimizedRendering` |
+| `Movimiento FPS` | Velocidades, estamina, duración de cordura (10–3600 s; 2700 s por defecto), balanceo de cámara, contador de FPS, métricas, render optimizado | `fps::PlayerMovement`, `fps::CameraBob`, duración de `sanitySystem`, `showFpsCounter`, `optimizedRendering` |
 | `Graficos retro` | Presets, parámetros de imagen, subtítulos, viewmodel, aviso de agarre | `retroSettings` |
 | `Diagnostico de iluminacion` | Vista de depuración del shader Phong | `lightingDiagnosticMode` |
 | `Demo puerta` | Demostración de animación | `demoDoorPlayback` |
@@ -59,6 +59,7 @@ académica que ningún código llama.
 | Elemento | Archivo |
 |---|---|
 | `MenuPrincipal`, `MenuPausa` | `src/ui/RuntimeUi.cpp` (`DrawMenus`) |
+| Opciones cinematográficas | `src/ui/CinematicMenu.cpp`: audio, gráficos, sensibilidad de ratón en Controles, accesibilidad y escala automática/manual de interfaz |
 | `FPS Overlay` (solo con `showFpsCounter`) | `src/ui/RuntimeUi.cpp` |
 | Retícula, arco de carga, estamina, subtítulos, avisos | `src/ui/RuntimeUi.cpp`; son listas de dibujo, no ventanas |
 | `Editor Toolbar`, `Hierarchy`, `Inspector`, `Asset Browser`, `Editor Camera`, `Editor input debug`, diálogos | `src/editor/SceneEditor.cpp` |

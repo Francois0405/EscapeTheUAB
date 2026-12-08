@@ -42,13 +42,31 @@ int main()
 		object.fisica.masa = 1.0f;
 		objects.push_back(object);
 	}
+	SceneObject reward;
+	reward.id = "obj_llave_puzle1";
+	reward.position = {0, 3, 1};
+	// GLM no inicializa por defecto los vectores de SceneObject.
+	reward.eulerRotation = glm::vec3(0.0f);
+	reward.escala = glm::vec3(1.0f);
+	reward.fisica.presente = true;
+	reward.fisica.tipo = physics::BodyType::Dynamic;
+	reward.fisica.forma = physics::BodyShape::Box;
+	reward.fisica.halfExtents = glm::vec3(0.06f);
+	reward.fisica.masa = 0.1f;
+	const int rewardIndex = static_cast<int>(objects.size());
+	objects.push_back(reward);
 	glb::AnimatedScene animated;
 	std::string error;
-	check(scene->Create(objects, animated, {}, error), "create the puzzle physics scene");
-	if (failures != 0) return failures;
+	if (!scene->Create(objects, animated, {}, error)) {
+		check(false, "create the puzzle physics scene");
+		std::cerr << "PhysicsScene::Create: " << error << '\n';
+		return failures;
+	}
 
 	SlidingPuzzleObj puzzle(objects, *scene);
 	check(puzzle.iniciar(), "initialise the shared sliding puzzle");
+	check(!scene->IsObjectEnabled(rewardIndex) && !puzzle.llaveDisponible(), "reward is hidden before solving");
+	check(!puzzle.recogerLlave(rewardIndex), "cannot collect a hidden reward");
 
 	netgame::NetworkGame network;
 	std::unique_ptr<netgame::GlbDoors> doors;
@@ -63,7 +81,7 @@ int main()
 		[&](glm::vec3& origin, glm::vec3& direction) { origin = rayOrigin; direction = rayDirection; },
 		[] { return 0.0; },
 		[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
-		[] {}, [](float) {}
+		[] {}, [](float) {}, {} // no tutorial observer needed here
 	};
 
 	auto pieceIndex = [&](int piece) {
@@ -88,8 +106,8 @@ int main()
 		game::interaction::Interact(context);
 	};
 
-	// Initial board: piece 11 is orthogonally adjacent to the hole at row 3, column 2; piece 1 is not.
-	const glm::vec3 hole = puzzle.posicionCasilla(3, 2);
+	// Demo seed: piece 6 is adjacent to the hole at row 1, column 1; piece 1 is not.
+	const glm::vec3 hole = puzzle.posicionCasilla(1, 1);
 	const glm::vec3 farBefore = aimAt(1);
 	interact();
 	glm::vec3 farAfter(0.0f);
@@ -97,15 +115,39 @@ int main()
 	check(near(farBefore, farAfter), "a piece that cannot slide does not move");
 	check(!scene->HasGrab(), "puzzle interaction never starts a physics grab");
 
-	const glm::vec3 before = aimAt(11);
+	const glm::vec3 before = aimAt(6);
 	interact();
 	glm::vec3 after(0.0f);
-	scene->DynamicObjectPosition(pieceIndex(11), after);
+	scene->DynamicObjectPosition(pieceIndex(6), after);
 	check(!near(before, after), "the aimed adjacent piece slides");
 	check(near(after, hole), "the piece lands on the former hole cell");
 	check(!scene->HasGrab(), "sliding a piece does not grab it");
 	check(!puzzle.estaResuelto(), "the puzzle is not solved after one move");
 
-	if (failures == 0) std::cout << "SharedInteractionRuntimeTests: PASS\n";
+	for (int piece : {7, 8, 12, 11, 15}) { aimAt(piece); interact(); }
+	check(puzzle.estaResuelto() && puzzle.llaveDisponible(), "six legal slides reveal the reward");
+	check(scene->IsObjectEnabled(rewardIndex), "key collider appears");
+	for (int piece = 1; piece <= 15; ++piece)
+		check(!scene->IsObjectEnabled(pieceIndex(piece)), "completed piece collider is disabled");
+	glm::vec3 keyPosition(0.0f);
+	scene->DynamicObjectPosition(rewardIndex, keyPosition);
+	rayOrigin = keyPosition - glm::vec3(0, 1, 0);
+	rayDirection = glm::vec3(0, 1, 0);
+	target = game::interaction::FindInteractionTarget(context);
+	check(target.indiceDinamico == rewardIndex, "key is reachable by the shared ray");
+	interact();
+	check(puzzle.llaveRecogida() && !scene->IsObjectEnabled(rewardIndex) && !scene->HasGrab(), "key is collected once, not held");
+	check(!puzzle.recogerLlave(rewardIndex), "duplicate pickup rejected");
+	check(puzzle.iniciar() && !puzzle.llaveRecogida() && !scene->IsObjectEnabled(rewardIndex), "new run resets key and puzzle");
+	for (int piece = 1; piece <= 15; ++piece)
+		check(scene->IsObjectEnabled(pieceIndex(piece)), "new run restores all pieces");
+    check(puzzle.intentarMover(0, 1), "arbitrary player move before developer skip");
+    check(puzzle.resolverDeveloper(), "developer solves from an altered board using real slides");
+    check(puzzle.estaResuelto() && puzzle.llaveDisponible() && scene->IsObjectEnabled(rewardIndex), "developer uses the same reward path");
+    for (int piece = 1; piece <= 15; ++piece)
+        check(!scene->IsObjectEnabled(pieceIndex(piece)), "developer disables the solved pieces");
+    check(puzzle.recogerLlave(rewardIndex) && puzzle.resolverDeveloper() && puzzle.llaveRecogida(),
+        "developer never respawns a collected key");
+    if (failures == 0) std::cout << "SharedInteractionRuntimeTests: PASS\n";
 	return failures;
 }

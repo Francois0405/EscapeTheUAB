@@ -16,6 +16,8 @@ struct HudLine {
 	glm::vec4 color{1.0f, 1.0f, 1.0f, 1.0f};
 };
 
+enum class CanvasLayer { Main, Watch };
+
 class QuestHud {
 public:
 	QuestHud();
@@ -32,12 +34,12 @@ public:
 	// panelToWorld: panel centre/orientation in the same space as viewProjection's world.
 	void Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld);
 	// Immediate-mode canvas for menus: coordinates are pixels of a panel centred on its origin (y down).
-	void CanvasBegin();
+	void CanvasBegin(CanvasLayer layer = CanvasLayer::Main);
 	void CanvasRect(float x0, float y0, float x1, float y1, const glm::vec4& color);
 	void CanvasText(float x, float y, const std::string& text, float scale, const glm::vec4& color);
 	[[nodiscard]] float CanvasTextWidth(const std::string& text, float scale) const;
 	[[nodiscard]] float CanvasLineHeight(float scale) const;
-	void CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld, float pixelToMeter, float alpha);
+	void CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld, float pixelToMeter, float alpha, CanvasLayer layer = CanvasLayer::Main);
 	// Controller pointer: thin translucent ray from `origin` to `tip` plus a pixel-plus cursor at `tip`
 	// when `hasCursor`. All positions are in the render world. Warm yellow when `interactable`.
 	// Comfort vignette: black peripheral fade centred on the eye's optical axis (NDC), drawn per eye.

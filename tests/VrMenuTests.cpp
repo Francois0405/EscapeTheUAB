@@ -122,8 +122,22 @@ int main()
 	Press(menu, "quit.no"); check(menu.CurrentPage() == Page::Main && probe.quit == 0, "No keeps playing");
 	Press(menu, "quit"); Press(menu, "quit.yes"); check(probe.quit == 1, "Si exits");
 
+	// Watch preferences and accessible HUD alternative use real choice callbacks.
+	{
+		Probe p;
+		Model m(p.Make());
+		m.Open(); Press(m, "settings"); Press(m, "settings.watch");
+		check(m.CurrentPage() == Page::WatchSettings, "Watch settings are accessible");
+		for (const char* id : {"watch.mode", "watch.sound", "watch.haptic"}) {
+			m.Adjust(IndexOf(m, id), 1);
+			check(!p.adjusted.empty() && p.adjusted.back().first == id, "Watch preference forwards the correct id");
+		}
+		check(p.adjusted.size() == 3, "All three watch preferences are adjustable");
+		Press(m, "back"); check(m.CurrentPage() == Page::Settings, "Watch settings return to Ajustes");
+	}
+
 	// No dead buttons: every Button row on every page has an observable effect.
-	for (Page page : {Page::Main, Page::Settings, Page::VrSettings, Page::GraphicsSettings, Page::AudioSettings, Page::AccessibilitySettings, Page::Multiplayer, Page::Controls, Page::ConfirmQuit}) {
+	for (Page page : {Page::Main, Page::Settings, Page::VrSettings, Page::GraphicsSettings, Page::AudioSettings, Page::AccessibilitySettings, Page::WatchSettings, Page::Multiplayer, Page::Controls, Page::ConfirmQuit}) {
 		for (const Row& row : PageRows(page)) {
 			if (row.kind != RowKind::Button) continue;
 			Probe p;
@@ -136,6 +150,7 @@ int main()
 				: page == Page::VrSettings ? std::vector<std::string>{"settings", "settings.vr"}
 				: page == Page::GraphicsSettings ? std::vector<std::string>{"settings", "settings.graphics"}
 				: page == Page::AudioSettings ? std::vector<std::string>{"settings", "settings.audio"}
+				: page == Page::WatchSettings ? std::vector<std::string>{"settings", "settings.watch"}
 				: page == Page::AccessibilitySettings ? std::vector<std::string>{"settings", "settings.access"}
 				: page == Page::Multiplayer ? std::vector<std::string>{"multiplayer"}
 				: page == Page::Controls ? std::vector<std::string>{"controls"} : std::vector<std::string>{"quit"};

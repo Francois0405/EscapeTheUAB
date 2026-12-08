@@ -2,6 +2,7 @@
 #define ENTORNVGI_TEMPORIZADOR_AMBIENTE_H
 
 #include <cmath>
+#include <algorithm>
 
 namespace game
 {
@@ -15,35 +16,29 @@ namespace game
 			Searching
 		};
 
-		static constexpr float IntervaloAmbiente = 30.0f;
-		static constexpr float IntervaloEntreEventos = 15.0f;
+		static constexpr float IntervaloAmbiente = 135.0f;
+		void SetInterval(float seconds) { if (std::isfinite(seconds)) m_intervalo = std::clamp(seconds, 90.0f, 180.0f); }
 
 		AudioEvent Update(bool activo, float delta)
 		{
 			if (!activo)
 			{
 				m_tiempo = 0.0f;
-				m_siguienteEvento = AudioEvent::Ambient;
-				m_esPrimerEvento = true;
 				return AudioEvent::None;
 			}
 			if (!std::isfinite(delta) || delta <= 0.0f) return AudioEvent::None;
 
 			m_tiempo += delta;
-			const float intervalo = m_esPrimerEvento ? IntervaloAmbiente : IntervaloEntreEventos;
+			const float intervalo = m_intervalo;
 			if (m_tiempo < intervalo) return AudioEvent::None;
 
 			m_tiempo = std::fmod(m_tiempo, intervalo);
-			const AudioEvent evento = m_siguienteEvento;
-			m_siguienteEvento = evento == AudioEvent::Ambient ? AudioEvent::Searching : AudioEvent::Ambient;
-			m_esPrimerEvento = false;
-			return evento;
+			return AudioEvent::Ambient;
 		}
 
 	private:
 		float m_tiempo = 0.0f;
-		AudioEvent m_siguienteEvento = AudioEvent::Ambient;
-		bool m_esPrimerEvento = true;
+		float m_intervalo = IntervaloAmbiente;
 	};
 }
 

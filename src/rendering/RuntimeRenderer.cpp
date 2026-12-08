@@ -188,6 +188,31 @@ void RuntimeRenderer::OnPaint(GLFWwindow* window)
 		return;
 	}
 
+	if (cinematicMenuCameraActive && cinematicMenuCameraActive())
+	{
+		// The menu has its own establishing shot, independent of player and legacy camera modes.
+		// This presentation-only view never writes to FPS camera or physics state.
+		const glm::vec3 eye(8.0f, -12.0f, -0.5f);
+		const glm::vec3 target(2.0f, 5.0f, -2.15f);
+		glDisable(GL_SCISSOR_TEST);
+		glViewport(0, 0, w, h);
+		glDepthMask(GL_TRUE);
+		Fons(c_fons);
+		ProjectionMatrix = glm::perspective(glm::radians(60.0f),
+			static_cast<float>(w) / static_cast<float>(h), static_cast<float>(p_near), static_cast<float>(p_far));
+		ViewMatrix = glm::lookAt(eye, target, glm::vec3(0.0f, 0.0f, 1.0f));
+		glUseProgram(shader_programID);
+		glUniformMatrix4fv(glcache::UniformLocation(shader_programID, "projectionMatrix"), 1, GL_FALSE, &ProjectionMatrix[0][0]);
+		glUniformMatrix4fv(glcache::UniformLocation(shader_programID, "viewMatrix"), 1, GL_FALSE, &ViewMatrix[0][0]);
+		if (test_vis) glEnable(GL_CULL_FACE); else glDisable(GL_CULL_FACE);
+		if (oculta) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
+		Iluminacio(shader_programID, ilumina, ifixe, ilum2sides, llum_ambient, llumGL,
+			objecte, front_faces, back_line, pas);
+		configura_Escena();
+		dibuixa_Escena();
+		return;
+	}
+
 // Entorn VGI.ImGui: Menú ImGui condicionat al color de fons
 	// Entorn VGI: Cridem a les funcions de l'escena i la projecció segons s'hagi
 	// seleccionat una projecció o un altra
@@ -319,6 +344,11 @@ void RuntimeRenderer::OnPaint(GLFWwindow* window)
 			CPunt3D ojoVisual = opvN;
 			ojoVisual.x += balanceo.x; ojoVisual.y += balanceo.y; ojoVisual.z += balanceo.z;
 			GLdouble objetivoVisual[3] = { n[0] + balanceo.x, n[1] + balanceo.y, n[2] + balanceo.z };
+			if (cameraSanityLookOffset)
+			{
+				const glm::dvec3 temblor = cameraSanityLookOffset();
+				objetivoVisual[0] += temblor.x; objetivoVisual[1] += temblor.y; objetivoVisual[2] += temblor.z;
+			}
 			ViewMatrix = Vista_Navega(shader_programID, ojoVisual, //false,
 				objetivoVisual, vpv, pan, tr_cpv, tr_cpvF, c_fons, col_obj, objecte, true, pas,
 				front_faces, oculta, test_vis, back_line,

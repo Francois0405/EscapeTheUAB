@@ -3,10 +3,22 @@
 
 newmtl Material.014
 Ns 250.000000
-Ka 1.000000 1.000000 1.000000
-Kd 0.800000 0.800000 0.800000
-Ks 0.500000 0.500000 0.500000
-Ke 0.000000 0.000000 0.000000
+Ka 0.320000 0.320000 0.320000
+Kd 0.900000 0.900000 0.900000
+Ks 0.180000 0.180000 0.180000
+Ke 0.080000 0.080000 0.080000
 Ni 1.450000
+map_Kd ../../textures/materials/window_frame_worn.png
+d 1.000000
+illum 2
+
+# Translucent panes; drawn after the opaque world.
+newmtl escape_window_glass
+Ns 60.000000
+Ka 0.350000 0.350000 0.350000
+Kd 1.000000 1.000000 1.000000
+Ks 0.080000 0.080000 0.080000
+Ke 0.240000 0.240000 0.240000
+map_Kd textures/window_glass_dirty.png
 d 1.000000
 illum 2

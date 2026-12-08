@@ -1,5 +1,9 @@
+#include "src/rendering/FlashlightShadow.h"
 #include "framework.h"
 #include "objLoader.h"
+#include "src/scene/HirityFaceModelLoader.h"
+#include "src/scene/LoadDiagnostics.h"
+#include "src/scene/ObjTextureCache.h"
 #include "src/rendering/GlbDrawing.h"
 #include <SOIL2.h>
 
@@ -150,7 +154,9 @@ bool renderizarPreviewCuadro(GLuint programa, const fs::path& rutaModelo)
 	glUniform1i(loc("fixedLight"), GL_FALSE);
 	glUniform4i(loc("sw_intensity"), GL_FALSE, GL_TRUE, GL_FALSE, GL_FALSE);
 	glUniform4f(loc("LightModelAmbient"), 0.80f, 0.80f, 0.80f, 1.0f);
-	glUniform1i(loc("uLightingDebugMode"), 0);
+	// Este test mide la visibilidad geométrica de ambas caras; aislar el albedo
+	// evita que el nuevo sombreado ambiental de techos altere el umbral del fixture.
+	glUniform1i(loc("uLightingDebugMode"), 5);
 	glUniform1f(loc("uIndirectIntensity"), 0.0f);
 	glUniform1f(loc("uIndirectAmbientBase"), 0.0f);
 	glUniform1f(loc("uDirtStrength"), 0.0f);
@@ -404,9 +410,12 @@ int main()
             {
                 std::array<OclusorGpuTest, maxOclusores> directos{};
                 std::array<OclusorGpuTest, maxOclusoresIndirectos> indirectos{};
+                std::array<OclusorGpuTest, 24> flashlight{};
+                std::array<OclusorGpuTest, 32> portalWalls{};
+                std::array<OclusorGpuTest, 24> animated{};
             };
             static_assert(sizeof(OclusorGpuTest) == 80, "mat4 + vec4 std140");
-            static_assert(sizeof(BloqueOclusoresGpuTest) == 2880, "12 OBB directos + 24 indirectos");
+            static_assert(sizeof(BloqueOclusoresGpuTest) == 9280, "12 directos + 24 indirectos + 24 flashlight + 32 portal + 24 animated");
             constexpr GLuint bindingOclusores = 0;
             constexpr GLint tamanoBloqueEsperado = sizeof(BloqueOclusoresGpuTest);
             const GLuint bloqueOclusores = glGetUniformBlockIndex(phong, "PhongOccludersBlock");
@@ -419,7 +428,7 @@ int main()
                 lastLightLocation < 0 || bloqueOclusores == GL_INVALID_INDEX ||
                 tamanoBloqueOclusores != tamanoBloqueEsperado)
             {
-                std::cerr << "FALLO: GLSL Phong no enlaza el slot 16 o el bloque std140 de 2880 bytes (real="
+                std::cerr << "FALLO: GLSL Phong no enlaza el slot 16 o el bloque std140 de 9280 bytes (real="
                     << tamanoBloqueOclusores << ").\n";
                 ++failures;
             }
@@ -621,6 +630,117 @@ int main()
                         << static_cast<int>(ambienteRojo[2]) << ", GL=" << ambienteError << ".\n";
                     ++failures;
                 }
+
+                // El relleno ambiental distingue suelo, pared y cara inferior del techo.
+                // La iluminación directa se deja fuera de esta comparación.
+                glUniform4i(loc("sw_intensity"), GL_FALSE, GL_TRUE, GL_FALSE, GL_FALSE);
+                glUniform4f(loc("LightModelAmbient"), 0.40f, 0.40f, 0.40f, 1.0f);
+                glUniform4f(loc("material.ambient"), 1.0f, 1.0f, 1.0f, 1.0f);
+                glUniform1f(loc("uIndirectAmbientBase"), 0.0f);
+                glUniform1f(loc("uIndirectIntensity"), 0.0f);
+                glUniform1i(loc("uLightingDebugMode"), 1);
+                const glm::mat4 sueloModelo = glm::translate(glm::mat4(1.0f), glm::vec3(-0.7f, 0, 0));
+                const glm::mat4 paredModelo = glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, 0));
+                const glm::mat4 techoModelo = glm::translate(glm::mat4(1.0f), glm::vec3(0.7f, 0, 0));
+                glUniformMatrix4fv(loc("viewMatrix"), 1, GL_FALSE, glm::value_ptr(identidad));
+                glClear(GL_COLOR_BUFFER_BIT);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(sueloModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char sueloCamaraInicial[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, sueloCamaraInicial);
+                const glm::mat4 camaraRotada = glm::rotate(glm::mat4(1.0f), glm::radians(35.0f), glm::vec3(1, 0, 0));
+                glUniformMatrix4fv(loc("viewMatrix"), 1, GL_FALSE, glm::value_ptr(camaraRotada));
+                glClear(GL_COLOR_BUFFER_BIT);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(sueloModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char sueloCamaraRotada[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, sueloCamaraRotada);
+                if (glGetError() != GL_NO_ERROR ||
+                    std::abs(static_cast<int>(sueloCamaraInicial[0]) - static_cast<int>(sueloCamaraRotada[0])) > 1)
+                {
+                    std::cerr << "FALLO: la luz ambiental del suelo depende de la rotacion de camara: "
+                        << static_cast<int>(sueloCamaraInicial[0]) << " vs "
+                        << static_cast<int>(sueloCamaraRotada[0]) << ".\n";
+                    ++failures;
+                }
+                glUniformMatrix4fv(loc("viewMatrix"), 1, GL_FALSE, glm::value_ptr(identidad));
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(identidad));
+                glVertexAttrib3f(2, std::sqrt(1.0f - 0.01f * 0.01f), 0.0f, -0.01f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char normalInclinadaAbajo[4] = {};
+                glReadPixels(32, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, normalInclinadaAbajo);
+                glVertexAttrib3f(2, std::sqrt(1.0f - 0.01f * 0.01f), 0.0f, 0.01f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char normalInclinadaArriba[4] = {};
+                glReadPixels(32, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, normalInclinadaArriba);
+                if (glGetError() != GL_NO_ERROR ||
+                    std::abs(static_cast<int>(normalInclinadaAbajo[0]) - static_cast<int>(normalInclinadaArriba[0])) > 1)
+                {
+                    std::cerr << "FALLO: el relleno tiene una discontinuidad en la normal vertical: "
+                        << static_cast<int>(normalInclinadaAbajo[0]) << " vs "
+                        << static_cast<int>(normalInclinadaArriba[0]) << ".\n";
+                    ++failures;
+                }
+                glVertexAttrib3f(2, 0.0f, 0.0f, 1.0f);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDisableVertexAttribArray(2);
+                glVertexAttrib3f(2, 0.0f, 0.0f, 1.0f);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(sueloModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                glVertexAttrib3f(2, 1.0f, 0.0f, 0.0f);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(paredModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                glVertexAttrib3f(2, 0.0f, 0.0f, -1.0f);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(techoModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char sueloAmbiental[4] = {}, paredAmbiental[4] = {}, techoAmbiental[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, sueloAmbiental);
+                glReadPixels(32, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, paredAmbiental);
+                glReadPixels(54, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, techoAmbiental);
+                if (glGetError() != GL_NO_ERROR || sueloAmbiental[0] <= paredAmbiental[0] * 2 ||
+                    paredAmbiental[0] <= techoAmbiental[0] * 2)
+                {
+                    std::cerr << "FALLO: el relleno ambiental debe caer de suelo a pared y techo: "
+                        << static_cast<int>(sueloAmbiental[0]) << ',' << static_cast<int>(paredAmbiental[0]) << ','
+                        << static_cast<int>(techoAmbiental[0]) << ".\n";
+                    ++failures;
+                }
+                // La linterna/luz puntual debe seguir alcanzando la cara inferior del techo.
+                glUniform4i(loc("sw_intensity"), GL_FALSE, GL_FALSE, GL_TRUE, GL_FALSE);
+                glUniform1i(loc("uLightingDebugMode"), 2);
+                glUniform1i(loc("uOccluderCount"), 0);
+                glUniform1i(loc("LightSource[4].sw_light"), GL_TRUE);
+                glUniform4f(loc("LightSource[4].position"), 0.7f, 0.0f, -2.0f, 1.0f);
+                glUniform4f(loc("LightSource[4].diffuse"), 1.0f, 1.0f, 1.0f, 1.0f);
+                glUniform3f(loc("LightSource[4].attenuation"), 0.0f, 0.0f, 1.0f);
+                glUniform1i(loc("LightSource[4].restricted"), GL_FALSE);
+                glUniform1i(loc("LightSource[4].areaSource"), GL_FALSE);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(techoModelo));
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char techoConLuzDirecta[4] = {};
+                glReadPixels(54, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, techoConLuzDirecta);
+                if (glGetError() != GL_NO_ERROR || techoConLuzDirecta[0] < 128)
+                {
+                    std::cerr << "FALLO: la luz directa debe iluminar la cara inferior del techo: rojo="
+                        << static_cast<int>(techoConLuzDirecta[0]) << ".\n";
+                    ++failures;
+                }
+                glUniform1i(loc("LightSource[4].sw_light"), GL_FALSE);
+                glEnableVertexAttribArray(2);
+                glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, stride,
+                    reinterpret_cast<void*>(7 * sizeof(float)));
+                glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(identidad));
+                glUniform4i(loc("sw_intensity"), GL_FALSE, GL_TRUE, GL_FALSE, GL_FALSE);
+                glUniform4f(loc("LightModelAmbient"), 0.26f, 0.27f, 0.30f, 1.0f);
+                glUniform4f(loc("material.ambient"), 0.18f * 0.9433962f,
+                    0.18f * 0.367176f, 0.18f * 0.3426486f, 1.0f);
+                glUniform4f(loc("LightSource[4].position"), 0.0f, 0.0f, 2.0f, 1.0f);
+                glUniform3f(loc("LightSource[4].attenuation"), 0.0f, 0.08f, 1.0f);
+                glUniform1i(loc("uOccluderCount"), 1);
+                glUniform1i(loc("uLightingDebugMode"), 0);
                 glUniform1i(loc("uLightingDebugMode"), 5);
                 glClear(GL_COLOR_BUFFER_BIT);
                 glDrawArrays(GL_TRIANGLES, 0, 6);
@@ -728,6 +848,47 @@ int main()
 				glDrawArrays(GL_TRIANGLES, 0, 6);
 				unsigned char linternaConEscalaCero[4] = {};
 				glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, linternaConEscalaCero);
+                // Slot 3 must use its own live occluders, even with no room occluders.
+                auto& localBlocker = oclusoresData.flashlight[0];
+                const glm::mat4 blockerTransform = glm::translate(glm::mat4(1.0f), glm::vec3(0.35f, 0.0f, -1.0f));
+                std::copy_n(glm::value_ptr(blockerTransform), 16, localBlocker.mundoALocal);
+                localBlocker.mitad[0] = 0.2f; localBlocker.mitad[1] = 0.2f;
+                localBlocker.mitad[2] = 0.13f; localBlocker.mitad[3] = 1.0f;
+                glBindBuffer(GL_UNIFORM_BUFFER, oclusoresBuffer);
+                glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(oclusoresData), &oclusoresData);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char linternaBloqueada[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, linternaBloqueada);
+                if (linternaConEscalaCero[0] < 80 || linternaBloqueada[0] > 4)
+                {
+                    std::cerr << "FALLO: la caja cercana no bloquea la linterna del slot 3.\n";
+                    ++failures;
+                }
+                localBlocker = {};
+                glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof(oclusoresData), &oclusoresData);
+                // Actual triangle occluder in a depth-only framebuffer. Both this
+                // and the receiver use the existing quad VAO, with different transforms.
+                rendering::FlashlightShadow actualShadow;
+                const bool mapReady = actualShadow.Render(glm::vec3(0,0,2), glm::vec3(0,0,-1),
+                    [&](GLuint depthProgram, const glm::mat4&) {
+                        const glm::mat4 mesh = glm::translate(glm::mat4(1.0f), glm::vec3(-0.35f,0,1.0f));
+                        glUniformMatrix4fv(glGetUniformLocation(depthProgram, "modelMatrix"), 1, GL_FALSE, glm::value_ptr(mesh));
+                        glBindVertexArray(vao);
+                        glDrawArrays(GL_TRIANGLES, 0, 6);
+                    });
+                actualShadow.BindForScene(phong, mapReady);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDrawArrays(GL_TRIANGLES, 0, 6);
+                unsigned char linternaSombraReal[4] = {};
+                glReadPixels(10, 16, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, linternaSombraReal);
+                if (!mapReady || linternaSombraReal[0] > 4)
+                {
+                    std::cerr << "FALLO: la malla real no proyecta sombra de linterna.\n";
+                    ++failures;
+                }
+                glUniform1i(loc("uFlashlightShadowEnabled"), GL_FALSE);
+                actualShadow.Destroy();
 				glUniform1i(loc("LightSource[3].sw_light"), GL_FALSE);
 				const GLenum linternaError = glGetError();
 				if (linternaError != GL_NO_ERROR || linternaConEscalaCero[0] < 80)
@@ -906,6 +1067,135 @@ int main()
         }
         phone.netejaTextures_OBJ();
         phone.netejaVAOList_OBJ();
+    }
+    {
+        const fs::path scifi = fs::path(ESCAPETHEUAB_SOURCE_DIR) /
+            "assets/models/escape_pack/scifi";
+        const auto before = scene::objtextures::GetCacheStats();
+        auto first = std::make_unique<COBJModel>();
+        auto second = std::make_unique<COBJModel>();
+        std::string firstPath = (scifi / "Prop_Cable_1.obj").string();
+        std::string aliasedSecondPath = (scifi / ".." / "scifi" / "Prop_Cable_3.obj").string();
+        const bool firstLoaded = first->LoadModel(firstPath.data()) == 0;
+        const auto afterFirst = scene::objtextures::GetCacheStats();
+        const bool secondLoaded = second->LoadModel(aliasedSecondPath.data()) == 0;
+        const auto afterSecond = scene::objtextures::GetCacheStats();
+
+        if (!firstLoaded || !secondLoaded ||
+            afterFirst.requests - before.requests != 2 ||
+            afterFirst.actualLoads - before.actualLoads != 2 ||
+            afterFirst.misses - before.misses != 2 ||
+            afterFirst.uniqueLoaded - before.uniqueLoaded != 2 ||
+            afterFirst.estimatedBytes <= before.estimatedBytes ||
+            afterSecond.requests - afterFirst.requests != 2 ||
+            afterSecond.actualLoads != afterFirst.actualLoads ||
+            afterSecond.hits - afterFirst.hits != 2 ||
+            afterSecond.misses != afterFirst.misses ||
+            afterSecond.uniqueLoaded != afterFirst.uniqueLoaded ||
+            afterSecond.activeReferences - before.activeReferences != 4 ||
+            afterSecond.estimatedBytes != afterFirst.estimatedBytes)
+        {
+            std::cerr << "FALLO: las rutas normalizadas deben compartir las dos texturas MTL de los cables.\n";
+            ++failures;
+        }
+
+        first->netejaTextures_OBJ();
+        const auto afterFirstRelease = scene::objtextures::GetCacheStats();
+        if (afterFirstRelease.uniqueLoaded != afterSecond.uniqueLoaded ||
+            afterFirstRelease.estimatedBytes != afterSecond.estimatedBytes ||
+			afterFirstRelease.activeReferences - before.activeReferences != 2)
+        {
+            std::cerr << "FALLO: liberar un modelo no debe retirar texturas aun referenciadas por otro.\n";
+            ++failures;
+        }
+        second->netejaTextures_OBJ();
+        const auto afterSecondRelease = scene::objtextures::GetCacheStats();
+        if (afterSecondRelease.uniqueLoaded != before.uniqueLoaded ||
+            afterSecondRelease.activeReferences != before.activeReferences ||
+			afterSecondRelease.estimatedBytes != before.estimatedBytes)
+        {
+            std::cerr << "FALLO: liberar el ultimo modelo debe vaciar sus entradas de cache.\n";
+            ++failures;
+        }
+        first->netejaVAOList_OBJ();
+        second->netejaVAOList_OBJ();
+    }
+    {
+        const fs::path faces = fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/models/hirity";
+        std::unordered_map<std::string, std::unique_ptr<COBJModel>> models;
+        std::array<bool, 13> attempted{};
+        const auto before = scene::objtextures::GetCacheStats();
+        const auto diagnosticsBefore = scene::load_diagnostics::GetStats();
+
+        if (!scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, 10) ||
+            models.size() != 1 || !models.contains("hirity/10") || !attempted[10] ||
+            std::count(attempted.begin(), attempted.end(), true) != 1)
+        {
+            std::cerr << "FALLO: al inicio solo debe cargarse la expresion seleccionada.\n";
+            ++failures;
+        }
+
+        for (int variant = 0; variant < 13; ++variant)
+        {
+            if (!scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, variant) ||
+                !models.contains("hirity/" + std::to_string(variant)) ||
+                !attempted[static_cast<std::size_t>(variant)])
+            {
+                std::cerr << "FALLO: no se pudo cargar la variante facial " << variant << ".\n";
+                ++failures;
+            }
+        }
+        const auto loadedCount = models.size();
+        const auto loadedStats = scene::objtextures::GetCacheStats();
+        const auto variantDiagnostics = scene::load_diagnostics::GetStats();
+        bool variantTimingsRecorded =
+            variantDiagnostics.hirityVariantLoads - diagnosticsBefore.hirityVariantLoads == 13;
+        for (const auto& variant : variantDiagnostics.hirityVariants)
+            variantTimingsRecorded = variantTimingsRecorded &&
+                variant.attempts == 1 && variant.successfulLoads == 1 && variant.lastLoadMs > 0.0;
+        if (loadedCount != 13 ||
+            !variantTimingsRecorded ||
+            !scene::hirity::EnsureFaceModelLoaded(models, attempted, faces, 10) ||
+            models.size() != loadedCount ||
+            scene::objtextures::GetCacheStats().activeReferences != loadedStats.activeReferences ||
+            scene::load_diagnostics::GetStats().hirityVariantLoads != variantDiagnostics.hirityVariantLoads)
+        {
+            std::cerr << "FALLO: las variantes cargadas deben registrar su tiempo y reutilizarse sin nuevas cargas.\n";
+            ++failures;
+        }
+
+        for (auto& [key, model] : models)
+        {
+            (void)key;
+            model->netejaTextures_OBJ();
+            model->netejaVAOList_OBJ();
+        }
+        models.clear();
+        if (scene::objtextures::GetCacheStats().activeReferences != before.activeReferences)
+        {
+            std::cerr << "FALLO: liberar todas las variantes debe liberar sus referencias a texturas.\n";
+            ++failures;
+        }
+    }
+    {
+        const auto before = scene::load_diagnostics::GetStats();
+        {
+            scene::load_diagnostics::ScopedSceneLoad load("diagnostics-test-scene");
+            scene::load_diagnostics::RecordObjModelRequested();
+            scene::load_diagnostics::RecordObjModelLoaded();
+            scene::load_diagnostics::RecordObjModelRequested();
+            scene::load_diagnostics::RecordObjModelReused();
+            load.SetSucceeded();
+        }
+        const auto after = scene::load_diagnostics::GetStats();
+        if (after.sceneLoadAttempts != before.sceneLoadAttempts + 1 ||
+            after.sceneLoadSuccesses != before.sceneLoadSuccesses + 1 ||
+            after.lastScene.path != "diagnostics-test-scene" || !after.lastScene.succeeded ||
+            after.lastScene.objRequests != 2 || after.lastScene.objLoads != 1 || after.lastScene.objReuses != 1)
+        {
+            std::cerr << "FALLO: el resumen de diagnostico de carga de escena debe conservar tiempos y contadores.\n";
+            ++failures;
+        }
     }
     {
         const fs::path assets = fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/models/escape_pack";

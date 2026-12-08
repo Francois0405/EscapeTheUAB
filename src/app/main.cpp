@@ -25,13 +25,21 @@
 int main(int argc, char** argv)
 {
 	SetWorkingDirectoryToAssetRoot(argc > 0 ? argv[0] : nullptr);
-	audioManager.init();
+	std::string audioRoot = "assets/audio";
+#ifdef ENTORNVGI_DEBUG_UI
+    const auto sourceAudio = std::filesystem::path(ENTORNVGI_SOURCE_ASSETS_DIR) / "audio";
+    std::error_code ec;
+    if (std::filesystem::is_regular_file(sourceAudio / "editor_mix.json", ec))
+        audioRoot = sourceAudio.string();
+#endif
+    if (audioManager.init(false, audioRoot))
+		audioManager.loadSound("sanity_heartbeat", "assets/audio/sanity/heartbeat.wav", false, false);
 	{
 		std::string error;
 		if (!subtitleManager.LoadFile("assets/subtitles/hirity.json", error))
 			std::cerr << "[subtitulos] " << error << '\n';
-		audioManager.setPlaybackListener([](const std::string& ruta, unsigned int id, float volumen)
-			{ if (volumen > 0.0f) subtitleManager.OnPlay(ruta, id); });
+		audioManager.setPlaybackListener([](const std::string& ruta, unsigned int id, float)
+			{ subtitleManager.OnPlay(ruta, id); });
 		if (std::ifstream ajustes{ "retro_settings.ini" })
 			retroSettings = retro::Parse(std::string(std::istreambuf_iterator<char>(ajustes), {}));
 	}
@@ -51,7 +59,6 @@ int main(int argc, char** argv)
 	ps1.Create();
 	RetroPostFX postFx;
 	postFx.Create("assets/shaders/retro_post.vert", "assets/shaders/retro_post.frag");
-	LoadMenuBackground();
 
 	RunMainLoop(ps1, previous, postFx);
 	// El diagnostico de capturas cambia los ajustes: no se guardan.

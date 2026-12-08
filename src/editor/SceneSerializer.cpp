@@ -192,12 +192,16 @@ namespace editor
 			{
 				const auto& m = objeto.material;
 				const std::filesystem::path textura(m.textura);
+				const std::filesystem::path texturaNormal(m.texturaNormal);
 				if (!std::isfinite(m.tileSize.x) || !std::isfinite(m.tileSize.y) ||
 					m.tileSize.x < 0.1f || m.tileSize.x > 20.0f || m.tileSize.y < 0.1f || m.tileSize.y > 20.0f ||
 					!std::isfinite(m.roughness) || m.roughness < 0.0f || m.roughness > 1.0f ||
+					!std::isfinite(m.normalStrength) || m.normalStrength < 0.0f || m.normalStrength > 1.0f ||
 					!std::isfinite(m.dirtStrength) || m.dirtStrength < 0.0f || m.dirtStrength > 0.5f ||
-					!std::isfinite(m.dirtScale) || m.dirtScale < 0.05f || m.dirtScale > 4.0f || !std::isfinite(m.dirtSeed) || textura.is_absolute() ||
-					(!m.textura.empty() && !std::filesystem::is_regular_file(ruta.parent_path() / textura)))
+					!std::isfinite(m.dirtScale) || m.dirtScale < 0.05f || m.dirtScale > 4.0f || !std::isfinite(m.dirtSeed) ||
+					textura.is_absolute() || texturaNormal.is_absolute() ||
+					(!m.textura.empty() && !std::filesystem::is_regular_file(ruta.parent_path() / textura)) ||
+					(!m.texturaNormal.empty() && !std::filesystem::is_regular_file(ruta.parent_path() / texturaNormal)))
 				{
 					error = "La instancia '" + objeto.id + "' tiene una textura o parametros de material invalidos.";
 					return false;
@@ -248,8 +252,10 @@ namespace editor
 					{
 						json material = { {"tileSize", {objeto.material.tileSize.x, objeto.material.tileSize.y}},
 							{"roughness", objeto.material.roughness}, {"dirtStrength", objeto.material.dirtStrength},
-							{"dirtScale", objeto.material.dirtScale}, {"dirtSeed", objeto.material.dirtSeed} };
+							{"dirtScale", objeto.material.dirtScale}, {"dirtSeed", objeto.material.dirtSeed},
+							{"normalStrength", objeto.material.normalStrength} };
 						if (!objeto.material.textura.empty()) material["texture"] = objeto.material.textura;
+						if (!objeto.material.texturaNormal.empty()) material["normalTexture"] = objeto.material.texturaNormal;
 						(*entrada)["material"] = std::move(material);
 					}
 					else entrada->erase("material");
@@ -365,8 +371,10 @@ namespace editor
 				{
 					json material = { {"tileSize", {objeto.material.tileSize.x, objeto.material.tileSize.y}},
 						{"roughness", objeto.material.roughness}, {"dirtStrength", objeto.material.dirtStrength},
-						{"dirtScale", objeto.material.dirtScale}, {"dirtSeed", objeto.material.dirtSeed} };
+						{"dirtScale", objeto.material.dirtScale}, {"dirtSeed", objeto.material.dirtSeed},
+						{"normalStrength", objeto.material.normalStrength} };
 					if (!objeto.material.textura.empty()) material["texture"] = objeto.material.textura;
+					if (!objeto.material.texturaNormal.empty()) material["normalTexture"] = objeto.material.texturaNormal;
 					nueva["material"] = std::move(material);
 				}
 				if (objeto.fisica.presente) nueva["physics"] = PhysicsJSON(objeto.fisica);

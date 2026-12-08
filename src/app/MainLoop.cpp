@@ -6,6 +6,7 @@
 #include "src/app/state/NetworkState.h"
 #include "src/app/state/VrState.h"
 #include "src/app/MainLoop.h"
+#include "src/audio/EnvironmentAudio.h"
 #include "src/app/DemoDoor.h"
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/adapters/InteractionAdapters.h"
@@ -20,6 +21,7 @@
 #include "src/rendering/Ps1Framebuffer.h"
 #include "src/rendering/RetroPostFX.h"
 #include "src/app/render/RetroCapture.h"
+#include "src/app/render/GpuFrameTimer.h"
 
 namespace
 {
@@ -54,6 +56,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 	float time = elapsedTime;
 	float now;
 	float delta;
+	audio::EnvironmentAudio environmentAudio;
 
 // Loop until the user closes the window
 	while (!glfwWindowShouldClose(window))
@@ -71,6 +74,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 
 		// Poll for and process events
 		glfwPollEvents();
+		openXrManager.ProcessEvents();
 
 		// 2. Sincronizar la pausa interna del motor (libera/captura el ratón automáticamente)
 		fpsPaused = (currentGameState != GAME_STATE_PLAYING);
@@ -79,28 +83,97 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		syncFpsCursor(window);
 		updateThrowChargeInput(window, static_cast<float>(delta));
 
+		fps::StepState stepState = fps::StepState::Idle;
 		// 3. Movimiento, física y VR (solo cuando estamos jugando)
+		{
+			// Reintentar desde resultado (o menu despues del resultado) recarga el mundo.
+			static GameState estadoAnterior = currentGameState;
+			const bool nuevaPartida = (estadoAnterior == GAME_STATE_MAIN_MENU || estadoAnterior == GAME_STATE_RESULT) &&
+				currentGameState == GAME_STATE_PLAYING;
+			const bool volverMenu = estadoAnterior == GAME_STATE_RESULT && currentGameState == GAME_STATE_MAIN_MENU;
+			const bool reiniciarResultado = (nuevaPartida || volverMenu) && runClock.Result() != game::run::Outcome::None;
+			if (reiniciarResultado) {
+				if (!restartCompletedGameplayRun()) {
+					currentGameState = GAME_STATE_RESULT;
+					fpsPaused = true;
+					syncFpsCursor(window);
+				} else {
+					// A return to the menu also leaves a clean world for the next LAN or local game.
+					if (volverMenu) runClock = {};
+					previous = static_cast<float>(glfwGetTime()); delta = 0.0f;
+				}
+			}
+			if (nuevaPartida && currentGameState == GAME_STATE_PLAYING)
+			{
+				runClock.Start();
+				audioManager.resetMusicCursor();
+				if (!reiniciarResultado && !networkGame.IsActive()) resetSlidingPuzzle();
+				resetGameplayTutorial();
+				sanitySystem.Reset();
+				sanityEffects.Reset();
+				beginDesktopIntro();
+			}
+			estadoAnterior = currentGameState;
+			// La introduccion y pausas (incluido perder foco) no consumen cordura.
+			static bool corduraActivaAntes = false;
+			const bool corduraActiva = currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
+				!desktopIntroActive() && !stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureFreezesWorld() && !runClock.Finished();
+			if (corduraActiva)
+			{
+				if (sanitySystem.Update(static_cast<float>(delta)))
+					audioManager.playSound("sanity_heartbeat", sanitySystem.HeartbeatVolume());
+				else if (!sanitySystem.HeartbeatActive())
+					audioManager.stopSound("sanity_heartbeat");
+			}
+			else if (corduraActivaAntes)
+			{
+				audioManager.stopSound("sanity_heartbeat");
+				sanitySystem.SuspendHeartbeat();
+			}
+			corduraActivaAntes = corduraActiva;
+			// Include the wake-up; pause/debug/focus loss never use up play time.
+			runClock.Advance(delta, currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
+				!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureFreezesWorld(), canUseGameplayResult());
+			if (runClock.Result() == game::run::Outcome::TimeExpired && currentGameState == GAME_STATE_PLAYING)
+				showGameplayOutcome();
+		}
+		updateGameplayEnding(delta);
+		updateDesktopIntro(static_cast<float>(delta), currentGameState == GAME_STATE_PLAYING && fpsInputActive());
 		if (currentGameState == GAME_STATE_PLAYING)
 		{
+			if (fpsModeActive() && fpsInputActive() && openXrManager.IsFocused())
+				turnFpsPlayer(openXrManager.ConsumeSnapTurnRadians());
 			const bool ctrlPulsado = glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
 				glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS;
+			const bool controlPosturaActivo = fpsModeActive() && fpsInputActive();
 			const float deltaPostura = (sceneEditor.IsEnabled() || (fpsModeActive() && !fpsInputActive()))
 				? 0.0f : fps::ClampDelta(static_cast<float>(delta));
-			physicsWorld.UpdatePlayerCrouch(fpsModeActive() && ctrlPulsado, deltaPostura);
+			if (!desktopIntroActive() && playerSpawnCrouchPending && controlPosturaActivo && ctrlPulsado)
+				playerSpawnCrouchPending = false;
+			physicsWorld.UpdatePlayerCrouch(
+				playerSpawnCrouchPending || (!desktopIntroActive() && controlPosturaActivo && ctrlPulsado), deltaPostura);
 
 			// Movimiento WASD
-			// Movimiento WASD + OpenXR Thumbstick
+			// Teclado conserva el yaw de cámara; el stick VR sigue el yaw horizontal de la cabeza.
 			physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
 			{
 				float stickX = 0.0f;
 				float stickY = 0.0f;
 				if (openXrManager.IsSessionRunning())
 					openXrManager.GetLeftThumbstick(stickX, stickY);
+				glm::vec2 stickForward;
+				const glm::vec3 cameraForward(static_cast<float>(n[0] - opvN.x),
+					static_cast<float>(n[1] - opvN.y), static_cast<float>(n[2] - opvN.z));
+				glm::vec3 headForward;
+				const bool hasHeadForward = openXrManager.GetHeadForward(cameraForward, headForward);
+				if (hasHeadForward) stickForward = glm::vec2(headForward.x, headForward.y);
+				const glm::vec2* stickForwardOverride = openXrManager.IsSessionRunning() && hasHeadForward
+					? &stickForward : nullptr;
 
 				const bool vrMovePressed = (stickX * stickX + stickY * stickY) > 0.0001f;
 
 				fps::MovementInput entrada;
-				entrada.activo = !sceneEditor.IsEnabled() && fpsInputActive() && physicsWorld.HasPlayerBody();
+				entrada.activo = !desktopIntroActive() && !sceneEditor.IsEnabled() && fpsInputActive() && physicsWorld.HasPlayerBody();
 				entrada.wantsToMove = entrada.activo && (movementKeyPressed(window) || vrMovePressed);
 				entrada.sprintRequested = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
 					glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS;
@@ -108,21 +181,25 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				entrada.crouchRatio = physicsWorld.CrouchFraction();
 				const float speed = playerMovement.Update(static_cast<float>(delta), entrada);
 				if (entrada.activo)
-					moveFirstPersonPlayer(window, speed, stickX, stickY);
+					moveFirstPersonPlayer(window, speed, stickX, stickY, stickForwardOverride);
+				if (entrada.wantsToMove) {
+					stepState = entrada.crouchRatio > 0.5f ? fps::StepState::Crouched :
+						playerMovement.IsSprinting() ? fps::StepState::Sprint : fps::StepState::Walking;
+				}
 				staminaBar.Update(static_cast<float>(delta), playerMovement.StaminaFraction(), playerMovement.IsSprinting());
+				staminaBar.exhaustion.Update(delta, playerMovement.IsExhausted(),
+					entrada.activo && !retroCaptureFreezesWorld());
 			}
 
-			updatePhoneMotion(window, static_cast<float>(delta));
+			updatePhoneMotion(window, retroCaptureFreezesWorld() ? 0.0f : static_cast<float>(delta));
 
-			const bool animacionPausada = netgame::ShouldPauseGameWorld(
+			const bool animacionPausada = retroCaptureFreezesWorld() || netgame::ShouldPauseGameWorld(
 				currentGameState == GAME_STATE_PLAYING, sceneEditor.IsEnabled(), fpsPaused,
 				windowFocused, openXrManager.IsSessionRunning(), networkGame.IsHosting());
 			updateDemoDoor(animacionPausada ? 0.0f : static_cast<float>(delta));
 			const auto inicioAnimacion = std::chrono::steady_clock::now();
 			glb::UpdateAnimatedObjects(animatedObjects, animacionPausada ? 0.0f : static_cast<float>(delta));
 			if (renderMetrics::enabled) renderMetrics::animacionMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicioAnimacion).count();
-			openXrManager.ProcessEvents();
-
 			if (openXrManager.IsSessionRunning() && fpsInputActive())
 			{
 				if (openXrManager.GatilloRecienPulsado())
@@ -152,13 +229,31 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		updateNetwork(glfwGetTime(), currentGameState == GAME_STATE_PLAYING);
 
 		// Una sola consulta de Bullet por fotograma; el HUD y E consumen el mismo objetivo.
-		updateHiritiBehaviour(currentGameState == GAME_STATE_PLAYING &&
+		updateHiritiBehaviour(!desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING &&
 			fpsInputActive() && !openXrManager.IsSessionRunning(),
-			currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !networkGame.IsClient(),
-			static_cast<float>(delta));
+			!desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !networkGame.IsClient(),
+			(retroCaptureFreezesWorld() || currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled()) ? 0.0f : static_cast<float>(delta));
 		updateAmbientSound(currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled(),
 			static_cast<float>(delta));
-		updateCurrentInteractionTarget(currentGameState == GAME_STATE_PLAYING);
+		// The ambience starts during the wake-up; walking remains blocked by the intro.
+		const bool environmentActive = currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
+			!retroCaptureFreezesWorld() && !stereoTestMode && !openXrManager.IsSessionRunning() && physicsWorld.HasPlayerBody();
+		if (environmentActive) {
+			glm::vec3 listener, direction;
+			gazeOriginAndDirection(listener, direction);
+			const float length = glm::length(direction);
+			if (std::isfinite(length) && length > 1e-5f) {
+				direction /= length;
+				audioManager.updateListener(listener.x, listener.y, listener.z, direction.x, direction.y, direction.z);
+			}
+		}
+		environmentAudio.Update(audioManager, animatedObjects, delta, environmentActive,
+			physicsWorld.HasPlayerBody() && physicsWorld.IsPlayerGrounded(),
+			desktopIntroActive() ? fps::StepState::Idle : stepState,
+			physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f));
+
+		updateCurrentInteractionTarget(currentGameState == GAME_STATE_PLAYING && !desktopIntroActive());
+		updateGameplayTutorial(!desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && fpsInputActive() && !sceneEditor.IsEnabled());
 
 		// La linterna se ancla durante el dibujo, una vez calculada la ViewMatrix actual.
 		if (currentGameState != GAME_STATE_PLAYING) llumGL[3].encesa = false;
@@ -260,11 +355,18 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				glViewport(0, 0, w, h);
 				OnPaint(window);
 
+
 				// Solo escalar durante PLAY. Sin efectos (o sin shader) se usa el blit de siempre.
 				if (!modoEditor)
 				{
 					if (retroActivo && postFx.Ready())
+					{
+						const auto inicioPostFx = std::chrono::steady_clock::now();
+						beginGpuPostQuery();
 						postFx.Draw(ps1.color, { ps1.width, ps1.height }, winW, winH, retroSettings);
+						endGpuPostQuery();
+						if (renderMetrics::enabled) renderMetrics::retroPostMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicioPostFx).count();
+					}
 					else
 					{
 						glBindFramebuffer(GL_READ_FRAMEBUFFER, ps1.fbo);

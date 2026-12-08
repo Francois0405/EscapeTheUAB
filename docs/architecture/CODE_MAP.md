@@ -5,7 +5,9 @@ Documento de referencia sobre el código **actual**. Si discrepa del código, ma
 | Para | Documento |
 |---|---|
 | Dónde está cada cosa y cómo funciona | este |
+| Ciclo, lógica y efectos de Sanity | [../SANITY.md](../SANITY.md) |
 | Paneles ImGui | [UI_PANELS.md](UI_PANELS.md) |
+| Pulido de experiencia de escritorio | [../desktop-ux-polish/PLAN.md](../desktop-ux-polish/PLAN.md), [TASKS.md](../desktop-ux-polish/TASKS.md), [VALIDATION.md](../desktop-ux-polish/VALIDATION.md) |
 | Estado y validación del trabajo visual retro | [../midnight-hoops/TASKS.md](../midnight-hoops/TASKS.md), [VALIDATION.md](../midnight-hoops/VALIDATION.md) |
 | Reglas de trabajo del equipo | [../TEAM_GUIDE.md](../TEAM_GUIDE.md) |
 | Historia del refactor (no describe el código actual) | [../ARCHITECTURE.md](../ARCHITECTURE.md), [../REFACTOR_MIGRATION_MAP.md](../REFACTOR_MIGRATION_MAP.md), [../PORTING_MAP.md](../PORTING_MAP.md) |
@@ -73,8 +75,9 @@ Resto de `app/`: `input/` (`KeyboardInput`, `MouseInput`, `CursorCapture`), `ren
 | Carpeta | Archivos y función |
 |---|---|
 | `gameplay/player/` | `FpsMovement.h` (velocidad, estamina, balanceo; puro), `PlayerRuntime.*` (cámara y cápsula) |
+| `gameplay/sanity/` | `Sanity.h` (degradación y efectos derivados), `SanityEffects.h` (eventos visuales temporizados) |
 | `gameplay/interaction/` | `InteractionRuntime.*` (objetivo, coger, soltar, lanzar, puertas), `ThrowCharge.h` (tiempos y velocidades) |
-| `gameplay/hirity/` | `HiritiRuntime.*`, `HiritiAnimation.h` (mirada, seguimiento, reaparición), `HiritiAudioTimer.h`, `HiritiSoundVolume.h` |
+| `gameplay/hirity/` | `HiritiRuntime.*`, `HiritiDirector.*` (diálogos, caras, tutorial; compartido con Quest), `HiritiAnimation.h` (mirada, seguimiento, reaparición), `HiritiAudioTimer.h`, `HiritiSoundVolume.h` |
 | `scene/` | `SceneLoader.*` (JSON → datos), `SceneRuntime.*` (carga transaccional), `escena.*` (dibujo VGI), `objLoader.*` |
 | `physics/` | `PhysicsWorld.*` (Bullet, pimpl), `PhysicsScene.*` (puente escena ↔ cuerpos), `ColliderDrawing.*` |
 | `animation/` | `GlbAnimatedObjects.*`, `GlbAnimation.h`, `DoorAnimation.h` |
@@ -249,6 +252,9 @@ compatibilidad. Los cambios visuales no pasan por la red. Más en
   solo el host puede editar. [../EDITOR_PAREDES_PUERTAS.md](../EDITOR_PAREDES_PUERTAS.md).
 - **Escenas:** `assets/scenes/*.json` (`objects`, `animated`, `architecture`, `playerSpawn`,
   `indirectLighting`). La carga es transaccional.
+- **Diagnóstico de carga (Debug):** la ventana ImGui «Diagnostico de carga» y los logs `[LoadDiag]` muestran
+  tiempos por escena/variante de Hirity, reutilización OBJ, solicitudes/aciertos/cargas OBJ/MTL y memoria
+  estimada con mipmaps. La estimación no mide memoria GPU; no se compila en Release.
 - **Audio:** `AudioManager::playOneShot` devuelve un identificador; `isPlaying`, `playbackCursorSeconds` y
   `stopOneShot` actúan sobre él. El audio no se detiene en pausa.
 - **Subtítulos:** `SubtitleManager` recibe cada reproducción real y muestra la de mayor prioridad mientras
@@ -264,7 +270,7 @@ compatibilidad. Los cambios visuales no pasan por la red. Más en
 | Posición de ventanas ImGui | `imgui.ini` en el directorio de trabajo | Automático |
 | Registro de agarre | Carpeta de estado del usuario | Con las variables de depuración |
 
-`retro_settings.ini` es `clave=valor`, con `version=2`. El preset elegido y los ajustes retocados
+`retro_settings.ini` es `clave=valor`, con versión vigente 4. Guarda gráficos, subtítulos, viewmodel, sensibilidad de ratón y política de escala de interfaz. El preset elegido y los ajustes retocados
 (`modified=1`) **se respetan**; un fichero anterior a la versión 2 y sin retocar adopta la definición actual de
 su preset. Las claves que falten salen del preset guardado y los valores inválidos se corrigen. Para
 adoptar el aspecto oficial en una instalación anterior: elegir `PSX Classic (oficial)` en F1, o borrar el

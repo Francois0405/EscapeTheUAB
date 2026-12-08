@@ -5,6 +5,7 @@
 #include "src/audio/AudioManager.h"
 #include "src/audio/SubtitleManager.h"
 #include "src/gameplay/hirity/HiritiAnimation.h"
+#include "src/gameplay/run/RunClock.h"
 #include "src/gameplay/interaction/InteractionRuntime.h"
 #include "src/legacy_vgi/constants.h"
 #include <memory>
@@ -17,6 +18,7 @@ using game::interaction::InteractionTarget;
 
 inline constexpr float kMaxThrowChargeDuration = game::interaction::kMaxThrowChargeSeconds;
 
+extern game::run::Clock runClock;
 extern AudioManager audioManager;
 extern subtitles::Manager subtitleManager;
 extern game::HiritiAnimator hiritiAnimator;

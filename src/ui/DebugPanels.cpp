@@ -1,283 +1,149 @@
 #include "src/ui/RuntimeUi.h"
 
-#include <GL/glew.h>
+#include <algorithm>
+
 #include "imgui.h"
 
-#include <algorithm>
-#include <string>
-#include <vector>
-
-#include "src/animation/DoorAnimation.h"
-#include "src/animation/GlbAnimatedObjects.h"
-#include "src/gameplay/player/FpsMovement.h"
-#include "src/networking/replication/Game/SceneNetworkState.h"
-#include "src/networking/replication/NetGame.h"
-#include "src/physics/PhysicsScene.h"
-#include "src/physics/PhysicsWorld.h"
-#include "src/rendering/RenderMetrics.h"
-#include "src/rendering/RetroSettings.h"
-#include "src/scene/SceneLoader.h"
-#include "src/vr/OpenXRManager.h"
+#include "src/ui/DebugPanelsInternal.h"
+#include "src/ui/StudioPanels.h"
 
 namespace runtimeui
 {
+namespace
+{
+	bool BeginDebugTab(const char* label, const char* id)
+	{
+		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(245, 247, 249, 255));
+		const bool opened = ImGui::BeginTabItem(label);
+		ImGui::PopStyleColor();
+		if (!opened) return false;
+		ImGui::BeginChild(id, ImVec2(0.0f, 0.0f), false, ImGuiWindowFlags_AlwaysVerticalScrollbar);
+		return true;
+	}
+
+	void EndDebugTab()
+	{
+		ImGui::EndChild();
+		ImGui::EndTabItem();
+	}
+
+	void ApplyDebugStyle()
+	{
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 3.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 2.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 2.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16.0f, 12.0f));
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(62, 65, 69, 255));
+		ImGui::PushStyleColor(ImGuiCol_TitleBg, IM_COL32(36, 39, 43, 255));
+		ImGui::PushStyleColor(ImGuiCol_TitleBgActive, IM_COL32(45, 48, 52, 255));
+		ImGui::PushStyleColor(ImGuiCol_Tab, IM_COL32(43, 46, 50, 255));
+		ImGui::PushStyleColor(ImGuiCol_TabHovered, IM_COL32(91, 97, 104, 255));
+		ImGui::PushStyleColor(ImGuiCol_TabActive, IM_COL32(77, 83, 90, 255));
+		ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(192, 196, 200, 255));
+		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(28, 29, 30, 255));
+		ImGui::PushStyleColor(ImGuiCol_TextDisabled, IM_COL32(76, 80, 84, 255));
+		ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(229, 232, 235, 255));
+		ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, IM_COL32(246, 247, 248, 255));
+		ImGui::PushStyleColor(ImGuiCol_FrameBgActive, IM_COL32(210, 216, 221, 255));
+		ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(75, 80, 84, 210));
+		ImGui::PushStyleColor(ImGuiCol_Header, IM_COL32(163, 169, 175, 255));
+		ImGui::PushStyleColor(ImGuiCol_HeaderHovered, IM_COL32(143, 151, 159, 255));
+		ImGui::PushStyleColor(ImGuiCol_HeaderActive, IM_COL32(123, 132, 141, 255));
+		ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(150, 157, 164, 255));
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(128, 137, 145, 255));
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive, IM_COL32(108, 117, 125, 255));
+		ImGui::PushStyleColor(ImGuiCol_CheckMark, IM_COL32(28, 35, 40, 255));
+		ImGui::PushStyleColor(ImGuiCol_SliderGrab, IM_COL32(85, 94, 102, 255));
+		ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, IM_COL32(48, 57, 65, 255));
+	}
+
+	void RemoveDebugStyle()
+	{
+		ImGui::PopStyleColor(22);
+		ImGui::PopStyleVar(4);
+	}
+}
+
 void DrawDebugPanels(const DebugPanelsContext& context)
 {
-	auto& showPhone = context.showPhone;
-	auto& phonePosition = context.phonePosition;
-	auto& phoneRotation = context.phoneRotation;
-	auto& phoneScale = context.phoneScale;
-	auto& idleSwayIntensity = context.idleIntensity;
-	auto& walkSwayIntensity = context.walkingIntensity;
-	auto& mouseSwayIntensity = context.mouseIntensity;
-	auto& deltaFPS = context.frameDeltaSeconds;
-	auto& playerMovement = context.movement;
-	auto& cameraBob = context.cameraSway;
-	auto& showStaminaPercent = context.showStaminaPercent;
-	auto& showFpsCounter = context.showFpsCounter;
-	auto& optimizedRendering = context.optimizedRendering;
-	auto& lastGpuMs = context.lastGpuMs;
-	auto& lightingDiagnosticMode = context.lightingView;
-	auto& demoDoorPlayback = context.doorDemoPlayer;
-	auto& demoDoorAngle = context.doorDemoAngle;
-	auto& showColliders = context.showColliders;
-	auto& hiritiFollowPlayerEnabled = context.hiritiFollowEnabled;
-	auto& hiritiFollowStopDistance = context.hiritiStopDistance;
-	auto& hiritiFollowMaxSpeed = context.hiritiMaxSpeed;
-	auto& stereoTestMode = context.stereoPreview;
-	auto& openXrManager = context.openXR;
-	auto& physicsWorld = context.physicsWorld;
-	auto& physicsScene = context.physicsScene;
-	auto& fallingCubeDemo = context.cubeDemo;
-	auto& networkGame = context.session;
-	auto& sceneObjects = context.sceneObjects;
-	auto& animatedObjects = context.animatedObjects;
+	const ImGuiViewport* viewport = ImGui::GetMainViewport();
+	const float width = std::clamp(viewport->WorkSize.x * 0.62f, 480.0f, 880.0f);
+	const float height = std::clamp(viewport->WorkSize.y * 0.82f, 360.0f, 760.0f);
+	const float boundedWidth = std::min(width, viewport->WorkSize.x);
+	const float boundedHeight = std::min(height, viewport->WorkSize.y);
+	const ImVec2 position(viewport->WorkPos.x + 14.0f, viewport->WorkPos.y + 14.0f);
+	const ImVec2 size(std::max(320.0f, boundedWidth - 28.0f),
+		std::max(260.0f, boundedHeight - 28.0f));
 
-	ImGui::Begin("Movil FPS");
-	ImGui::Checkbox("Mostrar movil", &showPhone);
-	ImGui::InputFloat3("Posicion", &phonePosition.x, "%.3f");
-	ImGui::InputFloat3("Rotacion (grados)", &phoneRotation.x, "%.1f");
-	ImGui::SliderFloat("Escala", &phoneScale, 0.02f, 0.40f, "%.3f");
-	ImGui::SliderFloat("Intensidad idle", &idleSwayIntensity, 0.0f, 0.02f, "%.4f");
-	ImGui::SliderFloat("Intensidad walking", &walkSwayIntensity, 0.0f, 0.08f, "%.3f");
-	ImGui::SliderFloat("Intensidad mouse", &mouseSwayIntensity, 0.0f, 0.003f, "%.4f");
-	ImGui::Text("deltaTime: %.4f s", deltaFPS);
-	ImGui::End();
-
-	ImGui::Begin("Movimiento FPS");
+	ApplyDebugStyle();
+	ImGui::SetNextWindowPos(position, ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(size, ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSizeConstraints(ImVec2(360, 260), viewport->WorkSize);
+	const ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoCollapse |
+		ImGuiWindowFlags_NoSavedSettings;
+	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(245, 247, 249, 255));
+	const bool visible = ImGui::Begin("ESCAPETHEUAB  /  HERRAMIENTAS DE DESARROLLO", nullptr, windowFlags);
+	ImGui::PopStyleColor();
+	if (visible)
 	{
-		fps::MovementParameters& pm = playerMovement.parametros;
-		fps::BobParameters& pb = cameraBob.parametros;
-		ImGui::Text("Estamina: %.1f / %.1f%s", playerMovement.StaminaValue(), pm.maxStamina,
-			playerMovement.IsExhausted() ? "  (AGOTADA)" : (playerMovement.IsSprinting() ? "  (corriendo)" : ""));
-		ImGui::Text("Velocidad: %.2f m/s | agachado: %.0f %% | en suelo: %s", playerMovement.VelocityValue(),
-			physicsWorld.CrouchFraction() * 100.0f, physicsWorld.IsPlayerGrounded() ? "si" : "no");
-		ImGui::Checkbox("Porcentaje junto a la barra", &showStaminaPercent);
-		if (ImGui::Button("Rellenar estamina")) playerMovement.Reset();
-		ImGui::Checkbox("Mostrar FPS en esquina superior derecha", &showFpsCounter);
-		ImGui::Checkbox("Renderizado optimizado (frustum culling)", &optimizedRendering);
-		ImGui::Checkbox("Instrumentacion de render", &renderMetrics::enabled);
-		if (renderMetrics::enabled)
+		ImGui::TextDisabled("DIAGNOSTICO DE SESION");
+		ImGui::SameLine(ImGui::GetWindowWidth() - 112.0f);
+		ImGui::TextDisabled("F1  CERRAR");
+		ImGui::Separator();
+
+		if (ImGui::BeginTabBar("##debug-tabs"))
 		{
-			ImGui::Text("Frame actual %.2f ms (%.1f FPS), muestras: %zu", renderMetrics::lastFrameMs,
-				renderMetrics::lastFrameMs > 0.0 ? 1000.0 / renderMetrics::lastFrameMs : 0.0, renderMetrics::frameMs.size());
-			ImGui::Text("Frame P50/P95/P99: %.2f / %.2f / %.2f ms", renderMetrics::Percentile(0.50), renderMetrics::Percentile(0.95), renderMetrics::Percentile(0.99));
-			ImGui::Text("Draw calls OBJ/GLB: %llu | objetos visibles/descartados: %llu / %llu",
-				renderMetrics::drawCalls, renderMetrics::visibles, renderMetrics::descartados);
-			ImGui::Text("CPU escena %.3f ms | oclusores %.3f ms", renderMetrics::escenaMs, renderMetrics::oclusoresMs);
-			ImGui::Text("CPU fisica %.3f ms | animacion %.3f ms | update luces %.3f ms", renderMetrics::fisicaMs, renderMetrics::animacionMs, renderMetrics::lucesMs);
-			ImGui::Text("GPU escena (consulta retardada): %.3f ms", lastGpuMs);
-		}
-		ImGui::SeparatorText("Velocidades (m/s)");
-		ImGui::SliderFloat("Caminar", &pm.walkSpeed, 0.5f, 6.0f, "%.2f");
-		ImGui::SliderFloat("Agachado", &pm.crouchSpeed, 0.3f, 4.0f, "%.2f");
-		ImGui::SliderFloat("Sprint", &pm.sprintSpeed, 1.0f, 9.0f, "%.2f");
-		ImGui::SliderFloat("Suavizado de velocidad", &pm.velocitySmoothing, 1.0f, 30.0f, "%.1f");
-		ImGui::SeparatorText("Estamina");
-		ImGui::SliderFloat("Maxima", &pm.maxStamina, 10.0f, 300.0f, "%.0f");
-		ImGui::SliderFloat("Consumo / s", &pm.drainPerSecond, 1.0f, 100.0f, "%.1f");
-		ImGui::SliderFloat("Recuperacion / s", &pm.recoveryPerSecond, 1.0f, 100.0f, "%.1f");
-		ImGui::SliderFloat("Retardo de recuperacion (s)", &pm.retardoRecuperacion, 0.0f, 5.0f, "%.2f");
-		ImGui::SliderFloat("Minimo tras agotarse", &pm.minimoTrasAgotarse, 0.0f, 100.0f, "%.0f");
-		ImGui::SeparatorText("Balanceo de camara y movil");
-		ImGui::SliderFloat("Intensidad global", &pb.multiplicador, 0.0f, 3.0f, "%.2f");
-		ImGui::SliderFloat("Amplitud caminar (m)", &pb.amplitudCaminar, 0.0f, 0.05f, "%.4f");
-		ImGui::SliderFloat("Amplitud correr (m)", &pb.amplitudCorrer, 0.0f, 0.08f, "%.4f");
-		ImGui::SliderFloat("Amplitud agachado (m)", &pb.amplitudAgachado, 0.0f, 0.03f, "%.4f");
-		ImGui::SliderFloat("Lateral relativo", &pb.lateralRelativo, 0.0f, 1.5f, "%.2f");
-		ImGui::SliderFloat("Zancada caminar (m)", &pb.walkStride, 0.5f, 3.0f, "%.2f");
-		ImGui::SliderFloat("Zancada correr (m)", &pb.runStride, 0.5f, 4.0f, "%.2f");
-		ImGui::SliderFloat("Amortiguacion al parar", &pb.salida, 1.0f, 20.0f, "%.1f");
-		ImGui::Text("fase: %.2f rad | peso: %.2f", cameraBob.CurrentPhase(), cameraBob.WeightValue());
-	}
-	ImGui::End();
-
-	retro::Settings& retroSettings = context.retroSettings;
-	ImGui::Begin("Graficos retro");
-	const char* presets[] = { "Original", "Retro Cinematic", "PSX Classic (oficial)" };
-	int preset = static_cast<int>(retroSettings.preset);
-	if (ImGui::Combo("Preset", &preset, presets, IM_ARRAYSIZE(presets)))
-		retro::ApplyPreset(retroSettings, static_cast<retro::Preset>(preset));
-	if (retroSettings.preset != retro::Preset::Original)
-	{
-		if (retroSettings.modified) ImGui::Text("%s (modificado)", presets[static_cast<int>(retroSettings.preset)]);
-		if (ImGui::Button("Restaurar preset")) retro::ApplyPreset(retroSettings, retroSettings.preset);
-		bool cambiado = false;
-		const int alturas[] = { 360, 480, 540, 720 };
-		const char* nombres[] = { "360p", "480p", "540p", "720p" };
-		int altura = -1;
-		for (int i = 0; i < IM_ARRAYSIZE(alturas); ++i)
-			if (alturas[i] == retroSettings.internalHeight) altura = i;
-		if (ImGui::Combo("Resolucion interna", &altura, nombres, IM_ARRAYSIZE(nombres)))
-		{ retroSettings.internalHeight = alturas[altura]; cambiado = true; }
-		cambiado |= ImGui::SliderInt("Bits por canal", &retroSettings.bitsPerChannel, 3, 8);
-		const char* modos[] = { "Desactivado", "Monocromatico", "Cromatico" };
-		int modo = static_cast<int>(retroSettings.dither);
-		if (ImGui::Combo("Dithering", &modo, modos, IM_ARRAYSIZE(modos)))
-		{ retroSettings.dither = static_cast<retro::DitherMode>(modo); cambiado = true; }
-		const char* patrones[] = { "Bayer 4x4", "Bayer 8x8", "Ruido espacial" };
-		int patron = static_cast<int>(retroSettings.pattern);
-		if (ImGui::Combo("Patron", &patron, patrones, IM_ARRAYSIZE(patrones)))
-		{ retroSettings.pattern = static_cast<retro::Pattern>(patron); cambiado = true; }
-		cambiado |= ImGui::SliderFloat("Intensidad dithering", &retroSettings.ditherStrength, 0.0f, 1.5f, "%.2f");
-		cambiado |= ImGui::SliderFloat("Saturacion", &retroSettings.saturation, 0.5f, 1.5f, "%.2f");
-		cambiado |= ImGui::SliderFloat("Contraste", &retroSettings.contrast, 0.8f, 1.3f, "%.2f");
-		cambiado |= ImGui::SliderFloat("Exposicion (EV)", &retroSettings.exposureEV, -1.0f, 1.0f, "%.2f");
-		cambiado |= ImGui::SliderFloat("Granulado", &retroSettings.grain, 0.0f, 0.03f, "%.3f");
-		cambiado |= ImGui::SliderFloat("Vineta", &retroSettings.vignette, 0.0f, 0.10f, "%.2f");
-		cambiado |= ImGui::SliderFloat("Tono frio/calido", &retroSettings.grading, 0.0f, 0.15f, "%.2f");
-		cambiado |= ImGui::SliderFloat("Niebla", &retroSettings.fogDensity, 0.0f, 0.08f, "%.3f");
-		cambiado |= ImGui::Checkbox("Texturas de entorno nearest", &retroSettings.nearestTextures);
-		if (cambiado) retroSettings.modified = true;
-		retro::Sanitize(retroSettings);
-	}
-	ImGui::Separator();
-	ImGui::Checkbox("Subtitulos", &retroSettings.subtitles);
-	ImGui::Checkbox("Describir sonidos", &retroSettings.soundCaptions);
-	ImGui::Checkbox("Mostrar textos sin verificar", &retroSettings.unverifiedSubtitles);
-	ImGui::Checkbox("Objeto en primera persona (experimental)", &retroSettings.heldViewModel);
-	ImGui::Checkbox("Aviso al agarrar", &retroSettings.pickupNotice);
-	ImGui::TextUnformatted("Los efectos no afectan a F2, OpenXR ni al editor.");
-	ImGui::End();
-
-	ImGui::Begin("Diagnostico de iluminacion");
-	const char* modosIluminacion[] = { "Final", "Ambiental", "Directa", "Indirecta", "Normales", "Albedo" };
-	ImGui::Combo("Vista", &lightingDiagnosticMode, modosIluminacion, IM_ARRAYSIZE(modosIluminacion));
-	ImGui::TextUnformatted("Solo afecta al shader Phong; vuelve a Final para la escena normal.");
-	ImGui::End();
-
-	ImGui::Begin("Demo puerta");
-	if (ImGui::Button("Abrir puerta")) context.startDoorDemo();
-	ImGui::Text("tiempo: %.2f / %.2f s", demoDoorPlayback.tiempo, demoDoorPlayback.duracion);
-	ImGui::Text("angulo: %.1f grados", demoDoorAngle);
-	ImGui::End();
-
-	ImGui::Begin("Fisica (Bullet)");
-	ImGui::Checkbox("Mostrar colisionadores", &showColliders);
-	ImGui::Text("Hiriti sigue al jugador: %s", hiritiFollowPlayerEnabled ? "BUSCANDO" : "inactivo");
-	ImGui::SliderFloat("Distancia de parada Hiriti (m)", &hiritiFollowStopDistance, 1.0f, 3.0f);
-	ImGui::SliderFloat("Velocidad maxima Hiriti (m/s)", &hiritiFollowMaxSpeed, 0.5f, 4.0f);
-	ImGui::TextUnformatted("azul: estatico  verde: dinamico  naranja: cinematico");
-	ImGui::Text("cuerpos en el mundo: %d (habitacion: %d, dinamicos: %d)", physicsWorld.BodyCount(),
-		physicsScene->BodyCount(), physicsScene->DynamicCount());
-	ImGui::Text("pasos fisicos: %lld", physicsWorld.PasosTotales());
-	ImGui::Checkbox("Vista estereoscopica de prueba (F2) - NO es VR real", &stereoTestMode);
-	ImGui::Separator();
-	ImGui::Text("OpenXR (VR real, F3): %s", vr::NombreDelEstado(openXrManager.CurrentState()));
-	if (!vr::OpenXrManager::IsCompiledIn())
-		ImGui::TextUnformatted("No incluido en esta compilacion (macOS u OpenXR no instalado).");
-	else if (ImGui::Button(openXrManager.HasResources() ? "Desactivar OpenXR" : "Activar OpenXR"))
-		context.toggleOpenXR();
-	ImGui::TextWrapped("%s", openXrManager.Mensaje().c_str());
-	if (openXrManager.HasResources())
-	{
-		ImGui::Text("Sesion: %s%s | espacio: %s | ojos: %d", openXrManager.NombreEstadoSesion(),
-			openXrManager.IsSessionRunning() ? " (en marcha)" : "",
-			openXrManager.ReferenceSpaceHandle() == vr::ReferenceSpaceKind::Floor ? "STAGE" : (openXrManager.ReferenceSpaceHandle() == vr::ReferenceSpaceKind::Local ? "LOCAL" : "-"),
-			openXrManager.EyeCount());
-	}
-	if (!openXrManager.NetworkDiagnostics().empty() && ImGui::TreeNode("Diagnostico OpenXR"))
-	{
-		ImGui::TextWrapped("%s", openXrManager.NetworkDiagnostics().c_str());
-		ImGui::TreePop();
-	}
-	ImGui::Separator();
-	bool estadoAgarreMostrado = false;
-	const int agarradoLocal = physicsScene->GrabbedObject();
-	if (agarradoLocal >= 0 && agarradoLocal < static_cast<int>(sceneObjects.size()))
-	{
-		ImGui::Text("en tu mano: %s", sceneObjects[agarradoLocal].id.c_str());
-		estadoAgarreMostrado = true;
-	}
-	else if (networkGame.IsClient())
-	{
-		const uint32_t idPropio = networkGame.DynamicObjectOfPeer(networkGame.LocalPeerId());
-		const auto propio = std::find_if(sceneObjects.begin(), sceneObjects.end(), [idPropio](const SceneObject& objeto)
-			{ return idPropio != 0 && netgame::HashId(objeto.id) == idPropio; });
-		if (propio != sceneObjects.end())
-		{
-			ImGui::Text("en tu mano (host autoritativo): %s", propio->id.c_str());
-			estadoAgarreMostrado = true;
-		}
-	}
-	if (!estadoAgarreMostrado && networkGame.IsHosting())
-	{
-		for (const auto& par : networkGame.PropietariosDinamicos())
-			if (par.second != netgame::kSinDueno && par.second != net::kHostPeerId)
+			if (BeginDebugTab("Audio", "##studio-audio"))
+            {
+                DrawAudioStudio(context); EndDebugTab();
+            }
+            if (BeginDebugTab("Animaciones", "##studio-animation"))
+            {
+                DrawAnimationStudio(context); EndDebugTab();
+            }
+            if (BeginDebugTab("Developer", "##studio-developer"))
+            {
+                DrawDeveloperStudio(context); EndDebugTab();
+            }
+            if (BeginDebugTab("General", "##debug-general"))
 			{
-				std::size_t indice = 0;
-				if (netgame::scene_network_state::FindUniqueDynamicSceneObjectIndex(par.first, sceneObjects, indice))
-				{
-					ImGui::Text("sujeto por peer %u: %s", static_cast<unsigned>(par.second), sceneObjects[indice].id.c_str());
-					estadoAgarreMostrado = true;
-					break;
-				}
+				debugpanels::DrawGeneral(context);
+				EndDebugTab();
 			}
-	}
-	if (!estadoAgarreMostrado)
-		ImGui::TextUnformatted("mano vacia (E sobre un objeto dinamico para agarrarlo)");
-	if (physicsWorld.HasPlayerBody())
-	{
-		const glm::vec3 pies = physicsWorld.PlayerFeetPosition();
-		ImGui::Text("jugador (pies): (%.2f, %.2f, %.2f) m  %s", pies.x, pies.y, pies.z,
-			physicsWorld.IsPlayerGrounded() ? "en el suelo" : "en el aire");
-	}
-	ImGui::Separator();
-	ImGui::TextUnformatted("Demo: cubo que cae (independiente de la habitacion)");
-	if (!fallingCubeDemo.IsRunningNow())
-	{
-		if (ImGui::Button("Activar demo cubo")) fallingCubeDemo.Start();
-	}
-	else
-	{
-		if (ImGui::Button("Reiniciar demo")) fallingCubeDemo.Start();
-		ImGui::SameLine();
-		if (ImGui::Button("Quitar demo")) fallingCubeDemo.Stop();
-		const physics::BodyPose pose = fallingCubeDemo.CubePose();
-		const glm::vec3 speed = fallingCubeDemo.CubeVelocity();
-		const glm::vec3 gravedad = physicsWorld.GravityValue();
-		ImGui::Text("gravedad: (%.2f, %.2f, %.2f) m/s2", gravedad.x, gravedad.y, gravedad.z);
-		ImGui::Text("cubo pos: (%.3f, %.3f, %.3f) m", pose.position.x, pose.position.y, pose.position.z);
-		ImGui::Text("cubo vel: (%.3f, %.3f, %.3f) m/s", speed.x, speed.y, speed.z);
-		ImGui::Text("estado: %s", fallingCubeDemo.CubeAtRest() ? "en reposo (dormido)" : "en movimiento");
-	}
-	ImGui::End();
-
-	ImGui::Begin("Objetos animados GLB");
-	ImGui::Text("Objetos animados GLB (Blender)");
-	if (animatedObjects.objetos.empty())
-		ImGui::TextUnformatted("Ninguno cargado (ver consola)");
-	for (glb::AnimatedObject& objeto : animatedObjects.objetos)
-	{
-		ImGui::PushID(objeto.id.c_str());   // cada fila necesita un ID distinto para sus botones
-		if (ImGui::Button("Abrir")) glb::BeginAnimation(objeto);     // depuración: reinicia la apertura
-		ImGui::SameLine();
-		if (ImGui::Button("Alternar") && !networkGame.IsClient()) glb::ToggleDoor(objeto);   // igual que pulsar E junto a la puerta
-		ImGui::SameLine();
-		ImGui::Text("%s  %s  %.2f / %.2f s", objeto.id.c_str(), glb::NombreDelEstado(objeto.estado),
-			objeto.reproductor.tiempo, objeto.reproductor.duracion);
-		ImGui::PopID();
+			if (BeginDebugTab("Fisica", "##debug-physics"))
+			{
+				debugpanels::DrawPhysics(context);
+				EndDebugTab();
+			}
+			if (BeginDebugTab("Escena y objetos", "##debug-scene"))
+			{
+				debugpanels::DrawScene(context);
+				EndDebugTab();
+			}
+			if (BeginDebugTab("Graficos", "##debug-graphics"))
+			{
+				debugpanels::DrawGraphics(context);
+				EndDebugTab();
+			}
+			if (BeginDebugTab("Personajes y gameplay", "##debug-gameplay"))
+			{
+				debugpanels::DrawGameplay(context);
+				EndDebugTab();
+			}
+			if (BeginDebugTab("Diagnostico", "##debug-diagnostics"))
+			{
+				debugpanels::DrawDiagnostics(context);
+				EndDebugTab();
+			}
+			if (BeginDebugTab("Herramientas", "##debug-tools"))
+			{
+				debugpanels::DrawTools(context);
+				EndDebugTab();
+			}
+			ImGui::EndTabBar();
+		}
 	}
 	ImGui::End();
+	RemoveDebugStyle();
 }
 }

@@ -54,6 +54,15 @@ namespace glb
 			return vectores;
 		}
 
+		std::vector<glm::vec2> LeerVectores2(const cgltf_accessor* accesor)
+		{
+			const std::vector<float> datos = LeerFlotantes(accesor);
+			std::vector<glm::vec2> vectores(datos.size() / 2);
+			for (size_t i = 0; i < vectores.size(); ++i)
+				vectores[i] = glm::vec2(datos[2 * i], datos[2 * i + 1]);
+			return vectores;
+		}
+
 		// ------------------------------------------------------------------
 		// Mallas
 		// ------------------------------------------------------------------
@@ -95,30 +104,43 @@ namespace glb
 				primitiva.indices[i] = static_cast<unsigned int>(i);
 		}
 
-		// Color del material. Solo usamos el "color base"; las texturas no se leen todavía.
-		glm::vec4 LeerColorBase(const cgltf_material* material, std::vector<std::string>& avisos)
+		glm::vec4 LeerColorBase(const cgltf_material* material, const cgltf_data& datos,
+			GlbPrimitive& primitiva, std::vector<std::string>& avisos)
 		{
 			if (material == nullptr || !material->has_pbr_metallic_roughness)
 				return glm::vec4(1.0f);   // por defecto en glTF: blanco
 
 			const cgltf_pbr_metallic_roughness& pbr = material->pbr_metallic_roughness;
-			if (pbr.base_color_texture.texture != nullptr)
-				avisos.push_back("El material '" + std::string(material->name ? material->name : "?") +
-					"' tiene textura: se usa solo su color base.");
+			if (pbr.base_color_texture.texture && pbr.base_color_texture.texture->image) {
+				const cgltf_image* image = pbr.base_color_texture.texture->image;
+				if (image >= datos.images && image < datos.images + datos.images_count) {
+					primitiva.baseColorImageIndex = static_cast<int>(image - datos.images);
+					if (!image->buffer_view)
+						avisos.push_back("La textura base del material '" + std::string(material->name ? material->name : "?") +
+							"' no está embebida en el GLB; GLES solo carga imágenes embebidas.");
+				}
+			}
 			return glm::vec4(pbr.base_color_factor[0], pbr.base_color_factor[1],
 				pbr.base_color_factor[2], pbr.base_color_factor[3]);
 		}
 
 		// Convierte una primitiva de cgltf en una PrimitivaGLB. Devuelve false si hay un error grave.
-		bool LeerPrimitiva(const cgltf_primitive& origen, GlbPrimitive& primitiva,
-			std::vector<std::string>& avisos, std::string& error)
+		bool LeerPrimitiva(const cgltf_primitive& origen, const cgltf_data& datos,
+			GlbPrimitive& primitiva, std::vector<std::string>& avisos, std::string& error)
 		{
 			const cgltf_accessor* posiciones = nullptr;
 			const cgltf_accessor* normales = nullptr;
+			const cgltf_texture_view* baseColorTexture = origen.material && origen.material->has_pbr_metallic_roughness
+				? &origen.material->pbr_metallic_roughness.base_color_texture : nullptr;
+			const int texcoordSet = baseColorTexture && baseColorTexture->has_transform && baseColorTexture->transform.has_texcoord
+				? baseColorTexture->transform.texcoord : (baseColorTexture ? baseColorTexture->texcoord : 0);
+			const cgltf_accessor* texcoords = nullptr;
 			for (cgltf_size i = 0; i < origen.attributes_count; ++i)
 			{
 				if (origen.attributes[i].type == cgltf_attribute_type_position) posiciones = origen.attributes[i].data;
 				if (origen.attributes[i].type == cgltf_attribute_type_normal)   normales = origen.attributes[i].data;
+				if (origen.attributes[i].type == cgltf_attribute_type_texcoord && origen.attributes[i].index == texcoordSet)
+					texcoords = origen.attributes[i].data;
 			}
 			if (posiciones == nullptr) { error = "una primitiva no tiene posiciones"; return false; }
 
@@ -130,13 +152,36 @@ namespace glb
 
 			if (normales != nullptr) primitiva.normales = LeerVectores3(normales);
 			if (primitiva.normales.size() != primitiva.posiciones.size()) CalcularNormalesSiFaltan(primitiva);
+			if (texcoords != nullptr) primitiva.texcoords = LeerVectores2(texcoords);
+			if (primitiva.texcoords.size() != primitiva.posiciones.size()) primitiva.texcoords.assign(primitiva.posiciones.size(), glm::vec2(0.0f));
+			if (baseColorTexture && baseColorTexture->has_transform) {
+				const float cosine = std::cos(baseColorTexture->transform.rotation);
+				const float sine = std::sin(baseColorTexture->transform.rotation);
+				const glm::vec2 scale(baseColorTexture->transform.scale[0], baseColorTexture->transform.scale[1]);
+				const glm::vec2 offset(baseColorTexture->transform.offset[0], baseColorTexture->transform.offset[1]);
+				for (glm::vec2& uv : primitiva.texcoords) {
+					const glm::vec2 scaled = uv * scale;
+					uv = offset + glm::vec2(cosine * scaled.x - sine * scaled.y, sine * scaled.x + cosine * scaled.y);
+				}
+			}
 
-			primitiva.colorBase = LeerColorBase(origen.material, avisos);
+			primitiva.colorBase = LeerColorBase(origen.material, datos, primitiva, avisos);
 			return true;
 		}
 
 		bool LeerMallas(const cgltf_data& datos, GlbModel& modelo, std::string& error)
 		{
+			modelo.imagenes.resize(datos.images_count);
+			for (cgltf_size i = 0; i < datos.images_count; ++i) {
+				const cgltf_image& image = datos.images[i];
+				GlbImage& output = modelo.imagenes[i];
+				output.mimeType = image.mime_type ? image.mime_type : "";
+				if (image.buffer_view) {
+					const std::uint8_t* bytes = cgltf_buffer_view_data(image.buffer_view);
+					if (bytes && image.buffer_view->size > 0)
+						output.bytes.assign(bytes, bytes + image.buffer_view->size);
+				}
+			}
 			modelo.mallas.resize(datos.meshes_count);
 			for (cgltf_size m = 0; m < datos.meshes_count; ++m)
 			{
@@ -151,7 +196,7 @@ namespace glb
 						continue;
 					}
 					GlbPrimitive primitiva;
-					if (!LeerPrimitiva(origen.primitives[p], primitiva, modelo.avisos, error)) return false;
+					if (!LeerPrimitiva(origen.primitives[p], datos, primitiva, modelo.avisos, error)) return false;
 					modelo.mallas[m].primitivas.push_back(std::move(primitiva));
 				}
 			}

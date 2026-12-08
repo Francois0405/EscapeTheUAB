@@ -5,8 +5,10 @@
 // All drawing is ImGui-native and happens after the PS1 scene pass.
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 #include <glm/glm.hpp>
+#include "src/ui/FpsOverlay.h"
 
 class AudioManager;
 struct GLFWwindow;
@@ -14,6 +16,8 @@ struct SceneObject;
 namespace animation { struct Playback; }
 namespace physics { class FallingCubeDemo; class PhysicsScene; class PhysicsWorld; }
 namespace fps { class CameraBob; class StaminaBar; class PlayerMovement; }
+namespace sanity { class SanitySystem; class SanityEffects; }
+namespace game::run { class Clock; }
 namespace glb { struct AnimatedScene; }
 namespace game { class HiritiAnimator; }
 namespace netgame { class NetworkGame; struct NetworkConfig; }
@@ -24,7 +28,8 @@ namespace vr { class OpenXrManager; }
 enum GameState {
 	GAME_STATE_MAIN_MENU,
 	GAME_STATE_PLAYING,
-	GAME_STATE_PAUSED
+	GAME_STATE_PAUSED,
+	GAME_STATE_RESULT
 };
 
 namespace runtimeui
@@ -47,16 +52,22 @@ namespace runtimeui
 		std::function<const char*()> interactionPrompt;   // nullptr when nothing is targeted
 		const unsigned int& handTexture;
 		const bool& showPickupNotice;
+		const bool& retroHudEnabled;
+		std::function<const char*()> tutorialPrompt;
+		const sanity::SanitySystem& sanitySystem;
+		const sanity::SanityEffects& sanityEffects;
+		const game::run::Clock* clock = nullptr;
 	};
 
 	struct MenuContext
 	{
 		GLFWwindow* window;
 		GameState& state;
-		const unsigned int& backgroundTexture;
 		float& masterVolumePercent;
 		AudioManager& audio;
+		retro::Settings& retroSettings;
 		std::function<void()> resetMouseLook;
+		const char* restartError = nullptr;
 	};
 
 	struct SubtitleContext
@@ -65,6 +76,7 @@ namespace runtimeui
 		const retro::Settings& settings;
 		std::function<bool(unsigned int)> isPlaying;
 		std::function<float(unsigned int)> cursorSeconds;
+		const bool& developerOverlay;   // F1: solo entonces se anota «grabacion pendiente» en el subtitulo
 	};
 
 	struct MultiplayerContext
@@ -85,6 +97,7 @@ namespace runtimeui
 		const game::HiritiAnimator& hiriti;
 	};
 
+	#ifdef ENTORNVGI_DEBUG_UI
 	// F1 gameplay panels: phone, movement/render metrics, lighting, door demo, physics/OpenXR, GLB.
 	struct DebugPanelsContext
 	{
@@ -99,7 +112,7 @@ namespace runtimeui
 		fps::PlayerMovement& movement;
 		fps::CameraBob& cameraSway;
 		bool& showStaminaPercent;
-		bool& showFpsCounter;
+		FpsOverlayMode& fpsOverlayMode;
 		bool& optimizedRendering;
 		const double& lastGpuMs;
 		int& lightingView;
@@ -120,7 +133,28 @@ namespace runtimeui
 		std::function<void()> startDoorDemo;
 		std::function<void()> toggleOpenXR;
 		retro::Settings& retroSettings;
+		subtitles::Manager& hirityDialogues;
+		std::function<bool(const std::string&, bool)> triggerHirityDialogue;
+		std::function<void()> resetHirityDialogue;
+		game::HiritiAnimator& hirityAnimator;
+		bool& hirityAmbientEnabled;
+		float& hirityVoiceVolume;
+		float& hirityAmbientInterval;
+		std::function<void()> resetTutorial;
+		float& sanityDegradationDurationSeconds;
+		std::function<void()> drawVgiTools;
+		std::function<void()> finishRehearsal;
+		const game::run::Clock* runClock = nullptr;
+		std::function<bool()> canPreviewResult;
+		std::function<void(bool)> previewResult;
+        AudioManager& audio;
+        const std::string& studioSceneName;
+        std::function<bool()> studioCanEdit;
+        std::function<bool()> studioEditorActive;
+        std::function<bool()> studioCanSkip;
+        std::function<bool(bool collect)> studioSolvePuzzle;
 	};
+	#endif
 
 	struct FrameContext
 	{
@@ -128,19 +162,27 @@ namespace runtimeui
 		MenuContext menu;
 		MultiplayerContext network;
 		DynamicObjectsContext dynamicObjects;
+		#ifdef ENTORNVGI_DEBUG_UI
 		DebugPanelsContext debug;
+		#endif
 		SubtitleContext subtitle;
 		bool useLightStyle;
+		#ifdef ENTORNVGI_DEBUG_UI
 		const bool& showDebugPanels;
-		const bool& showFpsCounter;
+		#endif
+		const FpsOverlayMode& fpsOverlayMode;
 		std::function<void()> drawLegacyWindows;            // legacy VGI windows stay in src/app
 		std::function<void(int width, int height)> drawEditor;
 	};
 
 	// Starts the ImGui frame, builds every window and calls ImGui::Render().
 	void DrawRuntimeUiFrame(const FrameContext& context);
+	// Returns true when Escape closed a menu subpage instead of changing game state.
+	bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible);
 
 	void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale);
 	void DrawDynamicObjectsPanel(const DynamicObjectsContext& context);
+	#ifdef ENTORNVGI_DEBUG_UI
 	void DrawDebugPanels(const DebugPanelsContext& context);
+	#endif
 }

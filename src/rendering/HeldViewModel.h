@@ -20,7 +20,7 @@ namespace viewmodel
 	constexpr float kMinApparent = 0.18f;   // tamano aparente como fraccion del alto
 	constexpr float kMaxApparent = 0.24f;
 	constexpr float kDepth = 1.0f;          // metros delante de la camara
-	constexpr float kMaxWorldExtent = 0.6f; // mas grande: se usa la representacion fisica
+	constexpr float kMaxWorldExtent = 1.2f; // piezas de puzzle y objetos medianos; cargas grandes usan la física
 
 	// Indice del objeto que sostiene ESTE jugador: Bullet en host/offline y, en un cliente,
 	// el que el host le haya asignado (por hash del id). -1 si no sostiene nada.

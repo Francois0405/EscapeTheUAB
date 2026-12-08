@@ -62,3 +62,17 @@ configurado por CMake.
 - No se vendoriza. El cargador llega de vcpkg (`openxr-loader`) o de `libopenxr-dev` en Linux.
 
 Los textos de licencia, también de los paquetes de vcpkg, se listan en [licenses/README.md](licenses/README.md).
+
+## ImSequencer (ImGuizmo) — editor de animación, solo Debug
+- Origen: <https://github.com/CedricGuillemet/ImGuizmo>
+- Autor: Cedric Guillemet.
+- Versión fijada: etiqueta 1.83, commit 664cf2d73864a36b2a8b5091d33fc4578c885eca.
+- Archivos sin modificar: ImSequencer.cpp, ImSequencer.h; licencia MIT en LICENSE-ImSequencer.
+- Se conserva el ImGuizmo original del proyecto; solo se añade la línea de tiempo.
+
+## ImPlot — visualización de audio, solo Debug
+- Origen: <https://github.com/epezent/implot>
+- Autor: Evan Pezent y colaboradores.
+- Versión fijada: v0.16, commit 18c72431f8265e2b0b5378a3a73d8a883b2175ff.
+- Archivos upstream sin modificar en third_party/implot/; licencia MIT en LICENSE.
+- Visualiza los picos del audio decodificado con el miniaudio ya existente.

@@ -15,6 +15,12 @@
 #include "src/app/render/MaterialTextures.h"
 #include "src/app/ui/InteractionHudTexture.h"
 
+#include <algorithm>
+#include <cmath>
+
+//cap a los fps - 1 = 60 fps, 0 = unlocked
+#define FPS_CAP 1
+
 void ParseNetworkArguments(int argc, char** argv)
 {
 	{	// Red: --host [--port N] | --connect HOST[:PUERTO] [--name N]. Sin argumentos: OFFLINE.
@@ -107,6 +113,8 @@ bool CreateMainWindow()
 
 // Make the window's context current
 	glfwMakeContextCurrent(window);
+
+	glfwSwapInterval(FPS_CAP);
 
 // Llegir resolució actual de pantalla
 	glfwGetWindowSize(window, &width_old, &height_old);
@@ -203,7 +211,18 @@ void InitializeImGui()
 // Entorn VGI.ImGui: Setup Dear ImGui context
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
+	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 	ImGuiIO& io = ImGui::GetIO(); (void)io;
+	float dpiX = 1.0f, dpiY = 1.0f;
+	glfwGetWindowContentScale(window, &dpiX, &dpiY);
+	const float fontRasterScale = std::clamp(std::sqrt(std::max(0.01f, dpiX * dpiY)), 1.0f, 2.0f);
+	ImFontConfig fontConfig;
+	fontConfig.SizePixels = 52.0f * fontRasterScale;
+	fontConfig.PixelSnapH = false;
+	fontConfig.OversampleH = 2;
+	fontConfig.OversampleV = 2;
+	if (ImFont* font = io.Fonts->AddFontDefault(&fontConfig))
+		font->Scale = 13.0f / fontConfig.SizePixels; // high-resolution atlas, same logical 13 px baseline
 
 // Entorn VGI.ImGui: Setup Dear ImGui style
 	ImGui::StyleColorsLight();
@@ -237,35 +256,9 @@ bool StartGame()
 	}
 	// Red solo si se pidio por linea de comandos (--host / --connect); por defecto sigue OFFLINE.
 	if (pendingNetworkConfig.rol != net::Role::Offline) startNetwork(pendingNetworkConfig);
-	slidingPuzzle = std::make_unique<SlidingPuzzleObj>(sceneObjects,*physicsScene);
-	if (!slidingPuzzle->iniciar()) {
-		std::cerr << "Error al iniciar el sliding puzzle\n";
-	}
 	glfwSetWindowTitle(window, "EscapeTheUAB");
 	glfwGetFramebufferSize(window, &w, &h);
 	OnFramebufferSize(window, w, h);
 
 	return true;
-}
-
-void LoadMenuBackground()
-{
-	menuBackgroundTexture = SOIL_load_OGL_texture(
-		"assets/textures/fonde-menu.png",
-    	SOIL_LOAD_AUTO,
-    	SOIL_CREATE_NEW_ID,
-    	0
-	);
-
-	if (menuBackgroundTexture == 0)
-	{
-    	std::cerr << "Error cargando fondo_menu.png: " << SOIL_last_result() << "\n";
-	}
-	else
-	{
-    	// Opcional: GL_NEAREST mantiene los píxeles nítidos (estilo PS1) al estirarse
-    	glBindTexture(GL_TEXTURE_2D, menuBackgroundTexture);
-   		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
- 	   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	}
 }

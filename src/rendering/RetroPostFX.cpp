@@ -109,6 +109,7 @@ void RetroPostFX::Draw(unsigned int sceneTexture, retro::Size internal, int wind
 	glUniform1f(lugar("uGrain"), settings.grain);
 	glUniform1f(lugar("uVignette"), settings.vignette);
 	glUniform1f(lugar("uGrading"), settings.grading);
+	glUniform1i(lugar("uLampBloom"), settings.lampBloom ? GL_TRUE : GL_FALSE);
 	glBindVertexArray(vao);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
 

@@ -3,6 +3,7 @@
 #include "src/audio/SubtitleManager.h"
 #include "src/rendering/HeldViewModel.h"
 #include "src/rendering/RetroSettings.h"
+#include "src/rendering/AmbientDust.h"
 
 #include <cmath>
 #include <iostream>
@@ -29,7 +30,7 @@ namespace
 			s.bitsPerChannel == 4 && s.dither == retro::DitherMode::Chromatic && s.pattern == retro::Pattern::Bayer8 &&
 			Near(s.ditherStrength, 1.0f) && Near(s.saturation, 0.90f) && Near(s.contrast, 1.12f) &&
 			s.exposureEV == 0.0f && s.grain == 0.0f && Near(s.vignette, 0.10f) && s.grading == 0.0f &&
-			Near(s.fogDensity, 0.040f) && s.nearestTextures && !s.heldViewModel, "official defaults");
+			Near(s.fogDensity, 0.040f) && s.nearestTextures && s.heldViewModel && s.retroHudEnabled, "official graphics and visual defaults");
 		retro::Settings oficial;
 		retro::ApplyPreset(oficial, retro::Preset::PsxClassic);
 		Check(retro::Serialize(oficial) == retro::Serialize(retro::Settings{}), "PSX Classic is the official look");
@@ -85,14 +86,54 @@ namespace
 			"untouched old PSX file adopts the official look and keeps other choices");
 		const retro::Settings psxRetocado = retro::Parse("preset=2\nmodified=1\nvignette=0\nfogDensity=0\n");
 		Check(psxRetocado.vignette == 0.0f && psxRetocado.fogDensity == 0.0f, "tweaked old file is preserved");
-		const retro::Settings vigente = retro::Parse("version=2\npreset=2\nmodified=0\nvignette=0\n");
+		const retro::Settings vigente = retro::Parse("version=3\npreset=2\nmodified=0\nvignette=0\n");
 		Check(vigente.vignette == 0.0f, "current files are read as written");
+		Check(vigente.heldViewModel && vigente.retroHudEnabled,
+			"missing HUD keys in v3 use the enabled defaults");
 		const retro::Settings parcial = retro::Parse("preset=1\n");
 		Check(parcial.internalHeight == 540 && parcial.pattern == retro::Pattern::Bayer4 &&
 			parcial.fogDensity == 0.0f, "missing keys come from the saved preset");
 		Check(retro::Serialize(retro::Parse("")) == retro::Serialize(retro::Settings{}),
 			"new install gets the official look");
-		Check(retro::Serialize(retro::Settings{}).rfind("version=2\n", 0) == 0, "file is versioned");
+		Check(retro::Settings{}.heldViewModel && retro::Settings{}.retroHudEnabled,
+			"viewmodel and retro HUD are enabled for new settings");
+		const retro::Settings legadoV2 = retro::Parse(
+			"version=2\npreset=1\nmodified=1\ninternalHeight=720\nbitsPerChannel=6\nsaturation=0.73\n"
+			"subtitles=0\nheldViewModel=0\nretroHudEnabled=0\n");
+		Check(legadoV2.heldViewModel && legadoV2.retroHudEnabled && legadoV2.preset == retro::Preset::Cinematic &&
+			legadoV2.modified && legadoV2.internalHeight == 720 && legadoV2.bitsPerChannel == 6 &&
+			Near(legadoV2.saturation, 0.73f) && !legadoV2.subtitles,
+			"v2 migrates only HUD defaults and preserves graphics and subtitle choices");
+		const retro::Settings legadoActivado = retro::Parse(
+			"version=2\nheldViewModel=1\nretroHudEnabled=1\npreset=2\nmodified=0\nvignette=0.02\n");
+		Check(legadoActivado.heldViewModel && legadoActivado.retroHudEnabled &&
+			Near(legadoActivado.vignette, 0.02f), "v2 opt-ins and customized graphics remain intact");
+		retro::Settings retroHud = retro::Settings{};
+		retroHud.retroHudEnabled = false; // Elección explícita: HUD clásico.
+		retroHud.heldViewModel = false;
+		const retro::Settings retroHudLeido = retro::Parse(retro::Serialize(retroHud));
+		Check(!retroHudLeido.retroHudEnabled && !retroHudLeido.heldViewModel,
+			"v3 preserves explicit classic HUD and viewmodel choices");
+		retro::Settings subtitulos = retro::Settings{};
+		subtitulos.largeSubtitles = true;
+		Check(retro::Parse(retro::Serialize(subtitulos)).largeSubtitles &&
+			!retro::Parse("version=3\npreset=2\nmodified=0\n").largeSubtitles,
+			"large subtitle preference round trips and defaults to existing size");
+		const std::string defaultsSerialized = retro::Serialize(retro::Settings{});
+		Check(defaultsSerialized.rfind("version=5\n", 0) == 0 &&
+			defaultsSerialized.find("heldViewModel=1\n") != std::string::npos &&
+			defaultsSerialized.find("retroHudEnabled=1\n") != std::string::npos &&
+			defaultsSerialized.find("mouseSensitivity=1\n") != std::string::npos,
+			"new settings persist enabled visual defaults");
+		Check(retro::Settings{}.dustParticles && retro::Parse("version=4\ndustParticles=0\n").dustParticles &&
+			!retro::Parse("version=5\ndustParticles=0\n").dustParticles, "dust migration happens once and opt-out persists");
+		retro::Settings inputPreferences;
+		inputPreferences.mouseSensitivity = 2.25f;
+		inputPreferences.automaticUiScale = false;
+		inputPreferences.manualUiScale = 1.4f;
+		const auto inputRoundTrip = retro::Parse(retro::Serialize(inputPreferences));
+		Check(Near(inputRoundTrip.mouseSensitivity, 2.25f) && !inputRoundTrip.automaticUiScale &&
+			Near(inputRoundTrip.manualUiScale, 1.4f), "mouse sensitivity and manual interface scale persist");
 
 		const retro::Settings roto = retro::Parse(
 			"version=2\npreset=99\nbitsPerChannel=0\ninternalHeight=-5\ncontrast=nan\ngrain=7\nexposureEV=9\nbasura\n=3\n");
@@ -172,7 +213,7 @@ namespace
 		viewmodel::Object objeto{ "hiriti", {}, glm::vec3(1), glm::vec3(-0.1f), glm::vec3(0.1f) };
 		Check(!viewmodel::Build(objeto, view, projection, 1.0f, model), "Hiriti keeps the physical view");
 		objeto.id = "caja";
-		objeto.scale = glm::vec3(5.0f);
+		objeto.scale = glm::vec3(7.0f);
 		Check(!viewmodel::Build(objeto, view, projection, 1.0f, model), "large object keeps the physical view");
 		objeto.scale = glm::vec3(1.0f);
 		objeto.boundsMin = objeto.boundsMax = glm::vec3(0.0f);
@@ -186,24 +227,28 @@ namespace
 		subtitles::Manager manager;
 		std::string error;
 		Check(manager.LoadFile(ESCAPETHEUAB_SOURCE_DIR "/assets/subtitles/hirity.json", error), "catalogue loads");
-		Check(manager.LineCount() == 13, "one line per Hirity recording");
-		Check(!manager.LoadFile("no/existe.json", error) && manager.LineCount() == 13, "missing file keeps catalogue");
-		Check(!manager.LoadJson("{ roto", error) && manager.LineCount() == 13, "invalid JSON keeps catalogue");
+		const auto loadedLines = manager.LineCount();
+		Check(loadedLines == 50, "existing recordings and planned Hirity dialogue load");
+		Check(!manager.LoadFile("no/existe.json", error) && manager.LineCount() == loadedLines, "missing file keeps catalogue");
+		Check(!manager.LoadJson("{ roto", error) && manager.LineCount() == loadedLines, "invalid JSON keeps catalogue");
 		Check(!manager.LoadJson(R"({"lines":[{"audio":"a","text":"b","segments":[{"start":2,"end":1,"text":"c"}]}]})", error),
 			"inverted segment rejected");
 
-		std::set<unsigned int> sonando = { 1, 2 };
+		std::set<unsigned int> sonando = { 1 };
 		float cursor = 0.0f;
 		const auto suena = [&](unsigned int id) { return sonando.count(id) != 0; };
 		const auto posicion = [&](unsigned int) { return cursor; };
 		subtitles::Visible linea;
 		const auto actual = [&](subtitles::Filter f = {}) { return manager.Current(suena, posicion, f, linea); };
 
-		manager.OnPlay("assets\\audio\\hirity\\story\\agarrame.ogg", 1);
+		manager.OnPlay("assets\\audio\\hirity\\story\\holahiritygallego.ogg", 1);
+		cursor = 1.0f; // El primer segmento dura entre 0 y 3 s.
+		Check(actual() && linea.speaker == "Hirity" && !linea.verified, "unverified dialogue can be displayed");
+		Check(!actual({ true, false }), "unverified lines can be hidden");
+		sonando.insert(2);
 		manager.OnPlay("assets/audio/hirity/ambient/cough.ogg", 2);
 		manager.OnPlay("assets/audio/desconocido.ogg", 3);
 		Check(actual() && linea.speaker == "Hirity" && !linea.verified, "dialogue outranks ambient caption");
-		Check(!actual({ true, false }), "unverified lines can be hidden");
 		sonando.erase(1);
 		Check(actual() && linea.text == "[Tos]", "caption shows once dialogue ends");
 		Check(!actual({ false, true }), "captions can be disabled");
@@ -223,11 +268,83 @@ namespace
 		Check(!actual(), "clear drops active lines");
 		manager.OnPlay("assets/audio/hirity/story/holahirity.ogg", 0);
 		Check(!actual(), "failed playback adds nothing");
+
+		const auto noAudio = [](const std::string&) { return 0u; };
+		const auto missing = [](const std::string&) { return false; };
+		const auto stop = [](unsigned int) {};
+		int face = -1;
+		Check(manager.Trigger("intro.phone", noAudio, suena, stop, false, missing), "silent phrase starts facial sequence");
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence starts on normal");
+		manager.Advance(0.75f);
+		Check(manager.DialogueFace(suena, posicion, face) && face == 12, "facial sequence advances without audio");
+		manager.Advance(20.0f);
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence ends on final expression");
+		manager.Advance(0.4f);
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence returns to normal");
+		manager.ResetDialogue();
+		Check(manager.Trigger("interaction.grab", noAudio, suena, stop, false, missing), "missing recording triggers dialogue");
+		Check(actual() && linea.text == "¡Hola! ¿Me llevas de excursión?" && !linea.verified,
+			"missing recording displays its unverified subtitle");
+		Check(actual({true, false}) && linea.recordingPending, "written dialogue remains visible when unverified transcripts are hidden");
+		manager.ResetDialogue();
+		const auto present = [](const std::string&) { return true; };
+		Check(manager.Trigger("interaction.grab", noAudio, suena, stop, false, present), "failed existing recording starts timed fallback");
+		Check(!actual({true, false}), "failed existing recording is not treated as an unwritten recording");
+		manager.ResetDialogue();
+		Check(manager.Trigger("interaction.grab", noAudio, suena, stop, false, missing), "missing recording restarts after reset");
+		Check(!manager.Trigger("ambient.academic_01", noAudio, suena, stop), "lower priority waits for active dialogue");
+		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "tutorial interrupts lower priority dialogue");
+		Check(actual() && linea.text == "Prueba a abrir esa puerta. A ver si tenemos suerte.", "new subtitle replaces old subtitle");
+		manager.Advance(30.0f);
+		Check(!actual(), "silent subtitle expires");
+		Check(!manager.Trigger("tutorial.door", noAudio, suena, stop), "once dialogue cannot repeat");
+		manager.ResetDialoguePrefix("tutorial.");
+		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "tutorial reset permits replay without resetting other dialogue history");
+		manager.ResetDialogue();
+		Check(manager.Trigger("tutorial.door", noAudio, suena, stop), "reset permits dialogue again");
+		manager.ResetDialogue();
+		sonando.clear();
+		unsigned int nextVoice = 10;
+		int stopped = 0;
+		const auto playVoice = [&](const std::string& path) {
+			const auto voice = nextVoice++;
+			sonando.insert(voice);
+			manager.OnPlay(path, voice);
+			return voice;
+		};
+		const auto stopVoice = [&](unsigned int voice) { sonando.erase(voice); ++stopped; };
+		Check(manager.Trigger("damage.short", playVoice, suena, stopVoice), "legacy voice uses dialogue scheduler");
+		Check(manager.Trigger("tutorial.door", playVoice, suena, stopVoice), "higher priority interrupts legacy voice");
+		Check(stopped == 1 && sonando.size() == 1, "interruption leaves one voice active");
+		cursor = 0.1f;
+		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "voiced facial sequence follows its audio cursor");
+		cursor = 0.8f;
+		Check(manager.DialogueFace(suena, posicion, face) && face == 12, "voiced facial sequence follows cursor changes");
+		Check(!manager.Trigger("ambient.cough", playVoice, suena, stopVoice), "ambient cue cannot interrupt tutorial");
+		manager.ResetDialogue(stopVoice);
+		Check(sonando.empty(), "reset stops active voice");
 	}
 }
 
 int main()
 {
+
+	std::array<rendering::DustEmitter, 13> lamps{};
+	for (int i=0;i<13;++i)
+		lamps[i] = {{0.1f*i,0,3},{0,0,-1},{1,0.8f,0.7f},{1,0,0},{0,1,0},{0.5f,0.2f},i+4};
+	const auto empty = rendering::BuildAmbientDust(lamps, 0, {0,0,2}, 96, 2.0f);
+	const auto limited = rendering::BuildAmbientDust(lamps, lamps.size(), {0,0,2}, 96, 2.0f);
+	const auto capped = rendering::BuildAmbientDust(lamps, lamps.size(), {0,0,2}, 9999, 2.0f);
+	const auto moved = rendering::BuildAmbientDust(lamps, lamps.size(), {0,0,2}, 96, 3.0f);
+	Check(empty.count == 0 && limited.count == 96 && capped.count == 256, "dust respects emitter and capacity limits");
+	Check(rendering::BuildAmbientDust(lamps, lamps.size(), {100,0,2}, 96, 2.0f).count == 0, "distant lamps do not emit visible particles");
+	Check(rendering::BuildAmbientDust(lamps, lamps.size(), {0,0,2}, 0, 2.0f).count == 0, "dust can be disabled");
+	for (int i=0;i<limited.count;++i) {
+		const auto& v=limited.particles[i].v;
+		Check(v[2]<3.0f && v[2]>1.0f && v[6]>=0 && v[6]<=0.42f && v[7]>=1.7f && v[7]<3.0f,
+			"small subtle dust below the lamps");
+	}
+	Check(!Near(limited.particles[0].v[2],moved.particles[0].v[2]), "particles float over time");
 	TestSettings();
 	TestDithering();
 	TestViewModel();

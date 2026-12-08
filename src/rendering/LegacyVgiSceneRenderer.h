@@ -57,13 +57,21 @@ struct SceneRenderContext
 	const bool& labLampsEnabled;
 	LLUM (&llumGL)[NUM_MAX_LLUMS];
 	bool showHeldViewModel;
+	bool desktopFlashlightShadows;
 	float fogDensity;
-	const bool& showPhone;
+	float sanityInsanity;   // 0..1, deformacion y pixelacion por baja cordura (0 = sin efecto)
+	float sanityTime;       // segundos, solo para animar el glitch
+	bool showPhone;
+	bool introPhoneOnDesk;
+	glm::mat4 introPhoneWorldMatrix;
 	COBJModel* const& phoneOBJ;
 	const float& phoneScale;
 
 	// Scene and live runtime state
 	const std::vector<SceneObject>& sceneObjects;
+	int hirityFaceVariant;
+	float hirityGazeWeight;
+	glm::quat hirityGazeRotation;
 	const std::unordered_map<std::string, std::unique_ptr<COBJModel>>& roomModels;
 	const editor::SceneEditor& sceneEditor;
 	const std::unique_ptr<physics::PhysicsScene>& physicsScene;
@@ -79,15 +87,20 @@ struct SceneRenderContext
 
 	// Services provided by the application
 	void (*beginGpuQuery)();
-	void (*updatePhongOccluders)();
+	void (*updatePhongOccluders)(bool useFlashlightFallback);
 	bool (*fpsModeActive)();
 	bool (*leftControllerWorldMatrix)(glm::mat4&);
 	glm::mat4 (*currentPhoneLocalMatrix)();
 	void (*updatePhoneFlashlight)(const glm::mat4&);
 	void (*uploadPhoneFlashlight)();
 	GLuint (*materialTexture)(const SceneMaterial&);
+	GLuint (*materialNormalTexture)(const SceneMaterial&);
 	void (*drawVrControllerRay)();
 	void (*endGpuQuery)();
+	void (*drawWorldDust)();
+	float defeatEndingTime = -1.0f; // isolated camera-space apparition, desktop only
 };
 
 void RenderLegacyVgiScene(const SceneRenderContext& ctx);
+
+void ReleaseFlashlightShadow(); // before the GL context is destroyed

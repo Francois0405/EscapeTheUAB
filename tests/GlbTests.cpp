@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 
 namespace fs = std::filesystem;
@@ -254,15 +255,25 @@ namespace
 		GlbModel modelo;
 		std::string error;
 		comprobar(LoadGlbModel(ruta, modelo, error), "Puerta_Lab.glb carga");
+		std::size_t primitivasTexturizadas = 0;
+		for (const GlbMesh& malla : modelo.mallas) for (const GlbPrimitive& primitiva : malla.primitivas) {
+			if (primitiva.baseColorImageIndex >= 0) ++primitivasTexturizadas;
+			comprobar(primitiva.texcoords.size() == primitiva.posiciones.size(),
+				"cada superficie de puerta conserva UV por vértice");
+		}
+		comprobar(primitivasTexturizadas == 4 && modelo.imagenes.size() == 3 &&
+			modelo.imagenes[0].bytes.size() > 0 && modelo.imagenes[1].bytes.size() > 0 && modelo.imagenes[2].bytes.size() > 0,
+			"hoja, marco y tiradores cargan mapas de color incrustados");
 		if (modelo.animaciones.empty()) return;
 		comprobar(casi(modelo.animaciones[0].duracion, 3.5208f, 0.02f), "la animacion suavizada se reduce de 7.04 a 3.52 segundos");
 		const int marco = FindNodeByName(modelo, "DoorFrame");
 		const int hoja = FindNodeByName(modelo, "Door");
 		if (marco < 0 || hoja < 0) return;
-		const auto& colorMarco = modelo.mallas[modelo.nodos[marco].meshIndex].primitivas[0].colorBase;
-		const auto& colorHoja = modelo.mallas[modelo.nodos[hoja].meshIndex].primitivas[0].colorBase;
-		comprobar(colorMarco.r < colorHoja.r && colorHoja.r < 0.3f,
-			"marco oscuro y hoja de metal grafito reciben factores de material distintos");
+		const auto& primitivaMarco = modelo.mallas[modelo.nodos[marco].meshIndex].primitivas[0];
+		const auto& primitivaHoja = modelo.mallas[modelo.nodos[hoja].meshIndex].primitivas[0];
+		comprobar(primitivaMarco.baseColorImageIndex == 2 && primitivaHoja.baseColorImageIndex == 0 &&
+			primitivaMarco.colorBase.r > 0.7f && primitivaHoja.colorBase.r > 0.7f,
+			"marco industrial y hoja laminada usan materiales distintos y factores base neutros");
 	}
 
 	// ----------------------------------------------------------------------
@@ -328,6 +339,58 @@ namespace
 
 		std::ofstream salida(ruta, std::ios::binary);
 		salida.write(reinterpret_cast<const char*>(archivo.data()), static_cast<std::streamsize>(archivo.size()));
+	}
+
+	void EscribirGlbTexturizado(const fs::path& ruta)
+	{
+		std::vector<unsigned char> binario;
+		for (float f : {0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f, 0.f}) AgregarBytes(binario, f);
+		for (float f : {0.f, 0.f, 1.f, 0.f, 0.f, 1.f}) AgregarBytes(binario, f);
+		for (unsigned short i : {0, 1, 2}) AgregarBytes(binario, i);
+		RellenarHastaMultiploDe4(binario, 0);
+		const unsigned char embeddedImage[]{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
+		binario.insert(binario.end(), std::begin(embeddedImage), std::end(embeddedImage));
+		const std::string json =
+			R"({"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],)"
+			R"("meshes":[{"primitives":[{"attributes":{"POSITION":0,"TEXCOORD_0":1},"indices":2,"material":0}]}],)"
+			R"("materials":[{"pbrMetallicRoughness":{"baseColorFactor":[0.5,0.6,0.7,1],"baseColorTexture":{"index":0}}}],)"
+			R"("textures":[{"source":0}],"images":[{"bufferView":3,"mimeType":"image/png"}],)"
+			R"("buffers":[{"byteLength":76}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},)"
+			R"({"buffer":0,"byteOffset":36,"byteLength":24},{"buffer":0,"byteOffset":60,"byteLength":6},)"
+			R"({"buffer":0,"byteOffset":68,"byteLength":8}],"accessors":[)"
+			R"({"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"},)"
+			R"({"bufferView":1,"componentType":5126,"count":3,"type":"VEC2"},)"
+			R"({"bufferView":2,"componentType":5123,"count":3,"type":"SCALAR"}]})";
+		std::vector<unsigned char> chunkJson(json.begin(), json.end());
+		RellenarHastaMultiploDe4(chunkJson, ' ');
+		std::vector<unsigned char> archivo;
+		AgregarBytes(archivo, std::uint32_t(0x46546C67));
+		AgregarBytes(archivo, std::uint32_t(2));
+		AgregarBytes(archivo, std::uint32_t(12 + 8 + chunkJson.size() + 8 + binario.size()));
+		AgregarBytes(archivo, std::uint32_t(chunkJson.size()));
+		AgregarBytes(archivo, std::uint32_t(0x4E4F534A));
+		archivo.insert(archivo.end(), chunkJson.begin(), chunkJson.end());
+		AgregarBytes(archivo, std::uint32_t(binario.size()));
+		AgregarBytes(archivo, std::uint32_t(0x004E4942));
+		archivo.insert(archivo.end(), binario.begin(), binario.end());
+		std::ofstream salida(ruta, std::ios::binary);
+		salida.write(reinterpret_cast<const char*>(archivo.data()), static_cast<std::streamsize>(archivo.size()));
+	}
+
+	void ProbarGlbTexturizado(const fs::path& carpeta)
+	{
+		const fs::path ruta = carpeta / "texturizado.glb";
+		EscribirGlbTexturizado(ruta);
+		GlbModel modelo;
+		std::string error;
+		comprobar(LoadGlbModel(ruta, modelo, error), "GLB con UV e imagen embebida carga");
+		if (modelo.mallas.empty() || modelo.mallas[0].primitivas.empty()) return;
+		const GlbPrimitive& primitive = modelo.mallas[0].primitivas[0];
+		comprobar(primitive.texcoords.size() == 3 && primitive.texcoords[1] == glm::vec2(1.0f, 0.0f),
+			"GLB conserva UV TEXCOORD_0");
+		comprobar(primitive.baseColorImageIndex == 0 && modelo.imagenes.size() == 1 && modelo.imagenes[0].bytes.size() == 8,
+			"GLB conserva la imagen embebida enlazada por el material baseColor");
+		comprobar(primitive.colorBase == glm::vec4(0.5f, 0.6f, 0.7f, 1.0f), "GLB conserva el factor de color base texturizado");
 	}
 
 	void ProbarGlbInventado(const fs::path& carpeta)
@@ -681,11 +744,14 @@ int main()
 
 	ProbarPuertaReal(fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets" / "animations" / "Puerta.glb");
 	ProbarPuertaLaboratorio(fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets" / "animations" / "Puerta_Lab.glb");
+	for (const char* puerta : {"Puerta_laboratorio_original.glb", "Puerta_pasillo_original.glb", "Puerta_servicio_original.glb"})
+		ProbarPuertaLaboratorio(fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets" / "animations" / puerta);
 
 	const auto unico = std::chrono::steady_clock::now().time_since_epoch().count();
 	const fs::path carpeta = fs::temp_directory_path() / ("EscapeTheUAB-GlbTests-" + std::to_string(unico));
 	fs::create_directories(carpeta);
 	ProbarGlbInventado(carpeta);
+	ProbarGlbTexturizado(carpeta);
 	ProbarObjetosAnimados(fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets" / "animations" / "Puerta.glb", carpeta);
 	{
 		const fs::path puerta = fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets" / "animations" / "Puerta.glb";

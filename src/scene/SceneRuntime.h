@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <array>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -32,6 +33,8 @@ namespace scene::runtime
 		// Contenido de la habitacion activa
 		std::vector<SceneObject>& sceneObjects;
 		std::unordered_map<std::string, std::unique_ptr<COBJModel>>& objModels;	// compartidos entre instancias
+		std::filesystem::path& hirityFacesDirectory;
+		std::array<bool, 13>& hirityFaceLoadAttempted;
 		std::unordered_map<std::string, unsigned int>& materialTextures;			// nombres de textura OpenGL
 		std::vector<SceneAnimatedObject>& animatedData;
 		glb::AnimatedScene& animatedObjects;
@@ -78,5 +81,6 @@ namespace scene::runtime
 	bool RebuildPhysicsAfterEdit(const SceneRuntimeContext& context, std::string& error, bool physicsAuthority);
 	bool LoadModelForEditor(const SceneRuntimeContext& context, const std::filesystem::path& path,
 		std::string& loadedModel, std::string& error);
+	bool EnsureHirityFaceModelLoaded(const SceneRuntimeContext& context, int variant);
 	void ReleaseAnimatedObjects(const SceneRuntimeContext& context);
 }

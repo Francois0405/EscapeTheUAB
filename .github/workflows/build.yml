@@ -1,11 +1,7 @@
-# Multiplatform build: Windows x64, macOS arm64 and Meta Quest (Android arm64 APK).
-#
-# - Runs on pushes to master and to experimental/** (the test channel for Quest APKs), on pull requests,
-#   and on demand.
-# - Produces workflow ARTIFACTS only. Nothing is published: the `publish` job below needs a manual
-#   workflow_dispatch with `publish: true` AND approval of the protected `release` environment.
-# - Provenance: every artifact name carries the game version and the commit; manifest.json records the
-#   SHA-256 of each package (tools/release_manifest.py), which the in-game update check verifies.
+# Compile/test Windows, macOS ARM64 and Android ARM64 on every supported ref.
+# Runner families are explicit: see docs/BUILD.md when an image is retired.
+# Packages are only uploaded after the asset rights review; publishing also
+# requires an explicit dispatch and the protected release environment.
 name: build
 
 on:
@@ -20,46 +16,102 @@ on:
         options: [experimental, stable]
         default: experimental
       publish:
-        description: "Publish to GitHub Pages (requires approval of the release environment)"
+        description: "Publish to GitHub Pages (requires asset clearance and release approval)"
         type: boolean
         default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'ci' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 env:
-  VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/.vcpkg-cache,readwrite"
+  VCPKG_ROOT: "${{ github.workspace }}/build/ci-vcpkg"
+  VCPKG_BINARY_SOURCES: "clear;files,${{ github.workspace }}/build/ci-cache/vcpkg,readwrite"
+  VCPKG_DISABLE_METRICS: "1"
 
 jobs:
   version:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       name: ${{ steps.v.outputs.name }}
       commit: ${{ steps.v.outputs.commit }}
+      vcpkg_baseline: ${{ steps.v.outputs.vcpkg_baseline }}
+      sdk_packages: ${{ steps.v.outputs.sdk_packages }}
+      ndk_version: ${{ steps.v.outputs.ndk_version }}
     steps:
-      - uses: actions/checkout@v4
-      - id: v
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Validate manifest and toolchain pins
+        id: v
+        run: python tools/ci_config.py
+      - name: Run Python regression tests
         run: |
-          python3 tools/build.py version | awk '{print "name="$1"\ncommit="$2}' >> "$GITHUB_OUTPUT"
+          python -m unittest discover -s tests -p 'test_*.py'
+          python tools/quest.py --self-test
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Lint GitHub Actions
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.11
+          "$(go env GOPATH)/bin/actionlint" -color -shellcheck=
 
   windows:
     needs: version
-    runs-on: windows-latest
+    # This is the Windows runner that passed 40/40 tests on the previous master.
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          path: .vcpkg-cache
-          key: vcpkg-windows-${{ hashFiles('vcpkg.json') }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: microsoft/vcpkg
+          ref: ${{ needs.version.outputs.vcpkg_baseline }}
+          path: build/ci-vcpkg
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/ci-cache/vcpkg
+          key: vcpkg-v2-windows-2025-vs2026-x64-${{ hashFiles('vcpkg.json') }}
+      - name: Bootstrap pinned vcpkg
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/ci-cache/vcpkg | Out-Null
+          & "$env:VCPKG_ROOT/bootstrap-vcpkg.bat" -disableMetrics
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:VCPKG_ROOT/vcpkg.exe" version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Release and run CTest
         shell: pwsh
         run: python tools/build.py windows --release --test
       - name: Package
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
         shell: pwsh
+        env:
+          PACKAGE_NAME: EscapeTheUAB-windows-${{ needs.version.outputs.name }}-${{ needs.version.outputs.commit }}.zip
         run: |
           New-Item -ItemType Directory -Force build/dist | Out-Null
-          Compress-Archive -Path build/windows-release/bin/* -DestinationPath "build/dist/EscapeTheUAB-windows-${{ needs.version.outputs.name }}-${{ needs.version.outputs.commit }}.zip"
-      - uses: actions/upload-artifact@v4
+          Compress-Archive -Path build/windows-release/bin/* -DestinationPath "build/dist/$env:PACKAGE_NAME"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
         with:
           name: windows-x64
           path: build/dist/*.zip
@@ -67,24 +119,46 @@ jobs:
 
   macos:
     needs: version
-    runs-on: macos-14   # Apple silicon
+    runs-on: macos-15 # Standard Apple silicon, not the retired macos-14.
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          path: .vcpkg-cache
-          key: vcpkg-macos-${{ hashFiles('vcpkg.json') }}
-      - name: Install build tools
-        run: brew install cmake ninja
-      - name: Build Release and run CTest
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: microsoft/vcpkg
+          ref: ${{ needs.version.outputs.vcpkg_baseline }}
+          path: build/ci-vcpkg
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/ci-cache/vcpkg
+          key: vcpkg-v2-macos-15-arm64-${{ hashFiles('vcpkg.json') }}
+      - name: Check runner and bootstrap pinned vcpkg
         run: |
-          export VCPKG_ROOT="$VCPKG_INSTALLATION_ROOT"
-          python3 tools/build.py macos --release --test
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          cmake --version
+          ninja --version
+          mkdir -p build/ci-cache/vcpkg
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          "$VCPKG_ROOT/vcpkg" version
+      - name: Build Release and run CTest
+        run: python tools/build.py macos --release --test
       - name: Package
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
+        env:
+          PACKAGE_NAME: EscapeTheUAB-macos-${{ needs.version.outputs.name }}-${{ needs.version.outputs.commit }}.zip
         run: |
           mkdir -p build/dist
-          ditto -c -k --keepParent build/macos-release/bin "build/dist/EscapeTheUAB-macos-${{ needs.version.outputs.name }}-${{ needs.version.outputs.commit }}.zip"
-      - uses: actions/upload-artifact@v4
+          ditto -c -k --keepParent build/macos-release/bin "build/dist/$PACKAGE_NAME"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
         with:
           name: macos-arm64
           path: build/dist/*.zip
@@ -92,72 +166,115 @@ jobs:
 
   quest:
     needs: version
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
-      - name: Install the pinned SDK/NDK/CMake (same versions as docs/quest/ANDROID_TOOLCHAIN.md)
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.3.13750724" "cmake;3.30.5"
-      - uses: actions/cache@v4
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Install current Android command-line tools and project SDK pins
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
-          path: |
-            .vcpkg-cache
-            ~/.gradle/caches
-          key: quest-${{ hashFiles('vcpkg.json', 'android/**/*.gradle') }}
-      - name: Build APK (Release-optimised native code, debug-signed)
+          # Includes platform-tools; never the removed legacy "tools" package.
+          packages: ${{ needs.version.outputs.sdk_packages }}
+      - name: Select pinned NDK for Gradle and vcpkg
         env:
-          VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+          NDK_VERSION: ${{ needs.version.outputs.ndk_version }}
         run: |
-          git clone --depth 1 https://github.com/microsoft/vcpkg "$VCPKG_ROOT"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK missing}}"
+          ndk="$sdk/ndk/$NDK_VERSION"
+          test -f "$ndk/build/cmake/android.toolchain.cmake"
+          for entry in "ANDROID_HOME=$sdk" "ANDROID_SDK_ROOT=$sdk" "ANDROID_NDK_HOME=$ndk" "ANDROID_NDK_ROOT=$ndk"; do
+            echo "$entry" >> "$GITHUB_ENV"
+          done
+          java -version
+          sdkmanager --version
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: microsoft/vcpkg
+          ref: ${{ needs.version.outputs.vcpkg_baseline }}
+          path: build/ci-vcpkg
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: build/ci-cache/vcpkg
+          key: vcpkg-v2-ubuntu-24.04-android-arm64-${{ needs.version.outputs.ndk_version }}-${{ hashFiles('vcpkg.json') }}
+      - name: Bootstrap pinned vcpkg and diagnose Quest toolchain
+        run: |
+          mkdir -p build/ci-cache/vcpkg
           "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
-          python3 tools/build.py quest --test
-      - uses: actions/upload-artifact@v4
+          "$VCPKG_ROOT/vcpkg" version
+          python tools/quest.py --doctor
+      - name: Build Quest APK and verify assets and native library
+        run: python tools/build.py quest --test
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
         with:
           name: quest-arm64-apk
           path: build/dist/*.apk
           if-no-files-found: error
 
   manifest:
-    needs: [version, windows, macos, quest]
-    runs-on: ubuntu-latest
+    if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
+    needs: [version, lint, windows, macos, quest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           path: artifacts
-      - name: Build manifest.json (hashes computed from the artifacts)
+      - name: Build manifest.json (hashes computed from artifacts)
+        env:
+          CHANNEL: ${{ inputs.channel || (github.ref == 'refs/heads/master' && 'stable' || 'experimental') }}
+          VERSION: ${{ needs.version.outputs.name }}
+          COMMIT: ${{ needs.version.outputs.commit }}
         run: |
-          channel="${{ inputs.channel || (github.ref == 'refs/heads/master' && 'stable' || 'experimental') }}"
-          python3 tools/release_manifest.py --channel "$channel" \
-            --version "${{ needs.version.outputs.name }}" --commit "${{ needs.version.outputs.commit }}" \
+          python tools/release_manifest.py --channel "$CHANNEL" \
+            --version "$VERSION" --commit "$COMMIT" \
             --artifact windows-x64="$(ls artifacts/windows-x64/*.zip)" \
             --artifact macos-arm64="$(ls artifacts/macos-arm64/*.zip)" \
             --artifact quest-arm64="$(ls artifacts/quest-arm64-apk/*.apk)" \
             --out manifest.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: manifest
           path: manifest.json
+          if-no-files-found: error
 
   publish:
-    # Never runs automatically. Requires: manual dispatch with publish=true + reviewers approving `release`.
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+    # Only from master after explicit dispatch and protected environment approval.
+    if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish }}
     needs: manifest
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     environment: release
     permissions:
       contents: read
       pages: write
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           path: site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: site
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

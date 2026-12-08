@@ -1,4 +1,6 @@
 #include "src/gameplay/interaction/InteractionRuntime.h"
+#include "src/gameplay/interaction/InteractionQueries.h"
+#include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 
 #include <algorithm>
 
@@ -15,35 +17,28 @@ namespace game::interaction
 
 	InteractionTarget FindInteractionTarget(const InteractionContext& context)
 	{
-		auto& physicsScene = context.physicsScene;
-		auto& physicsWorld = context.physicsWorld;
-		auto& animatedObjects = context.animatedObjects;
-
 		if (PlayerHasGrab(context)) return {};
 
 		glm::vec3 origen, direccion;
 		context.lookRay(origen, direccion);
-		const float alcance = std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION);
-		float distancia = std::numeric_limits<float>::infinity();
-		const physics::IdCuerpo cuerpoMirado = physicsWorld.BodyAtRayEnd(origen, direccion, alcance, &distancia);
-		if (cuerpoMirado == physics::CuerpoInvalido) return {};
-
-		const int indiceDinamico = physicsScene->DynamicObjectOfBody(cuerpoMirado);
-		if (indiceDinamico >= 0)
-			return { InteractionAction::PickUp, indiceDinamico, nullptr, distancia, "[E] Coger" };
-
-		const int indiceAnimado = physicsScene->AnimatedObjectOfBody(cuerpoMirado);
-		if (indiceAnimado < 0 || indiceAnimado >= static_cast<int>(animatedObjects.objetos.size()))
-			return {};
-
-		glb::AnimatedObject* puerta = glb::FindInteractableObject(animatedObjects, origen, direccion);
-		if (puerta == nullptr || puerta != &animatedObjects.objetos[indiceAnimado])
-			return {};
+		const WorldTarget target = FindWorldTarget(context.sceneObjects, *context.physicsScene,
+			context.physicsWorld, context.animatedObjects, origen, direccion);
+		if (target.kind == WorldTargetKind::DynamicObject) {
+			const auto& id = context.sceneObjects[target.objectIndex].id;
+			const char* prompt = "[E] Coger";
+			if (game::puzzle::IsKey(id)) prompt = "[E] Recoger llave";
+			else if (id.rfind("obj_pieza", 0) == 0)
+				prompt = context.slidingPuzzle && context.slidingPuzzle->puedeMoverObjeto(target.objectIndex)
+					? "[E] Mover pieza" : "Solo piezas junto al hueco";
+			return { InteractionAction::PickUp, target.objectIndex, nullptr, target.distance, prompt };
+		}
+		if (target.kind != WorldTargetKind::AnimatedObject || target.animatedObject == nullptr) return {};
 
 		const InteractionAction accion =
-			(puerta->estado == glb::DoorState::Closed || puerta->estado == glb::DoorState::Closing)
+			(target.animatedObject->estado == glb::DoorState::Closed || target.animatedObject->estado == glb::DoorState::Closing)
 			? InteractionAction::Open : InteractionAction::Close;
-		return { accion, -1, puerta, distancia, accion == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar" };
+		return { accion, -1, target.animatedObject, target.distance,
+			accion == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar" };
 	}
 
 	void UpdateInteractionTarget(const InteractionContext& context, bool allowed)
@@ -75,9 +70,15 @@ namespace game::interaction
 
 		if (objetivo.indiceDinamico >= 0 && objetivo.indiceDinamico < static_cast<int>(sceneObjects.size())) {
 			const std::string& id = sceneObjects[objetivo.indiceDinamico].id;
+			if (game::puzzle::IsKey(id)) {
+				if (!networkGame.IsActive() && context.slidingPuzzle &&
+					context.slidingPuzzle->recogerLlave(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
+					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
+				return;
+			}
 			if (id.rfind("obj_pieza", 0) == 0) {
-				if (context.slidingPuzzle) 
-					context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico);
+				if (context.slidingPuzzle && context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico, !networkGame.IsActive()) && context.onConfirmedTutorialEvent)
+					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleMove);
 				return;
 			}
 		}
@@ -117,6 +118,7 @@ namespace game::interaction
 				context.onHiritiGrabbed();
 			if (agarrado)
 			{
+				if (context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::Grab);
 				glm::vec3 position(0.0f);
 				physicsScene->DynamicObjectPosition(objetivo.indiceDinamico, position);
 				const net::PeerId peer = networkGame.IsActive() ? networkGame.LocalPeerId() : net::kUnassignedPeerId;
@@ -132,6 +134,8 @@ namespace game::interaction
 			size_t indicePuerta = 0;
 			if (networkDoors && networkDoors->IndexOf(objetivo.objetoAnimado, indicePuerta) && networkGame.InterceptDoor(indicePuerta)) return;
 			glb::ToggleDoor(*objetivo.objetoAnimado);
+			if (objetivo.accion == InteractionAction::Open && context.onConfirmedTutorialEvent)
+				context.onConfirmedTutorialEvent(game::tutorial::Event::OpenDoor);
 		}
 	}
 
@@ -195,6 +199,7 @@ namespace game::interaction
 				? netgame::HashId(sceneObjects[indice].id) : 0;
 			if (physicsScene->ThrowGrab(speed))
 			{
+				if (context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::Throw);
 				if (networkGame.IsActive() && networkGame.IsHosting() && id != 0)
 					networkGame.SetDynamicOwner(id, netgame::kSinDueno);
 				if (indice >= 0 && indice < static_cast<int>(sceneObjects.size()) && sceneObjects[indice].id == "hiriti")

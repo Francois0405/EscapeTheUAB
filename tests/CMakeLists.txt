@@ -89,8 +89,15 @@ add_executable(EditorGizmoInteractionTests
 	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
 	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
 )
-target_include_directories(EditorGizmoInteractionTests PRIVATE
-	${PROJECT_SOURCE_DIR}
+entornvgi_vendor_imgui_warnings(
+	${PROJECT_SOURCE_DIR}/third_party/imguizmo/ImGuizmo.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+target_include_directories(EditorGizmoInteractionTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(EditorGizmoInteractionTests SYSTEM PRIVATE
 	${PROJECT_SOURCE_DIR}/third_party/imguizmo
 	${PROJECT_SOURCE_DIR}/third_party/imgui
 )
@@ -134,6 +141,103 @@ target_compile_features(PhysicsTests PRIVATE cxx_std_20)
 
 add_test(NAME PhysicsTests COMMAND PhysicsTests)
 
+add_executable(InteractionQueriesTests
+	InteractionQueriesTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+)
+target_include_directories(InteractionQueriesTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(InteractionQueriesTests PRIVATE cxx_std_20)
+target_link_libraries(InteractionQueriesTests PRIVATE EntornVGI_physics)
+add_test(NAME InteractionQueriesTests COMMAND InteractionQueriesTests)
+
+add_executable(SharedInteractionRuntimeTests
+	SharedInteractionRuntimeTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
+)
+target_include_directories(SharedInteractionRuntimeTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(SharedInteractionRuntimeTests PRIVATE GLM_ENABLE_EXPERIMENTAL)
+target_compile_features(SharedInteractionRuntimeTests PRIVATE cxx_std_20)
+target_link_libraries(SharedInteractionRuntimeTests PRIVATE EntornVGI_physics EntornVGI_network_game)
+add_test(NAME SharedInteractionRuntimeTests COMMAND SharedInteractionRuntimeTests)
+
+add_executable(DemoRunTests DemoRunTests.cpp ${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp)
+target_include_directories(DemoRunTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(DemoRunTests PRIVATE cxx_std_20)
+add_test(NAME DemoRunTests COMMAND DemoRunTests)
+
+# Result UI is tested with the pinned ImGui implementation but no GL or GLFW.
+add_executable(RunResultScreenTests
+    RunResultScreenTests.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+entornvgi_vendor_imgui_warnings(
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+    ${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+target_include_directories(RunResultScreenTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(RunResultScreenTests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/imgui)
+target_compile_features(RunResultScreenTests PRIVATE cxx_std_20)
+if(TARGET glm::glm)
+    target_link_libraries(RunResultScreenTests PRIVATE glm::glm)
+endif()
+add_test(NAME RunResultScreenTests COMMAND RunResultScreenTests)
+
+
+add_executable(SceneDoorsTests
+	SceneDoorsTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+)
+target_include_directories(SceneDoorsTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(SceneDoorsTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(SceneDoorsTests PRIVATE cxx_std_20)
+target_link_libraries(SceneDoorsTests PRIVATE EntornVGI_physics)
+add_test(NAME SceneDoorsTests COMMAND SceneDoorsTests)
+
+add_executable(TeleportTests
+	TeleportTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+)
+target_include_directories(TeleportTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(TeleportTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(TeleportTests PRIVATE cxx_std_20)
+target_link_libraries(TeleportTests PRIVATE EntornVGI_physics)
+add_test(NAME TeleportTests COMMAND TeleportTests)
+
+add_executable(VrMenuTests VrMenuTests.cpp)
+target_include_directories(VrMenuTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(VrMenuTests PRIVATE cxx_std_20)
+add_test(NAME VrMenuTests COMMAND VrMenuTests)
+
+add_executable(VrWatchTests VrWatchTests.cpp)
+target_include_directories(VrWatchTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(VrWatchTests PRIVATE cxx_std_20)
+if(TARGET glm::glm)
+	target_link_libraries(VrWatchTests PRIVATE glm::glm)
+else()
+	target_link_libraries(VrWatchTests PRIVATE glm)
+endif()
+add_test(NAME VrWatchTests COMMAND VrWatchTests)
+
+add_executable(UpdateCheckTests UpdateCheckTests.cpp)
+target_include_directories(UpdateCheckTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(UpdateCheckTests PRIVATE cxx_std_20)
+add_test(NAME UpdateCheckTests COMMAND UpdateCheckTests)
+
+add_executable(SharedRenderingTests SharedRenderingTests.cpp)
+target_include_directories(SharedRenderingTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(SharedRenderingTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(SharedRenderingTests PRIVATE cxx_std_20)
+target_link_libraries(SharedRenderingTests PRIVATE EntornVGI_physics)
+add_test(NAME SharedRenderingTests COMMAND SharedRenderingTests)
+
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(GLEW REQUIRED)
@@ -149,9 +253,16 @@ else()
 	set(TEST_GLEW_TARGET unofficial::glew::glew)
 endif()
 
+# Quest OBJ parsing tests are CPU-only and do not require a visor or GLES.
+add_executable(QuestObjParsingTests QuestObjParsingTests.cpp)
+target_include_directories(QuestObjParsingTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(QuestObjParsingTests PRIVATE cxx_std_20)
+add_test(NAME QuestObjParsingTests COMMAND QuestObjParsingTests)
+
 add_executable(ObjLoaderTests
 	ObjLoaderTests.cpp
 	${PROJECT_SOURCE_DIR}/src/scene/objLoader.cpp
+	${PROJECT_SOURCE_DIR}/src/scene/HirityFaceModelLoader.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/ObjMeshOptimization.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/GlbDrawing.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/glut_geometry.cpp
@@ -167,6 +278,7 @@ target_include_directories(ObjLoaderTests PRIVATE
 )
 target_compile_definitions(ObjLoaderTests PRIVATE
 	GLM_ENABLE_EXPERIMENTAL
+	ENTORNVGI_LOAD_DIAGNOSTICS=1
 	ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}"
 )
 target_link_libraries(ObjLoaderTests PRIVATE
@@ -258,6 +370,12 @@ target_include_directories(MovimientoFPSTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(MovimientoFPSTests PRIVATE cxx_std_20)
 add_test(NAME MovimientoFPSTests COMMAND MovimientoFPSTests)
 
+# Sanity degradation, bounded camera shake and timed visual events (without a window or OpenGL).
+add_executable(SanityTests SanityTests.cpp)
+target_include_directories(SanityTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(SanityTests PRIVATE cxx_std_20)
+add_test(NAME SanityTests COMMAND SanityTests)
+
 # Formula de escala logica y DPI de la interfaz, sin ventana ni contexto OpenGL.
 add_executable(EscalaUITests EscalaUITests.cpp)
 target_include_directories(EscalaUITests PRIVATE ${PROJECT_SOURCE_DIR})
@@ -293,7 +411,7 @@ add_executable(AudioDecoderTests
 	AudioDecoderTests.cpp
 	"${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}"
 )
-target_include_directories(AudioDecoderTests PRIVATE
+target_include_directories(AudioDecoderTests SYSTEM PRIVATE
 	"${ENTORNVGI_STB_INCLUDE_DIR}"
 	"${PROJECT_SOURCE_DIR}/third_party/stb_compat"
 	"${PROJECT_SOURCE_DIR}/third_party/miniaudio"
@@ -375,10 +493,12 @@ add_test(NAME RetroTests COMMAND RetroTests)
 add_executable(AudioPlaybackTests
 	AudioPlaybackTests.cpp
 	${PROJECT_SOURCE_DIR}/src/audio/AudioManager.cpp
+	${PROJECT_SOURCE_DIR}/src/audio/SubtitleManager.cpp
 	"${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}"
 )
-target_include_directories(AudioPlaybackTests PRIVATE
-	${PROJECT_SOURCE_DIR}
+target_include_directories(AudioPlaybackTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(AudioPlaybackTests SYSTEM PRIVATE
+	${PROJECT_SOURCE_DIR}/third_party
 	"${ENTORNVGI_STB_INCLUDE_DIR}"
 	"${PROJECT_SOURCE_DIR}/third_party/stb_compat"
 	"${PROJECT_SOURCE_DIR}/third_party/miniaudio"
@@ -395,5 +515,31 @@ endif()
 if(WIN32)
 	target_compile_definitions(AudioPlaybackTests PRIVATE NOMINMAX)
 endif()
+target_link_libraries(AudioPlaybackTests PRIVATE EntornVGI_animated_glb)
 target_compile_features(AudioPlaybackTests PRIVATE cxx_std_20)
 add_test(NAME AudioPlaybackTests COMMAND AudioPlaybackTests)
+
+# F9 cycles the FPS overlay through its three user-selectable modes.
+add_executable(FpsOverlayTests
+	FpsOverlayTests.cpp
+	${PROJECT_SOURCE_DIR}/src/platform/SystemUsageMetrics.cpp
+)
+target_include_directories(FpsOverlayTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(FpsOverlayTests PRIVATE cxx_std_20)
+target_link_libraries(FpsOverlayTests PRIVATE ${CMAKE_DL_LIBS})
+if(WIN32)
+	target_compile_definitions(FpsOverlayTests PRIVATE NOMINMAX)
+endif()
+add_test(NAME FpsOverlayTests COMMAND FpsOverlayTests)
+
+# Classroom introduction logic is platform independent and needs no renderer.
+add_executable(IntroSequenceTests IntroSequenceTests.cpp)
+target_include_directories(IntroSequenceTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(IntroSequenceTests PRIVATE cxx_std_20)
+add_test(NAME IntroSequenceTests COMMAND IntroSequenceTests)
+
+add_executable(StudioTests StudioTests.cpp)
+target_include_directories(StudioTests PRIVATE ${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/third_party)
+target_compile_features(StudioTests PRIVATE cxx_std_20)
+target_link_libraries(StudioTests PRIVATE EntornVGI_animated_glb)
+add_test(NAME StudioTests COMMAND StudioTests)

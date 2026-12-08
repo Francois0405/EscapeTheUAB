@@ -9,12 +9,16 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import unittest
 import zipfile
 from unittest.mock import Mock, patch
+
+if __package__:
+    from .quest_environment import QuestEnvironmentError, configure, find_adb
+else:
+    from quest_environment import QuestEnvironmentError, configure, find_adb
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,16 +42,9 @@ def run(command: list[str], *, capture: bool = False, check: bool = True):
 
 
 def adb_path() -> str:
-    value = shutil.which("adb")
-    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
-    if not sdk and os.environ.get("ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT"):
-        sdk = str(Path(os.environ["ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT"]) / "android-sdk")
-    if not value and sdk:
-        candidate = Path(sdk) / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
-        if candidate.is_file():
-            value = str(candidate)
+    value = find_adb(ROOT, Path.home(), os.environ, sys.platform)
     if not value:
-        raise QuestError("adb was not found. Install Android platform-tools yourself and add adb to PATH.")
+        raise QuestError("adb was not found. Install Android platform-tools yourself or configure the SDK.")
     return value
 
 
@@ -64,43 +61,8 @@ def gradle_command(platform_name: str | None = None) -> list[str]:
 
 
 def check_build_environment() -> None:
-    root = os.environ.get("ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT")
-    if root and not (os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")):
-        os.environ["ANDROID_HOME"] = str(Path(root) / "android-sdk")
-    sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
-    missing = []
-    java = Path(os.environ["JAVA_HOME"]) / "bin" / ("java.exe" if os.name == "nt" else "java") if os.environ.get("JAVA_HOME") else None
-    if not java and os.name == "nt":
-        # Reuse a JDK already provisioned by Gradle; never download a toolchain here.
-        jdks = Path.home() / ".gradle" / "jdks"
-        for candidate in sorted([*jdks.glob("*/bin/java.exe"), *jdks.glob("*/*/bin/java.exe")]):
-            version = subprocess.run([str(candidate), "-version"], capture_output=True, text=True)
-            if version.returncode == 0 and re.search(r'version "17[.\"]', version.stderr + version.stdout):
-                java = candidate
-                os.environ["JAVA_HOME"] = str(candidate.parent.parent)
-                break
-    if not ((java and java.is_file()) or shutil.which("java")):
-        missing.append("JDK 17 (JAVA_HOME or PATH)")
-    if not sdk:
-        missing.append("Android SDK (ANDROID_HOME or ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT)")
-    else:
-        for part in ("platforms/android-34", "build-tools/34.0.0", "ndk/27.3.13750724", "cmake/3.30.5", "platform-tools"):
-            if not (Path(sdk) / part).is_dir():
-                missing.append(f"Android SDK {part}")
-        # vcpkg's Android triplet uses ANDROID_NDK_HOME independently of AGP.
-        os.environ.setdefault("ANDROID_NDK_HOME", str(Path(sdk) / "ndk" / "27.3.13750724"))
-    if root:
-        caches = Path(root) / "caches"
-        for variable, directory in (("GRADLE_USER_HOME", "gradle"), ("VCPKG_DOWNLOADS", "vcpkg-downloads"),
-                                    ("VCPKG_DEFAULT_BINARY_CACHE", "vcpkg-binaries")):
-            if (caches / directory).is_dir():
-                os.environ.setdefault(variable, str(caches / directory))
-    vcpkg = os.environ.get("VCPKG_ROOT")
-    if not vcpkg or not (Path(vcpkg) / "scripts/buildsystems/vcpkg.cmake").is_file():
-        missing.append("vcpkg (VCPKG_ROOT)")
-    if missing:
-        raise QuestError("Missing dependencies: " + ", ".join(missing) + ". See docs/quest/ANDROID_TOOLCHAIN.md; nothing was installed.")
-    print(f"Android SDK: {sdk}; Gradle: project wrapper; JDK: {java or shutil.which('java')}", flush=True)
+    sdk, java, vcpkg = configure(ROOT, Path.home(), os.environ, sys.platform)
+    print(f"Android SDK: {sdk}; Gradle: project wrapper; JDK: {java}; vcpkg: {vcpkg}", flush=True)
 
 
 def app_id() -> str:
@@ -218,6 +180,7 @@ def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     modes = result.add_mutually_exclusive_group()
     modes.add_argument("--no-install", "--build-only", action="store_true", help="Build only; do not contact ADB.")
+    modes.add_argument("--doctor", action="store_true", help="Check installed build tools only; do not build or contact ADB.")
     modes.add_argument("--install-only", action="store_true", help="Install an existing APK without building or launching.")
     result.add_argument("--no-run", "--no-launch", action="store_true", help="Build and install, but do not launch.")
     result.add_argument("--serial", "--device", help="ADB serial to use; required when device selection is ambiguous.")
@@ -273,8 +236,12 @@ def main() -> int:
         suite = unittest.defaultTestLoader.loadTestsFromTestCase(ScriptChecks)
         return 0 if unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful() else 1
     try:
+        if args.doctor:
+            check_build_environment()
+            print("Quest toolchain ready. No build or device access performed.")
+            return 0
         execute(args)
-    except (QuestError, OSError, zipfile.BadZipFile, KeyError, ValueError) as error:
+    except (QuestError, QuestEnvironmentError, OSError, zipfile.BadZipFile, KeyError, ValueError) as error:
         print(f"quest: error: {error}", file=sys.stderr)
         return 1
     return 0

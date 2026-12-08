@@ -1,4 +1,4 @@
-#include "src/gameplay/slidingPuzzle/slidingPuzzle.h"
+#include "src/gameplay/slidingPuzzle/SlidingPuzzle.h"
 #include <cstdlib>
 
 bool SlidingPuzzle::puedeMover(int fila, int columna) const {
@@ -16,28 +16,24 @@ bool SlidingPuzzle::puedeMover(int fila, int columna) const {
 }
 
 void SlidingPuzzle::iniciar() {
+    m_history.clear();
     m_filas = 4;
     m_columnas = 4;
     m_size = 16;
-    m_indiceHueco = 9;
-    int tablero[16] = {
-        2, 4, 5, 7,
-        9, 1, 3, 6,
-        10, 12, 11, 13,
-        14, 15, 0, 8
-    };
-    for (int i = 0; i < m_size; i++) {
-        m_tablero[i] = tablero[i];
-        if (m_tablero[i] == 0) {
-            m_indiceHueco = i;
-        }
-    }
+    m_indiceHueco = m_size - 1;
+    for (int i = 0; i < m_size; ++i) m_tablero[i] = i == m_indiceHueco ? 0 : i + 1;
+    // Six distinct legal slides from the solved state. The reverse sequence
+    // solves the demo in six moves; all other tiles start in their correct cell.
+    constexpr int shuffle[] = {14, 10, 11, 7, 6, 5};
+    for (int index : shuffle) mover(index / m_columnas, index % m_columnas);
 }
 
 bool SlidingPuzzle::mover(int fila, int columna) {
     if (!puedeMover(fila, columna))
         return false;
     int indice = fila * m_columnas + columna;
+    if (!m_history.empty() && m_history.back() == indice) m_history.pop_back();
+    else m_history.push_back(m_indiceHueco);
     m_tablero[m_indiceHueco] = m_tablero[indice];
     m_tablero[indice] = 0;
     m_indiceHueco = indice;

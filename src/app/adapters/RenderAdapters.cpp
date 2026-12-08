@@ -1,7 +1,11 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/SceneState.h"
+#include "src/app/state/GameplayState.h"
+#include "src/app/state/PlayerState.h"
 #include "src/app/state/RenderState.h"
 #include "src/app/state/NetworkState.h"
+#include "src/app/adapters/SceneAdapters.h"
+#include "src/scene/SceneRuntime.h"
 #include "src/app/state/VrState.h"
 #include "src/app/adapters/RenderAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
@@ -11,6 +15,8 @@
 #include "src/app/render/HandheldDevices.h"
 #include "src/app/render/MaterialTextures.h"
 #include "src/app/render/SceneLighting.h"
+#include "src/app/render/RetroCapture.h"
+#include "src/rendering/NightApparition.h"
 
 // State used only by this file.
 namespace
@@ -71,8 +77,10 @@ RuntimeRenderer& runtimeRenderer()
 		.dibuixa_Escena = [] { dibuixa_Escena(); },
 		.Barra_Estat = [] { Barra_Estat(); },
 		.cameraVisualOffset = [] { return cameraVisualOffset(); },
+		.cameraSanityLookOffset = [] { return cameraSanityLookOffset(); },
 		.piesJugador = [] { return physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : feetPositionFromCamera(); },
-		.alturaOjosJugador = [] { return physicsWorld.PlayerEyeHeight(); }
+		.alturaOjosJugador = [] { return physicsWorld.PlayerEyeHeight(); },
+		.cinematicMenuCameraActive = [] { return currentGameState == GAME_STATE_MAIN_MENU; }
 	};
 	return renderizador;
 }
@@ -95,6 +103,12 @@ void configura_Escena() {
 
 void dibuixa_Escena()
 {
+	const bool result = currentGameState == GAME_STATE_RESULT;
+	const bool defeat = result && runClock.Result() == game::run::Outcome::TimeExpired && runClock.EndingActive();
+	const int face = defeat ? rendering::night::kScaryFace : hiritiAnimator.FaceVariant();
+	if (!sceneEditor.IsEnabled())
+		scene::runtime::EnsureHirityFaceModelLoaded(sceneBindings(), face);
+
 	RenderLegacyVgiScene({
 		.shader_programID = shader_programID,
 		.eixos_programID = eixos_programID,
@@ -131,13 +145,22 @@ void dibuixa_Escena()
 		.sceneSkyBounceColor = sceneSkyBounceColor,
 		.labLampsEnabled = labLampsEnabled,
 		.llumGL = llumGL,
-		.showHeldViewModel = retroSettings.heldViewModel && !stereoTestMode && !openXrManager.IsSessionRunning(),
+		.showHeldViewModel = retroSettings.heldViewModel && !result && currentGameState != GAME_STATE_MAIN_MENU && !stereoTestMode && !openXrManager.IsSessionRunning(),
+		.desktopFlashlightShadows = !stereoTestMode && !openXrManager.IsSessionRunning(),
 		.fogDensity = retro::IsActive(retroSettings, sceneEditor.IsEnabled(), stereoTestMode,
 			openXrManager.IsSessionRunning()) ? retroSettings.fogDensity : 0.0f,
-		.showPhone = showPhone,
+		// La cordura ya no altera geometria, texturas ni color; se conserva el contrato de uniforms.
+		.sanityInsanity = 0.0f,
+		.sanityTime = 0.0f,
+		.showPhone = showPhone && !result && currentGameState != GAME_STATE_MAIN_MENU,
+		.introPhoneOnDesk = desktopIntroPhoneOnDesk(),
+		.introPhoneWorldMatrix = desktopIntroPhoneWorldMatrix(),
 		.phoneOBJ = phoneOBJ,
 		.phoneScale = phoneScale,
 		.sceneObjects = sceneObjects,
+		.hirityFaceVariant = face,
+		.hirityGazeWeight = hiritiAnimator.HasGaze() ? hiritiAnimator.GazeWeight() : 0.0f,
+		.hirityGazeRotation = hiritiAnimator.VisualGaze(),
 		.roomModels = roomModels,
 		.sceneEditor = sceneEditor,
 		.physicsScene = physicsScene,
@@ -158,7 +181,16 @@ void dibuixa_Escena()
 		.updatePhoneFlashlight = updatePhoneFlashlight,
 		.uploadPhoneFlashlight = uploadPhoneFlashlight,
 		.materialTexture = materialTexture,
+		.materialNormalTexture = materialNormalTexture,
 		.drawVrControllerRay = drawVrControllerRay,
 		.endGpuQuery = endGpuQuery,
+		.drawWorldDust = [] {
+			if (currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled() || !retroSettings.dustParticles ||
+				stereoTestMode || openXrManager.IsSessionRunning() || !fpsModeActive()) return;
+			beginGpuDustQuery();
+			drawAmbientDust(retroSettings.dustBudget, retroCaptureEnabled() ? 2.0f : static_cast<float>(glfwGetTime()));
+			endGpuDustQuery();
+		},
+		.defeatEndingTime = defeat ? static_cast<float>(runClock.EndingTime()) : -1.0f,
 	});
 }

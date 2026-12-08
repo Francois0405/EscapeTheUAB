@@ -83,18 +83,16 @@ void dibuixa_EscenaGL(GLuint sh_programID, bool eix, GLuint axis_Id, CMask3D rei
 			//glm::mat4 MatriuVista, 
 			glm::mat4 MatriuTG)
 {
-	float altfar = 0;
-	GLint npunts = 0, nvertexs = 0;
 	int i, j, k;
-	GLdouble tras[3] = { 0.0,0.0,0.0 }; //Sierpinski Sponge
+	[[maybe_unused]] GLdouble tras[3] = { 0.0,0.0,0.0 }; //Sierpinski Sponge
 	CColor color_vermell = { 0.0,0.0,0.0,1.0 }, color_Mar = { 0.0,0.0,0.0,0.0 };
 	bool sw_material[5] = { false,false,false,false,false };
 	
 // Matrius de Transformaci�
-	glm::mat4 NormalMatrix(1.0), ModelMatrix(1.0), TransMatrix(1.0), ScaleMatrix(1.0), RotMatrix(1.0);
+	glm::mat4 ModelMatrix(1.0), TransMatrix(1.0);
 
 // VAO
-	CVAO objectVAO = { 0,0,0,0,0 };
+	[[maybe_unused]] CVAO objectVAO = { 0,0,0,0,0 };
 	objectVAO.vaoId = 0;	objectVAO.vboId = 0;	objectVAO.eboId = 0;	 objectVAO.nVertexs = 0; objectVAO.nIndices = 0;
 
 	tras[0] = 0.0;	tras[1] = 0.0; tras[2] = 0.0;
@@ -403,7 +401,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG)
 //	std::string String;
 //	const char* string;
 	glm::mat4 ModelMatrix(1.0);
-	GLdouble tras[3] = { 0.0,0.0,0.0 }; //Sierpinski Sponge
+	[[maybe_unused]] GLdouble tras[3] = { 0.0,0.0,0.0 }; //Sierpinski Sponge
 	
 	tras[0] = 0.0;	tras[1] = 0.0; tras[2] = 0.0;
 
@@ -459,7 +457,7 @@ void dibuixa(GLuint sh_programID, char obj, glm::mat4 MatriuTG)
 // OBJECTE ARC
 void arc(GLuint sh_programID, glm::mat4 MatriuTG, bool sw_mat[5])
 {	CColor col_object = { 0.0,0.0,0.0,1.0 };
-	glm::mat4 NormalMatrix(1.0), ModelMatrix(1.0);
+	glm::mat4 ModelMatrix(1.0);
 
 // Definir VAO del Cub
 	//glutSolidCube_VAO(1.0);
@@ -536,11 +534,10 @@ void arc(GLuint sh_programID, glm::mat4 MatriuTG, bool sw_mat[5])
 CVAO loadSea_VAO(CColor colorM)
 {
 	int i, j, step, it1, it2;
-	double angle, delay, Nx;
+	[[maybe_unused]] double angle, delay, Nx;
 	//glm::mat4 ModelMatrix(1.0), NormalMatrix(1.0);
 
 // VAO
-	GLuint vaoId = 0; GLuint vboId = 0;
 	CVAO seaVAO = { 0,0,0,0,0 };
 	seaVAO.vaoId = 0;	seaVAO.vboId = 0;	seaVAO.nVertexs = 0;	seaVAO.eboId = 0; seaVAO.nIndices = 0;
 	std::vector <double> vertices, normals, colors, textures;	// Definici� vectors din�mics per a vertexs, normals i textures 

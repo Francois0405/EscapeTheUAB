@@ -107,7 +107,7 @@ namespace game::hiriti
 
 	void PlayHiritiSound(const HiritiContext& context, const std::string& ruta, float volumenBase)
 	{
-		context.audioManager.playOneShot(ruta, volumenSonidoHiriti(context, volumenBase));
+		if (context.playVoice) context.playVoice(ruta, volumenSonidoHiriti(context, volumenBase));
 	}
 
 	void UpdateHiriti(const HiritiContext& context, bool puedeDescubrir, bool puedeProcesarColisiones, float delta)
@@ -130,8 +130,10 @@ namespace game::hiriti
 		if (hiriti == sceneObjects.end())
 		{
 			hiritiAnimator.Reset();
+			hiritiFollowPlayerEnabled = false;
 			return;
 		}
+		hiritiFollowPlayerEnabled = hiritiAnimator.IsDiscovered();
 
 		if (puedeDescubrir && hiritiAnimator.UpdateGrabMe(delta))
 			PlayHiritiSound(context, "assets/audio/hirity/story/agarrame.ogg");
@@ -146,7 +148,7 @@ namespace game::hiriti
 			networkGame.DynamicOwner(idHiriti) != netgame::kSinDueno;
 		const bool jugadorManipulaHiriti = physicsScene->HeldDynamicObject(indice) || propietarioRed;
 		const bool puedeSeguir = hiritiAnimator.UpdateFollowSuspension(
-			jugadorManipulaHiriti, velocidadHiriti, puedeProcesarColisiones ? delta : 0.0f);
+			jugadorManipulaHiriti, velocidadHiriti, delta);
 		const int varianteDanio = hiritiAnimator.UpdateContact(
 			puedeProcesarColisiones && physicsScene->HasDynamicObjectContact(indice));
 		if (varianteDanio >= 0)
@@ -161,6 +163,42 @@ namespace game::hiriti
 
 		glm::vec3 centro = hiriti->position;
 		physicsScene->DynamicObjectPosition(indice, centro);
+		const net::PeerId owner = networkGame.IsActive() ? networkGame.DynamicOwner(idHiriti) : netgame::kSinDueno;
+		hiritiAnimator.UpdateGazeTarget(owner, netgame::kSinDueno, delta);
+		glm::vec3 ojos(0.0f);
+		bool objetivoDisponible = false;
+		// El propietario actual tiene prioridad sobre el ultimo objetivo guardado.
+		const net::PeerId objetivo = jugadorManipulaHiriti
+			? (owner != netgame::kSinDueno ? owner : networkGame.LocalPeerId())
+			: hiritiAnimator.GazeTargetPeer();
+		if (networkGame.IsActive() && objetivo != netgame::kSinDueno && objetivo != networkGame.LocalPeerId())
+		{
+			net::PoseEntry remota;
+			if (networkGame.PoseOfPeer(objetivo, remota)) { ojos = netgame::PositionOfPose(remota.head); objetivoDisponible = true; }
+		}
+		else if (physicsWorld.HasPlayerBody())
+		{
+			// lookRay procede de la cabeza en escritorio y Quest; si no hay una
+			// mirada de descubrimiento valida, se usan los ojos fisicos del jugador.
+			ojos = jugadorManipulaHiriti && puedeDescubrir ? origen
+				: physicsWorld.PlayerFeetPosition() + glm::vec3(0, 0, physicsWorld.PlayerEyeHeight());
+			objetivoDisponible = true;
+		}
+		if (objetivoDisponible && hiritiAnimator.GazeEnabled())
+		{
+			const glm::vec3 haciaOjos = ojos - centro;
+			const float distancia = glm::length(haciaOjos);
+			if (!std::isfinite(distancia) || distancia > 10.0f || distancia < 1.0e-4f)
+				objetivoDisponible = false;
+			else if (!jugadorManipulaHiriti &&
+				physicsScene->DynamicObjectObstacleDistanceOnRay(indice, centro, haciaOjos, distancia) < distancia - 0.6f)
+				objetivoDisponible = false;
+		}
+		hiritiAnimator.SetGazeTargetAvailable(objetivoDisponible);
+		if (jugadorManipulaHiriti && std::isfinite(delta) && delta > 0.0f)
+			hiritiAnimator.UpdateHeldGaze(ojos - centro, objetivoDisponible);
+		else
+			hiritiAnimator.UpdateVisualGaze(ojos - centro, objetivoDisponible, !puedeSeguir, delta);
 		if (grabTraceEnabled())
 		{
 			static double ultimaMuestraHiriti = 0.0;
@@ -239,43 +277,30 @@ namespace game::hiriti
 		// La primera mirada dispara el saludo y el impulso inicial.
 		if (hiritiAnimator.Update(puedeDescubrir, origen, direccion, centro, radioHiriti(*hiriti)))
 		{
-			static std::mt19937 generador(std::random_device{}());
-			static std::uniform_int_distribution<int> probabilidadGallego(1, 5);
-			const char* saludo = probabilidadGallego(generador) == 1
-				? "assets/audio/hirity/story/holahiritygallego.ogg"
-				: "assets/audio/hirity/story/holahirity.ogg";
-			PlayHiritiSound(context, saludo);
-
-			// La primera mirada y su sonido pueden ser locales, pero solo el host/offline impulsa el cuerpo.
+			hiritiFollowPlayerEnabled = true;
+			// Solo el host/offline impulsa el cuerpo; el adaptador activa el dialogo local.
 			if (puedeProcesarColisiones &&
 				!physicsScene->PushDynamicObject(indice, glm::vec3(0.0f, 0.0f, 0.75f)))
 				std::cerr << "No se pudo dar el impulso inicial a Hiriti.\n";
-			std::cout << "Has descubierto a Hiriti.\n";
+			std::cout << "Has descubierto a Hirity.\n";
 		}
 	}
 
 	void UpdateAmbientAudio(const HiritiContext& context, bool activo, float delta)
 	{
 		auto& hiritiAudioTimer = context.hiritiAudioTimer;
-		auto& hiritiFollowPlayerEnabled = context.hiritiFollowEnabled;
-
 		static std::mt19937 generador(std::random_device{}());
-		static std::uniform_int_distribution<int> tipoAmbiente(0, 1);
-		static std::uniform_int_distribution<int> tipoBuscando(0, 1);
-		if (!activo) hiritiFollowPlayerEnabled = false;
+		static int ultimoAmbiente = -1;
 		switch (hiritiAudioTimer.Update(activo, delta))
 		{
 		case game::HiritiAudioTimer::AudioEvent::Ambient:
-			hiritiFollowPlayerEnabled = false;
-			PlayHiritiSound(context, tipoAmbiente(generador) == 0
+			if (ultimoAmbiente < 0) ultimoAmbiente = std::uniform_int_distribution<int>(0, 1)(generador);
+			else ultimoAmbiente = 1 - ultimoAmbiente;
+			PlayHiritiSound(context, ultimoAmbiente == 0
 				? "assets/audio/hirity/ambient/cough.ogg"
 				: "assets/audio/hirity/ambient/pasosfuertes.ogg");
 			break;
 		case game::HiritiAudioTimer::AudioEvent::Searching:
-			hiritiFollowPlayerEnabled = true;
-			PlayHiritiSound(context, tipoBuscando(generador) == 0
-				? "assets/audio/hirity/searching/heydondeestashirity.ogg"
-				: "assets/audio/hirity/searching/venaquihirity.ogg");
 			break;
 		case game::HiritiAudioTimer::AudioEvent::None:
 			break;

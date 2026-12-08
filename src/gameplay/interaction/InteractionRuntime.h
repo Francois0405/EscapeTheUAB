@@ -6,6 +6,7 @@
 // La API publica va en ingles; src/app enlaza cada miembro con su global en interactionBindings().
 #include "src/animation/GlbAnimatedObjects.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
+#include "src/gameplay/interaction/Tutorial.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
 #include "src/gameplay/chemicalPuzzle/chemicalPuzzleObj.h"
 #include "src/networking/replication/NetAdapters.h"
@@ -62,6 +63,7 @@ namespace game::interaction
 			const glm::vec3& position, const glm::vec3& point, const char* detail)> traceGrab;
 		std::function<void()> onHiritiGrabbed;
 		std::function<void(float charge)> onHiritiThrown;
+		std::function<void(game::tutorial::Event)> onConfirmedTutorialEvent;
 	};
 
 	bool PlayerHasGrab(const InteractionContext& context);

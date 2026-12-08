@@ -1,13 +1,21 @@
 // framework.h primero: GLEW debe incluirse antes que GLFW, y objLoader.h necesita CVAO.
 #include "src/legacy_vgi/framework.h"
 #include "src/scene/objLoader.h"
+#include "src/scene/HirityFaceModelLoader.h"
 #include "src/scene/SceneRuntime.h"
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+#include "src/scene/LoadDiagnostics.h"
+#endif
 
 #include "src/editor/SceneEditor.h"
 #include "src/rendering/GlbDrawing.h"
 #include "src/rendering/UniformCache.h"
 
 #include <iostream>
+#include <algorithm>
+#include <array>
+#include <cstdlib>
+#include <cstdio>
 #include <system_error>
 #include <utility>
 
@@ -32,6 +40,9 @@ namespace scene::runtime
 
 	bool LoadAndApplyScene(const SceneRuntimeContext& context, const std::filesystem::path& ruta)
 	{
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+		load_diagnostics::ScopedSceneLoad loadDiagnostics(ruta);
+#endif
 		// 1) Leer y validar el JSON (si falla, no se ha tocado nada).
 		SceneData datos;
 		std::string error;
@@ -56,6 +67,9 @@ namespace scene::runtime
 		};
 		for (auto& obj : datos.objetos)
 		{
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+			load_diagnostics::RecordObjModelRequested();
+#endif
 			const auto rutaObj = std::filesystem::absolute(ruta.parent_path() / obj.modelo).lexically_normal();
 			if (!std::filesystem::exists(rutaObj) || !std::filesystem::is_regular_file(rutaObj))
 			{
@@ -78,9 +92,30 @@ namespace scene::runtime
 				}
 				// Todas las instancias de un mismo OBJ comparten el modelo ya cargado.
 				nuevosModelos.emplace(clave, std::move(modelo));
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+				load_diagnostics::RecordObjModelLoaded();
+#endif
+			}
+			else
+			{
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+				load_diagnostics::RecordObjModelReused();
+#endif
 			}
 			obj.modelo = clave;
 			objetosValidos.push_back(std::move(obj));
+		}
+		const auto nuevaCarpetaCaras = std::filesystem::absolute(
+			ruta.parent_path() / ".." / "models" / "hirity").lexically_normal();
+		std::array<bool, 13> nuevasCarasIntentadas{};
+		const bool hayHirity = std::any_of(objetosValidos.begin(), objetosValidos.end(),
+			[](const SceneObject& objeto) { return objeto.id == "hiriti"; });
+		if (hayHirity)
+		{
+			const bool caraInicialCargada = hirity::EnsureFaceModelLoaded(
+				nuevosModelos, nuevasCarasIntentadas, nuevaCarpetaCaras, 10);
+			std::cout << "Hirity: variante facial inicial 10 "
+				<< (caraInicialCargada ? "cargada" : "no disponible; se usa el modelo original") << '\n';
 		}
 
 		// 3) Objetos animados GLB de la lista "animated", también temporales.
@@ -119,6 +154,8 @@ namespace scene::runtime
 		context.objModels = std::move(nuevosModelos);
 		context.sceneObjects = std::move(objetosValidos);
 		context.hiritiAnimation.Reset();
+		context.hirityFacesDirectory = nuevaCarpetaCaras;
+		context.hirityFaceLoadAttempted = nuevasCarasIntentadas;
 		context.phongOccludersDirty = true;
 		ReleaseAnimatedObjects(context);               // libera de la GPU los GLB anteriores
 		context.animatedObjects = std::move(nuevosAnimados);
@@ -173,6 +210,9 @@ namespace scene::runtime
 			std::cerr << "Red: la escena ha cambiado; se detiene la sesion (host y clientes deben usar la misma escena)." << std::endl;
 			context.stopNetwork();
 		}
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+		loadDiagnostics.SetSucceeded();
+#endif
 		return true;
 	}
 
@@ -207,5 +247,14 @@ namespace scene::runtime
 		}
 		context.objModels.emplace(modeloCargado, std::move(modelo));
 		return true;
+	}
+
+	bool EnsureHirityFaceModelLoaded(const SceneRuntimeContext& context, int variant)
+	{
+		if (!std::any_of(context.sceneObjects.begin(), context.sceneObjects.end(),
+			[](const SceneObject& objeto) { return objeto.id == "hiriti"; }))
+			return false;
+		return hirity::EnsureFaceModelLoaded(context.objModels, context.hirityFaceLoadAttempted,
+			context.hirityFacesDirectory, variant);
 	}
 }

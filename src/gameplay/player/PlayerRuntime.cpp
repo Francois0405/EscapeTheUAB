@@ -1,4 +1,5 @@
 #include "src/gameplay/player/PlayerRuntime.h"
+#include "src/gameplay/player/VrMovement.h"
 
 #include "src/legacy_vgi/framework.h"
 #include "src/legacy_vgi/constants.h"
@@ -51,6 +52,16 @@ namespace gameplay::player
 		context.lookAt[2] = context.cameraOrigin.z + length * sin(inclination);
 	}
 
+	void rotateYaw(PlayerContext& context, double radians)
+	{
+		if (!std::isfinite(radians)) return;
+		const double dx = context.lookAt[0] - context.cameraOrigin.x;
+		const double dy = context.lookAt[1] - context.cameraOrigin.y;
+		const double c = std::cos(radians), s = std::sin(radians);
+		context.lookAt[0] = context.cameraOrigin.x + dx * c - dy * s;
+		context.lookAt[1] = context.cameraOrigin.y + dx * s + dy * c;
+	}
+
 	void fixCameraAtSpawn(PlayerContext& context, const SceneSpawn& spawn)
 	{
 		const float eyeHeight = context.physics.HasPlayerBody() ? context.physics.PlayerEyeHeight() : physics::PlayerDimensions::AlturaOjos;
@@ -92,6 +103,11 @@ namespace gameplay::player
 			std::cerr << "No se pudo crear la capsula Bullet del jugador." << std::endl;
 			return false;
 		}
+		if (!context.physics.UpdatePlayerCrouch(true, 1.0f))
+		{
+			std::cerr << "No se pudo iniciar al jugador agachado." << std::endl;
+			return false;
+		}
 		fixCameraAtSpawn(context, context.activeSpawn);
 		std::cout << "Spawn validado: pies (" << feet.x << ", " << feet.y << ", " << feet.z
 			<< "), ojos Z=" << feet.z + context.physics.PlayerEyeHeight() << ", normal suelo ("
@@ -99,15 +115,14 @@ namespace gameplay::player
 		return true;
 	}
 
-	void moveFpsPlayer(PlayerContext& context, GLFWwindow* window, double speed, double stickX, double stickY)
+	void moveFpsPlayer(PlayerContext& context, GLFWwindow* window, double speed, double stickX, double stickY,
+		const glm::vec2* stickForwardOverride)
 	{
 		const double dx = context.lookAt[0] - context.cameraOrigin.x;
 		const double dy = context.lookAt[1] - context.cameraOrigin.y;
 		const double length = sqrt(dx * dx + dy * dy);
-		if (length == 0.0) return;
-
-		const double forwardX = dx / length;
-		const double forwardY = dy / length;
+		const double forwardX = length > 0.0 ? dx / length : 0.0;
+		const double forwardY = length > 0.0 ? dy / length : 1.0;
 		// Vector derecha en el plano XY coherente con W/S/A/D de tu función
 		const double rightX = forwardY;
 		const double rightY = -forwardX;
@@ -120,12 +135,12 @@ namespace gameplay::player
 		if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) inputRight += 1.0;
 		if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) inputRight -= 1.0;
 
-		// Suma el stick del mando (aplicando zona muerta en tu lector de OpenXR)
-		inputForward += stickY;
-		inputRight += stickX;
-
-		const double moveX = forwardX * inputForward + rightX * inputRight;
-		const double moveY = forwardY * inputForward + rightY * inputRight;
+		const glm::vec2 stickForward = stickForwardOverride
+			? *stickForwardOverride
+			: glm::vec2(static_cast<float>(forwardX), static_cast<float>(forwardY));
+		const glm::vec2 stickMovement = VrMovementVector(glm::vec2(static_cast<float>(stickX), static_cast<float>(stickY)), stickForward);
+		const double moveX = forwardX * inputForward + rightX * inputRight + stickMovement.x;
+		const double moveY = forwardY * inputForward + rightY * inputRight + stickMovement.y;
 
 		const double distance = sqrt(moveX * moveX + moveY * moveY);
 		if (distance == 0.0) return;

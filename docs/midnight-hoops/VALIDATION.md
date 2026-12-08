@@ -80,25 +80,11 @@ inicial, sin vsync, 300 fotogramas por fase.
 - [ ] Multijugador LAN: el otro jugador ve el objeto físico; el cliente ve su retícula, arco y viewmodel.
 - [ ] OpenXR: el visor se ve igual que antes.
 
-## Pendiente: validar subtítulos escuchando
+## Pendiente: validar un subtítulo escuchando
 
-Los diálogos son transcripciones automáticas (Whisper `small`) y las descripciones de sonidos salen del
-nombre del recurso. Corregir `assets/subtitles/hirity.json` y poner `verified: true`. Los segmentos del
-saludo en gallego usan los tiempos aproximados de Whisper (0-3 s y 3-5,3 s).
-
-| Audio | Duración | Duda |
-|-------|----------|------|
-| `story/holahirity.ogg` | 4,0 s | ¿"tu asistente personal"? |
-| `story/holahiritygallego.ogg` | 5,2 s | Muy dudosa, texto y tiempos |
-| `story/agarrame.ogg` | 4,9 s | ¿"la tecla E"? |
-| `story/lohashechobien.ogg` | 3,7 s | El juego no lo reproduce hoy |
-| `searching/heydondeestashirity.ogg` | 3,8 s | Texto y quién habla (figura como "Voz") |
-| `searching/venaquihirity.ogg` | 2,6 s | Quién habla |
-| `damage/damagehirity.ogg` | 3,0 s | Dudosa |
-| `damage/damegehiritylong.ogg` | 4,5 s | Texto |
-| `ambient/cough.ogg`, `ambient/pasosfuertes.ogg` | 2,4 / 6,2 s | Descripción |
-| `appear/anotopat.ogg` | 2,1 s | Idioma (¿catalán?), texto y quién habla |
-| `appear/heehee.ogg`, `rickroll.ogg` | 4,6 / 2,1 s | Descripción |
+El manifiesto actual contiene doce entradas con `verified: true` y una pendiente: `story.hello_gl`, el saludo en
+gallego (`holahiritygallego.ogg`, 5,2 s). Su texto y sus tiempos aproximados de Whisper (0–3 s y 3–5,3 s) aún
+requieren escucha humana. No cambiar transcripciones ni marcar nuevas entradas como verificadas sin escuchar.
 
 ## Revisión independiente
 

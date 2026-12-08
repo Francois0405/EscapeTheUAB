@@ -265,7 +265,7 @@ namespace
         const json& datos = entrada["material"];
         const std::string ctx = contexto + ".material";
         if (!datos.is_object()) { error = ctx + " debe ser un objeto JSON."; return false; }
-        if (!soloClavesConocidas(datos, { "texture", "tileSize", "roughness", "dirtStrength", "dirtScale", "dirtSeed" }, ctx, error)) return false;
+        if (!soloClavesConocidas(datos, { "texture", "normalTexture", "normalStrength", "tileSize", "roughness", "dirtStrength", "dirtScale", "dirtSeed" }, ctx, error)) return false;
         if (datos.contains("texture"))
         {
             if (!datos["texture"].is_string() || datos["texture"].get<std::string>().empty())
@@ -277,6 +277,20 @@ namespace
             if (!std::filesystem::is_regular_file(imagen))
             { error = ctx + " apunta a una textura inexistente: " + imagen.string(); return false; }
         }
+        if (datos.contains("normalTexture"))
+        {
+            if (!datos["normalTexture"].is_string() || datos["normalTexture"].get<std::string>().empty())
+            { error = ctx + ".normalTexture debe ser una ruta no vacia."; return false; }
+            material.texturaNormal = datos["normalTexture"].get<std::string>();
+            const std::filesystem::path rutaNormal(material.texturaNormal);
+            if (rutaNormal.is_absolute()) { error = ctx + ".normalTexture debe ser relativa a la escena."; return false; }
+            const auto imagenNormal = (carpeta / rutaNormal).lexically_normal();
+            if (!std::filesystem::is_regular_file(imagenNormal))
+            { error = ctx + " apunta a una normal inexistente: " + imagenNormal.string(); return false; }
+        }
+        if (datos.contains("normalStrength") && !leerNumero(datos["normalStrength"], material.normalStrength, ctx + ".normalStrength", error)) return false;
+        if (material.normalStrength < 0.0f || material.normalStrength > 1.0f)
+        { error = ctx + ".normalStrength debe estar entre 0 y 1."; return false; }
         if (datos.contains("tileSize"))
         {
             if (!datos["tileSize"].is_array() || datos["tileSize"].size() != 2 ||

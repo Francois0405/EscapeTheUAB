@@ -67,10 +67,12 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/editor/SceneEditor.cpp
 	${REPO_ROOT}/src/editor/SceneSerializer.cpp
 	${REPO_ROOT}/src/gameplay/hirity/HiritiRuntime.cpp
+	${REPO_ROOT}/src/gameplay/hirity/HiritiDirector.cpp
+	${REPO_ROOT}/src/gameplay/interaction/InteractionQueries.cpp
 	${REPO_ROOT}/src/gameplay/interaction/InteractionRuntime.cpp
 	${REPO_ROOT}/src/gameplay/player/PlayerRuntime.cpp
-	${REPO_ROOT}/src/gameplay/slidingPuzzle/SlidingPuzzle.cpp
-	${REPO_ROOT}/src/gameplay/slidingPuzzle/SlidingPuzzleObj.cpp
+	${REPO_ROOT}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
+	${REPO_ROOT}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
 	${REPO_ROOT}/src/networking/session/NetworkSessionRuntime.cpp
 	${REPO_ROOT}/src/scene/escena.cpp
 	${REPO_ROOT}/src/rendering/glut_geometry.cpp
@@ -122,6 +124,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/rendering/material.cpp
 	${REPO_ROOT}/src/networking/replication/NetAvatar.cpp
 	${REPO_ROOT}/src/scene/objLoader.cpp
+	${REPO_ROOT}/src/scene/HirityFaceModelLoader.cpp
 	${REPO_ROOT}/src/scene/SceneRuntime.cpp
 	${REPO_ROOT}/src/rendering/ObjMeshOptimization.cpp
 	${REPO_ROOT}/src/vr/OpenXRManager.cpp
@@ -129,9 +132,11 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/rendering/RuntimeRenderControls.cpp
 	${REPO_ROOT}/src/rendering/RuntimeRenderer.cpp
 	${REPO_ROOT}/src/rendering/shader.cpp
-	${REPO_ROOT}/src/ui/DebugPanels.cpp
+	${REPO_ROOT}/src/ui/CinematicMenu.cpp
 	${REPO_ROOT}/src/ui/NetworkPanels.cpp
 	${REPO_ROOT}/src/ui/RuntimeUi.cpp
+	${REPO_ROOT}/src/platform/SystemUsageMetrics.cpp
+	${REPO_ROOT}/src/ui/SanityOverlay.cpp
 	${REPO_ROOT}/src/ui/StatusBar.cpp
 	${REPO_ROOT}/src/rendering/visualitzacio.cpp
 )
@@ -146,8 +151,30 @@ set(IMGUI_SOURCES
 	${IMGUI_DIR}/imgui_widgets.cpp
 )
 
+entornvgi_vendor_imgui_warnings(${IMGUI_SOURCES} "${REPO_ROOT}/third_party/imguizmo/ImGuizmo.cpp"
+    "${REPO_ROOT}/third_party/imguizmo/ImSequencer.cpp"
+    "${REPO_ROOT}/third_party/implot/implot.cpp"
+    "${REPO_ROOT}/third_party/implot/implot_items.cpp")
 add_executable(EntornVGI ${ENTORNVGI_SOURCES} ${IMGUI_SOURCES})
 target_sources(EntornVGI PRIVATE "${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}")
+target_sources(EntornVGI PRIVATE
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanels.cpp>"
+    "$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/StudioPanels.cpp>"
+    "$<$<CONFIG:Debug>:${REPO_ROOT}/third_party/imguizmo/ImSequencer.cpp>"
+    "$<$<CONFIG:Debug>:${REPO_ROOT}/third_party/implot/implot.cpp>"
+    "$<$<CONFIG:Debug>:${REPO_ROOT}/third_party/implot/implot_items.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGeneral.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelPhysics.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelScene.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGraphics.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelGameplay.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelDiagnostics.cpp>"
+	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanelTools.cpp>"
+)
+target_compile_definitions(EntornVGI PRIVATE
+	"$<$<CONFIG:Debug>:ENTORNVGI_LOAD_DIAGNOSTICS=1>"
+	"$<$<CONFIG:Debug>:ENTORNVGI_DEBUG_UI=1>"
+)
 if(ENTORNVGI_MESHOPT_TARGET)
     target_link_libraries(EntornVGI PRIVATE ${ENTORNVGI_MESHOPT_TARGET})
     target_compile_definitions(EntornVGI PRIVATE ENTORNVGI_HAS_MESHOPTIMIZER=1)
@@ -158,10 +185,14 @@ target_include_directories(EntornVGI PRIVATE
 	${REPO_ROOT}/src/legacy_vgi
 	${REPO_ROOT}/src/scene
 	${REPO_ROOT}/src/platform
+)
+# External headers are system includes; warnings in our own sources stay visible.
+target_include_directories(EntornVGI SYSTEM PRIVATE
 	${IMGUI_DIR}
 	${REPO_ROOT}/third_party/stb_compat
 	${REPO_ROOT}/third_party
 	${REPO_ROOT}/third_party/imguizmo
+	${REPO_ROOT}/third_party/implot
 	${REPO_ROOT}/third_party/SOIL2/src
 	${REPO_ROOT}/third_party/cgltf
 	${REPO_ROOT}/third_party/miniaudio
@@ -179,14 +210,13 @@ if(ENTORNVGI_USE_SYSTEM_DEPENDENCIES)
 	target_link_libraries(EntornVGI PRIVATE nfd)
 else()
 	target_compile_definitions(EntornVGI PRIVATE ENTORNVGI_USE_NFD_EXTENDED)
-	set_property(TARGET EntornVGI PROPERTY NO_SYSTEM_FROM_IMPORTED ON)
 	# The repository also contains an older third_party/imgui/nfd.h. Resolve the
 	# Extended header path from its imported target instead of assuming vcpkg
 	# toolchain variables are set by every CMake caller.
 	get_target_property(ENTORNVGI_NFD_INCLUDE_DIRS
 		${ENTORNVGI_NFD_TARGET} INTERFACE_INCLUDE_DIRECTORIES)
 	if(ENTORNVGI_NFD_INCLUDE_DIRS)
-		target_include_directories(EntornVGI BEFORE PRIVATE ${ENTORNVGI_NFD_INCLUDE_DIRS})
+		target_include_directories(EntornVGI SYSTEM BEFORE PRIVATE ${ENTORNVGI_NFD_INCLUDE_DIRS})
 	else()
 		message(FATAL_ERROR "The Native File Dialog target did not provide its include directory.")
 	endif()

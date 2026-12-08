@@ -19,8 +19,7 @@ namespace glb
 
 		bool TieneAnimacion(const AnimatedObject& objeto)
 		{
-			return objeto.modelo != nullptr && objeto.animationIndex >= 0 &&
-				objeto.animationIndex < static_cast<int>(objeto.modelo->animaciones.size());
+			return ActiveAnimation(objeto) != nullptr;
 		}
 
 		// Cuando el reloj se detiene, "Abriendo" pasa a "Abierta" y "Cerrando" a "Cerrada".
@@ -41,6 +40,28 @@ namespace glb
 			return glm::dot(direccionUnitaria, haciaElPunto / distancia);
 		}
 	}
+
+	const GlbAnimation* ActiveAnimation(const AnimatedObject& object)
+    {
+        if (!object.modelo) return nullptr;
+        if (object.editorAnimation) return &*object.editorAnimation;
+        if (object.animationIndex < 0 || object.animationIndex >= static_cast<int>(object.modelo->animaciones.size())) return nullptr;
+        return &object.modelo->animaciones[object.animationIndex];
+    }
+
+    void SetEditorAnimation(AnimatedObject& object, std::optional<GlbAnimation> clip)
+    {
+        object.editorAnimation = std::move(clip);
+        object.reproductor = {};
+        object.estado = DoorState::Closed;
+        object.editorPreview = false;
+        if (!object.modelo) return;
+        RestoreRestPose(*object.modelo, object.pose);
+        if (const auto* active = ActiveAnimation(object)) {
+            object.reproductor.duracion = active->duracion;
+            ApplyAnimation(object.pose, *active, 0.0f);
+        }
+    }
 
 	bool AddAnimatedObject(AnimatedScene& escena, const std::string& id, const std::string& rutaGlb,
 		const glm::vec3& position, float yawDegrees, std::string& error)
@@ -82,6 +103,7 @@ namespace glb
 			}
 		}
 		objeto.animationIndex = indice;
+		objeto.editorAnimation.reset();
 		if (TieneAnimacion(objeto))   // reloj parado en t = 0, con la duración de la animación elegida
 			objeto.reproductor.duracion = objeto.modelo->animaciones[indice].duracion;
 		return true;
@@ -105,7 +127,7 @@ namespace glb
 	{
 		if (!TieneAnimacion(objeto)) return;
 		RestoreRestPose(*objeto.modelo, objeto.pose);
-		objeto.reproductor.Start(objeto.modelo->animaciones[objeto.animationIndex].duracion);
+		objeto.reproductor.Start(ActiveAnimation(objeto)->duracion);
 		objeto.estado = DoorState::Opening;
 	}
 
@@ -143,10 +165,14 @@ namespace glb
 	{
 		for (AnimatedObject& objeto : escena.objetos)
 		{
-			if (!TieneAnimacion(objeto)) continue;
-			objeto.reproductor.Update(deltaSegundos);
+			if (objeto.editorPreview && objeto.modelo) {
+                RestoreRestPose(*objeto.modelo, objeto.pose);
+                objeto.editorPreview = false;
+            }
+            if (!TieneAnimacion(objeto)) continue;
+            objeto.reproductor.Update(deltaSegundos);
 			PasarAlEstadoFinalSiHaTerminado(objeto);
-			ApplyAnimation(objeto.pose, objeto.modelo->animaciones[objeto.animationIndex], objeto.reproductor.tiempo);
+			ApplyAnimation(objeto.pose, *ActiveAnimation(objeto), objeto.reproductor.tiempo);
 		}
 	}
 

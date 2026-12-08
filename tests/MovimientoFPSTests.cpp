@@ -245,6 +245,44 @@ int main()
 		comprobar(barra.visible < 0.01f && casi(barra.mostrada, 1.0f, 1e-3f), "al llenarse se desvanece");
 	}
 
+	// 12) Viñeta de agotamiento: su estado sigue el bloqueo rojo.
+	{
+		ExhaustionVignette visual;
+		PlayerMovement movement;
+		for (int i=0;i<320;++i) {
+			movement.Update(1.0f/60,corriendo());
+			visual.Update(1.0f/60,movement.IsExhausted(),true);
+			if (!movement.IsExhausted()) comprobar(visual.Strength()==0.0f,"sin viñeta durante sprint normal");
+		}
+		comprobar(movement.IsExhausted(),"agotamiento real activa viñeta");
+		for (int i=0;i<50;++i) visual.Update(1.0f/60,true,true);
+		comprobar(visual.Strength()>0.95f && visual.Alpha(0.5f,0.5f)==0.0f,
+			"agotamiento oscurece bordes, nunca centro");
+		const float first=visual.Alpha(0.0f,0.5f);
+		for (int i=0;i<50;++i) visual.Update(1.0f/60,true,true);
+		comprobar(std::abs(first-visual.Alpha(0.0f,0.5f))>0.005f,"el degradado respira");
+		comprobar(visual.Alpha(0,0)>visual.Alpha(0,0.5f) && visual.Alpha(0,0)<=0.55f,
+			"esquinas más oscuras y opacidad limitada");
+		const float frozen=visual.Alpha(0,0);
+		visual.Update(100.0f,false,false);
+		comprobar(visual.Alpha(0,0)==frozen,"pausa congela animacion");
+		MovementInput rest; rest.activo=true;
+		for (int i=0;i<360;++i) {
+			movement.Update(1.0f/60,rest);
+			visual.Update(1.0f/60,movement.IsExhausted(),true);
+		}
+		comprobar(!movement.IsExhausted(),"recuperación real elimina el bloqueo");
+		comprobar(visual.Strength()==0.0f,"recuperación elimina viñeta");
+		ExhaustionVignette thirty, sixty;
+		for (int i=0;i<30;++i) thirty.Update(1.0f/30,true,true);
+		for (int i=0;i<60;++i) sixty.Update(1.0f/60,true,true);
+		comprobar(casi(thirty.Alpha(0,0.5f),sixty.Alpha(0,0.5f),0.001f),"viñeta independiente de FPS");
+		StaminaBar bar;
+		bar.exhaustion.Update(0.05f,true,true);
+		bar={};
+		comprobar(bar.exhaustion.Strength()==0.0f,"reinicio de jugador elimina efecto");
+	}
+
 	if (fallos == 0) std::cout << "MovimientoFPSTests: todo correcto\n";
 	return fallos == 0 ? 0 : 1;
 }

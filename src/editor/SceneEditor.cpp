@@ -23,7 +23,6 @@ namespace editor
 	namespace
 	{
 		constexpr float MinimoEscala = 0.001f;
-		constexpr float Pi = 3.14159265358979323846f;
 		constexpr float AlturaBarra = 46.0f;
 		constexpr float DimensionMinimaParaColisionador = 0.30f;   // por debajo es un objeto decorativo pequeño
 
@@ -1135,6 +1134,9 @@ namespace editor
 		ImGui::Begin("Editor Toolbar", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
 			ImGuiWindowFlags_HorizontalScrollbar);
 		if (ImGui::Button(modificada ? "Save*" : "Save")) saveRequested = true;
+#ifdef ENTORNVGI_DEBUG_UI
+        ImGui::SameLine(); ImGui::TextDisabled("F1: Audio / Animaciones");
+#endif
 		ImGui::SameLine();
 		ImGui::BeginDisabled(!historial.CanUndo());
 		if (ImGui::Button("Undo")) undoRequested = true;
@@ -1720,7 +1722,7 @@ namespace editor
 		float paso[3] = { 0.5f, 0.5f, 0.5f };
 		if (herramienta == EditorTool::Rotate) paso[0] = paso[1] = paso[2] = 15.0f;
 		if (herramienta == EditorTool::Scale) paso[0] = paso[1] = paso[2] = 0.1f;
-		const glm::mat4 matrizAntes = matriz;
+		[[maybe_unused]] const glm::mat4 matrizAntes = matriz;
 		const bool cambio = ImGuizmo::Manipulate(&vista[0][0], &proyeccion[0][0], operacion,
 			local ? ImGuizmo::LOCAL : ImGuizmo::WORLD, &matriz[0][0], nullptr, snap ? paso : nullptr);
 		gizmoEnUso = ImGuizmo::IsUsing();

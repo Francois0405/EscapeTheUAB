@@ -18,6 +18,7 @@
 #define OBJETOS_ANIMADOS_GLB_H
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 #include <glm/glm.hpp>
@@ -45,6 +46,8 @@ namespace glb
 		AnimationPlayer reproductor;     // reloj propio: el de ESTA puerta
 		int animationIndex = 0;              // qué animación del archivo reproduce
 		DoorState estado = DoorState::Closed;
+		std::optional<GlbAnimation> editorAnimation;
+		bool editorPreview = false;
 		glm::vec3 centroDelModelo = glm::vec3(0.0f);   // punto "de la puerta" (espacio glTF) para saber si se mira
 	};
 
@@ -65,6 +68,8 @@ namespace glb
 	// Devuelve false (y no cambia nada) si el archivo no tiene una animación con ese nombre.
 	bool SelectAnimation(AnimatedObject& objeto, const std::string& nombre, std::string& error);
 
+	const GlbAnimation* ActiveAnimation(const AnimatedObject& object);
+	void SetEditorAnimation(AnimatedObject& object, std::optional<GlbAnimation> clip);
 	// Busca una instancia por su id. Devuelve nullptr si no existe.
 	AnimatedObject* FindAnimatedObject(AnimatedScene& escena, const std::string& id);
 

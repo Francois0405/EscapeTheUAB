@@ -1,5 +1,6 @@
 param(
     [switch]$NoInstall,
+    [switch]$Doctor,
     [switch]$InstallOnly,
     [switch]$NoRun,
     [string]$Serial,
@@ -13,6 +14,7 @@ if (-not $python) { throw 'Python 3 was not found. Install it yourself and add i
 $script = Join-Path $PSScriptRoot 'tools\quest.py'
 $argsList = @($script)
 if ($NoInstall) { $argsList += '--no-install' }
+if ($Doctor) { $argsList += '--doctor' }
 if ($InstallOnly) { $argsList += '--install-only' }
 if ($NoRun) { $argsList += '--no-run' }
 if ($Serial) { $argsList += @('--serial', $Serial) }

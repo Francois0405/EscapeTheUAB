@@ -9,6 +9,7 @@
     <Filter Include="src\app\render" />
     <Filter Include="src\app\state" />
     <Filter Include="src\app\ui" />
+    <Filter Include="src\app\update" />
     <Filter Include="src\audio" />
     <Filter Include="src\diagnostics" />
     <Filter Include="src\editor" />
@@ -16,6 +17,8 @@
     <Filter Include="src\gameplay\hirity" />
     <Filter Include="src\gameplay\interaction" />
     <Filter Include="src\gameplay\player" />
+    <Filter Include="src\gameplay\sanity" />
+    <Filter Include="src\gameplay\slidingPuzzle" />
     <Filter Include="src\legacy_vgi" />
     <Filter Include="src\networking" />
     <Filter Include="src\networking\preferences" />
@@ -25,6 +28,7 @@
     <Filter Include="src\networking\transport" />
     <Filter Include="src\physics" />
     <Filter Include="src\platform" />
+    <Filter Include="src\platform\android" />
     <Filter Include="src\rendering" />
     <Filter Include="src\scene" />
     <Filter Include="src\ui" />
@@ -151,14 +155,26 @@
     <ClCompile Include="..\src\editor\SceneSerializer.cpp">
       <Filter>src\editor</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\gameplay\hirity\HiritiDirector.cpp">
+      <Filter>src\gameplay\hirity</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\gameplay\hirity\HiritiRuntime.cpp">
       <Filter>src\gameplay\hirity</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\gameplay\interaction\InteractionQueries.cpp">
+      <Filter>src\gameplay\interaction</Filter>
     </ClCompile>
     <ClCompile Include="..\src\gameplay\interaction\InteractionRuntime.cpp">
       <Filter>src\gameplay\interaction</Filter>
     </ClCompile>
     <ClCompile Include="..\src\gameplay\player\PlayerRuntime.cpp">
       <Filter>src\gameplay\player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\gameplay\slidingPuzzle\slidingPuzzle.cpp">
+      <Filter>src\gameplay\slidingPuzzle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.cpp">
+      <Filter>src\gameplay\slidingPuzzle</Filter>
     </ClCompile>
     <ClCompile Include="..\src\legacy_vgi\LegacyVgiState.cpp">
       <Filter>src\legacy_vgi</Filter>
@@ -280,6 +296,9 @@
     <ClCompile Include="..\src\scene\SceneRuntime.cpp">
       <Filter>src\scene</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\ui\CinematicMenu.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\ui\DebugPanels.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
@@ -287,6 +306,9 @@
       <Filter>src\ui</Filter>
     </ClCompile>
     <ClCompile Include="..\src\ui\RuntimeUi.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\ui\SanityOverlay.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
     <ClCompile Include="..\src\ui\StatusBar.cpp">
@@ -430,6 +452,9 @@
     <ClInclude Include="..\src\app\ui\UiFrame.h">
       <Filter>src\app\ui</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\app\update\UpdateCheck.h">
+      <Filter>src\app\update</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\app\VrToggle.h">
       <Filter>src\app</Filter>
     </ClInclude>
@@ -478,11 +503,17 @@
     <ClInclude Include="..\src\gameplay\hirity\HiritiAudioTimer.h">
       <Filter>src\gameplay\hirity</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\hirity\HiritiDirector.h">
+      <Filter>src\gameplay\hirity</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\hirity\HiritiRuntime.h">
       <Filter>src\gameplay\hirity</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\hirity\HiritiSoundVolume.h">
       <Filter>src\gameplay\hirity</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h">
+      <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\InteractionRuntime.h">
       <Filter>src\gameplay\interaction</Filter>
@@ -490,11 +521,32 @@
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\interaction\Tutorial.h">
+      <Filter>src\gameplay\interaction</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h">
       <Filter>src\gameplay\player</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h">
       <Filter>src\gameplay\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\player\Teleport.h">
+      <Filter>src\gameplay\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\player\VrMovement.h">
+      <Filter>src\gameplay\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\sanity\Sanity.h">
+      <Filter>src\gameplay\sanity</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\sanity\SanityEffects.h">
+      <Filter>src\gameplay\sanity</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h">
+      <Filter>src\gameplay\slidingPuzzle</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.h">
+      <Filter>src\gameplay\slidingPuzzle</Filter>
     </ClInclude>
     <ClInclude Include="..\src\legacy_vgi\constants.h">
       <Filter>src\legacy_vgi</Filter>
@@ -583,6 +635,30 @@
     <ClInclude Include="..\src\physics\PhysicsWorld.h">
       <Filter>src\physics</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\platform\android\PlatformPaths.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestAssets.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestAvatarRenderer.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestHandRenderer.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestHud.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestPerf.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestSceneRenderer.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\Sha256.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\platform\file_dialog_compat.h">
       <Filter>src\platform</Filter>
     </ClInclude>
@@ -604,6 +680,9 @@
     <ClInclude Include="..\src\rendering\HeldViewModel.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\HirityGaze.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\LegacyVgiGeometryControls.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
@@ -620,6 +699,9 @@
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\ObjMeshOptimization.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\PhongOccluders.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\Ps1Framebuffer.h">
@@ -643,6 +725,9 @@
     <ClInclude Include="..\src\rendering\RuntimeRenderer.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\SceneLightUniforms.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\shader.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
@@ -664,10 +749,16 @@
     <ClInclude Include="..\src\scene\SceneRuntime.h">
       <Filter>src\scene</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\ui\CinematicMenu.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\ui\RuntimeUi.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\RuntimeUiLogic.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\SanityOverlay.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\StatusBar.h">
@@ -680,6 +771,15 @@
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\StereoView.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrInputState.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrMenuModel.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrSpaceTransforms.h">
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\VrView.h">

@@ -1,9 +1,13 @@
 #include "src/app/AppIncludes.h"
+#ifdef ENTORNVGI_DEBUG_UI
+#include "src/ui/StudioPanels.h"
+#endif
 #include "src/app/state/SceneState.h"
 #include "src/app/state/RenderState.h"
 #include "src/app/state/NetworkState.h"
 #include "src/app/state/VrState.h"
 #include "src/app/Shutdown.h"
+#include "src/app/render/SceneLighting.h"
 #include "src/app/adapters/SceneAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/rendering/Ps1Framebuffer.h"
@@ -20,16 +24,15 @@ void ShutdownApplication(Ps1Framebuffer& ps1)
 
 // RESET RECURSOS PS1
 	ps1.Destroy();
-	if (menuBackgroundTexture != 0)
-	{
-		glDeleteTextures(1, &menuBackgroundTexture);
-		menuBackgroundTexture = 0;
-	}
-
+	ReleaseFlashlightShadow();
+	releaseAmbientDust();
 // Entorn VGI.ImGui: Cleanup ImGui
 	ImGui_ImplOpenGL3_Shutdown();
 	ImGui_ImplGlfw_Shutdown();
-	ImGui::DestroyContext();
+	#ifdef ENTORNVGI_DEBUG_UI
+    runtimeui::ShutdownStudio();
+#endif
+    ImGui::DestroyContext();
 	networkGame.Stop();           // cierra la red (si la hay) antes que la ventana
 	openXrManager.Deactivate();   // sesión e instancia OpenXR (si las hay) antes de cerrar la ventana
 	NFD_QuitCompat();
@@ -44,6 +47,14 @@ void ShutdownApplication(Ps1Framebuffer& ps1)
 	physicsScene.reset();                       // quita las colisiones de la habitacion antes de cerrar
 	physics::ReleaseColliderDrawing();
 	netgame::ReleaseAvatarDrawing();
+
+	if (ObOBJ != nullptr)
+	{
+		ObOBJ->netejaVAOList_OBJ();
+		ObOBJ->netejaTextures_OBJ();
+		delete ObOBJ;
+		ObOBJ = nullptr;
+	}
 
 	if (phoneOBJ != nullptr)
 	{
@@ -75,10 +86,10 @@ void ShutdownApplication(Ps1Framebuffer& ps1)
 	// Delete GPU programs while the OpenGL context that created them is current.
 	glcache::InvalidateAll(); phongOccludersDirty = true;
 	if (gpuQueries[0] != 0) glDeleteQueries(3, gpuQueries);
-	if (shaderLighting.getProgramID() != -1) shaderLighting.DeleteProgram();
-	if (shaderSkyBox.getProgramID() != -1) shaderSkyBox.DeleteProgram();
-	if (shaderEixos.getProgramID() != -1) shaderEixos.DeleteProgram();
-	if (shader_SkyBoxC.getProgramID() != -1) shader_SkyBoxC.DeleteProgram();
+	if (shaderLighting.getProgramID() != static_cast<GLuint>(-1)) shaderLighting.DeleteProgram();
+	if (shaderSkyBox.getProgramID() != static_cast<GLuint>(-1)) shaderSkyBox.DeleteProgram();
+	if (shaderEixos.getProgramID() != static_cast<GLuint>(-1)) shaderEixos.DeleteProgram();
+	if (shader_SkyBoxC.getProgramID() != static_cast<GLuint>(-1)) shader_SkyBoxC.DeleteProgram();
 
 	glfwDestroyWindow(window);
 

@@ -1,6 +1,7 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/state/PlayerState.h"
+#include "src/app/state/RenderState.h"
 #include "src/app/input/MouseInput.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/input/CursorCapture.h"
@@ -108,17 +109,19 @@ void OnMouseMove(GLFWwindow* window, double xpos, double ypos)
 		const double deltaY = ypos - fpsLastY;
 		fpsLastX = xpos;
 		fpsLastY = ypos;
+		if (desktopIntroCameraControlled()) return;
 		mouseDeltaX += deltaX;
 		mouseDeltaY += deltaY;
 
 		if (Vis_Polar == POLARZ)
 		{
-			const double angulo = -deltaX * 0.12 * PI / 180.0;
+			const double deltaSensibilitat = retroSettings.mouseSensitivity;
+			const double angulo = -deltaX * 0.12 * deltaSensibilitat * PI / 180.0;
 			const double dx = n[0] - opvN.x;
 			const double dy = n[1] - opvN.y;
 			n[0] = opvN.x + dx * cos(angulo) - dy * sin(angulo);
 			n[1] = opvN.y + dx * sin(angulo) + dy * cos(angulo);
-			pitchFpsPlayer(deltaY);
+			pitchFpsPlayer(deltaY * deltaSensibilitat);
 		}
 		return;
 	}
@@ -156,7 +159,7 @@ void OnMouseMove(GLFWwindow* window, double xpos, double ypos)
 		girn.cx = m_PosEAvall.x - xpos;		girn.cy = m_PosEAvall.y - ypos;
 		angleZ = girn.cx / 2.0;
 		// Entorn VGI: Control per evitar el creixement desmesurat dels angles.
-		while (angleZ >= 360, 0) angleZ = angleZ - 360;
+		while (angleZ >= 360.0) angleZ = angleZ - 360;
 		while (angleZ < 0.0)	angleZ = angleZ + 360;
 
 		// Entorn VGI: Segons orientació dels eixos Polars (Vis_Polar)
