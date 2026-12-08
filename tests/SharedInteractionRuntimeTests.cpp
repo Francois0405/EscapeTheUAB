@@ -45,6 +45,9 @@ int main()
 	SceneObject reward;
 	reward.id = "obj_llave_puzle1";
 	reward.position = {0, 3, 1};
+	// GLM no inicializa por defecto los vectores de SceneObject.
+	reward.eulerRotation = glm::vec3(0.0f);
+	reward.escala = glm::vec3(1.0f);
 	reward.fisica.presente = true;
 	reward.fisica.tipo = physics::BodyType::Dynamic;
 	reward.fisica.forma = physics::BodyShape::Box;
@@ -54,8 +57,11 @@ int main()
 	objects.push_back(reward);
 	glb::AnimatedScene animated;
 	std::string error;
-	check(scene->Create(objects, animated, {}, error), "create the puzzle physics scene");
-	if (failures != 0) return failures;
+	if (!scene->Create(objects, animated, {}, error)) {
+		check(false, "create the puzzle physics scene");
+		std::cerr << "PhysicsScene::Create: " << error << '\n';
+		return failures;
+	}
 
 	SlidingPuzzleObj puzzle(objects, *scene);
 	check(puzzle.iniciar(), "initialise the shared sliding puzzle");

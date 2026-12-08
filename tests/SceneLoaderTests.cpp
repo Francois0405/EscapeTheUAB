@@ -88,8 +88,8 @@ int main()
     std::size_t mapasNormales = 0;
     for (const SceneObject& objeto : aulaMateriales.objetos)
         if (!objeto.material.texturaNormal.empty()) ++mapasNormales;
-    // Master elimina una pared duplicada del laberinto que llevaba uno de estos mapas.
-    comprobar(mapasNormales == 62, "el aula, el techo y el laberinto conservan los normal maps de objetos existentes");
+    // El rediseño añade mapas normales de ventanas y revestimientos de pasillo.
+    comprobar(mapasNormales == 76, "la escena rediseñada conserva sus 76 mapas normales");
     const auto materialId = [&](const std::string& id) -> const SceneMaterial* {
         for (const SceneObject& objeto : aulaMateriales.objetos) if (objeto.id == id) return &objeto.material;
         return nullptr;
@@ -335,6 +335,20 @@ int main()
     comprobar(!LoadSceneDataJson(temp / "a3.json", previos, error) && previos.animados.size() == 2 &&
         previos.objetos.size() == 1, "carga fallida no modifica los datos previos");
 
+    // Verificar el contrato del cargador con valores independientes de la escena de juego.
+    escribir(temp / "scene-lighting-custom.json",
+        R"({"version":1,"name":"lighting","architecture":[],"objects":[)" + object +
+        R"(],"indirectLighting":{"intensity":0.31,"ambientBase":0.08,"directScale":0.72,
+            "floorColor":[0.2,0.3,0.4],"skyColor":[0.5,0.6,0.7]}})");
+    SceneData iluminacionPersonalizada;
+    comprobar(LoadSceneDataJson(temp / "scene-lighting-custom.json", iluminacionPersonalizada, error) &&
+        std::abs(iluminacionPersonalizada.indirectIntensity - 0.31f) < 1e-6f &&
+        std::abs(iluminacionPersonalizada.indirectAmbientBase - 0.08f) < 1e-6f &&
+        std::abs(iluminacionPersonalizada.directSceneLightScale - 0.72f) < 1e-6f &&
+        iluminacionPersonalizada.indirectFloorColor == glm::vec3(0.2f, 0.3f, 0.4f) &&
+        iluminacionPersonalizada.indirectSkyColor == glm::vec3(0.5f, 0.6f, 0.7f),
+        "el cargador conserva los cinco parámetros de iluminación personalizados");
+
     SceneData laboratorio;
     const fs::path escenaLaboratorio = fs::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/scenes/aula_informatica_calibrada.json";
     comprobar(LoadSceneDataJson(escenaLaboratorio, laboratorio, error),
@@ -344,11 +358,13 @@ int main()
     // que el contenido actual se carga con instancias y elementos animados.
     comprobar(!laboratorio.objetos.empty() && !laboratorio.animados.empty(),
         "la escena actual se carga con geometría y elementos animados");
-    comprobar(std::abs(laboratorio.indirectIntensity - 0.20f) < 1e-6f &&
-        std::abs(laboratorio.indirectAmbientBase - 0.035f) < 1e-6f &&
-        std::abs(laboratorio.directSceneLightScale - 0.45f) < 1e-6f &&
+    // Valores explícitos de indirectLighting del rediseño integrado.
+    comprobar(std::abs(laboratorio.indirectIntensity - 0.25f) < 1e-6f &&
+        std::abs(laboratorio.indirectAmbientBase - 0.065f) < 1e-6f &&
+        std::abs(laboratorio.directSceneLightScale - 0.56f) < 1e-6f &&
+        laboratorio.indirectFloorColor == glm::vec3(0.42f, 0.46f, 0.43f) &&
         laboratorio.indirectSkyColor == glm::vec3(0.24f, 0.28f, 0.34f),
-        "la intensidad indirecta de habitación se carga desde JSON");
+        "la iluminación de la escena rediseñada se carga desde JSON");
     comprobar(laboratorio.spawn.presente &&
         std::abs(glm::length(laboratorio.spawn.direccion) - 1.0f) < 1e-5f,
         "spawn del laboratorio expresa pies y dirección unitaria en coordenadas del mundo");
