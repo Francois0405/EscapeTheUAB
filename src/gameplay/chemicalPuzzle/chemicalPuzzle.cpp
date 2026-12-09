@@ -5,7 +5,7 @@ ChemicalPuzzle::ChemicalPuzzle() {
 }
 
 void ChemicalPuzzle::iniciar() {
-    m_objetivo = { 2, 1, 0, 3, 0, 0 };
+    m_objetivo = { 2, 3, 1, 4, 2, 4 };;
     vaciarVaso();
 }
 
