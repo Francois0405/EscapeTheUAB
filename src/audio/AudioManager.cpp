@@ -103,10 +103,14 @@ bool AudioManager::configureAudio(const std::string& root, const audioeditor::Se
         const auto& file = std::string(action) == "door_open" ? settings.doorOpen : settings.doorClose;
         for (int voice = 0; voice < kDoorVoices; ++voice) {
             const std::string id = std::string(action) + "_" + std::to_string(voice);
-            if (load(id, file, false, true)) {
-                ma_sound_set_min_distance(staged.at(id), 1.0f);
+            // A stale local editor mix must not silently remove door Foley.
+            const std::string fallback = std::string("sfx/") + action + ".wav";
+            const bool ready = load(id, file, false, true) ||
+                (allowMissing && file != fallback && load(id, fallback, false, true));
+            if (ready) {
+                ma_sound_set_min_distance(staged.at(id), 2.5f);
                 ma_sound_set_max_distance(staged.at(id), 8.0f);
-                ma_sound_set_rolloff(staged.at(id), 1.5f);
+                ma_sound_set_rolloff(staged.at(id), 0.9f);
             }
         }
     }
@@ -410,7 +414,7 @@ void AudioManager::playDoorSound(bool opening, float x, float y, float z) {
     }
     if (selected.empty()) return;
     ma_sound_set_position(m_sounds.at(selected), x, y, z);
-    playSound(selected, 0.64f * m_sfxVolume);
+    playSound(selected, 0.88f * m_sfxVolume);
 }
 
 void AudioManager::resetMusicCursor() {

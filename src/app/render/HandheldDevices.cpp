@@ -30,36 +30,37 @@ void updatePhoneFlashlight(const glm::mat4& matrizMovilMundo)
 	if (!phoneFlashlightEnabled || !showPhone || !fpsModeActive() || sceneEditor.IsEnabled())
 	{ luz.encesa = false; return; }
 
-	// Phone.obj coloca el conjunto cámara/flash trasero en el saliente superior de la cara +Y.
-	const glm::vec3 ledLocal(0.614f, 0.068f, -1.412f);
-	const glm::vec3 led = glm::vec3(matrizMovilMundo * glm::vec4(ledLocal, 1.0f));
-	const glm::vec3 frenteTelefono = glm::normalize(glm::vec3(matrizMovilMundo * glm::vec4(0, -1, 0, 0)));
-	// También sigue la orientación del ojo actual cuando el renderizado usa OpenXR.
-	glm::vec3 mirada = glm::vec3(glm::inverse(ViewMatrix) * glm::vec4(0, 0, -1, 0));
-	if (glm::length(mirada) < 0.0001f) { luz.encesa = false; return; }
-	mirada = glm::normalize(mirada);
-	glm::vec3 origen = led;
-	glm::vec3 direccion = glm::normalize(glm::mix(frenteTelefono, mirada, 0.68f));
 	const bool desktopLight = !openXrManager.IsSessionRunning();
+	glm::vec3 origen(0.0f), direccion(0.0f);
 	if (desktopLight)
 	{
-		// The handheld model is rendered well ahead of the eye. Its LED can enter
-		// a table or wall while the player capsule is still outside. Give the
-		// desktop beam a small, collision-safe offset rather than projecting it
-		// from the decorative viewmodel.
+		// Desktop: the UV atlas identifies +Y as the screen and -Y as the rear.
+		// The rear camera artwork is near (+0.30,-0.08,-1.15) in model units.
+		// Place the emitter just outside the rear geometry (min Y = -0.114278).
+		origen = glm::vec3(matrizMovilMundo * glm::vec4(0.30f, -0.15f, -1.15f, 1.0f));
+		const glm::vec3 normal = glm::vec3(matrizMovilMundo * glm::vec4(0,-1,0,0));
+		const float normalLength = glm::length(normal);
+		if (!std::isfinite(normalLength) || normalLength < 1e-5f) { luz.encesa = false; return; }
+		direccion = normal / normalLength;
+		// Never move the emitter back to the player's face. If the viewmodel
+		// penetrates a real wall, suppress the beam until the LED is clear.
 		const glm::vec3 ojo(glm::inverse(ViewMatrix)[3]);
-		// Move slightly towards the phone, not straight down the camera ray.
-		// This produces actual visible shadows while avoiding viewmodel penetration.
-		const glm::vec3 desplazamiento(glm::inverse(ViewMatrix) * glm::vec4(-0.15f,-0.18f,-0.10f,0.0f));
-		const float longitud = glm::length(desplazamiento);
-		origen = ojo;
-		if (longitud > 0.0001f)
-		{
-			const glm::vec3 rayo = desplazamiento / longitud;
-			const float libre = physicsWorld.ObstacleDistanceOnRay(ojo, rayo, longitud);
-			origen += rayo * std::clamp(libre - 0.025f, 0.0f, longitud);
-		}
-		direccion = glm::normalize(ojo + mirada * 3.0f - origen);
+		const glm::vec3 toLed = origen - ojo;
+		const float distance = glm::length(toLed);
+		if (!std::isfinite(distance) || distance < 1e-5f) { luz.encesa = false; return; }
+		if (physicsWorld.ObstacleDistanceOnRay(ojo, toLed / distance, distance) < distance - 0.001f)
+		{ luz.encesa = false; return; }
+	}
+	else
+	{
+		// Existing PC OpenXR controller path, unchanged.
+		const glm::vec3 ledLocal(0.614f, 0.068f, -1.412f);
+		origen = glm::vec3(matrizMovilMundo * glm::vec4(ledLocal, 1.0f));
+		const glm::vec3 frenteTelefono = glm::normalize(glm::vec3(matrizMovilMundo * glm::vec4(0, -1, 0, 0)));
+		glm::vec3 mirada = glm::vec3(glm::inverse(ViewMatrix) * glm::vec4(0, 0, -1, 0));
+		if (glm::length(mirada) < 0.0001f) { luz.encesa = false; return; }
+		mirada = glm::normalize(mirada);
+		direccion = glm::normalize(glm::mix(frenteTelefono, mirada, 0.68f));
 	}
 
 	luz.encesa = true;

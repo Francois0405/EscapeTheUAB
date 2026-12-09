@@ -14,11 +14,42 @@
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/legacy_vgi/VgiMainWindow.h"
+#include <glm/gtc/matrix_transform.hpp>
 
 // State used only by this file.
 namespace
 {
 	float masterVolumePercent = 100.0f;
+    game::objectives::PhoneMarker desktopPhoneMarker()
+    {
+        if (currentGameState != GAME_STATE_PLAYING || !desktopIntroPhoneOnDesk() ||
+            desktopIntroCameraControlled() || camera != CAM_NAVEGA || !window)
+            return {};
+        int fbW = 0, fbH = 0;
+        glfwGetFramebufferSize(window, &fbW, &fbH);
+        if (fbW <= 0 || fbH <= 0) return {};
+        const auto size = retro::InternalSize(retroSettings,
+            retro::IsActive(retroSettings, false, false, false), fbW, fbH);
+        if (size.width <= 0 || size.height <= 0) return {};
+        const glm::dvec3 offset = cameraVisualOffset();
+        const glm::dvec3 shake = cameraSanityLookOffset();
+        const glm::vec3 eye(glm::dvec3(opvN.x, opvN.y, opvN.z) + offset);
+        const glm::vec3 aim(glm::dvec3(n[0], n[1], n[2]) + offset + shake);
+        const glm::vec3 up = Vis_Polar == POLARY ? glm::vec3(0,1,0) :
+            Vis_Polar == POLARX ? glm::vec3(1,0,0) : glm::vec3(0,0,1);
+        if (glm::length(glm::cross(aim - eye, up)) < 0.0001f) return {true};
+        glm::mat4 translation(1.0f);
+        if (pan) translation = glm::translate(translation, glm::vec3(tr_cpv.x,tr_cpv.y,tr_cpv.z));
+        translation = glm::translate(translation, glm::vec3(tr_cpvF.x,tr_cpvF.y,tr_cpvF.z));
+        const glm::mat4 view = translation * glm::lookAt(eye, aim, up);
+        const glm::mat4 projection = glm::perspective(glm::radians(60.0f),
+            static_cast<float>(size.width) / static_cast<float>(size.height),
+            static_cast<float>(p_near), static_cast<float>(p_far));
+        const glm::vec3 phone(desktopIntroPhoneWorldMatrix()[3]);
+        const glm::vec4 clip = projection * view * glm::vec4(phone, 1.0f);
+        return game::objectives::ProjectPhone(clip.x, clip.y, clip.z, clip.w);
+    }
+
 }
 
 // Ventanas ImGui heredadas del entorno VGI (demo, EntornVGI y "Status Menu").
@@ -137,7 +168,8 @@ void draw_Menu_ImGui()
 			[]() -> const char* { return currentInteractionTarget.accion == InteractionAction::None
 				? nullptr : currentInteractionTarget.texto; },
 			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled,
-			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects, &runClock },
+			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects, &runClock,
+			gameplayObjectives, desktopPhoneMarker },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str() },

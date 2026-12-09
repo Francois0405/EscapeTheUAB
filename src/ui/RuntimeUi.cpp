@@ -162,6 +162,82 @@ void DrawRunClock(const HudContext& context)
 	dl->AddText(ImGui::GetFont(), ImGui::GetFontSize()*fit, ImVec2(x,y), color, text.c_str());
 }
 
+// Compact, input-transparent mission HUD; no menu windows or new assets.
+bool DrawDesktopObjectives(const HudContext& context, bool hudVisible)
+{
+    if (!context.objectives) return false;
+    const auto snapshot = context.objectives();
+    const auto rows = game::objectives::Build(snapshot);
+    static game::objectives::Notices notices;
+    const double now = ImGui::GetTime();
+    notices.Update(snapshot, rows, now);
+    if (!hudVisible || !snapshot.enabled || snapshot.cinematic || rows.count == 0) return false;
+
+    const ImGuiIO& io = ImGui::GetIO();
+    const float s = (std::min)(uiScale, io.DisplaySize.x / 550.0f);
+    if (s <= 0.0f) return false;
+    const float x = 20.0f * s, y = 57.0f * s;
+    const float width = (std::min)(390.0f * s, io.DisplaySize.x * 0.46f);
+    const ImU32 white = IM_COL32(232, 230, 217, 255);
+    const ImU32 amber = IM_COL32(240, 202, 101, 255);
+    const ImU32 green = IM_COL32(141, 200, 145, 255);
+    const ImU32 dim = IM_COL32(155, 151, 142, 220);
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    const auto text = [&](float px, float py, const char* value, ImU32 color, float factor, float available) {
+        const float base = ImGui::GetFontSize();
+        const float measured = ImGui::CalcTextSize(value).x;
+        const float fit = (std::min)(factor, (std::max)(1.0f, available) / (std::max)(1.0f, measured));
+        const float fs = base * fit;
+        dl->AddText(ImGui::GetFont(), fs, ImVec2(px+1.5f*s,py+1.5f*s), IM_COL32(0,0,0,245), value);
+        dl->AddText(ImGui::GetFont(), fs, ImVec2(px,py), color, value);
+    };
+    const float rowH = (std::max)(22.0f*s, ImGui::GetFontSize()+5.0f*s);
+    // Small accent line and typography rather than a dashboard/card.
+    dl->AddRectFilled(ImVec2(x-8*s,y+1*s), ImVec2(x-5*s,y+14*s), amber);
+    text(x,y,"OBJETIVOS",amber,1.0f,width);
+    float yy = y + rowH + 4*s;
+    for (unsigned i=0; i<rows.count; ++i) {
+        const auto& row = rows.items[i];
+        const bool current = i == rows.current;
+        const float box = 11*s, bx = x, by = yy + (rowH-box)*0.35f;
+        const ImU32 color = row.done ? green : current ? amber : dim;
+        dl->AddRect(ImVec2(bx-1*s,by-1*s),ImVec2(bx+box+1*s,by+box+1*s),IM_COL32(0,0,0,230),0,0,2*s);
+        dl->AddRect(ImVec2(bx,by),ImVec2(bx+box,by+box),color,0,0,(std::max)(1.0f,s));
+        if (row.done) {
+            const ImVec2 a(bx+2*s,by+5*s), b(bx+5*s,by+8*s), c(bx+10*s,by+2*s);
+            dl->AddLine(a,b,green,2*s); dl->AddLine(b,c,green,2*s);
+        } else if (current) {
+            dl->AddRectFilled(ImVec2(bx+3*s,by+3*s),ImVec2(bx+box-3*s,by+box-3*s),amber);
+        }
+        text(x+20*s,yy+2*s,row.label,row.done ? green : current ? white : dim,0.93f,width-20*s);
+        yy += rowH;
+    }
+    if (const char* completed = notices.Label(now)) {
+        yy += 7*s;
+        text(x,yy,"OBJETIVO COMPLETADO",green,0.90f,width);
+        text(x,yy+rowH,completed,white,0.88f,width);
+        yy += 2*rowH;
+    }
+    if (snapshot.phoneRequired && !snapshot.phoneCollected && context.phoneMarker) {
+        const auto m = context.phoneMarker();
+        if (m.active && !m.visible) {
+            text(x,yy+4*s,"Mira hacia la mesa",amber,0.91f,width);
+        } else if (m.visible && io.DisplaySize.x > 70*s && io.DisplaySize.y > 95*s) {
+            const ImVec2 target(m.x*io.DisplaySize.x,m.y*io.DisplaySize.y);
+            const float cx = std::clamp(target.x,22*s,io.DisplaySize.x-22*s);
+            const float cy = std::clamp(target.y-42*s,25*s,io.DisplaySize.y-35*s);
+            // Subtle steady locator above the actual phone, never a floor arrow.
+            dl->AddLine(ImVec2(cx,cy+17*s),target,IM_COL32(0,0,0,210),3*s);
+            dl->AddLine(ImVec2(cx,cy+17*s),target,amber,(std::max)(1.0f,s));
+            dl->AddCircleFilled(ImVec2(cx,cy),19*s,IM_COL32(0,0,0,190),24);
+            dl->AddRect(ImVec2(cx-7*s,cy-12*s),ImVec2(cx+7*s,cy+12*s),amber,2*s,0,2*s);
+            dl->AddLine(ImVec2(cx-4*s,cy+8*s),ImVec2(cx+4*s,cy+8*s),amber,1.5f*s);
+            dl->AddCircleFilled(target,2.2f*s,amber,8);
+        }
+    }
+    return true;
+}
+
 void DrawInteractionHud(const HudContext& context)
 {
 	const ImGuiIO& io = ImGui::GetIO();
@@ -170,7 +246,7 @@ void DrawInteractionHud(const HudContext& context)
 	static bool agarradoAntes = false;
 	static double avisoHasta = 0.0;
 	const bool hudVisible = context.isDesktopHudVisible && context.isDesktopHudVisible();
-	if (hudVisible && context.tutorialPrompt)
+	if (!DrawDesktopObjectives(context, hudVisible) && hudVisible && context.tutorialPrompt)
 	{
 		const char* prompt = context.tutorialPrompt();
 		if (prompt && *prompt)

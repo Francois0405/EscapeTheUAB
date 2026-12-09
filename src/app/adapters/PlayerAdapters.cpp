@@ -305,6 +305,7 @@ void updateDesktopIntro(float delta, bool running)
 bool desktopIntroActive() { return intro.Active(); }
 bool desktopIntroCameraControlled() { return intro.CameraControlled(); }
 bool desktopIntroPhoneOnDesk() { return intro.PhoneOnDesk(); }
+bool desktopIntroPhoneCollected() { return intro.PhoneCollected(); }
 
 glm::mat4 desktopIntroPhoneWorldMatrix()
 {

@@ -446,6 +446,14 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 
 	if (renderizarMovil)
 	{
+		glUseProgram(ctx.shader_programID);
+		// The phone must not illuminate its own screen. Only suppress light 3
+		// for this desktop draw; the world and shadow map keep the LED source.
+		const bool restorePhoneLight = ctx.desktopFlashlightShadows && ctx.llumGL[3].encesa;
+		if (restorePhoneLight) {
+			ctx.llumGL[3].encesa = false;
+			ctx.uploadPhoneFlashlight();
+		}
 		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uFlashlightShadowEnabled"), GL_FALSE);
 		const bool texturaAnterior = ctx.textura;
 		ctx.textura = true;
@@ -459,6 +467,11 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uTextureEmission"), 0.0f);
 		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uMobileSurface"), GL_FALSE);
 		ctx.textura = texturaAnterior;
+		glUseProgram(ctx.shader_programID);
+		if (restorePhoneLight) {
+			ctx.llumGL[3].encesa = true;
+			ctx.uploadPhoneFlashlight();
+		}
 		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uFlashlightShadowEnabled"), shadowMapReady ? GL_TRUE : GL_FALSE);
 	}
 

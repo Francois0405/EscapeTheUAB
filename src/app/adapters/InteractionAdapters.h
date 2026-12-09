@@ -2,6 +2,7 @@
 
 #include "src/app/AppIncludes.h"
 #include "src/app/state/GameplayState.h"
+#include "src/gameplay/interaction/DesktopObjectives.h"
 
 game::interaction::InteractionContext interactionBindings();
 bool playerHoldsObject();
@@ -15,6 +16,7 @@ void throwHeldObject();
 void updateThrowChargeInput(GLFWwindow* window, float delta);
 void updateGameplayTutorial(bool active);
 const char* gameplayTutorialPrompt();
+game::objectives::Snapshot gameplayObjectives();
 void resetGameplayTutorial();
 // End only from a validated final exit event; the exit/puzzle/lock controller owns validation.
 void finishGameplayRun();

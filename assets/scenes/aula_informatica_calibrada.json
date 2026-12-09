@@ -2142,12 +2142,12 @@
           0.3799999952316284
         ],
         "color": [
-          0.8199999928474426,
-          0.9399999976158142,
+          0.82,
+          0.94,
           1.0
         ],
         "enabled": true,
-        "intensity": 6.0,
+        "intensity": 5.5,
         "offset": [
           0.0,
           -0.05400000140070915,
@@ -2169,8 +2169,8 @@
         "type": "static"
       },
       "position": [
-        -10.149999618530273,
-        -3.9000000953674316,
+        -10.15,
+        -3.9,
         -0.23999999463558197
       ],
       "rotation": [
@@ -2192,12 +2192,12 @@
           0.3799999952316284
         ],
         "color": [
-          0.8199999928474426,
-          0.9399999976158142,
+          0.82,
+          0.94,
           1.0
         ],
         "enabled": true,
-        "intensity": 6.0,
+        "intensity": 5.2,
         "offset": [
           0.0,
           -0.05400000140070915,
@@ -2219,14 +2219,14 @@
         "type": "static"
       },
       "position": [
-        -4.0,
-        0.0,
+        -2.0,
+        -2.05,
         -0.23999999463558197
       ],
       "rotation": [
-        90.0,
-        0.0,
-        90.0
+        90,
+        0,
+        0
       ],
       "scale": [
         0.9999996423721313,
@@ -2276,12 +2276,12 @@
           0.3799999952316284
         ],
         "color": [
-          0.8199999928474426,
-          0.9399999976158142,
+          0.82,
+          0.94,
           1.0
         ],
         "enabled": true,
-        "intensity": 6.0,
+        "intensity": 5.5,
         "offset": [
           0.0,
           -0.05400000140070915,
@@ -2303,14 +2303,14 @@
         "type": "static"
       },
       "position": [
-        4.0,
-        0.0,
+        -2.0,
+        2.25,
         -0.23999999463558197
       ],
       "rotation": [
-        90.0,
-        0.0,
-        90.0
+        90,
+        0,
+        0
       ],
       "scale": [
         1.0,
@@ -2362,7 +2362,7 @@
         "offset": [
           0.0,
           0.0,
-          -4.999999987376214E-7
+          -4.999999987376214e-07
         ],
         "type": "static"
       },
@@ -2424,8 +2424,8 @@
       "id": "caja_abandonada_pared",
       "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
       "position": [
-        -8.478130340576172,
-        1.765864610671997,
+        -9.15,
+        1.65,
         -3.047398090362549
       ],
       "rotation": [
@@ -2456,8 +2456,8 @@
         "type": "static"
       },
       "position": [
-        3.799999952316284,
-        2.049999952316284,
+        0.0,
+        2.25,
         -3.049999952316284
       ],
       "rotation": [
@@ -2475,8 +2475,8 @@
       "id": "terminal_isla_central",
       "model": "../models/escape_pack/scifi/Prop_Computer.obj",
       "position": [
-        3.619999885559082,
-        2.2899999618530273,
+        -0.18,
+        2.49,
         -2.142096996307373
       ],
       "rotation": [
@@ -2501,7 +2501,7 @@
         ],
         "offset": [
           0.0,
-          -4.999999987376214E-7,
+          -4.999999987376214e-07,
           0.0
         ],
         "type": "static"
@@ -2534,7 +2534,7 @@
         "offset": [
           0.0,
           0.0,
-          -4.999999987376214E-7
+          -4.999999987376214e-07
         ],
         "type": "static"
       },
@@ -2566,7 +2566,7 @@
         "offset": [
           0.0,
           0.0,
-          -4.999999987376214E-7
+          -4.999999987376214e-07
         ],
         "type": "static"
       },
@@ -2609,8 +2609,8 @@
       "id": "cable_isla",
       "model": "../models/escape_pack/scifi/Prop_Cable_1.obj",
       "position": [
-        3.940000057220459,
-        2.3399999141693115,
+        0.14,
+        2.54,
         -2.137998104095459
       ],
       "rotation": [
@@ -2652,12 +2652,12 @@
           0.3799999952316284
         ],
         "color": [
-          0.8199999928474426,
-          0.9399999976158142,
+          0.82,
+          0.94,
           1.0
         ],
         "enabled": true,
-        "intensity": 6.0,
+        "intensity": 3.7,
         "offset": [
           0.0,
           -0.05400000140070915,
@@ -2679,8 +2679,8 @@
         "type": "static"
       },
       "position": [
-        -10.149999618530273,
-        3.9000000953674316,
+        -10.15,
+        3.9,
         -0.23999999463558197
       ],
       "rotation": [
@@ -2711,8 +2711,8 @@
         "type": "static"
       },
       "position": [
-        -3.5999999046325684,
-        1.2999999523162842,
+        -3.85,
+        2.25,
         -3.049999952316284
       ],
       "rotation": [
@@ -2730,8 +2730,8 @@
       "id": "centrifuga_muestras_sur",
       "model": "../models/escape_pack/lab/machine_centrifuge/machine_centrifuge.obj",
       "position": [
-        -4.380000114440918,
-        1.3899999856948853,
+        -4.63,
+        2.34,
         -2.142573833465576
       ],
       "rotation": [
@@ -2749,8 +2749,8 @@
       "id": "bascula_muestras_sur",
       "model": "../models/escape_pack/lab/machine_electronic_scale/machine_electronic_scale.obj",
       "position": [
-        -3.7300000190734863,
-        1.3799999952316284,
+        -3.98,
+        2.33,
         -2.142573833465576
       ],
       "rotation": [
@@ -2782,8 +2782,8 @@
         "type": "dynamic"
       },
       "position": [
-        -3.0199999809265137,
-        1.3600000143051147,
+        -3.27,
+        2.31,
         -2.142573833465576
       ],
       "rotation": [
@@ -2833,14 +2833,14 @@
       "id": "monitor_control_sur",
       "model": "../models/escape_pack/kenney/computerScreen.obj",
       "position": [
-        -8.646844863891602,
-        1.4983582496643066,
-        -2.6455440521240234
+        -10.48,
+        1.73,
+        -2.16
       ],
       "rotation": [
-        25.0000057220459,
-        3.9999988079071045,
-        0.0
+        0,
+        0,
+        180
       ],
       "scale": [
         0.8000001907348633,
@@ -2852,14 +2852,14 @@
       "id": "teclado_control_sur",
       "model": "../models/escape_pack/kenney/computerKeyboard.obj",
       "position": [
-        -8.768928527832031,
-        1.9663028717041016,
-        -3.033881425857544
+        -10.23,
+        2.02,
+        -2.16
       ],
       "rotation": [
-        0.0,
-        0.0,
-        90.0
+        0,
+        0,
+        180
       ],
       "scale": [
         0.75,
@@ -2884,8 +2884,8 @@
         "type": "static"
       },
       "position": [
-        4.350435256958008,
-        -3.5,
+        5.35,
+        -3.8,
         -3.049999952316284
       ],
       "rotation": [
@@ -2903,8 +2903,8 @@
       "id": "caja_material_embalaje",
       "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
       "position": [
-        -8.458380699157715,
-        2.025066375732422,
+        -8.75,
+        1.7,
         -3.0093674659729004
       ],
       "rotation": [
@@ -2935,8 +2935,8 @@
         "type": "static"
       },
       "position": [
-        3.0999999046325684,
-        0.9900000095367432,
+        -0.85,
+        3.4,
         -2.809999942779541
       ],
       "rotation": [
@@ -3100,7 +3100,7 @@
         "apertures": [
           {
             "base": 0.0,
-            "centerU": -1.1665738375299384E-9,
+            "centerU": -1.1665738375299384e-09,
             "doorId": "Puerta_Lab",
             "height": 2.0999999046325684,
             "id": "Puerta_Lab_opening",
@@ -3206,8 +3206,8 @@
         "type": "static"
       },
       "position": [
-        -8.839184761047363,
-        1.3957711458206177,
+        -11.0,
+        6.25,
         -3.058288097381592
       ],
       "rotation": [
@@ -3238,8 +3238,8 @@
         "type": "static"
       },
       "position": [
-        -8.499333381652832,
-        2.399484157562256,
+        -10.45,
+        6.25,
         -3.0525879859924316
       ],
       "rotation": [
@@ -3270,8 +3270,8 @@
         "type": "static"
       },
       "position": [
-        -8.479776382446289,
-        1.4645581245422363,
+        -9.7,
+        6.25,
         -3.0361380577087402
       ],
       "rotation": [
@@ -3379,8 +3379,8 @@
         "type": "static"
       },
       "position": [
-        -11.411683082580566,
-        1.7123284339904785,
+        -11.4,
+        4.0,
         -3.0316967964172363
       ],
       "rotation": [
@@ -4545,8 +4545,8 @@
       "id": "obj_tauler",
       "model": "../models/tauler.obj",
       "position": [
-        5.099999904632568,
-        -3.4866228103637695,
+        6.099565,
+        -3.786623,
         -2.3986001014709473
       ],
       "puzzle": {
@@ -4581,8 +4581,8 @@
         "type": "dynamic"
       },
       "position": [
-        5.099999904632568,
-        -3.4866228103637695,
+        6.099565,
+        -3.786623,
         -2.2685999870300293
       ],
       "rotation": [
@@ -4614,9 +4614,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.5,
-        -4.0,
-        -2.2739639282226563
+        6.499565,
+        -4.3,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4651,9 +4651,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.25,
-        -4.0,
-        -2.2739639282226563
+        6.249565,
+        -4.3,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4687,9 +4687,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.0,
-        -4.0,
-        -2.2739639282226563
+        5.999565,
+        -4.3,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4723,9 +4723,9 @@
         "type": "dynamic"
       },
       "position": [
-        4.75,
-        -4.0,
-        -2.2739639282226563
+        5.749565,
+        -4.3,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4759,9 +4759,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.5,
-        -3.75,
-        -2.2739639282226563
+        6.499565,
+        -4.05,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4795,9 +4795,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.25,
-        -3.75,
-        -2.2739639282226563
+        6.249565,
+        -4.05,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4831,9 +4831,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.0,
-        -3.75,
-        -2.2739639282226563
+        5.999565,
+        -4.05,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4867,9 +4867,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.5,
-        -3.5,
-        -2.2739639282226563
+        6.499565,
+        -3.8,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4903,9 +4903,9 @@
         "type": "dynamic"
       },
       "position": [
-        4.75,
-        -3.75,
-        -2.2739639282226563
+        5.749565,
+        -4.05,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4939,9 +4939,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.25,
-        -3.5,
-        -2.2739639282226563
+        6.249565,
+        -3.8,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4975,9 +4975,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.0,
-        -3.5,
-        -2.2739639282226563
+        5.999565,
+        -3.8,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5011,9 +5011,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.5,
-        -3.25,
-        -2.2739639282226563
+        6.499565,
+        -3.55,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5047,9 +5047,9 @@
         "type": "dynamic"
       },
       "position": [
-        4.75,
-        -3.5,
-        -2.2739639282226563
+        5.749565,
+        -3.8,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5083,9 +5083,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.25,
-        -3.25,
-        -2.2739639282226563
+        6.249565,
+        -3.55,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5119,9 +5119,9 @@
         "type": "dynamic"
       },
       "position": [
-        5.0,
-        -3.25,
-        -2.2739639282226563
+        5.999565,
+        -3.55,
+        -2.2739639282226562
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5154,14 +5154,14 @@
         "type": "static"
       },
       "position": [
-        7.721760272979736,
+        7.579311801195145,
         -15.279077529907227,
         -1.4128073453903198
       ],
       "rotation": [
-        180.0,
-        0.0,
-        -90.0
+        0,
+        0,
+        -90
       ],
       "scale": [
         0.8110699653625488,
@@ -5211,7 +5211,7 @@
           0.8384169936180115
         ],
         "offset": [
-          -4.76837158203125E-7,
+          -4.76837158203125e-07,
           0.18655051290988922,
           0.0
         ],
@@ -6600,8 +6600,8 @@
         "type": "static"
       },
       "position": [
-        -8.866466522216797,
-        3.4888365268707275,
+        -9.1,
+        5.35,
         -3.0805907249450684
       ],
       "rotation": [
@@ -7113,7 +7113,7 @@
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
       "position": [
         7.671311799764633,
-        -1.1665738375299384E-9,
+        -1.1665738375299384e-09,
         -0.5500000715255737
       ],
       "rotation": [
@@ -7265,7 +7265,7 @@
           1.0125099420547485
         ],
         "offset": [
-          -4.999999987376214E-7,
+          -4.999999987376214e-07,
           -0.08546649664640427,
           0.0
         ],
@@ -7297,7 +7297,7 @@
           1.0125099420547485
         ],
         "offset": [
-          -4.999999987376214E-7,
+          -4.999999987376214e-07,
           -0.08546649664640427,
           0.0
         ],
@@ -7336,8 +7336,8 @@
         "type": "static"
       },
       "position": [
-        -3.6500000953674316,
-        -4.550000190734863,
+        -3.65,
+        -4.55,
         -2.5999999046325684
       ],
       "rotation": [
@@ -7362,20 +7362,20 @@
         ],
         "offset": [
           0.0,
-          9.999999974752427E-7,
+          9.999999974752427e-07,
           0.0
         ],
         "type": "static"
       },
       "position": [
-        -2.75,
-        -6.460000038146973,
+        -11.45,
+        5.25,
         -2.1749329566955566
       ],
       "rotation": [
-        0.0,
-        0.0,
-        180.0
+        0,
+        0,
+        90
       ],
       "scale": [
         0.9908229112625122,
@@ -7395,7 +7395,7 @@
         "offset": [
           0.0,
           0.0,
-          -4.999999987376214E-7
+          -4.999999987376214e-07
         ],
         "type": "static"
       },
@@ -7432,8 +7432,8 @@
         "type": "static"
       },
       "position": [
-        -3.6500000953674316,
-        -3.4200000762939453,
+        -3.65,
+        -3.42,
         -2.809999942779541
       ],
       "rotation": [
@@ -7451,8 +7451,8 @@
       "id": "redesign_lab_teclado",
       "model": "../models/escape_pack/kenney/computerKeyboard.obj",
       "position": [
-        3.0999999046325684,
-        1.7899999618530273,
+        -0.7,
+        1.99,
         -2.142573833465576
       ],
       "rotation": [
@@ -7470,8 +7470,8 @@
       "id": "redesign_lab_raton",
       "model": "../models/escape_pack/kenney/computerMouse.obj",
       "position": [
-        3.509999990463257,
-        1.7899999618530273,
+        -0.29,
+        1.99,
         -2.142573833465576
       ],
       "rotation": [
@@ -7489,8 +7489,8 @@
       "id": "redesign_lab_cuadernos",
       "model": "../models/escape_pack/kenney/books.obj",
       "position": [
-        -4.059999942779541,
-        -4.579999923706055,
+        -4.06,
+        -4.58,
         -2.1470000743865967
       ],
       "rotation": [
@@ -7521,8 +7521,8 @@
         "type": "static"
       },
       "position": [
-        1.25,
-        -6.340000152587891,
+        -10.0,
+        6.35,
         -2.7750000953674316
       ],
       "rotation": [
@@ -7674,8 +7674,8 @@
         "type": "static"
       },
       "position": [
-        -4.550000190734863,
-        -1.350000023841858,
+        -3.85,
+        -2.05,
         -3.049999952316284
       ],
       "rotation": [
@@ -7693,8 +7693,8 @@
       "id": "redesign_lab_reactivos_humedo",
       "model": "../models/escape_pack/lab_original/bandeja_reactivos.obj",
       "position": [
-        -5.320000171661377,
-        -1.340000033378601,
+        -4.62,
+        -2.04,
         -2.1470000743865967
       ],
       "rotation": [
@@ -7712,8 +7712,8 @@
       "id": "redesign_lab_placa_calefactora",
       "model": "../models/escape_pack/lab_original/placa_calefactora.obj",
       "position": [
-        -4.510000228881836,
-        -1.2999999523162842,
+        -3.81,
+        -2.0,
         -2.1470000743865967
       ],
       "rotation": [
@@ -7731,8 +7731,8 @@
       "id": "redesign_lab_gradilla_humedo",
       "model": "../models/escape_pack/lab_original/gradilla_muestras.obj",
       "position": [
-        -3.7200000286102295,
-        -1.2999999523162842,
+        -3.02,
+        -2.0,
         -2.1470000743865967
       ],
       "rotation": [
@@ -7750,8 +7750,8 @@
       "id": "redesign_lab_gradilla_muestras",
       "model": "../models/escape_pack/lab_original/gradilla_muestras.obj",
       "position": [
-        -3.4200000762939453,
-        1.0800000429153442,
+        -3.67,
+        2.03,
         -2.142573833465576
       ],
       "rotation": [
@@ -7839,8 +7839,8 @@
         "type": "static"
       },
       "position": [
-        -0.11999999731779099,
-        3.3499999046325684,
+        -0.15,
+        -2.05,
         -3.049999952316284
       ],
       "rotation": [
@@ -7858,8 +7858,8 @@
       "id": "redesign_lab_analizador_digital",
       "model": "../models/escape_pack/lab_original/analizador_digital.obj",
       "position": [
-        -0.8899999856948853,
-        3.369999885559082,
+        -0.92,
+        -2.03,
         -2.1470000743865967
       ],
       "rotation": [
@@ -7877,8 +7877,8 @@
       "id": "redesign_lab_gradilla_analisis",
       "model": "../models/escape_pack/lab_original/gradilla_muestras.obj",
       "position": [
-        -0.18000000715255737,
-        3.380000114440918,
+        -0.21,
+        -2.02,
         -2.1470000743865967
       ],
       "rotation": [
@@ -7896,8 +7896,8 @@
       "id": "redesign_lab_bandeja_analisis",
       "model": "../models/escape_pack/lab_original/bandeja_reactivos.obj",
       "position": [
-        0.5799999833106995,
-        3.390000104904175,
+        0.55,
+        -2.01,
         -2.1470000743865967
       ],
       "rotation": [
@@ -7928,8 +7928,8 @@
         "type": "static"
       },
       "position": [
-        -0.800000011920929,
-        2.240000009536743,
+        -0.83,
+        -3.16,
         -3.049999952316284
       ],
       "rotation": [
@@ -7947,8 +7947,8 @@
       "id": "redesign_lab_portatil",
       "model": "../models/escape_pack/kenney/laptop.obj",
       "position": [
-        4.480000019073486,
-        2.069999933242798,
+        0.68,
+        2.27,
         -2.142573833465576
       ],
       "rotation": [
@@ -7979,8 +7979,8 @@
         "type": "static"
       },
       "position": [
-        4.480000019073486,
-        0.9900000095367432,
+        0.72,
+        3.4,
         -3.049999952316284
       ],
       "rotation": [
@@ -8043,8 +8043,8 @@
         "type": "static"
       },
       "position": [
-        -1.1299999952316284,
-        -6.349999904632568,
+        -9.15,
+        6.4,
         -3.049999952316284
       ],
       "rotation": [
@@ -8062,8 +8062,8 @@
       "id": "redesign_lab_radio",
       "model": "../models/escape_pack/kenney/radio.obj",
       "position": [
-        -3.4700000286102295,
-        -4.53000020980835,
+        -3.47,
+        -4.53,
         -2.1470000743865967
       ],
       "rotation": [
@@ -8081,8 +8081,8 @@
       "id": "redesign_lab_kit_documentos",
       "model": "../models/escape_pack/lab_original/kit_proteccion.obj",
       "position": [
-        -3.059999942779541,
-        -4.550000190734863,
+        -3.06,
+        -4.55,
         -2.1470000743865967
       ],
       "rotation": [
@@ -8100,8 +8100,8 @@
       "id": "redesign_lab_monitor",
       "model": "../models/escape_pack/kenney/computerScreen.obj",
       "position": [
-        3.0999999046325684,
-        2.25,
+        -0.7,
+        2.45,
         -2.142573833465576
       ],
       "rotation": [
@@ -8342,6 +8342,378 @@
         0.05999999865889549,
         0.05999999865889549
       ]
+    },
+    {
+      "id": "acabado_ventana_sur_pasillo_izq",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 1.0,
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg",
+        "roughness": 0.9399999976158142,
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
+        "tileSize": [
+          1.899999976158142,
+          1.899999976158142
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        8.727887108922005,
+        -20.99699961256981,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7545752972364426,
+        1,
+        1.4499996900558472
+      ]
+    },
+    {
+      "id": "acabado_ventana_sur_pasillo_der",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 1.0,
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg",
+        "roughness": 0.9399999976158142,
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
+        "tileSize": [
+          1.899999976158142,
+          1.899999976158142
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        11.261230990290642,
+        -20.99699961256981,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.7387686222791672,
+        1,
+        1.4499996900558472
+      ]
+    },
+    {
+      "id": "acabado_ventana_sur_pasillo_inferior",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 1.0,
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg",
+        "roughness": 0.9399999976158142,
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
+        "tileSize": [
+          1.899999976158142,
+          1.899999976158142
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        10.002462387084961,
+        -20.99699961256981,
+        -2.6899996995925903
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5199999809265137,
+        1,
+        0.36000001430511475
+      ]
+    },
+    {
+      "id": "acabado_ventana_sur_pasillo_superior",
+      "material": {
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 1.0,
+        "normalTexture": "../textures/materials/brick_wall_08_nor_gl_1k.jpg",
+        "roughness": 0.9399999976158142,
+        "texture": "../textures/materials/brick_wall_08_diff_1k.jpg",
+        "tileSize": [
+          1.899999976158142,
+          1.899999976158142
+        ]
+      },
+      "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "position": [
+        10.002462387084961,
+        -20.99699961256981,
+        -0.4650000333786011
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5199999809265137,
+        1,
+        0.31499969959259033
+      ]
+    },
+    {
+      "id": "lab_v2_rack_02",
+      "model": "../models/escape_pack/extended/Rack_01/Rack_01.obj",
+      "physics": {
+        "halfSize": [
+          0.7317150235176086,
+          0.27095699310302734,
+          0.8831719756126404
+        ],
+        "offset": [
+          0.0,
+          9.999999974752427e-07,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        -11.45,
+        2.35,
+        -2.1749329566955566
+      ],
+      "rotation": [
+        0,
+        0,
+        90
+      ],
+      "scale": [
+        0.9908229112625122,
+        0.9908229112625122,
+        0.9908229112625122
+      ]
+    },
+    {
+      "id": "lab_v2_maintenance_desk",
+      "model": "../models/escape_pack/kenney/desk.obj",
+      "physics": {
+        "halfSize": [
+          0.734499990940094,
+          0.392300009727478,
+          0.38449999690055847
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.38449999690055847
+        ],
+        "type": "static"
+      },
+      "position": [
+        -10.25,
+        1.88,
+        -3.05
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.0499999523162842,
+        1.0499999523162842,
+        1.149999976158142
+      ]
+    },
+    {
+      "id": "lab_v2_puzzle_light",
+      "light": {
+        "areaSize": [
+          2.4000000953674316,
+          0.3799999952316284
+        ],
+        "color": [
+          0.82,
+          0.94,
+          1.0
+        ],
+        "enabled": true,
+        "intensity": 5.5,
+        "offset": [
+          0.0,
+          -0.05400000140070915,
+          0.0
+        ]
+      },
+      "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "position": [
+        5.35,
+        -3.8,
+        -0.24
+      ],
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "lab_v2_main_door_light",
+      "light": {
+        "areaSize": [
+          2.4000000953674316,
+          0.3799999952316284
+        ],
+        "color": [
+          1.0,
+          0.79,
+          0.52
+        ],
+        "enabled": true,
+        "intensity": 1.6,
+        "offset": [
+          0.0,
+          -0.05400000140070915,
+          0.0
+        ]
+      },
+      "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "position": [
+        7.23,
+        0,
+        -0.55
+      ],
+      "rotation": [
+        90,
+        0,
+        90
+      ],
+      "scale": [
+        0.34,
+        0.34,
+        0.34
+      ]
+    },
+    {
+      "id": "lab_v2_storage_door_light",
+      "light": {
+        "areaSize": [
+          2.4000000953674316,
+          0.3799999952316284
+        ],
+        "color": [
+          1.0,
+          0.79,
+          0.52
+        ],
+        "enabled": true,
+        "intensity": 1.6,
+        "offset": [
+          0.0,
+          -0.05400000140070915,
+          0.0
+        ]
+      },
+      "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "position": [
+        -7.55,
+        3.9,
+        -0.55
+      ],
+      "rotation": [
+        90,
+        0,
+        90
+      ],
+      "scale": [
+        0.34,
+        0.34,
+        0.34
+      ]
+    },
+    {
+      "id": "lab_v2_botany_door_light",
+      "light": {
+        "areaSize": [
+          2.4000000953674316,
+          0.3799999952316284
+        ],
+        "color": [
+          1.0,
+          0.79,
+          0.52
+        ],
+        "enabled": true,
+        "intensity": 1.6,
+        "offset": [
+          0.0,
+          -0.05400000140070915,
+          0.0
+        ]
+      },
+      "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "position": [
+        -7.55,
+        -3.876,
+        -0.55
+      ],
+      "rotation": [
+        90,
+        0,
+        90
+      ],
+      "scale": [
+        0.34,
+        0.34,
+        0.34
+      ]
+    },
+    {
+      "id": "lab_v2_external_crate",
+      "model": "../models/escape_pack/lab_extra/kenney_factory_v2/crate.obj",
+      "position": [
+        -10.15,
+        5.65,
+        -3.05
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "physics": {
+        "type": "static",
+        "halfSize": [
+          0.23,
+          0.10454545454545454,
+          0.115
+        ],
+        "offset": [
+          0,
+          0,
+          0.115
+        ]
+      }
     }
   ],
   "playerSpawn": {
