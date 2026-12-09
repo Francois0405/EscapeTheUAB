@@ -227,6 +227,106 @@ bool renderizarPreviewCuadro(GLuint programa, const fs::path& rutaModelo)
 			<< frontPixels << '/' << backPixels << ", GL=" << error << ".\n";
 	return correcto;
 }
+
+bool renderizarPreviewWetFloor(GLuint programa, const fs::path& rutaModelo)
+{
+	GLuint fbo = 0, color = 0, depth = 0;
+	constexpr int ancho = 512, alto = 256, mitadAncho = ancho / 2;
+	glGenFramebuffers(1, &fbo);
+	glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+	glGenTextures(1, &color);
+	glBindTexture(GL_TEXTURE_2D, color);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, ancho, alto, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+	glGenRenderbuffers(1, &depth);
+	glBindRenderbuffer(GL_RENDERBUFFER, depth);
+	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, ancho, alto);
+	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+	{
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		glDeleteRenderbuffers(1, &depth);
+		glDeleteTextures(1, &color);
+		glDeleteFramebuffers(1, &fbo);
+		return false;
+	}
+
+	glUseProgram(programa);
+	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(GL_LESS);
+	glDisable(GL_CULL_FACE);
+	auto loc = [programa](const char* nombre) { return glGetUniformLocation(programa, nombre); };
+	glUniform1i(loc("sw_material"), GL_TRUE);
+	glUniform1i(loc("uLightingDebugMode"), 5);
+	glUniform1i(loc("uOccluderCount"), 0);
+	glUniform1i(loc("uIndirectOccluderCount"), 0);
+	glUniform1f(loc("uIndirectIntensity"), 0.0f);
+	glUniform1f(loc("uIndirectAmbientBase"), 0.0f);
+	glUniform1f(loc("uDirtStrength"), 0.0f);
+	glUniform1f(loc("uTextureEmission"), 0.0f);
+	glUniform1i(loc("uMobileSurface"), GL_FALSE);
+	const glm::mat4 projection = glm::ortho(-0.45f, 0.45f, -0.05f, 1.20f, 0.1f, 10.0f);
+	const glm::mat4 model(1.0f);
+	glUniformMatrix4fv(loc("projectionMatrix"), 1, GL_FALSE, glm::value_ptr(projection));
+	glUniformMatrix4fv(loc("modelMatrix"), 1, GL_FALSE, glm::value_ptr(model));
+
+	auto frame = std::make_unique<COBJModel>();
+	std::string modelPath = rutaModelo.string();
+	bool correcto = frame->LoadModel(modelPath.data()) == 0;
+	std::vector<unsigned char> pixels(static_cast<std::size_t>(ancho) * alto * 4);
+	std::array<std::size_t, 2> yellowPixels{};
+	GLenum error = GL_NO_ERROR;
+	if (correcto)
+	{
+		glClearColor(0, 0, 0, 1);
+		glViewport(0, 0, mitadAncho, alto);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		const glm::mat4 frontView = glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -3.0f));
+		glUniformMatrix4fv(loc("viewMatrix"), 1, GL_FALSE, glm::value_ptr(frontView));
+		frame->draw_TriVAO_OBJ(programa);
+
+		glViewport(mitadAncho, 0, mitadAncho, alto);
+		const glm::mat4 backView = glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -3.0f)) *
+			glm::rotate(glm::mat4(1.0f), glm::radians(180.0f), glm::vec3(0, 1, 0));
+		glUniformMatrix4fv(loc("viewMatrix"), 1, GL_FALSE, glm::value_ptr(backView));
+		frame->draw_TriVAO_OBJ(programa);
+
+		glReadPixels(0, 0, ancho, alto, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+		for (int y = 0; y < alto; ++y)
+			for (int x = 0; x < ancho; ++x)
+			{
+				const std::size_t p = (static_cast<std::size_t>(y) * ancho + x) * 4;
+				if (pixels[p] > 90 && pixels[p + 1] > 45 && pixels[p] > pixels[p + 1] * 1.2 &&
+					pixels[p + 2] < 100)
+					++yellowPixels[x < mitadAncho ? 0 : 1];
+			}
+		error = glGetError();
+		correcto = error == GL_NO_ERROR && yellowPixels[0] > 1000 && yellowPixels[1] > 1000;
+		if (const char* previewPath = std::getenv("ESCAPETHEUAB_WETFLOOR_PREVIEW"))
+		{
+			std::ofstream output(previewPath, std::ios::binary);
+			output << "P6\n" << ancho << ' ' << alto << "\n255\n";
+			for (int y = alto - 1; y >= 0; --y)
+				for (int x = 0; x < ancho; ++x)
+				{
+					const std::size_t p = (static_cast<std::size_t>(y) * ancho + x) * 4;
+					output.write(reinterpret_cast<const char*>(pixels.data() + p), 3);
+				}
+			correcto = correcto && static_cast<bool>(output);
+		}
+	}
+	frame->netejaTextures_OBJ();
+	frame->netejaVAOList_OBJ();
+	glDisable(GL_DEPTH_TEST);
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	glDeleteRenderbuffers(1, &depth);
+	glDeleteTextures(1, &color);
+	glDeleteFramebuffers(1, &fbo);
+	if (!correcto)
+		std::cerr << "FALLO: textura amarilla wetFloor por ambas caras, pixeles="
+			<< yellowPixels[0] << '/' << yellowPixels[1] << ", GL=" << error << ".\n";
+	return correcto;
+}
 }
 
 int main()
@@ -985,6 +1085,9 @@ int main()
 				glb::ReleaseModelFromGpu(animatedMaterial);
 
 				if (!renderizarPreviewCuadro(phong, cuadroBotanico)) ++failures;
+				const fs::path wetFloor = fs::path(ESCAPETHEUAB_SOURCE_DIR) /
+					"assets/models/Marc/wetFloor.obj";
+				if (!renderizarPreviewWetFloor(phong, wetFloor)) ++failures;
                 glBindFramebuffer(GL_FRAMEBUFFER, 0);
                 glBindBufferBase(GL_UNIFORM_BUFFER, bindingOclusores, 0);
                 glDeleteBuffers(1, &oclusoresBuffer);
