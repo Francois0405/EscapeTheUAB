@@ -12,8 +12,16 @@
 #include "src/platform/android/QuestAvatarRenderer.h"
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/vr/VrInputState.h"
+#include "src/vr/QuestComfort.h"
 #include "src/vr/VrSpaceTransforms.h"
+#include "src/vr/QuestHeadlamp.h"
+#include "src/vr/VrMenuLayout.h"
+#include "src/vr/VrMenuSpace.h"
+#include "src/vr/VrTitleCorridor.h"
 #include "src/vr/VrWatch.h"
+#include "src/vr/VrWristDevices.h"
+#include "src/vr/QuestAtmosphere.h"
+#include "src/vr/QuestAudioPreferences.h"
 #include "src/gameplay/player/VrMovement.h"
 #include "src/gameplay/interaction/InteractionRuntime.h"
 #include "src/platform/android/PlatformPaths.h"
@@ -361,7 +369,11 @@ public:
 		spawnFeet_ = feet;
 		StartAudio();  // initialize only once the real headset session is focused
 		gameplayReady_ = true;
-		runClock_.Start();
+		spawnHeadingAligned_ = false;
+		titleMode_ = true;
+		menu_.OpenTitle();
+		menuBlocking_ = menuReplace_ = true;
+		RefreshUpdateNotice();
 		watchDelta_.Reset();
 		watchAlertSeconds_ = 0.0;
 		sanity_.Reset();
@@ -473,10 +485,20 @@ public:
 				}
 			}
 		}
+		// The initial heading is aligned once, after valid stereo tracking and gameplay startup.
+		if (!titleMode_ && !spawnHeadingAligned_ && gameplayReady_ && headOrientationValid_ && sessionState_ == XR_SESSION_STATE_FOCUSED) {
+			const auto& p = lastGameHeadPose_;
+			spawnHeadingAligned_ = vr::space::AlignSpawnHeading(virtualOrigin_,
+				{{p.position.x, p.position.y, p.position.z}, {p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z}});
+			if (spawnHeadingAligned_) Log(ANDROID_LOG_INFO, "Quest spawn heading aligned with scene lookDirection");
+		}
 		UpdateVirtualHeadDerivedState();
+		if (viewsLocated && !hudTried_) { hudTried_ = true; if (!hud_.Initialize()) Log(ANDROID_LOG_WARN, "Quest HUD unavailable"); }
 		UpdateMenu(deltaSeconds);  // menu rays/anchors now use this frame's located head pose
+		sceneRenderer_.UpdateMenuStorm(titleMode_ && titleRigReady_ && headOrientationValid_ &&
+			sessionState_ == XR_SESSION_STATE_FOCUSED, deltaSeconds);
 		const bool pauseSim = menuBlocking_ && !networkGame_.IsOnline();
-		const bool runActive = gameplayReady_ && !menuBlocking_ && headOrientationValid_ &&
+		const bool runActive = gameplayReady_ && !titleMode_ && !menuBlocking_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED;
 		const double runDeltaSeconds = watchDelta_.Step(rawRunDeltaSeconds, runActive);
 		const int previousHour = runClock_.NightHour();
@@ -499,8 +521,12 @@ public:
 			sanity_.SuspendHeartbeat();
 		}
 		{
-			const float turnApplied = vr::input::UpdateTurn(snapTurnState_, comfort_.turn,
-				input_.turnActive && !menuBlocking_ && headOrientationValid_, input_.turnStickX, deltaSeconds);
+			const bool canTurn = runActive && input_.turnActive && fadePhase_ == FadePhase::None && !teleportAiming_;
+			const bool snapMode = comfort_.turn.mode == vr::input::TurnMode::Snap;
+			const float requestedTurn = vr::input::UpdateTurn(snapTurnState_, comfort_.turn,
+				canTurn, input_.turnStickX, deltaSeconds);
+			const float snapYaw = snapFade_.Step(canTurn && snapMode, snapMode ? requestedTurn : 0.0f, deltaSeconds);
+			const float turnApplied = snapMode ? snapYaw : (snapFade_.Busy() ? 0.0f : requestedTurn);
 			if (headOrientationValid_ && turnApplied != 0.0f) {
 				const glm::vec3 rawHead(lastGameHeadPose_.position.x, lastGameHeadPose_.position.y, lastGameHeadPose_.position.z);
 				vr::space::ApplyVirtualTurn(virtualOrigin_, rawHead, turnApplied);
@@ -508,8 +534,8 @@ public:
 				UpdateVirtualHeadDerivedState();
 			}
 			TraceTurn(menuBlocking_ ? 0.0f : input_.turnStickX, turnApplied, deltaSeconds);
-			const float stickMove = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous ? std::min(1.0f, std::hypot(input_.move.x, input_.move.y)) : 0.0f;
-			// A snap step is instantaneous and comfortable by itself: only continuous turning drives the vignette.
+			const float stickMove = runActive && input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous ? std::min(1.0f, std::hypot(input_.move.x, input_.move.y)) : 0.0f;
+			// Snap uses its own brief binocular fade; only continuous turning drives the motion vignette.
 			const float angularVelocity = comfort_.turn.mode == vr::input::TurnMode::Smooth && deltaSeconds > 0.0f ? turnApplied / deltaSeconds : 0.0f;
 			vr::input::UpdateVignette(vignette_, comfort_.vignette, vr::input::ArtificialMotion01(stickMove, angularVelocity), deltaSeconds);
 		}
@@ -527,6 +553,7 @@ public:
 			char shaderProperty[PROP_VALUE_MAX] = {};
 			if (__system_property_get("debug.escapetheuab.shader", shaderProperty) > 0) shaderMode_ = shaderProperty[0] == '1' ? 1 : 0;   // measurement aid
 			sceneRenderer_.SetSharedShader(shaderMode_ == 1);
+			sceneRenderer_.SetAtmosphereExposure(vr::atmosphere::Exposure(exposureLevel_));
 			Log(ANDROID_LOG_INFO, shaderMode_ == 1 ? "Scene shader: desktop full-resolution requested (profiling)" : "Scene shader: Quest atmosphere, full resolution, no pixelation");
 		}
 		if (comfort_.seated && !autoRecentered_ && headOrientationValid_ && gameplayReady_) { autoRecentered_ = true; recenterRequested_ = true; }
@@ -555,6 +582,7 @@ public:
 		sample.wait = perf::MsBetween(frameStart, afterWait); sample.sim = perf::MsBetween(afterWait, beforeRender);
 		if (viewsLocated) {
 			RenderViews(frameState.predictedDisplayTime, gameViews, projectionViews);
+			menuTransitionFade_ = std::max(0.0f, menuTransitionFade_ - deltaSeconds / 0.24f);
 			projectionLayer.space = appSpace_;
 			projectionLayer.viewCount = static_cast<uint32_t>(projectionViews.size());
 			projectionLayer.views = projectionViews.data();
@@ -587,6 +615,7 @@ public:
 	{
 		if (perfPeriod_.count < 144) return;
 		const auto& c = sceneRenderer_.Counters();
+		const auto& shadow = sceneRenderer_.ShadowCounters();
 		double gpuAvg = perfGpu_.Average();
 		const double periodAvg = perfPeriod_.Average();
 		const double effectiveHz = periodAvg > 0.0 ? 1000.0 / periodAvg : 0.0;
@@ -597,7 +626,7 @@ public:
 		if (usage.gpuAvailable) std::snprintf(gpuUsage, sizeof(gpuUsage), "%.0f%%", usage.gpuPercent);
 		if (usage.memoryAvailable) std::snprintf(memoryUsage, sizeof(memoryUsage), "%.0f%%", usage.memoryPercent);
 		__android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest",
-			"Quest perf: frames=%u period avg %.2f ms %.1f Hz max %.2f ms (missed>20.8: %u) | system cpu %s gpu %s ram %s | wait %.2f/%.2f | sim %.2f/%.2f | render-cpu %.2f/%.2f | end %.2f/%.2f | poll %.2f hands %.2f anim %.2f interact %.2f physics %.2f/%.2f net %.2f | gpu %s%.2f/%.2f (n=%u) msaa=%d/%d | tracking=%s flags=0x%llx rawHead=(%.2f,%.2f,%.2f) gameHead=(%.2f,%.2f,%.2f) bulletFeet=(%.2f,%.2f,%.2f) yaw=%.1f | draws=%u tris=%u binds=%u objs=%u | tex %.0f MB",
+			"Quest perf: frames=%u period avg %.2f ms %.1f Hz max %.2f ms (missed>20.8: %u) | system cpu %s gpu %s ram %s | wait %.2f/%.2f | sim %.2f/%.2f | render-cpu %.2f/%.2f | end %.2f/%.2f | poll %.2f hands %.2f anim %.2f interact %.2f physics %.2f/%.2f net %.2f | gpu %s%.2f/%.2f (n=%u) msaa=%d/%d | tracking=%s flags=0x%llx rawHead=(%.2f,%.2f,%.2f) gameHead=(%.2f,%.2f,%.2f) bulletFeet=(%.2f,%.2f,%.2f) yaw=%.1f | draws=%u tris=%u binds=%u objs=%u | tex %.0f MB | shadow draws=%u tris=%u",
 			perfPeriod_.count, periodAvg, effectiveHz, perfPeriod_.max, perfMissed_,
 			cpuUsage, gpuUsage, memoryUsage,
 			perfWait_.Average(), perfWait_.max, perfSim_.Average(), perfSim_.max,
@@ -609,7 +638,7 @@ public:
 			lastHeadGamePosition_.x, lastHeadGamePosition_.y, lastHeadGamePosition_.z,
 			feet.x, feet.y, feet.z, virtualYawRadians_ * 57.29578f,
 			c.drawCalls, c.triangles, c.textureBinds, c.objectsDrawn,
-			static_cast<double>(sceneRenderer_.TextureBytes()) / 1048576.0);
+			static_cast<double>(sceneRenderer_.TextureBytes()) / 1048576.0, shadow.drawCalls, shadow.triangles);
 		perfPeriod_.Reset(); perfWait_.Reset(); perfSim_.Reset(); perfRender_.Reset(); perfEnd_.Reset(); perfGpu_.Reset();
 		perfPoll_.Reset(); perfHands_.Reset(); perfAnim_.Reset(); perfInteract_.Reset(); perfPhysics_.Reset(); perfNet_.Reset();
 		perfMissed_ = 0;
@@ -1071,6 +1100,7 @@ private:
 		pointerValid_ = false;
 		leftStickClickDown_ = rightStickClickDown_ = leftMenuDown_ = rightADown_ = rightBDown_ = false;
 		vr::input::UpdateSnapTurn(snapTurnState_, false, 0.0f);
+		snapFade_ = {};
 		controllerPoseValid_[0] = controllerPoseValid_[1] = false;
 		throwChargeActive_ = false;
 		throwChargeSeconds_ = 0.0f;
@@ -1370,22 +1400,31 @@ private:
 		std::string text = visible.speaker.empty() ? visible.text : visible.speaker + ": " + visible.text;
 		// Pending recordings are development information: players just read the silent subtitle.
 		if (!visible.verified && !visible.recordingPending) text += "  (sin verificar)";
-		// Word wrap to a readable width (56 characters), at most three lines.
+		// Wrap using the subtitle font, not the title menu atlas face.
+		hud_.CanvasBegin(entornvgi::platform::android::CanvasLayer::Subtitle);
 		std::string line;
 		std::istringstream words(text);
 		for (std::string word; words >> word;) {
-			if (!line.empty() && line.size() + 1 + word.size() > 56) { subtitleLines_.push_back(line); line.clear(); }
+			if (!line.empty() && hud_.CanvasTextWidth(line + " " + word, 1.85f) > 400.0f) { subtitleLines_.push_back(line); line.clear(); }
 			line += (line.empty() ? "" : " ") + word;
 		}
 		if (!line.empty()) subtitleLines_.push_back(line);
-		if (subtitleLines_.size() > 3) subtitleLines_.resize(3);
 	}
 
 	void BuildSubtitleCanvas()
 	{
-		hud_.CanvasBegin();
+		hud_.CanvasBegin(entornvgi::platform::android::CanvasLayer::Subtitle);
 		if (subtitleLines_.empty()) return;
-		const float scale = 1.7f, lineHeight = hud_.CanvasLineHeight(scale) + 6.0f;
+		float scale = 1.85f;
+		const float fullHeight = static_cast<float>(subtitleLines_.size()) * (hud_.CanvasLineHeight(scale) + 6.0f);
+		const float availableHeight = 0.22f / (0.0018f * TextScaleFactor()) - 16.0f;
+		if (fullHeight > availableHeight) scale *= availableHeight / fullHeight;
+		for (const auto& line : subtitleLines_) {
+			const float w = hud_.CanvasTextWidth(line, scale);
+			const float availableWidth = std::min(400.0f, 0.95f / (0.0018f * TextScaleFactor()) - 36.0f);
+			if (w > availableWidth) scale *= availableWidth / w;
+		}
+		const float lineHeight = hud_.CanvasLineHeight(scale) + 4.0f * scale / 1.85f;
 		float width = 0.0f;
 		for (const std::string& l : subtitleLines_) width = std::max(width, hud_.CanvasTextWidth(l, scale));
 		const float height = lineHeight * static_cast<float>(subtitleLines_.size()) + 16.0f;
@@ -1397,6 +1436,26 @@ private:
 		}
 	}
 
+	vr::wrist::Mission CurrentMission() const
+	{
+		const auto* puzzle = slidingPuzzle_.get();
+		const vr::wrist::MissionState state{puzzle != nullptr,
+			puzzle && puzzle->keyObjectIndex() >= 0, puzzle && puzzle->estaResuelto(),
+			puzzle && puzzle->llaveDisponible(), puzzle && puzzle->llaveRecogida(), networkGame_.IsActive()};
+		return vr::wrist::Current(vr::wrist::Stage(state));
+	}
+
+	bool WristAnchor(std::size_t side, vr::space::RigPose& pose, vr::wrist::Anchor& source) const
+	{
+		if (side >= 2 || sessionState_ != XR_SESSION_STATE_FOCUSED) return false;
+		if (handRenderer_.WristPose(side,pose)) { source = vr::wrist::Anchor::Joint; return true; }
+		if (!controllerPoseValid_[side]) return false;
+		const auto& p = controllerPoses_[side];
+		pose = {{p.position.x,p.position.y,p.position.z},{p.orientation.w,p.orientation.x,p.orientation.y,p.orientation.z}};
+		source = vr::wrist::Anchor::Controller;
+		return vr::space::IsUsablePose(pose.position,pose.orientation);
+	}
+
 	// Contextual hints use the real bindings (right trigger / grip), never keyboard glyphs.
 	void UpdateHud()
 	{
@@ -1404,9 +1463,11 @@ private:
 		std::vector<HudLine> lines;
 		const glm::vec4 white(0.95f, 0.95f, 0.9f, 1.0f), accent(1.0f, 0.82f, 0.35f, 1.0f), dim(0.7f, 0.75f, 0.8f, 1.0f);
 		namespace gi = game::interaction;
-		if (menuBlocking_) {
+		if (titleMode_ && titleRigReady_ && TitleBoundaryFade() > .15f) {
+			lines.push_back({"Vuelve al centro del pasillo", white});
+		} else if (menuBlocking_) {
 		} else if (teleportAiming_ && hintsEnabled_) {
-			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no valido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
+			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no válido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
 		} else if (hintsEnabled_ && physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
 			lines.push_back({"Grip: soltar", accent});
 			lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
@@ -1436,18 +1497,21 @@ private:
 				if (file) file << "done=1\n";
 				Log(ANDROID_LOG_INFO, "Tutorial completed");
 			}
-			if (!lines.empty()) lines.push_back({"Menu (izquierdo): pausa y ajustes", dim});
+			if (!lines.empty()) lines.push_back({"Menú (izquierdo): pausa y ajustes", dim});
 		}
 		if (gameplayReady_ && !menuBlocking_) {
-			if (slidingPuzzle_ && !networkGame_.IsActive() && slidingPuzzle_->llaveDisponible())
-				lines.push_back({"Recoge la llave del tablero", accent});
-			else if (slidingPuzzle_ && !networkGame_.IsActive() && slidingPuzzle_->llaveRecogida())
-				lines.push_back({"LLAVE CONSEGUIDA", accent});
-			if (!watchOnWrist_ || !controllerPoseValid_[0] || watchAlertSeconds_ > 0.0)
-				lines.push_back({runClock_.HudText(), accent});
-			else if (hintsEnabled_ && runClock_.Elapsed() < 12.0)
-				lines.push_back({"Mira el mando izquierdo: reloj", dim});
-			lines.push_back({"CORDURA " + std::to_string(static_cast<int>(sanity_.Percent() + 0.5f)) + "%", dim});
+			vr::space::RigPose pose;
+			vr::wrist::Anchor anchor{};
+			const bool watchTracked = watchOnWrist_ && WristAnchor(0,pose,anchor);
+			const bool missionTracked = missionsOnWrist_ && WristAnchor(1,pose,anchor);
+			if (!missionTracked) lines.push_back({CurrentMission().hud, accent});
+			if (!watchTracked || watchAlertSeconds_ > 0.0) lines.push_back({runClock_.HudText(), accent});
+			if (!watchTracked)
+				lines.push_back({"CORDURA " + std::to_string(static_cast<int>(sanity_.Percent() + .5f)) + "%", dim});
+			if (hintsEnabled_ && runClock_.Elapsed() < 12.0 && (watchTracked || missionTracked)) {
+				if (watchTracked && missionTracked) lines.push_back({"Izquierda: reloj | Derecha: misiones", dim});
+				else lines.push_back({watchTracked ? "Mira la muñeca izquierda: reloj" : "Mira la muñeca derecha: misiones", dim});
+			}
 		}
 		hud_.SetLines(std::move(lines));
 	}
@@ -1617,9 +1681,9 @@ private:
 	void LogComfort(const char* prefix) const
 	{
 		char message[260];
-		std::snprintf(message, sizeof(message), "%s: profile=%s turn=%s speed=%.0f deg/s deadzone=%.2f vignette=%.0f%% walk=%.1f m/s %s %s",
+		std::snprintf(message, sizeof(message), "%s: profile=%s turn=%s snap=%.0f deg speed=%.0f deg/s deadzone=%.2f vignette=%.0f%% walk=%.1f m/s %s %s",
 			prefix, ProfileName(comfort_.profile), comfort_.turn.mode == vr::input::TurnMode::Snap ? "snap" : "smooth",
-			comfort_.turn.smoothDegreesPerSecond, comfort_.turn.deadzone, comfort_.vignette * 100.0f, comfort_.moveSpeed,
+			comfort_.turn.snapDegrees, comfort_.turn.smoothDegreesPerSecond, comfort_.turn.deadzone, comfort_.vignette * 100.0f, comfort_.moveSpeed,
 			comfort_.seated ? "seated" : "standing", comfort_.locomotion == vr::input::LocomotionMode::Teleport ? "teleport" : "continuous");
 		Log(ANDROID_LOG_INFO, message);
 	}
@@ -1628,19 +1692,26 @@ private:
 	{
 		turnSettingsPath_ = directory + "/vr_turn_settings.ini";
 		std::ifstream file(turnSettingsPath_);
-		comfort_ = vr::input::ProfileSettings(vr::input::ComfortProfile::Balanced);
+		const bool loaded = static_cast<bool>(file);
+		comfort_ = vr::quest_comfort::Defaults();
 		if (file) {
 			std::ostringstream text; text << file.rdbuf();
-			comfort_ = vr::input::ParseComfortSettings(text.str());
+			const std::string stored = text.str();
+			file.close();
+			comfort_ = vr::quest_comfort::Parse(stored);
+			if (!vr::quest_comfort::HasCurrentVersion(stored)) {
+				SaveTurnSettings();
+				Log(ANDROID_LOG_INFO, "Quest comfort migrated to snap turning; smooth remains optional");
+			}
 		}
-		LogComfort(file ? "Comfort preferences (loaded)" : "Comfort preferences (defaults)");
+		LogComfort(loaded ? "Comfort preferences (loaded)" : "Comfort preferences (defaults)");
 	}
 
 	void SaveTurnSettings() const
 	{
 		if (turnSettingsPath_.empty()) return;
 		std::ofstream file(turnSettingsPath_, std::ios::trunc);
-		if (file) file << vr::input::SerializeComfortSettings(comfort_);
+		if (file) file << vr::quest_comfort::Serialize(comfort_);
 	}
 
 	// Moves the tracking origin to the current head position (x/z always, height only when seated) by
@@ -1661,8 +1732,9 @@ private:
 		info.poseInReferenceSpace.position = offset;
 		XrSpace fresh = XR_NULL_HANDLE;
 		if (XR_FAILED(xrCreateReferenceSpace(session_, &info, &fresh))) { Log(ANDROID_LOG_WARN, "Recenter failed: could not create the reference space"); return; }
-		vr::space::RebaseVirtualOrigin(virtualOrigin_, glm::vec3(offset.x - previousOffset.x,
-			offset.y - previousOffset.y, offset.z - previousOffset.z));
+		const glm::vec3 delta(offset.x - previousOffset.x, offset.y - previousOffset.y, offset.z - previousOffset.z);
+		vr::space::RebaseVirtualOrigin(virtualOrigin_, delta);
+		if (titleRigReady_) vr::space::RebaseVirtualOrigin(titleOrigin_, delta);
 		if (appSpace_ != XR_NULL_HANDLE) xrDestroySpace(appSpace_);
 		appSpace_ = fresh;
 		appSpaceOffset_ = offset;
@@ -1720,7 +1792,7 @@ private:
 			if (fadeAlpha_ <= 0.0f) fadePhase_ = FadePhase::None;
 		}
 		const bool canAim = teleportMode && gameplayReady_ && physicsScene_ && headOrientationValid_ && !menuBlocking_ &&
-			input_.aimTracked[0] && input_.moveActive && fadePhase_ == FadePhase::None;
+			input_.aimTracked[0] && input_.moveActive && fadePhase_ == FadePhase::None && !snapFade_.Busy();
 		// Hysteresis: start aiming past 0.6, keep aiming until the stick falls below 0.3 (that is the release).
 		const bool pushing = canAim && (input_.move.y > 0.6f || (teleportAiming_ && input_.move.y >= 0.3f));
 		const bool trackingLost = teleportAiming_ && !canAim;                  // losing tracking/focus/menu cancels, never commits
@@ -1755,7 +1827,7 @@ private:
 			index = (index + step + 3) % 3;
 			const bool seated = comfort_.seated;
 			const LocomotionMode locomotion = comfort_.locomotion;
-			comfort_ = ProfileSettings(order[index]);
+			comfort_ = vr::quest_comfort::ProfileSettings(order[index]);
 			comfort_.seated = seated;           // posture and locomotion are independent of the profile
 			comfort_.locomotion = locomotion;
 			break;
@@ -1773,8 +1845,7 @@ private:
 			comfort_.profile = ComfortProfile::Custom;
 			break;
 		case 4:
-			comfort_.turn.smoothDegreesPerSecond = std::clamp(comfort_.turn.smoothDegreesPerSecond + 15.0f * step,
-				TurnSettings::kMinSpeed, TurnSettings::kMaxSpeed);
+			vr::quest_comfort::AdjustTurn(comfort_.turn, step);
 			comfort_.profile = ComfortProfile::Custom;
 			break;
 		case 5:
@@ -1797,9 +1868,9 @@ private:
 	// Immersive pause menu (VR-MENU). The model/navigation is shared logic (src/vr/VrMenuModel.h); this
 	// is only its VR presentation: a floating panel, the right-hand pointer, haptics and the pause rules.
 	// ------------------------------------------------------------------------------------------------
-	struct MenuRect { float x0, y0, x1, y1; };
-	struct MenuRowLayout { MenuRect rect{}, left{}, right{}; };
-	static constexpr float kMenuWidth = 1000.0f, kMenuHeight = 720.0f;
+	using MenuRect = vr::menu::layout::Rect;
+	using MenuRowLayout = vr::menu::layout::Row;
+	static constexpr float kMenuWidth = vr::menu::layout::Width, kMenuHeight = vr::menu::layout::Height;
 
 	float TextScaleFactor() const { static const float f[] = {1.0f, 1.25f, 1.5f}; return f[std::clamp(textScaleIndex_, 0, 2)]; }
 
@@ -1815,20 +1886,29 @@ private:
 			const std::string key = line.substr(0, eq), value = line.substr(eq + 1);
 			if (key == "pointer") pointerMode_ = value == "1" ? 1 : 0;
 			else if (key == "scene_shader_v2") shaderMode_ = value == "1" ? 1 : 0; // migrate old experimental settings to the native profile
+			else if (key == "headlamp") headlampEnabled_ = value != "0";
+			else if (key == "dust") dustLevel_ = std::clamp(std::atoi(value.c_str()), 0, 2);
+			else if (key == "exposure") exposureLevel_ = std::clamp(std::atoi(value.c_str()), 0, 2);
+			else if (key == "effects") audioMix_.effects = vr::audio_prefs::ParseGain(value);
+			else if (key == "ambience") audioMix_.ambience = vr::audio_prefs::ParseGain(value);
+			else if (key == "music") audioMix_.music = vr::audio_prefs::ParseGain(value);
 			else if (key == "hints") hintsEnabled_ = value != "0";
 			else if (key == "textscale") textScaleIndex_ = std::clamp(std::atoi(value.c_str()), 0, 2);
-			else if (key == "master") masterVolume_ = std::clamp(std::strtof(value.c_str(), nullptr), 0.0f, 1.0f);
-			else if (key == "voices") voiceVolume_ = std::clamp(std::strtof(value.c_str(), nullptr), 0.0f, 1.0f);
+			else if (key == "master") masterVolume_ = vr::audio_prefs::ParseGain(value).value_or(1.0f);
+			else if (key == "voices") voiceVolume_ = vr::audio_prefs::ParseGain(value).value_or(1.0f);
 			else if (key == "address") address = value;
 			else if (key == "subtitles") subtitlesOn_ = value != "0";
 			else if (key == "captions") captionsOn_ = value != "0";
 			else if (key == "watch_mode") watchOnWrist_ = value != "0";
+			else if (key == "missions_mode") missionsOnWrist_ = value != "0";
 			else if (key == "watch_sound") watchSound_ = value != "0";
 			else if (key == "watch_haptic") watchHaptic_ = value != "0";
 		}
 		if (!address.empty()) menu_.SetAddress(address);
 		hud_.SetTextScale(TextScaleFactor());
 		vr::menu::Bindings bindings;
+		bindings.start = [this] { BeginPlay(); };
+		bindings.returnTitle = [this] { ReturnTitle(); };
 		bindings.resume = [] {};
 		bindings.quit = [this] { Log(ANDROID_LOG_INFO, "Menu: quit requested"); if (app_ && app_->activity) ANativeActivity_finish(app_->activity); };
 		bindings.adjust = [this](const std::string& id, int step) { MenuAdjust(id, step); };
@@ -1848,8 +1928,12 @@ private:
 		if (!file) return;
 		file << "scene_shader_v2=" << shaderMode_ << "\npointer=" << pointerMode_ << "\nhints=" << (hintsEnabled_ ? 1 : 0) << "\ntextscale=" << textScaleIndex_
 			<< "\nsubtitles=" << (subtitlesOn_ ? 1 : 0) << "\ncaptions=" << (captionsOn_ ? 1 : 0) << "\nmaster=" << masterVolume_ << "\nvoices=" << voiceVolume_ << "\naddress=" << menu_.Address()
-			<< "\nwatch_mode=" << watchOnWrist_ << "\nwatch_sound=" << watchSound_
-			<< "\nwatch_haptic=" << watchHaptic_ << "\n";
+			<< "\nwatch_mode=" << watchOnWrist_ << "\nmissions_mode=" << missionsOnWrist_ << "\nwatch_sound=" << watchSound_
+			<< "\nwatch_haptic=" << watchHaptic_ << "\nheadlamp=" << headlampEnabled_ << "\ndust=" << dustLevel_ << "\nexposure=" << exposureLevel_ << "\n";
+		// Missing channels inherit the project's editor_mix.json, including future changes.
+		if (audioMix_.effects) file << "effects=" << *audioMix_.effects << '\n';
+		if (audioMix_.ambience) file << "ambience=" << *audioMix_.ambience << '\n';
+		if (audioMix_.music) file << "music=" << *audioMix_.music << '\n';
 	}
 
 	void ApplyAudioPrefs()
@@ -1857,6 +1941,9 @@ private:
 		if (!audioReady_) return;
 		audio_.setMasterVolume(masterVolume_);
 		audio_.setOneShotVolume(voiceVolume_);
+		const auto& settings = audio_.editorSettings();
+		audio_.setMix(audioMix_.effects.value_or(settings.effects), audioMix_.ambience.value_or(settings.ambience),
+			audioMix_.music.value_or(settings.musicGain));
 	}
 
 	bool MenuEnabled(const std::string& id) const
@@ -1864,6 +1951,8 @@ private:
 		if (id == "net.host" || id == "net.connect") return !networkGame_.IsOnline();
 		if (id == "net.disconnect") return networkGame_.IsOnline();
 		if (id == "net.join") return !networkGame_.IsOnline();
+		if (id == "gfx.exposure") return !sceneRenderer_.SharedShaderActive();
+		if (id == "audio.music") return audioReady_ && audio_.hasSound("editor_music");
 		if (id == "acc.tutorial.reset") return true;
 		return true;
 	}
@@ -1874,21 +1963,37 @@ private:
 		if (id == "vr.profile") return ProfileName(comfort_.profile);
 		if (id == "vr.locomotion") return comfort_.locomotion == vr::input::LocomotionMode::Teleport ? "Teletransporte" : "Continuo";
 		if (id == "vr.walkspeed") { std::snprintf(text, sizeof(text), "%.1f m/s", comfort_.moveSpeed); return text; }
-		if (id == "vr.turnmode") return comfort_.turn.mode == vr::input::TurnMode::Snap ? "Por saltos (30)" : "Suave";
-		if (id == "vr.turnspeed") { std::snprintf(text, sizeof(text), "%.0f grados/s", comfort_.turn.smoothDegreesPerSecond); return text; }
+		if (id == "vr.turnmode") return comfort_.turn.mode == vr::input::TurnMode::Snap ? "Por saltos" : "Continuo";
+		if (id == "vr.turnspeed") {
+			if (comfort_.turn.mode == vr::input::TurnMode::Snap) std::snprintf(text, sizeof(text), "%.0f grados", comfort_.turn.snapDegrees);
+			else std::snprintf(text, sizeof(text), "%.0f grados/s", comfort_.turn.smoothDegreesPerSecond);
+			return text;
+		}
 		if (id == "vr.vignette") { std::snprintf(text, sizeof(text), "%.0f %%", comfort_.vignette * 100.0f); return text; }
 		if (id == "vr.posture") return comfort_.seated ? "Sentado" : "De pie";
-		if (id == "gfx.shader") return shaderMode_ == 0 ? "Quest (atmosfera)" : (sceneRenderer_.SharedShaderAvailable() ? "PC (pruebas, lento)" : "PC (no disponible)");
+		if (id == "gfx.shader") return shaderMode_ == 0 ? "Quest (atmósfera)" : (sceneRenderer_.SharedShaderAvailable() ? "PC (pruebas, lento)" : "PC (no disponible)");
+		if (id == "gfx.headlamp") return headlampEnabled_ ? "Encendida" : "Apagada";
+		if (id == "gfx.dust") return dustLevel_ == 0 ? "No" : dustLevel_ == 1 ? "Suave (64)" : "Normal (96)";
+		if (id == "gfx.exposure") return exposureLevel_ == 0 ? "Más oscuro" : exposureLevel_ == 1 ? "Original" : "Más claro";
 		if (id == "gfx.pointer") return pointerMode_ == 0 ? "Siempre" : "Al apuntar a algo";
 		if (id == "audio.master") { std::snprintf(text, sizeof(text), "%.0f %%", masterVolume_ * 100.0f); return text; }
 		if (id == "audio.voices") { std::snprintf(text, sizeof(text), "%.0f %%", voiceVolume_ * 100.0f); return text; }
+		if (id == "audio.effects" || id == "audio.ambience" || id == "audio.music") {
+			const auto& settings = audio_.editorSettings();
+			if (id == "audio.music" && !MenuEnabled(id)) return "Sin pista disponible";
+			const float gain = id == "audio.effects" ? audioMix_.effects.value_or(settings.effects)
+				: id == "audio.ambience" ? audioMix_.ambience.value_or(settings.ambience)
+				: audioMix_.music.value_or(settings.musicGain);
+			std::snprintf(text, sizeof(text), "%.0f %%", gain * 100.0f); return text;
+		}
 		if (id == "acc.textsize") return textScaleIndex_ == 0 ? "Normal" : textScaleIndex_ == 1 ? "Grande" : "Muy grande";
-		if (id == "watch.mode") return watchOnWrist_ ? "Mando izquierdo" : "HUD";
-		if (id == "watch.sound") return watchSound_ ? "Si" : "No";
-		if (id == "watch.haptic") return watchHaptic_ ? "Si" : "No";
+		if (id == "watch.mode") return watchOnWrist_ ? "Muñeca izquierda" : "HUD";
+		if (id == "watch.missions") return missionsOnWrist_ ? "Muñeca derecha" : "HUD";
+		if (id == "watch.sound") return watchSound_ ? "Sí" : "No";
+		if (id == "watch.haptic") return watchHaptic_ ? "Sí" : "No";
 		if (id == "acc.hints") return hintsEnabled_ ? "Activadas" : "Desactivadas";
-		if (id == "acc.subtitles") return subtitlesOn_ ? "Si" : "No";
-		if (id == "acc.captions") return captionsOn_ ? "Si" : "No";
+		if (id == "acc.subtitles") return subtitlesOn_ ? "Sí" : "No";
+		if (id == "acc.captions") return captionsOn_ ? "Sí" : "No";
 		if (id == "acc.tutorial") return tutorialDone_ ? "Completado" : "Activo";
 		return "";
 	}
@@ -1906,7 +2011,7 @@ private:
 			+ (runClock_.Overtime() ? " (EXTRA)" : " / 10:00");
 		if (id == "net.players") {
 			const auto d = networkGame_.GetDiagnosticInfo();
-			char text[96]; std::snprintf(text, sizeof(text), "Jugadores remotos conectados: %zu   Tu numero: %u", d.remotos, static_cast<unsigned>(d.peerLocal));
+			char text[96]; std::snprintf(text, sizeof(text), "Jugadores remotos conectados: %zu   Tu número: %u", d.remotos, static_cast<unsigned>(d.peerLocal));
 			return text;
 		}
 		return fallback;
@@ -1917,11 +2022,25 @@ private:
 		static const std::pair<const char*, int> vrRows[] = {{"vr.profile", 0}, {"vr.locomotion", 1}, {"vr.walkspeed", 2}, {"vr.turnmode", 3}, {"vr.turnspeed", 4}, {"vr.vignette", 5}, {"vr.posture", 6}};
 		for (const auto& [name, row] : vrRows) if (id == name) { menuRow_ = row; AdjustPreference(step); if (row == 6) PlaceMenu(); return; }
 		if (id == "gfx.shader") { shaderMode_ = 1 - shaderMode_; sceneRenderer_.SetSharedShader(shaderMode_ == 1); }
+		else if (id == "gfx.headlamp") headlampEnabled_ = !headlampEnabled_;
+		else if (id == "gfx.dust") dustLevel_ = (dustLevel_ + step + 3) % 3;
+		else if (id == "gfx.exposure") {
+			exposureLevel_ = (exposureLevel_ + step + 3) % 3;
+			sceneRenderer_.SetAtmosphereExposure(vr::atmosphere::Exposure(exposureLevel_));
+		}
 		else if (id == "gfx.pointer") pointerMode_ = 1 - pointerMode_;
 		else if (id == "audio.master") { masterVolume_ = std::clamp(std::round((masterVolume_ + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f); ApplyAudioPrefs(); }
 		else if (id == "audio.voices") { voiceVolume_ = std::clamp(std::round((voiceVolume_ + 0.1f * step) * 10.0f) / 10.0f, 0.0f, 1.0f); ApplyAudioPrefs(); }
+		else if (id == "audio.effects" || id == "audio.ambience" || id == "audio.music") {
+			const auto& settings = audio_.editorSettings();
+			auto& gain = id == "audio.effects" ? audioMix_.effects : id == "audio.ambience" ? audioMix_.ambience : audioMix_.music;
+			const float fallback = id == "audio.effects" ? settings.effects : id == "audio.ambience" ? settings.ambience : settings.musicGain;
+			gain = vr::audio_prefs::StepGain(gain.value_or(fallback), step);
+			ApplyAudioPrefs();
+		}
 		else if (id == "acc.textsize") { textScaleIndex_ = (textScaleIndex_ + step + 3) % 3; hud_.SetTextScale(TextScaleFactor()); }
 		else if (id == "watch.mode") watchOnWrist_ = !watchOnWrist_;
+		else if (id == "watch.missions") missionsOnWrist_ = !missionsOnWrist_;
 		else if (id == "watch.sound") watchSound_ = !watchSound_;
 		else if (id == "watch.haptic") watchHaptic_ = !watchHaptic_;
 		else if (id == "acc.hints") hintsEnabled_ = !hintsEnabled_;
@@ -1966,26 +2085,75 @@ private:
 		else if (id == "net.disconnect") { StopNetwork(); menuNetMessage_.clear(); Log(ANDROID_LOG_INFO, "Menu: disconnected"); }
 	}
 
-	// Places the panel in front of the player along the current horizontal gaze (virtual head, render world).
+	// Title camera is independent of the physics player, but uses the same
+	// stereo poses and a single rigid tracking-space transform for both eyes.
+	const vr::space::VirtualOriginTransform& MenuViewOrigin() const
+	{
+		return titleMode_ && titleRigReady_ ? titleOrigin_ : virtualOrigin_;
+	}
+	glm::vec3 MenuViewOffset() const { return titleMode_ && titleRigReady_ ? glm::vec3(0) : PlayerOffsetXr(); }
+	vr::space::RigPose RawHead() const
+	{
+		const auto& p = lastGameHeadPose_;
+		return {{p.position.x,p.position.y,p.position.z},{p.orientation.w,p.orientation.x,p.orientation.y,p.orientation.z}};
+	}
+	void EstablishTitleRig()
+	{
+		if (!titleMode_ || titleRigReady_ || !headOrientationValid_) return;
+		namespace corridor = vr::menu::corridor;
+		titleRigReady_ = vr::menu::space::EstablishTitle(titleOrigin_, RawHead(),
+			sceneRenderer_.GamePositionToXr(corridor::Eye), sceneRenderer_.GameDirectionToXr(corridor::Heading));
+	}
 	void PlaceMenu()
 	{
-		if (!headOrientationValid_) { menuReplace_ = true; return; }
-		const XrPosef head = WithVirtualOrigin(lastGameHeadPose_, virtualOrigin_, PlayerOffsetXr());
-		const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
-		const glm::vec3 forward = q * glm::vec3(0.0f, 0.0f, -1.0f);
-		if (forward.x * forward.x + forward.z * forward.z > 0.04f) menuYaw_ = std::atan2(-forward.x, -forward.z);
-		menuAnchor_ = glm::vec3(head.position.x, head.position.y - 0.06f, head.position.z);
+		if (!headOrientationValid_ || (titleMode_ && !titleRigReady_)) { menuReplace_ = true; return; }
+		if (titleMode_) {
+			// Presentation anchor is attached to the corridor, never to the user's gaze.
+			namespace corridor = vr::menu::corridor;
+			const auto heading = sceneRenderer_.GameDirectionToXr(corridor::Heading);
+			const auto orientation = glm::angleAxis(std::atan2(-heading.x, -heading.z), glm::vec3(0,1,0));
+			menuPanelWorld_ = vr::menu::space::Place(
+				{sceneRenderer_.GamePositionToXr(corridor::Eye), orientation}, corridor::MenuDistance);
+		} else {
+			menuPanelWorld_ = vr::menu::space::Place(
+				vr::space::ApplyVirtualOrigin(RawHead(), MenuViewOrigin(), MenuViewOffset()));
+		}
+		menuPanelPlaced_ = true;
 		menuReplace_ = false;
 	}
-
-	glm::mat4 MenuPanelMatrix(float visibility) const
+	float TitleBoundaryFade() const
 	{
-		const glm::vec3 direction(-std::sin(menuYaw_), 0.0f, -std::cos(menuYaw_));
-		const float distance = 1.15f * (1.0f + 0.12f * (TextScaleFactor() - 1.0f) * 2.0f);
-		const float scale = 0.94f + 0.06f * visibility;
-		glm::mat4 m = glm::translate(glm::mat4(1.0f), menuAnchor_ + direction * distance);
-		m = glm::rotate(m, menuYaw_, glm::vec3(0.0f, 1.0f, 0.0f));
-		return glm::scale(m, glm::vec3(scale));
+		if (!titleMode_) return 0.0f;
+		if (!titleRigReady_ || !headOrientationValid_) return 1.0f;
+		const auto head = vr::space::ApplyVirtualOrigin(RawHead(), titleOrigin_, glm::vec3(0));
+		return vr::menu::corridor::BoundaryFade(sceneRenderer_.XrPositionToGame(head.position));
+	}
+
+	void BeginPlay()
+	{
+		const bool first = !runClock_.Running() && !runClock_.Finished();
+		if (first) {
+			runClock_.Start();
+			if (audioReady_) audio_.resetMusicCursor();
+			// Align the real gaze to the level spawn only on the first play.
+			spawnHeadingAligned_ = vr::space::AlignSpawnHeading(virtualOrigin_, RawHead());
+			const auto head = vr::space::ApplyVirtualOrigin(RawHead(), virtualOrigin_, glm::vec3(0));
+			virtualOrigin_.translation -= glm::vec3(head.position.x, comfort_.seated ? head.position.y : 0.0f, head.position.z);
+			UpdateVirtualHeadDerivedState();
+		}
+		titleMode_ = titleRigReady_ = menuPanelPlaced_ = false;
+		menuVisibility_ = 0;
+		menuTransitionFade_ = 1.0f;
+		watchDelta_.Reset();
+	}
+	void ReturnTitle()
+	{
+		titleMode_ = true;
+		titleRigReady_ = menuPanelPlaced_ = false;
+		menuReplace_ = true;
+		menuVisibility_ = 0;
+		menuTransitionFade_ = 1.0f;
+		// Keep the existing run and LAN connection intact; JUGAR can resume it.
 	}
 
 	float MenuPixelToMeter() const { return 0.00115f * (1.0f + 0.5f * (TextScaleFactor() - 1.0f)); }
@@ -1995,7 +2163,7 @@ private:
 		PlaceMenu();
 		RefreshUpdateNotice();
 		menu_.Open();
-		menuHover_ = -1;
+		ResetMenuPagePresentation();
 		throwChargeActive_ = false; throwChargeSeconds_ = 0.0f;   // no throw can fire from the menu
 		teleportAiming_ = false; teleportArcXr_.clear();
 		Log(ANDROID_LOG_INFO, networkGame_.IsOnline() ? "Menu opened (online: local pause, simulation continues)" : "Menu opened (single player: simulation paused)");
@@ -2011,46 +2179,39 @@ private:
 
 	void LayoutMenu(const std::vector<vr::menu::Row>& rows)
 	{
-		menuLayout_.assign(rows.size(), MenuRowLayout{});
-		const float left = -400.0f, right = 400.0f;
-		if (menu_.CurrentPage() == vr::menu::Page::Connect) {
-			const float keyW = 150.0f, keyH = 54.0f, gap = 14.0f, startY = -80.0f;
-			for (std::size_t i = 0; i < rows.size(); ++i) {
-				const int column = static_cast<int>(i % 3), line = static_cast<int>(i / 3);
-				const float cx = (column - 1) * (keyW + gap);
-				menuLayout_[i].rect = {cx - keyW * 0.5f, startY + line * (keyH + gap), cx + keyW * 0.5f, startY + line * (keyH + gap) + keyH};
-			}
-			return;
-		}
-		const float startY = -kMenuHeight * 0.5f + 175.0f, pitch = rows.size() > 7 ? 52.0f : 60.0f, height = pitch - 8.0f;
-		for (std::size_t i = 0; i < rows.size(); ++i) {
-			MenuRowLayout& layout = menuLayout_[i];
-			const float y = startY + static_cast<float>(i) * pitch;
-			layout.rect = {left, y, right, y + height};
-			layout.left = {right - 360.0f, y, right - 316.0f, y + height};
-			layout.right = {right - 52.0f, y, right - 8.0f, y + height};
-		}
+		menuLayout_ = vr::menu::layout::MakePage(rows.size(), menu_.CurrentPage() == vr::menu::Page::Connect,
+			menu_.CurrentPage() == vr::menu::Page::Main, menu_.CurrentPage() == vr::menu::Page::Title);
 	}
 
-	static bool Inside(const MenuRect& r, float x, float y) { return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1; }
+	static bool Inside(const MenuRect& r, float x, float y) { return vr::menu::layout::Inside(r, x, y); }
+
+	void ResetMenuPagePresentation()
+	{
+		menuHover_ = -1;
+		menuHoverSide_ = 0;
+		menuPointerOnPanel_ = false;
+		std::fill(menuRowAnim_.begin(), menuRowAnim_.end(), 0.0f);
+	}
 
 	void UpdateMenu(float deltaSeconds)
 	{
 		namespace vm = vr::menu;
+		const auto initialPage = menu_.CurrentPage();
 		// Debug aid for visual checks without controllers: `adb shell setprop debug.escapetheuab.menu 1` opens the menu once.
 		if (!menuDebugChecked_ && gameplayReady_ && headOrientationValid_) {
 			menuDebugChecked_ = true;
 			char value[PROP_VALUE_MAX] = {};
-			if (__system_property_get("debug.escapetheuab.menu", value) > 0 && value[0] == '1') OpenMenu();
+			if (!menu_.IsOpen() && __system_property_get("debug.escapetheuab.menu", value) > 0 && value[0] == '1') OpenMenu();
 		}
-		if (input_.leftMenu.pressed && gameplayReady_) {
+		if (input_.leftMenu.pressed && gameplayReady_ && sessionState_ == XR_SESSION_STATE_FOCUSED) {
 			if (menu_.IsOpen()) menu_.Back();
 			else if (headOrientationValid_) OpenMenu();
 		}
-		if (menu_.IsOpen() && input_.rightB.pressed) menu_.Back();
+		if (menu_.IsOpen() && input_.rightB.pressed && sessionState_ == XR_SESSION_STATE_FOCUSED) menu_.Back();
 		if (menuWasOpen_ && !menu_.IsOpen()) OnMenuClosed();
 		menuWasOpen_ = menu_.IsOpen();
-		if (menu_.IsOpen() && menuReplace_) PlaceMenu();
+		if (titleMode_ && gameplayReady_ && sessionState_ == XR_SESSION_STATE_FOCUSED) EstablishTitleRig();
+		if (menu_.IsOpen() && menuReplace_ && sessionState_ == XR_SESSION_STATE_FOCUSED) PlaceMenu();
 
 		const float target = menu_.IsOpen() ? 1.0f : 0.0f;
 		if (menuVisibility_ < target) menuVisibility_ = std::min(target, menuVisibility_ + deltaSeconds / 0.18f);
@@ -2060,21 +2221,28 @@ private:
 			menuGuardSeconds_ += deltaSeconds;
 			const bool neutral = !input_.rightTrigger.down && !input_.rightGrip.down && !input_.rightA.down && !input_.rightB.down &&
 				std::abs(input_.turnStickX) < comfort_.turn.deadzone && std::abs(input_.turnStickY) < comfort_.turn.deadzone && std::hypot(input_.move.x, input_.move.y) < 0.15f;
-			if (neutral && menuVisibility_ <= 0.0f) menuCloseGuard_ = false;   // no timeout: held input stays ignored until released
+			if (neutral && menuVisibility_ <= 0.0f && menuTransitionFade_ <= 0.0f) menuCloseGuard_ = false;   // no timeout: held input stays ignored until released
 		}
-		menuBlocking_ = menu_.IsOpen() || menuVisibility_ > 0.001f || menuCloseGuard_;
-		menuPointerOnPanel_ = false;
+		menuBlocking_ = titleMode_ || menu_.IsOpen() || menuVisibility_ > 0.001f || menuCloseGuard_;
+		menuPointerOnPanel_ = menuRayValid_ = false;
 		if (!menu_.IsOpen()) { menuStickX_.Update(false, 0.0f); menuStickY_.Update(false, 0.0f); menuHover_ = -1; return; }
 
-		// The panel stays at the world pose captured by PlaceMenu(); head motion never drags it.
-		menuPanelWorld_ = MenuPanelMatrix(menuVisibility_);
+		// Do not change the matrix on head motion, page navigation or fade.
+		if (!menuPanelPlaced_ || !headOrientationValid_ || sessionState_ != XR_SESSION_STATE_FOCUSED) return;
+		const auto menuHead = vr::space::ApplyVirtualOrigin(RawHead(), MenuViewOrigin(), MenuViewOffset());
+		const bool facingPanel = TitleBoundaryFade() < 0.5f && vr::menu::space::FrontSide(menuPanelWorld_, menuHead.position)
+			&& glm::dot(vr::space::HorizontalHeadForward(menuHead.orientation),
+				glm::normalize(glm::vec3(menuPanelWorld_[3]) - menuHead.position)) > 0.1f;
 
 		const auto rows = menu_.Rows();
+		const auto laidOutPage = menu_.CurrentPage();
+		if (laidOutPage != initialPage) ResetMenuPagePresentation();
 		LayoutMenu(rows);
 		const int previousHover = menuHover_;
 		menuHover_ = -1; menuHoverSide_ = 0;
-		if (input_.aimTracked[1] && headOrientationValid_) {
-			const XrPosef aim = WithVirtualOrigin(input_.aimPose[1], virtualOrigin_, PlayerOffsetXr());
+		if (input_.aimTracked[1] && facingPanel) {
+			menuRayValid_ = true;
+			const XrPosef aim = WithVirtualOrigin(input_.aimPose[1], MenuViewOrigin(), MenuViewOffset());
 			const glm::vec3 origin(aim.position.x, aim.position.y, aim.position.z);
 			const glm::quat aq(aim.orientation.w, aim.orientation.x, aim.orientation.y, aim.orientation.z);
 			const glm::vec3 direction = aq * glm::vec3(0.0f, 0.0f, -1.0f);
@@ -2087,14 +2255,15 @@ private:
 					const glm::vec3 hit = lo + ld * t;
 					// `inverse` already maps world space to the un-scaled panel space, so only the pixel size remains.
 					const float px = hit.x / MenuPixelToMeter(), py = -hit.y / MenuPixelToMeter();
-					menuRayTip_ = origin + direction * t;
 					if (std::abs(px) < kMenuWidth * 0.5f && std::abs(py) < kMenuHeight * 0.5f) {
-						menuPointerOnPanel_ = true;
-						for (std::size_t i = 0; i < rows.size(); ++i) {
-							if (!vm::Model::Selectable(rows[i]) || !Inside(menuLayout_[i].rect, px, py)) continue;
-							menuHover_ = static_cast<int>(i);
-							if (rows[i].kind == vm::RowKind::Choice) menuHoverSide_ = Inside(menuLayout_[i].left, px, py) ? -1 : 1;
-							break;
+						const int hitRow = vr::menu::layout::HitRow(menuLayout_, px, py);
+						if (hitRow >= 0 && static_cast<std::size_t>(hitRow) < rows.size() &&
+							vm::Model::Selectable(rows[static_cast<std::size_t>(hitRow)])) {
+							menuHover_ = hitRow;
+							menuPointerOnPanel_ = true;
+							menuRayTip_ = origin + direction * t;
+							if (rows[static_cast<std::size_t>(hitRow)].kind == vm::RowKind::Choice)
+								menuHoverSide_ = Inside(menuLayout_[static_cast<std::size_t>(hitRow)].left, px, py) ? -1 : 1;
 						}
 					}
 				}
@@ -2106,8 +2275,8 @@ private:
 		}
 
 		// Joystick alternative: up/down moves, left/right adjusts the selected choice (or moves on the keypad).
-		const int vertical = menuStickY_.Update(input_.turnActive, -input_.turnStickY);
-		const int horizontal = menuStickX_.Update(input_.turnActive, input_.turnStickX);
+		const int vertical = menuStickY_.Update(input_.turnActive && facingPanel, -input_.turnStickY);
+		const int horizontal = menuStickX_.Update(input_.turnActive && facingPanel, input_.turnStickX);
 		if (vertical) menu_.Move(0, vertical);
 		if (horizontal) {
 			const auto current = menu_.Rows();
@@ -2117,7 +2286,7 @@ private:
 		}
 		// Confirm: right trigger (on the pointed row) or A (on the selected row).
 		const bool confirmPointer = input_.rightTrigger.pressed && menuHover_ >= 0;
-		const bool confirmButton = input_.rightA.pressed;
+		const bool confirmButton = input_.rightA.pressed && facingPanel;
 		if (confirmPointer || confirmButton) {
 			const int index = confirmPointer ? menuHover_ : menu_.Selected();
 			const auto current = menu_.Rows();
@@ -2127,86 +2296,118 @@ private:
 				PulseHaptic(0.4f, 0.03f);
 			}
 		}
-		if (menuWasOpen_ && !menu_.IsOpen()) { OnMenuClosed(); menuWasOpen_ = false; }
+		if (!menu_.IsOpen()) {
+			if (menuWasOpen_) { OnMenuClosed(); menuWasOpen_ = false; }
+			// Preserve the previous canvas for its closing fade.
+			return;
+		}
+		if (!menuPanelPlaced_) return; // returning to title places a fresh anchor next frame
+		if (menu_.CurrentPage() != laidOutPage) {
+			ResetMenuPagePresentation();
+			LayoutMenu(menu_.Rows());
+		}
 		BuildMenuCanvas(deltaSeconds);
 	}
 
 	void BuildMenuCanvas(float deltaSeconds)
 	{
 		namespace vm = vr::menu;
-		const glm::vec4 white(0.96f, 0.95f, 0.90f, 1.0f), accent(1.0f, 0.82f, 0.35f, 1.0f), dim(0.62f, 0.67f, 0.74f, 1.0f), danger(1.0f, 0.5f, 0.45f, 1.0f);
-		const auto rows = menu_.Rows();
-		if (menuRowAnim_.size() < rows.size()) menuRowAnim_.resize(rows.size(), 0.0f);
+		const glm::vec4 paper(230.f/255,227.f/255,216.f/255,1), quiet(170.f/255,178.f/255,166.f/255,1),
+			faint(.53f,.53f,.51f,1), warm(233.f/255,193.f/255,110.f/255,1), danger(.99f,.47f,.37f,1);
+		const auto rows=menu_.Rows();
+		const auto page=menu_.CurrentPage();
+		const bool title=page==vm::Page::Title, pause=page==vm::Page::Main;
+		const bool root=title||pause, keypad=page==vm::Page::Connect;
+		const bool online=networkGame_.IsOnline();
+		if (menuRowAnim_.size()<rows.size()) menuRowAnim_.resize(rows.size(),0);
 		hud_.CanvasBegin();
-		hud_.CanvasRect(-kMenuWidth * 0.5f, -kMenuHeight * 0.5f, kMenuWidth * 0.5f, kMenuHeight * 0.5f, glm::vec4(0.025f, 0.03f, 0.055f, 0.93f));
-		hud_.CanvasRect(-kMenuWidth * 0.5f, -kMenuHeight * 0.5f, kMenuWidth * 0.5f, -kMenuHeight * 0.5f + 5.0f, accent);
-		hud_.CanvasRect(-kMenuWidth * 0.5f, kMenuHeight * 0.5f - 5.0f, kMenuWidth * 0.5f, kMenuHeight * 0.5f, accent);
-		const auto centered = [&](float cx, float cy, const std::string& text, float scale, const glm::vec4& color) {
-			hud_.CanvasText(cx - hud_.CanvasTextWidth(text, scale) * 0.5f, cy - hud_.CanvasLineHeight(scale) * 0.5f, text, scale, color);
+		// Rasterise only the letters and their small outline: no backdrop plane,
+		// not even a translucent gradient. Real room details remain visible.
+		const auto text=[&](float x,float y,float w,float h,const std::string& value,float scale,const glm::vec4& c,bool centered) {
+			scale=vr::menu::layout::FitScale(scale,hud_.CanvasTextWidth(value,scale),
+				hud_.CanvasLineHeight(scale),w-6,h-6);
+			const float left=centered?x-hud_.CanvasTextWidth(value,scale)*.5f:x;
+			const float top=y+(h-hud_.CanvasLineHeight(scale))*.5f;
+			const float edge=std::clamp(scale*.7f,1.0f,2.2f);
+			const glm::vec4 shadow(.008f,.009f,.012f,.94f*c.a);
+			for (const glm::vec2& offset : {glm::vec2(-edge,0),glm::vec2(edge,0),glm::vec2(0,-edge),glm::vec2(0,edge)})
+				hud_.CanvasText(left+offset.x,top+offset.y,value,scale,shadow);
+			hud_.CanvasText(left,top,value,scale,c);
 		};
-		const auto fittedScale = [&](const std::string& text, float scale, float maxWidth) {
-			const float width = hud_.CanvasTextWidth(text, scale);
-			return width > maxWidth && width > 0.0f ? scale * maxWidth / width : scale;
+		const auto label=[&](float x,float y,float w,float h,const std::string& value,float scale,const glm::vec4& c){
+			text(x,y,w,h,value,scale,c,false);
 		};
-		const auto centeredFit = [&](float cx, float cy, const std::string& text, float scale,
-			float maxWidth, const glm::vec4& color) {
-			const float fitted = fittedScale(text, scale, maxWidth);
-			centered(cx, cy, text, fitted, color);
+		const auto center=[&](float x,float y,float w,float h,const std::string& value,float scale,const glm::vec4& c){
+			text(x,y,w,h,value,scale,c,true);
 		};
-		centered(0.0f, -kMenuHeight * 0.5f + 52.0f, "ESCAPE THE UAB", 4.0f, white);
-		centered(0.0f, -kMenuHeight * 0.5f + 118.0f, vm::PageTitle(menu_.CurrentPage()), 2.2f, accent);
-		hud_.CanvasRect(-300.0f, -kMenuHeight * 0.5f + 146.0f, 300.0f, -kMenuHeight * 0.5f + 149.0f, glm::vec4(accent.r, accent.g, accent.b, 0.55f));
-		if (menu_.CurrentPage() == vm::Page::Connect) {
-			hud_.CanvasRect(-330.0f, -kMenuHeight * 0.5f + 170.0f, 330.0f, -kMenuHeight * 0.5f + 230.0f, glm::vec4(0.0f, 0.0f, 0.0f, 0.55f));
-			const bool blink = std::fmod(gameClockSeconds_ + menuVisibility_, 1.0) < 0.6;
-			centeredFit(0.0f, -kMenuHeight * 0.5f + 200.0f, menu_.Address() + (blink ? "_" : " "), 2.6f, 620.0f, white);
-			centeredFit(0.0f, -kMenuHeight * 0.5f + 250.0f, "Direccion IP y puerto del anfitrion (misma red Wi-Fi o Tailscale)", 1.3f, 760.0f, dim);
+		if (title) {
+			center(0,-332,560,26,"UAB  /  VGI",1.85f,quiet);
+			center(0,-300,820,70,"ESCAPE",4.9f,paper);
+			center(0,-230,820,70,"THE UAB",4.9f,warm);
+		} else if (pause) {
+			center(0,-310,760,26,online?"PAUSA  /  LAN EN CURSO":"PAUSA",1.85f,quiet);
+			center(0,-274,820,75,"SECTOR EN PAUSA",4.15f,paper);
+		} else {
+			center(0,-320,840,31,"ESCAPE THE UAB",1.85f,warm);
+			center(0,-277,850,66,vm::PageTitle(page),3.7f,paper);
 		}
-		for (std::size_t i = 0; i < rows.size() && i < menuLayout_.size(); ++i) {
-			const vm::Row& row = rows[i];
-			const MenuRowLayout& layout = menuLayout_[i];
-			const bool selected = static_cast<int>(i) == menu_.Selected() && row.kind != vm::RowKind::Info;
-			float& animation = menuRowAnim_[i];
-			animation += ((selected ? 1.0f : 0.0f) - animation) * std::min(1.0f, 14.0f * deltaSeconds);
-			const float cx = (layout.rect.x0 + layout.rect.x1) * 0.5f, cy = (layout.rect.y0 + layout.rect.y1) * 0.5f;
-			if (row.kind == vm::RowKind::Info) {
-				const std::string text = MenuInfoText(row.id, row.label);
-				const float textScale = fittedScale(text, 1.7f, layout.rect.x1 - layout.rect.x0 - 12.0f);
-				hud_.CanvasText(layout.rect.x0 + 6.0f, cy - hud_.CanvasLineHeight(textScale) * 0.5f, text, textScale, dim);
+
+		if (keypad) {
+			hud_.CanvasRect(-290,-137,290,-135,glm::vec4(quiet.r,quiet.g,quiet.b,.62f));
+			center(0,-187,670,48,menu_.Address().empty()?"Introduce IP:puerto":menu_.Address(),2.45f,paper);
+			center(0,-127,820,34,"Misma red Wi-Fi o Tailscale",1.6f,quiet);
+		}
+		for (std::size_t i=0;i<rows.size() && i<menuLayout_.size();++i) {
+			const auto& row=rows[i];
+			const auto& cell=menuLayout_[i];
+			const auto r=cell.rect;
+			const float cx=(r.x0+r.x1)*.5f, w=r.x1-r.x0, h=r.y1-r.y0;
+			const bool selected=static_cast<int>(i)==menu_.Selected() && vm::Model::Selectable(row);
+			float& anim=menuRowAnim_[i];
+			anim+=((selected?1.0f:0.0f)-anim)*std::min(1.0f,14.0f*std::max(0.0f,deltaSeconds));
+			if (row.kind==vm::RowKind::Info) {
+				// Time lives on the watch (or HUD); only repeat it when the
+				// player deliberately chose HUD mode and it is hidden by pause.
+				if (pause && row.id=="run.status" && watchOnWrist_) continue;
+				const auto info=MenuInfoText(row.id,row.label);
+				if (!info.empty()) center(cx,r.y0,w-16,h,info,1.7f,paper);
 				continue;
 			}
-			const float grow = 4.0f * animation;
-			glm::vec4 fill = row.danger ? glm::vec4(0.22f, 0.07f, 0.07f, 0.95f) : glm::vec4(0.09f, 0.11f, 0.17f, 0.95f);
-			if (selected) fill = glm::mix(fill, row.danger ? glm::vec4(0.40f, 0.11f, 0.10f, 1.0f) : glm::vec4(0.26f, 0.22f, 0.09f, 1.0f), animation);
-			if (!row.enabled) fill = glm::vec4(0.07f, 0.08f, 0.11f, 0.8f);
-			const MenuRect r{layout.rect.x0 - grow, layout.rect.y0 - grow * 0.6f, layout.rect.x1 + grow, layout.rect.y1 + grow * 0.6f};
-			if (animation > 0.02f) hud_.CanvasRect(r.x0 - 3.0f, r.y0 - 3.0f, r.x1 + 3.0f, r.y1 + 3.0f, glm::vec4(accent.r, accent.g, accent.b, 0.9f * animation));
-			hud_.CanvasRect(r.x0, r.y0, r.x1, r.y1, fill);
-			const glm::vec4 textColor = !row.enabled ? glm::vec4(0.4f, 0.43f, 0.48f, 1.0f) : row.danger ? danger : (selected ? accent : white);
-			if (row.kind == vm::RowKind::Choice) {
-				const float labelScale = fittedScale(row.label, 1.9f, layout.left.x0 - r.x0 - 32.0f);
-				hud_.CanvasText(r.x0 + 18.0f, cy - hud_.CanvasLineHeight(labelScale) * 0.5f, row.label, labelScale, textColor);
-				const bool hoverLeft = selected && menuHover_ == static_cast<int>(i) && menuHoverSide_ < 0, hoverRight = selected && menuHover_ == static_cast<int>(i) && menuHoverSide_ > 0;
-				hud_.CanvasRect(layout.left.x0, layout.left.y0 + 4.0f, layout.left.x1, layout.left.y1 - 4.0f, hoverLeft ? glm::vec4(accent.r, accent.g, accent.b, 0.35f) : glm::vec4(1, 1, 1, 0.08f));
-				hud_.CanvasRect(layout.right.x0, layout.right.y0 + 4.0f, layout.right.x1, layout.right.y1 - 4.0f, hoverRight ? glm::vec4(accent.r, accent.g, accent.b, 0.35f) : glm::vec4(1, 1, 1, 0.08f));
-				centered((layout.left.x0 + layout.left.x1) * 0.5f, cy, "<", 2.2f, textColor);
-				centered((layout.right.x0 + layout.right.x1) * 0.5f, cy, ">", 2.2f, textColor);
-				centeredFit((layout.left.x1 + layout.right.x0) * 0.5f, cy, MenuValue(row.id), 1.8f,
-					layout.right.x0 - layout.left.x1 - 12.0f, selected ? accent : white);
+			const glm::vec4 active=row.danger && !root?danger:warm;
+			const glm::vec4 idle=row.danger?glm::vec4(.78f,.69f,.65f,1):quiet;
+			const glm::vec4 ink=!row.enabled?faint:glm::mix(idle,paper,anim);
+			if (row.kind==vm::RowKind::Choice) {
+				// Flat settings table: no nested boxes or decorative tiles.
+				hud_.CanvasRect(r.x0+14,r.y1+2,r.x1-14,r.y1+3,glm::vec4(quiet.r,quiet.g,quiet.b,.15f));
+				if (selected) {
+					hud_.CanvasRect(r.x0+14,r.y1+2,r.x1-14,r.y1+3,glm::vec4(active.r,active.g,active.b,.70f));
+				}
+				label(r.x0+20,r.y0+3,cell.left.x0-r.x0-38,h-6,row.label,2.25f,ink);
+				const bool hoverLeft=menuHover_==static_cast<int>(i)&&menuHoverSide_<0;
+				const bool hoverRight=menuHover_==static_cast<int>(i)&&menuHoverSide_>0;
+				center((cell.left.x0+cell.left.x1)*.5f,r.y0+3,cell.left.x1-cell.left.x0-8,h-6,"<",2.65f,hoverLeft?active:quiet);
+				center((cell.right.x0+cell.right.x1)*.5f,r.y0+3,cell.right.x1-cell.right.x0-8,h-6,">",2.65f,hoverRight?active:quiet);
+				center((cell.left.x1+cell.right.x0)*.5f,r.y0+3,cell.right.x0-cell.left.x1-12,h-6,MenuValue(row.id),2.1f,selected?active:ink);
+			} else if (keypad) {
+				// The keypad alone has individual key surfaces, as required
+				// to indicate its actual three-column spatial hit regions.
+				hud_.CanvasRect(r.x0,r.y0,r.x1,r.y1,glm::vec4(.09f,.09f,.09f,.80f));
+				if (selected) hud_.CanvasRect(r.x0+8,r.y1-3,r.x1-8,r.y1,active);
+				center(cx,r.y0+3,w-20,h-6,row.label,2.5f,selected?active:ink);
 			} else {
-				centeredFit(cx, cy, row.label, menu_.CurrentPage() == vm::Page::Connect ? 1.9f : 2.1f,
-					layout.rect.x1 - layout.rect.x0 - 24.0f, textColor);
+				// The same lettering and gold selection, balanced for the binocular field of view.
+				const float offset=5.0f*anim;
+				center(cx+offset,r.y0+1,w-24-offset,h-6,row.label,root?3.4f:2.75f,
+					row.enabled?glm::mix(paper,warm,anim):faint);
 			}
 		}
-		{
 #ifdef ENTORNVGI_VERSION
-			const std::string versionText = std::string("EscapeTheUAB ") + ENTORNVGI_VERSION + " (" + ENTORNVGI_COMMIT + ")  |  canal: local";
+		const std::string versionText=std::string("v")+ENTORNVGI_VERSION+"  /  "+ENTORNVGI_COMMIT;
 #else
-			const std::string versionText = "EscapeTheUAB (version desconocida)";
+		const std::string versionText="EscapeTheUAB";
 #endif
-			centeredFit(0.0f, kMenuHeight * 0.5f - 62.0f, versionText, 1.2f, 900.0f, glm::vec4(dim.r, dim.g, dim.b, 0.8f));
-		}
-		centeredFit(0.0f, kMenuHeight * 0.5f - 34.0f, "Apunta y pulsa el gatillo derecho   |   B: atras   |   Menu: continuar", 1.35f, 900.0f, dim);
+		center(0,291,820,20,title?versionText + "  " + MenuInfoText("update.status", ""):versionText,1.4f,quiet);
+		center(0,324,850,23,title?"GATILLO / A   Seleccionar     JOYSTICK   Navegar":"GATILLO / A   Seleccionar     B   Volver",1.62f,paper);
 	}
 
 	// Measurement of the virtual turn (VR-LOCO-06): what the stick gave, what the dead zone left, and the
@@ -2377,39 +2578,123 @@ private:
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	}
 
-	bool BuildWatchPanel(const glm::vec3& playerOffset, glm::mat4& panel)
+	void DeviceText(float x, float y, float width, float height, const std::string& value,
+		float scale, const glm::vec4& color, bool centered = true)
+	{
+		scale = vr::menu::layout::FitScale(scale,hud_.CanvasTextWidth(value,scale),
+			hud_.CanvasLineHeight(scale),width,height);
+		hud_.CanvasText(centered ? x - hud_.CanvasTextWidth(value,scale)*.5f : x,
+			y + (height-hud_.CanvasLineHeight(scale))*.5f,value,scale,color);
+	}
+
+	void BuildWatchCanvas()
 	{
 		using entornvgi::platform::android::CanvasLayer;
-		if (!watchOnWrist_ || !gameplayReady_ || menuBlocking_ || menuVisibility_ > 0.001f ||
-			!headOrientationValid_ || !controllerPoseValid_[0] || !hud_.IsAvailable()) return false;
-		const auto rigPose = [](const XrPosef& p) -> vr::space::RigPose {
-			return {{p.position.x, p.position.y, p.position.z}, {p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z}};
-		};
-		const auto head = rigPose(WithVirtualOrigin(lastGameHeadPose_, virtualOrigin_, playerOffset));
-		const auto hand = rigPose(WithVirtualOrigin(controllerPoses_[0], virtualOrigin_, playerOffset));
-		if (!vr::watch::Panel(head, hand, true, panel)) return false;
-
-		const glm::vec4 trim(0.23f, 0.26f, 0.28f, 1), dark(0.025f, 0.035f, 0.04f, 1);
-		const glm::vec4 gold = runClock_.Overtime() ? glm::vec4(1, 0.38f, 0.30f, 1) : glm::vec4(1, 0.82f, 0.35f, 1);
-		const glm::vec4 pink(0.96f, 0.57f, 0.68f, 1);
+		const glm::vec4 caseColor(.18f,.22f,.24f,1), dark(.018f,.028f,.030f,1), trim(.07f,.10f,.105f,1);
+		const glm::vec4 gold = runClock_.Overtime() ? glm::vec4(1,.26f,.18f,1) :
+			runClock_.NightHour() >= 5 ? glm::vec4(1,.58f,.22f,1) : glm::vec4(.96f,.80f,.37f,1);
+		const glm::vec4 soft(.62f,.72f,.66f,1), pink(.96f,.57f,.68f,1);
 		hud_.CanvasBegin(CanvasLayer::Watch);
-		hud_.CanvasRect(-90, -58, 90, 58, trim);
-		hud_.CanvasRect(-86, -54, 86, 54, dark);
-		const auto center = [&](float y, const std::string& value, float scale, const glm::vec4& color) {
-			const float width = hud_.CanvasTextWidth(value, scale);
-			if (width > 158.0f) scale *= 158.0f / width;
-			hud_.CanvasText(-hud_.CanvasTextWidth(value, scale) * 0.5f, y, value, scale, color);
-		};
-		center(-49, runClock_.Overtime() ? "TIEMPO EXTRA" : "HUYE DE LA UAB", 1.15f, gold);
-		center(-29, runClock_.NightText(), 2.6f, gold);
-		for (int i = 0; i < 6; ++i) {
-			const float x = -76.0f + i * 26.0f;
-			hud_.CanvasRect(x, 10, x + 22, 14, i < runClock_.NightHour() ? gold : trim);
+		// Original field watch silhouette: strap, lugs, beveled housing, side buttons, inset screen.
+		hud_.CanvasChamferedRect(-47,-101,47,101,8,glm::vec4(.045f,.055f,.05f,1));
+		for (int i=0;i<2;++i) {
+			hud_.CanvasRect(-37,-96+i*7,37,-93+i*7,trim);
+			hud_.CanvasRect(-37,86+i*7,37,89+i*7,trim);
 		}
-		center(22, "CORDURA " + std::to_string(static_cast<int>(sanity_.Percent() + 0.5f)) + "%", 1.15f, pink);
-		hud_.CanvasRect(-76, 43, 76, 48, trim);
-		hud_.CanvasRect(-76, 43, -76 + 152 * std::clamp(sanity_.Percent() / 100.0f, 0.0f, 1.0f), 48, pink);
-		return true;
+		hud_.CanvasChamferedRect(-105,-82,105,82,17,caseColor);
+		hud_.CanvasChamferedRect(-100,-77,100,77,14,glm::vec4(.055f,.07f,.08f,1));
+		hud_.CanvasChamferedRect(-94,-71,94,71,11,dark);
+		hud_.CanvasChamferedRect(102,-24,111,-4,3,caseColor);
+		hud_.CanvasChamferedRect(102,10,110,25,3,caseColor);
+		const glm::vec4 led = watchAlertSeconds_ > 0 ? gold : trim;
+		hud_.CanvasRect(-82,-59,-73,-51,led);
+		DeviceText(0,-66,144,16,"UAB // GUARDIA",1.3f,soft);
+		const int hour=std::clamp(runClock_.NightHour(),0,6);
+		const int digits[]{hour/10,hour%10,0,0};
+		const float xs[]{-78,-46,-2,30};
+		for (int d=0;d<4;++d) for (std::size_t i=0;i<vr::wrist::Segments.size();++i) {
+			const auto& seg=vr::wrist::Segments[i];
+			const bool on=(vr::wrist::Digits[digits[d]] & (1u<<i)) != 0;
+			hud_.CanvasChamferedRect(xs[d]+seg.x0,-43+seg.y0,xs[d]+seg.x1,-43+seg.y1,1.3f,
+				on ? gold : trim);
+		}
+		hud_.CanvasRect(-13,-30,-8,-25,gold); hud_.CanvasRect(-13,-17,-8,-12,gold);
+		DeviceText(72,-43,28,21,"AM",1.2f,gold);
+		DeviceText(0,2,170,16,runClock_.Overtime() ? "EXTRA +" + game::run::Clock::Format(runClock_.Elapsed()-game::run::kTargetSeconds) :
+			"RESTAN " + game::run::Clock::Format(std::ceil(runClock_.Remaining())),1.28f,soft);
+		const float hours=static_cast<float>(std::clamp(runClock_.Elapsed()/100.0,0.0,6.0));
+		for (int i=0;i<6;++i) {
+			const float x=-83.5f+i*28.5f;
+			hud_.CanvasRect(x,21,x+25,27,trim);
+			const float fill=std::clamp(hours-i,0.0f,1.0f);
+			if (fill>0) hud_.CanvasRect(x,21,x+25*fill,27,gold);
+		}
+		DeviceText(-83,33,166,16,"CORDURA " + std::to_string(static_cast<int>(sanity_.Percent()+.5f)) + "%",1.27f,pink,false);
+		hud_.CanvasRect(-83,53,83,60,trim);
+		const auto sanity = std::clamp(sanity_.Percent()/100.0f,0.0f,1.0f);
+		if (sanity>0) hud_.CanvasRect(-83,53,-83+166*sanity,60,pink);
+	}
+
+	void BuildMissionCanvas()
+	{
+		using entornvgi::platform::android::CanvasLayer;
+		const glm::vec4 caseColor(.13f,.19f,.20f,1), dark(.020f,.034f,.036f,1), line(.08f,.13f,.14f,1);
+		const glm::vec4 mint(.46f,.90f,.77f,1), gold(.98f,.80f,.40f,1), gray(.61f,.69f,.70f,1);
+		const auto mission = CurrentMission();
+		hud_.CanvasBegin(CanvasLayer::Missions);
+		hud_.CanvasChamferedRect(-66,-125,66,125,9,glm::vec4(.040f,.055f,.055f,1));
+		hud_.CanvasChamferedRect(-149,-117,149,117,15,caseColor);
+		hud_.CanvasChamferedRect(-143,-111,143,111,12,dark);
+		hud_.CanvasRect(-129,-99,-124,-81,mint);
+		DeviceText(-115,-101,242,22,"UAB // MISIONES",1.6f,mint,false);
+		hud_.CanvasRect(-129,-73,129,-71,line);
+		DeviceText(-128,-64,256,26,mission.title,1.9f,gold,false);
+		DeviceText(-128,-35,256,20,mission.detail,1.30f,gray,false);
+		if (mission.tracked > 0) {
+			const char* steps[]{"01  Resolver el puzle","02  Recoger la llave","03  Explorar el laberinto"};
+			for (int i=0;i<mission.tracked;++i) {
+				const float y=-4+30.0f*i;
+				const bool done=i<mission.completed, active=i==mission.completed;
+				hud_.CanvasChamferedRect(-129,y,129,y+25,4,active ? glm::vec4(.09f,.12f,.09f,1) : line);
+				const glm::vec4 state = done ? mint : active ? gold : gray;
+				hud_.CanvasChamferedRect(-119,y+7,-106,y+19,2,state);
+				if (done) hud_.CanvasRect(-116,y+10,-109,y+16,dark);
+				DeviceText(-97,y+1,216,23,steps[i],1.27f,state,false);
+			}
+			DeviceText(0,91,254,13, "PASOS " + std::to_string(mission.completed) + "/" + std::to_string(mission.tracked),1.1f,gray);
+		} else {
+			DeviceText(0,8,250,26,mission.shared ? "MODO COOPERATIVO" : "EXPLORACIÓN",1.38f,mint);
+			DeviceText(0,43,248,23,"Mantente alerta",1.4f,gray);
+			DeviceText(0,88,254,17,"HUYE DE LA UAB",1.25f,gold);
+		}
+	}
+
+	void BuildWristDevices(const glm::vec3& playerOffset, glm::mat4& watch, glm::mat4& mission,
+		bool& showWatch, bool& showMission)
+	{
+		showWatch = showMission = false;
+		if (!gameplayReady_ || menuBlocking_ || menuVisibility_ > .001f ||
+			!headOrientationValid_ || !hud_.IsAvailable() || sessionState_ != XR_SESSION_STATE_FOCUSED) {
+			wristVisible_[0] = wristVisible_[1] = false; return;
+		}
+		const auto& raw = lastGameHeadPose_;
+		const vr::space::RigPose head = vr::space::ApplyVirtualOrigin(
+			{{raw.position.x,raw.position.y,raw.position.z},{raw.orientation.w,raw.orientation.x,raw.orientation.y,raw.orientation.z}},
+			virtualOrigin_,playerOffset);
+		for (std::size_t side=0;side<2;++side) {
+			glm::mat4& panel = side==0 ? watch : mission;
+			const bool enabled = side==0 ? watchOnWrist_ : missionsOnWrist_;
+			vr::space::RigPose pose;
+			vr::wrist::Anchor anchor{};
+			const bool found=enabled && WristAnchor(side,pose,anchor);
+			// Avoid using stale pre-recenter poses or applying virtual yaw twice.
+			wristVisible_[side] = found && vr::wrist::Panel(head,vr::space::ApplyVirtualOrigin(pose,virtualOrigin_,playerOffset),
+				true,anchor,wristVisible_[side],panel);
+		}
+		showWatch=wristVisible_[0]; showMission=wristVisible_[1];
+		vr::wrist::Separate(head,watch,mission,showWatch,showMission);
+		if (showWatch) BuildWatchCanvas();
+		if (showMission) BuildMissionCanvas();
 	}
 
 	void RenderViews(XrTime displayTime, const std::array<XrView, 2>& views,
@@ -2444,31 +2729,42 @@ private:
 		rotate.at(2, 0) = -std::sin(radians);
 		rotate.at(2, 2) = std::cos(radians);
 		model = Multiply(model, rotate);
-		const glm::vec3 playerOffset = PlayerOffsetXr();
+		const glm::vec3 playerOffset = MenuViewOffset();
+		const auto& renderOrigin = MenuViewOrigin();
+		const float boundaryFade = TitleBoundaryFade();
 
-		if (!hudTried_) { hudTried_ = true; if (!hud_.Initialize()) Log(ANDROID_LOG_WARN, "Quest HUD unavailable"); }
-		glm::mat4 hudPanel(1.0f), subtitlePanel(1.0f), watchPanel(1.0f);
-		const bool drawWatch = BuildWatchPanel(playerOffset, watchPanel);
+		glm::mat4 hudPanel(1.0f), subtitlePanel(1.0f), watchPanel(1.0f), missionPanel(1.0f);
+		bool drawWatch=false, drawMissions=false;
+		BuildWristDevices(playerOffset,watchPanel,missionPanel,drawWatch,drawMissions);
 		glm::vec3 virtualPointerOrigin(0.0f), virtualPointerTip(0.0f);
 		if (pointerValid_) {
 			// Game-space points are already in the virtual world (physics offset + yaw included): to XR render space only.
 			virtualPointerOrigin = pointerOriginXr_;
 			virtualPointerTip = pointerTipXr_;
 		}
-		{
-			const XrPosef head = WithVirtualOrigin(lastGameHeadPose_, virtualOrigin_, playerOffset);
-			const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
-			hudPanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
-				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.24f, -0.9f));
-			subtitlePanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
-				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.42f, -0.95f));
-		}
 		if (!gpuTimerTried_) { gpuTimerTried_ = true; Log(ANDROID_LOG_INFO, gpuTimer_.Initialize() ? "GPU timer: EXT_disjoint_timer_query enabled" : "GPU timer: EXT_disjoint_timer_query unavailable"); }
 		// VR renders at native swapchain resolution for both eyes; no desktop PSX downsampling.
 		gpuTimer_.Begin();
+		{
+			const XrPosef head = WithVirtualOrigin(lastGameHeadPose_, renderOrigin, playerOffset);
+			sceneRenderer_.PrepareDust(glm::vec3(head.position.x, head.position.y, head.position.z),
+				static_cast<float>(runClock_.Elapsed()), headOrientationValid_ ? vr::atmosphere::DustBudget(dustLevel_) : 0);
+			const glm::quat q(head.orientation.w, head.orientation.x, head.orientation.y, head.orientation.z);
+			// Centre pose, including virtual yaw, physical pitch and the current player
+			// translation. Prepared once before drawing either eye, never from a controller.
+			const bool headlampActive = vr::headlamp::Active(headlampEnabled_,
+				gameplayReady_ && !titleMode_, menuBlocking_, headOrientationValid_,
+				sessionState_ == XR_SESSION_STATE_FOCUSED);
+			sceneRenderer_.PrepareHeadlamp({{head.position.x, head.position.y, head.position.z}, q},
+				headlampActive, physicsScene_.get());
+			hudPanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
+				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, subtitleLines_.empty() ? -0.24f : -0.08f, -0.9f));
+			subtitlePanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
+				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.39f, -0.95f));
+		}
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
 			// World-space camera for our shaders: virtual yaw about the head plus the physics offset.
-			const XrPosef renderPose = WithVirtualOrigin(views[eye].pose, virtualOrigin_, playerOffset);
+			const XrPosef renderPose = WithVirtualOrigin(views[eye].pose, renderOrigin, playerOffset);
 			glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, swapchainImages_[imageIndex].image, 0, static_cast<GLint>(eye));
 			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer_);
 			if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -2492,8 +2788,20 @@ private:
 						glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 					}
 					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
-					handRenderer_.Draw(viewProjection, playerOffset, virtualOrigin_);
+					handRenderer_.Draw(viewProjection, playerOffset, renderOrigin);
 					DrawRemotePlayers(viewProjection);
+					sceneRenderer_.DrawDust(viewProjection);
+					const glm::vec3 eyePosition(renderPose.position.x,renderPose.position.y,renderPose.position.z);
+					if (titleMode_ && menuPanelPlaced_ && menuVisibility_ > .001f &&
+						vr::menu::space::FrontSide(menuPanelWorld_, eyePosition)) {
+						hud_.CanvasDraw(viewProjection, menuPanelWorld_, MenuPixelToMeter(), menuVisibility_,
+							entornvgi::platform::android::CanvasLayer::Main, true);
+					}
+					// World-space devices use the opaque scene/hand depth, before MSAA resolve and comfort fade.
+					if (drawWatch) hud_.CanvasDraw(viewProjection,watchPanel,.00062f * (1+.35f*(TextScaleFactor()-1)),1,
+						entornvgi::platform::android::CanvasLayer::Watch);
+					if (drawMissions) hud_.CanvasDraw(viewProjection,missionPanel,.00070f * (1+.35f*(TextScaleFactor()-1)),1,
+						entornvgi::platform::android::CanvasLayer::Missions);
 					if (useMsaa) {
 						ResolveMsaa(framebuffer_, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
 						glViewport(0, 0, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
@@ -2504,25 +2812,26 @@ private:
 					vr::input::VignetteCenterNdc(views[eye].fov.angleLeft, views[eye].fov.angleRight, views[eye].fov.angleUp, views[eye].fov.angleDown, cx, cy);
 					hud_.DrawVignette(cx, cy, vignette_.value);
 				}
-				if (menuVisibility_ > 0.001f) {
-					hud_.DrawFade(0.58f * menuVisibility_);
-					hud_.CanvasDraw(viewProjection, menuPanelWorld_, MenuPixelToMeter(), menuVisibility_);
-					if (menu_.IsOpen() && input_.aimTracked[1])
+				if (menuPanelPlaced_ && menuVisibility_ > 0.001f && vr::menu::space::FrontSide(menuPanelWorld_,
+					glm::vec3(renderPose.position.x,renderPose.position.y,renderPose.position.z))) {
+					// Pause remains reachable even with the player's nose against a wall.
+					if (!titleMode_) hud_.CanvasDraw(viewProjection, menuPanelWorld_, MenuPixelToMeter(), menuVisibility_);
+					if (menu_.IsOpen() && menuRayValid_)
 						hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
 							menuRayOrigin_, menuRayTip_, menuPointerOnPanel_, menuHover_ >= 0);
 				}
-				if (menuVisibility_ <= 0.001f && !subtitleLines_.empty())
-					hud_.CanvasDraw(viewProjection, subtitlePanel, 0.0018f * TextScaleFactor(), 1.0f);
+				if (!menuBlocking_ && !subtitleLines_.empty())
+					hud_.CanvasDraw(viewProjection, subtitlePanel, 0.0018f * TextScaleFactor(), 1.0f,
+						entornvgi::platform::android::CanvasLayer::Subtitle);
 				if (teleportAiming_ && !teleportArcXr_.empty())
 					hud_.DrawArc(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z), teleportArcXr_, teleportResult_.hasHit, teleportResult_.valid);
 				if (pointerValid_ && !menuBlocking_ && (pointerMode_ == 0 || pointerInteractable_))
 					hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
 						virtualPointerOrigin, virtualPointerTip, pointerHasCursor_, pointerInteractable_);
-				hud_.Draw(viewProjection, hudPanel);
-				if (drawWatch)
-					hud_.CanvasDraw(viewProjection, watchPanel, 0.00072f, 1.0f,
-						entornvgi::platform::android::CanvasLayer::Watch);
-				hud_.DrawFade(fadeAlpha_);
+				const bool boundaryHint = titleMode_ && titleRigReady_ && boundaryFade > .15f;
+				if (!boundaryHint) hud_.Draw(viewProjection, hudPanel);
+				hud_.DrawFade(std::max({fadeAlpha_, snapFade_.alpha, menuTransitionFade_, boundaryFade}));
+				if (boundaryHint) hud_.Draw(viewProjection, hudPanel);
 			} else {
 				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));
 				glUseProgram(program_);
@@ -2531,7 +2840,7 @@ private:
 				glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, mvp.data());
 				glDrawArrays(GL_TRIANGLES, 0, 36);
 				const glm::mat4 viewProjection = ToGlm(ProjectionFromFov(views[eye].fov)) * ToGlm(ViewFromPose(renderPose));
-				handRenderer_.Draw(viewProjection, playerOffset, virtualOrigin_);
+				handRenderer_.Draw(viewProjection, playerOffset, renderOrigin);
 			}
 
 			projectionViews[eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
@@ -2580,31 +2889,37 @@ private:
 	bool loggedLeftAim_{}, loggedRightAim_{};
 	QuestInputFrame input_{};
 	vr::input::SnapTurnState snapTurnState_{};
+	vr::quest_comfort::SnapFade snapFade_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
 	bool throwChargeActive_{};
-	vr::input::ComfortSettings comfort_{};
+	vr::input::ComfortSettings comfort_{vr::quest_comfort::Defaults()};
 	vr::input::StickStepper menuStickX_, menuStickY_;
 	vr::input::VignetteState vignette_;
 	int menuRow_{0};
 	android_app* app_{};
 	vr::menu::Model menu_;
 	bool shaderApplied_{}, menuWasOpen_{}, menuBlocking_{}, menuCloseGuard_{}, menuReplace_{}, menuDebugChecked_{};
-	float menuVisibility_{}, menuGuardSeconds_{}, menuYaw_{}, menuHoverZone_{};
-	glm::vec3 menuAnchor_{0.0f};
+	float menuVisibility_{}, menuGuardSeconds_{}, menuTransitionFade_{};
+	bool titleMode_{}, titleRigReady_{}, menuPanelPlaced_{};
+	vr::space::VirtualOriginTransform titleOrigin_{};
 	glm::mat4 menuPanelWorld_{1.0f};
 	int menuHover_{-1}, menuHoverSide_{0};
-	bool menuPointerOnPanel_{};
+	bool menuPointerOnPanel_{}, menuRayValid_{};
 	glm::vec3 menuRayOrigin_{0.0f}, menuRayTip_{0.0f};
 	std::vector<MenuRowLayout> menuLayout_;
 	std::vector<float> menuRowAnim_ = std::vector<float>(16, 0.0f);
 	bool rightADown_{}, rightBDown_{};
 	XrAction rightAAction_{XR_NULL_HANDLE}, rightBAction_{XR_NULL_HANDLE};
 	// Persisted menu preferences (vr_menu_prefs.ini).
+	bool headlampEnabled_{true};
 	int shaderMode_{0};             // 0 native atmosphere, 1 full-resolution desktop shader (profiling only)
 	int pointerMode_{0};            // 0 always visible, 1 only over interactable targets
 	bool hintsEnabled_{true};
 	int textScaleIndex_{0};         // 0 normal, 1 large, 2 extra large
 	float masterVolume_{1.0f}, voiceVolume_{1.0f};
+	int dustLevel_{vr::atmosphere::kDefaultDustLevel};
+	int exposureLevel_{vr::atmosphere::kDefaultExposureLevel};
+	vr::audio_prefs::Mix audioMix_;
 	std::string menuPrefsPath_, menuNetMessage_;
 	// Shared subtitles (SubtitleManager + the desktop catalogue); only the presentation is Quest-specific.
 	subtitles::Manager subtitles_;
@@ -2680,7 +2995,8 @@ private:
 	game::run::Clock runClock_;
 	vr::watch::ActiveDelta watchDelta_;
 	double watchAlertSeconds_{};
-	bool watchOnWrist_{true}, watchSound_{true}, watchHaptic_{true}, hourChimeReady_{};
+	bool watchOnWrist_{true}, missionsOnWrist_{true}, watchSound_{true}, watchHaptic_{true}, hourChimeReady_{};
+	bool wristVisible_[2]{};
 	sanity::SanitySystem sanity_;
 	netgame::NetworkGame networkGame_;
 	std::unique_ptr<netgame::GlbDoors> networkDoors_;
@@ -2714,7 +3030,7 @@ private:
 	glm::vec3 lastHeadGamePosition_{0.0f};
 	glm::vec3 lastHeadGameForward_{0.0f, 1.0f, 0.0f};
 	double networkTimeSeconds_{};
-	bool headOrientationValid_{};
+	bool headOrientationValid_{}, spawnHeadingAligned_{};
 	float virtualYawRadians_{};
 	bool handTrackingExtensionsEnabled_{};
 	bool simultaneousHandsExtensionEnabled_{};

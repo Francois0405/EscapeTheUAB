@@ -89,7 +89,7 @@ int main()
     for (const SceneObject& objeto : aulaMateriales.objetos)
         if (!objeto.material.texturaNormal.empty()) ++mapasNormales;
     // El rediseño añade mapas normales de ventanas y revestimientos de pasillo.
-    comprobar(mapasNormales == 76, "la escena rediseñada conserva sus 76 mapas normales");
+    comprobar(mapasNormales == 80, "la escena conserva 80 mapas normales, incluidos los cuatro panos del pasillo sur");
     const auto materialId = [&](const std::string& id) -> const SceneMaterial* {
         for (const SceneObject& objeto : aulaMateriales.objetos) if (objeto.id == id) return &objeto.material;
         return nullptr;

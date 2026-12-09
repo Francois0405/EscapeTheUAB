@@ -17,6 +17,7 @@
 namespace
 {
 	game::tutorial::State tutorialState;
+	std::uint64_t objectivesGeneration = 0;
 	std::string restartError;
 	glm::vec2 defeatStartLook(0.0f), defeatTargetLook(0.0f);
 	glm::vec2 LookAngles(const glm::vec3& direction)
@@ -56,7 +57,7 @@ namespace
 	}
 }
 
-void resetGameplayTutorial() { tutorialState.Reset(); movementOriginSet = false; subtitleManager.ResetDialoguePrefix("tutorial."); subtitleManager.ResetDialoguePrefix("progress."); }
+void resetGameplayTutorial() { ++objectivesGeneration; tutorialState.Reset(); movementOriginSet = false; subtitleManager.ResetDialoguePrefix("tutorial."); subtitleManager.ResetDialoguePrefix("progress."); }
 bool canUseGameplayResult()
 {
 	// Never end a shared session locally or discard unsaved editor work on retry.
@@ -147,6 +148,25 @@ bool restartCompletedGameplayRun()
 	restartError.clear();
 	return true;
 }
+game::objectives::Snapshot gameplayObjectives()
+{
+    game::objectives::Snapshot s;
+    s.enabled = !networkGame.IsActive() && !networkGame.IsOnline();
+    s.cinematic = desktopIntroCameraControlled();
+    s.phoneCollected = desktopIntroPhoneCollected();
+    s.phoneRequired = desktopIntroPhoneOnDesk() || s.phoneCollected;
+    s.moved = tutorialState.Has(game::tutorial::Event::Move);
+    s.doorOpened = tutorialState.Has(game::tutorial::Event::OpenDoor);
+    s.puzzleAvailable = slidingPuzzle && slidingPuzzle->keyObjectIndex() >= 0;
+    s.puzzleSolved = s.puzzleAvailable && slidingPuzzle->estaResuelto();
+    s.keyCollected = s.puzzleAvailable && slidingPuzzle->llaveRecogida();
+    s.escaped = runClock.Result() == game::run::Outcome::Escaped && !runClock.IsPreview();
+    s.generation = objectivesGeneration;
+    // Do not impose the classroom objectives on arbitrary editor/custom scenes.
+    s.enabled = s.enabled && (s.phoneRequired || s.puzzleAvailable);
+    return s;
+}
+
 const char* gameplayTutorialPrompt()
 {
 	if (const char* prompt = desktopIntroPrompt()) return prompt;

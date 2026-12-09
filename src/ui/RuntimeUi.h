@@ -9,6 +9,7 @@
 #include <vector>
 #include <glm/glm.hpp>
 #include "src/ui/FpsOverlay.h"
+#include "src/gameplay/interaction/DesktopObjectives.h"
 
 class AudioManager;
 struct GLFWwindow;
@@ -57,6 +58,8 @@ namespace runtimeui
 		const sanity::SanitySystem& sanitySystem;
 		const sanity::SanityEffects& sanityEffects;
 		const game::run::Clock* clock = nullptr;
+		std::function<game::objectives::Snapshot()> objectives;
+		std::function<game::objectives::PhoneMarker()> phoneMarker;
 	};
 
 	struct MenuContext

@@ -291,6 +291,20 @@ void QuestHandRenderer::Update(XrTime displayTime, XrSpace baseSpace)
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
+bool QuestHandRenderer::WristPose(std::size_t side, vr::space::RigPose& pose) const
+{
+	if (!available_ || side >= hands_.size()) return false;
+	const auto& hand = hands_[side];
+	constexpr auto joint = XR_HAND_JOINT_WRIST_EXT;
+	if (!hand.visible || hand.joints.size() <= static_cast<std::size_t>(joint)) return false;
+	const auto& p = hand.joints[joint].pose;
+	const vr::space::RigPose candidate{{p.position.x,p.position.y,p.position.z},
+		{p.orientation.w,p.orientation.x,p.orientation.y,p.orientation.z}};
+	if (!vr::space::IsUsablePose(candidate.position,candidate.orientation)) return false;
+	pose = candidate;
+	return true;
+}
+
 void QuestHandRenderer::Draw(const glm::mat4& viewProjection, const glm::vec3& playerOffset,
 	const vr::space::VirtualOriginTransform& origin)
 {

@@ -4,6 +4,8 @@
 #include "src/rendering/HeldViewModel.h"
 #include "src/rendering/RetroSettings.h"
 #include "src/rendering/AmbientDust.h"
+#include "src/vr/QuestAtmosphere.h"
+#include <limits>
 
 #include <cmath>
 #include <iostream>
@@ -345,6 +347,23 @@ int main()
 			"small subtle dust below the lamps");
 	}
 	Check(!Near(limited.particles[0].v[2],moved.particles[0].v[2]), "particles float over time");
+	// Quest reuses the same world-space particles, with a stricter render budget and a near-head fade.
+	using namespace vr::atmosphere;
+	Check(DustBudget(0) == 0 && DustBudget(kDefaultDustLevel) == 64 && DustBudget(2) == 96, "Quest dust presets fit the performance budget");
+	Check(Exposure(0) < Exposure(1) && Exposure(1) == 1.0f && Exposure(2) > 1.0f, "Quest exposure retains original reference");
+	const auto questDust = BuildDust(lamps, lamps.size(), {0,0,2}, 500, 2.0f);
+	const auto questDustAgain = BuildDust(lamps, lamps.size(), {0,0,2}, 500, 2.0f);
+	Check(questDust.count == kMaxDust && questDustAgain.count == questDust.count, "Quest dust is strictly capped");
+	for (int i = 0; i < questDust.count; ++i) {
+		const auto& p = questDust.particles[i].v;
+		const auto& q = questDustAgain.particles[i].v;
+		for (int j = 0; j < 8; ++j) Check(Near(p[j], q[j]), "Both eyes share identical particles");
+		const float distance = glm::length(glm::vec3(p[0],p[1],p[2]) - glm::vec3(0,0,2));
+		if (distance <= 0.35f) Check(p[6] == 0.0f, "No dust alpha within 35 cm of head");
+		Check(p[6] <= limited.particles[i].v[6], "Comfort fade never increases opacity");
+	}
+	Check(BuildDust(lamps, lamps.size(), {0,0,2}, 0, 2.0f).count == 0, "Off means no dust");
+	Check(BuildDust(lamps, lamps.size(), {std::numeric_limits<float>::quiet_NaN(),0,2}, 96, 2.0f).count == 0, "Invalid head tracking hides dust");
 	TestSettings();
 	TestDithering();
 	TestViewModel();

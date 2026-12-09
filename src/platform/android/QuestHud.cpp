@@ -1,4 +1,5 @@
 #include "QuestHud.h"
+#include "src/vr/VrTextLayout.h"
 
 #include "imgui.h"
 
@@ -7,7 +8,10 @@
 
 #include <glm/geometric.hpp>
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <fstream>
+#include <array>
 
 namespace entornvgi::platform::android {
 namespace {
@@ -15,30 +19,6 @@ constexpr char kTag[] = "EntornVGI_quest";
 constexpr float kPixelToMeter = 0.0024f;
 constexpr float kFontRasterPixels = 52.0f;
 constexpr float kFontGeometryScale = 13.0f / kFontRasterPixels;
-
-ImWchar NextUtf8Codepoint(const char*& text)
-{
-	const auto byte = [](const char* p) { return static_cast<unsigned char>(*p); };
-	const unsigned char first = byte(text);
-	if (first < 0x80) { ++text; return static_cast<ImWchar>(first); }
-	int continuationCount = 0;
-	uint32_t codepoint = 0;
-	if ((first & 0xE0) == 0xC0) { continuationCount = 1; codepoint = first & 0x1F; }
-	else if ((first & 0xF0) == 0xE0) { continuationCount = 2; codepoint = first & 0x0F; }
-	else if ((first & 0xF8) == 0xF0) { continuationCount = 3; codepoint = first & 0x07; }
-	else { ++text; return static_cast<ImWchar>('?'); }
-	for (int i = 1; i <= continuationCount; ++i) {
-		if (text[i] == '\0' || (byte(text + i) & 0xC0) != 0x80) { ++text; return static_cast<ImWchar>('?'); }
-		codepoint = (codepoint << 6) | (byte(text + i) & 0x3F);
-	}
-	text += continuationCount + 1;
-	if ((continuationCount == 1 && codepoint < 0x80) ||
-		(continuationCount == 2 && codepoint < 0x800) ||
-		(continuationCount == 3 && codepoint < 0x10000) ||
-		codepoint > 0xFFFF || (codepoint >= 0xD800 && codepoint <= 0xDFFF))
-		return static_cast<ImWchar>('?');
-	return static_cast<ImWchar>(codepoint);
-}
 
 constexpr char kVertex[] = R"(#version 300 es
 layout(location=0) in vec2 aPosition;
@@ -132,9 +112,11 @@ GLuint Compile(GLenum type, const char* source)
 struct QuestHud::Impl {
 	ImFontAtlas atlas;
 	ImFont* font{};
+	ImFont* menuFont{};
+	ImFont* CanvasFont() const { return activeCanvas == CanvasLayer::Main && menuFont ? menuFont : font; }
 	GLuint texture{}, program{}, vao{}, vbo{};
 	GLint mvp{-1}, scale{-1}, sampler{-1}, alpha{-1};
-	std::vector<HudVertex> canvas, watchCanvas;
+	std::array<std::vector<HudVertex>, static_cast<std::size_t>(CanvasLayer::Count)> canvases;
 	CanvasLayer activeCanvas{CanvasLayer::Main};
 	GLuint pointerProgram{}, pointerVao{}, pointerVbo{};
 	GLint pointerViewProjection{-1};
@@ -155,7 +137,30 @@ bool QuestHud::Initialize()
 	config.PixelSnapH = false;
 	config.OversampleH = 2;
 	config.OversampleV = 2;
-	impl_->font = impl_->atlas.AddFontDefault(&config);
+	// Prefer the headset's system sans-serif; no additional packaged font or network dependency.
+	static const ImWchar ranges[] = {0x0020, 0x00FF, 0x2013, 0x2014, 0x2026, 0x2026, 0};
+	for (const char* path : {"/system/fonts/Roboto-Regular.ttf", "/system/fonts/RobotoStatic-Regular.ttf"}) {
+		std::ifstream file(path, std::ios::binary);
+		if (!file || file.peek() == std::ifstream::traits_type::eof()) continue;
+		impl_->font = impl_->atlas.AddFontFromFileTTF(path, kFontRasterPixels, &config, ranges);
+		if (impl_->font && impl_->atlas.Build()) {
+			__android_log_print(ANDROID_LOG_INFO, kTag, "Quest HUD: system sans-serif loaded");
+			break;
+		}
+		impl_->atlas.Clear();
+		impl_->font = nullptr;
+	}
+	if (!impl_->font) {
+		impl_->font = impl_->atlas.AddFontDefault(&config);
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest HUD: using embedded fallback font");
+	}
+	// Match the embedded ImGui face that desktop's CinematicMenu uses,
+	// without changing the existing Roboto wrist/subtitle/interaction fonts.
+	ImFontConfig menuConfig;
+	menuConfig.SizePixels = kFontRasterPixels;
+	menuConfig.OversampleH = 2;
+	menuConfig.OversampleV = 2;
+	impl_->menuFont = impl_->atlas.AddFontDefault(&menuConfig);
 	unsigned char* pixels = nullptr;
 	int width = 0, height = 0;
 	impl_->atlas.GetTexDataAsAlpha8(&pixels, &width, &height);
@@ -273,7 +278,10 @@ void QuestHud::Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWor
 	const float lineHeight = (font->FontSize + 12.0f) * kFontGeometryScale;
 	float width = 0.0f;
 	for (const HudLine& line : lines_)
-		width = std::max(width, font->CalcTextSizeA(font->FontSize, 10000.0f, 0.0f, line.text.c_str()).x * kFontGeometryScale);
+		width = std::max(width, vr::text::Measure(line.text, [font](std::uint32_t cp) {
+			const auto* glyph = font->FindGlyph(static_cast<ImWchar>(cp));
+			return glyph ? glyph->AdvanceX * kFontGeometryScale : 0.0f;
+		}));
 	const float pad = 6.0f;
 	const float panelW = width + 2 * pad, panelH = static_cast<float>(lines_.size()) * lineHeight + 2 * pad;
 	const ImVec2 white = impl_->atlas.TexUvWhitePixel;
@@ -291,14 +299,14 @@ void QuestHud::Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWor
 	float y = top + pad;
 	for (const HudLine& line : lines_) {
 		float x = left + pad;
-		for (const char* p = line.text.c_str(); *p;) {
-			const ImFontGlyph* glyph = font->FindGlyph(NextUtf8Codepoint(p));
-			if (!glyph) continue;
+		vr::text::ForEachCodepoint(line.text, [&](std::uint32_t cp) {
+			const ImFontGlyph* glyph = font->FindGlyph(static_cast<ImWchar>(cp));
+			if (!glyph) return;
 			quad(x + glyph->X0 * kFontGeometryScale, y + glyph->Y0 * kFontGeometryScale,
 				x + glyph->X1 * kFontGeometryScale, y + glyph->Y1 * kFontGeometryScale,
 				glyph->U0, glyph->V0, glyph->U1, glyph->V1, line.color);
 			x += glyph->AdvanceX * kFontGeometryScale;
-		}
+		});
 		y += lineHeight;
 	}
 	const GLboolean depth = glIsEnabled(GL_DEPTH_TEST), blend = glIsEnabled(GL_BLEND);
@@ -308,7 +316,9 @@ void QuestHud::Draw(const glm::mat4& viewProjection, const glm::mat4& panelToWor
 	glUseProgram(impl_->program);
 	const glm::mat4 mvp = viewProjection * panelToWorld;
 	glUniformMatrix4fv(impl_->mvp, 1, GL_FALSE, &mvp[0][0]);
-	glUniform1f(impl_->scale, kPixelToMeter * textScale_);
+	// Limit the hint panel's angular footprint even with the largest accessibility setting.
+	const float pixelToMeter = std::min({kPixelToMeter * textScale_, 0.84f / panelW, 0.26f / panelH});
+	glUniform1f(impl_->scale, pixelToMeter);
 	glUniform1f(impl_->alpha, 1.0f);
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, impl_->texture);
@@ -348,7 +358,7 @@ void QuestHud::CanvasBegin(CanvasLayer layer)
 {
 	if (!impl_) return;
 	impl_->activeCanvas = layer;
-	(layer == CanvasLayer::Watch ? impl_->watchCanvas : impl_->canvas).clear();
+	impl_->canvases[static_cast<std::size_t>(layer)].clear();
 }
 
 void QuestHud::CanvasRect(float x0, float y0, float x1, float y1, const glm::vec4& c)
@@ -357,49 +367,96 @@ void QuestHud::CanvasRect(float x0, float y0, float x1, float y1, const glm::vec
 	const ImVec2 white = impl_->atlas.TexUvWhitePixel;
 	const auto b = [](float f) { return static_cast<uint8_t>(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
 	const uint8_t r = b(c.r), g = b(c.g), bl = b(c.b), a = b(c.a);
-	auto& v = impl_->activeCanvas == CanvasLayer::Watch ? impl_->watchCanvas : impl_->canvas;
+	auto& v = impl_->canvases[static_cast<std::size_t>(impl_->activeCanvas)];
 	v.push_back({x0, y0, white.x, white.y, r, g, bl, a}); v.push_back({x1, y0, white.x, white.y, r, g, bl, a}); v.push_back({x1, y1, white.x, white.y, r, g, bl, a});
 	v.push_back({x0, y0, white.x, white.y, r, g, bl, a}); v.push_back({x1, y1, white.x, white.y, r, g, bl, a}); v.push_back({x0, y1, white.x, white.y, r, g, bl, a});
 }
 
-float QuestHud::CanvasTextWidth(const std::string& text, float scale) const
+void QuestHud::CanvasGradientRect(float x0, float y0, float x1, float y1, const glm::vec4& tl,
+	const glm::vec4& tr, const glm::vec4& br, const glm::vec4& bl)
 {
-	if (!impl_ || !impl_->font) return 0.0f;
-	float width = 0.0f;
-	for (const char* p = text.c_str(); *p; ++p) {
-		const ImFontGlyph* glyph = impl_->font->FindGlyph(NextUtf8Codepoint(p));
-		if (glyph) width += glyph->AdvanceX * scale * kFontGeometryScale;
-	}
-	return width;
+	if (!impl_ || x1 <= x0 || y1 <= y0) return;
+	const auto uv = impl_->atlas.TexUvWhitePixel;
+	const auto byte = [](float f) { return static_cast<uint8_t>(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
+	auto& v = impl_->canvases[static_cast<std::size_t>(impl_->activeCanvas)];
+	const auto emit = [&](float x, float y, const glm::vec4& c) {
+		v.push_back({x,y,uv.x,uv.y,byte(c.r),byte(c.g),byte(c.b),byte(c.a)});
+	};
+	emit(x0,y0,tl); emit(x1,y0,tr); emit(x1,y1,br);
+	emit(x0,y0,tl); emit(x1,y1,br); emit(x0,y1,bl);
 }
 
-float QuestHud::CanvasLineHeight(float scale) const { return impl_ && impl_->font ? impl_->font->FontSize * scale * kFontGeometryScale : 0.0f; }
+void QuestHud::CanvasLine(float x0, float y0, float x1, float y1, float thickness, const glm::vec4& c)
+{
+	if (!impl_ || thickness <= 0.0f) return;
+	const glm::vec2 a(x0,y0), b(x1,y1), d = b-a;
+	const float length = glm::length(d);
+	if (!std::isfinite(length) || length < 0.001f) return;
+	const glm::vec2 n(-d.y,d.x);
+	const glm::vec2 offset = n * (thickness * 0.5f / length);
+	const auto uv = impl_->atlas.TexUvWhitePixel;
+	const auto byte = [](float f) { return static_cast<uint8_t>(std::clamp(f,0.0f,1.0f)*255.0f+0.5f); };
+	const uint8_t r=byte(c.r), g=byte(c.g), bl=byte(c.b), alpha=byte(c.a);
+	auto& v = impl_->canvases[static_cast<std::size_t>(impl_->activeCanvas)];
+	const auto emit = [&](glm::vec2 p){v.push_back({p.x,p.y,uv.x,uv.y,r,g,bl,alpha});};
+	emit(a+offset); emit(b+offset); emit(b-offset);
+	emit(a+offset); emit(b-offset); emit(a-offset);
+}
+
+void QuestHud::CanvasChamferedRect(float x0, float y0, float x1, float y1, float corner, const glm::vec4& c)
+{
+	if (!impl_ || x1 <= x0 || y1 <= y0) return;
+	corner = std::clamp(corner, 0.0f, .5f * std::min(x1-x0,y1-y0));
+	const auto b = [](float f) { return static_cast<uint8_t>(std::clamp(f,0.0f,1.0f)*255.0f+.5f); };
+	const ImVec2 uv = impl_->atlas.TexUvWhitePixel;
+	const std::array<glm::vec2,8> outline{{{x0+corner,y0},{x1-corner,y0},{x1,y0+corner},{x1,y1-corner},
+		{x1-corner,y1},{x0+corner,y1},{x0,y1-corner},{x0,y0+corner}}};
+	auto& v = impl_->canvases[static_cast<std::size_t>(impl_->activeCanvas)];
+	const auto emit = [&](glm::vec2 p){v.push_back({p.x,p.y,uv.x,uv.y,b(c.r),b(c.g),b(c.b),b(c.a)});};
+	for (std::size_t i=0;i<outline.size();++i) {
+		emit({(x0+x1)*.5f,(y0+y1)*.5f}); emit(outline[i]); emit(outline[(i+1)%outline.size()]);
+	}
+}
+
+float QuestHud::CanvasTextWidth(const std::string& text, float scale) const
+{
+	if (!impl_ || !impl_->CanvasFont()) return 0.0f;
+	return vr::text::Measure(text, [&](std::uint32_t cp) {
+		const ImFontGlyph* glyph = impl_->CanvasFont()->FindGlyph(static_cast<ImWchar>(cp));
+		return glyph ? glyph->AdvanceX * scale * kFontGeometryScale : 0.0f;
+	});
+}
+
+float QuestHud::CanvasLineHeight(float scale) const { return impl_ && impl_->CanvasFont() ? impl_->CanvasFont()->FontSize * scale * kFontGeometryScale : 0.0f; }
 
 void QuestHud::CanvasText(float x, float y, const std::string& text, float scale, const glm::vec4& c)
 {
-	if (!impl_ || !impl_->font) return;
+	if (!impl_ || !impl_->CanvasFont()) return;
 	const auto b = [](float f) { return static_cast<uint8_t>(std::clamp(f, 0.0f, 1.0f) * 255.0f + 0.5f); };
 	const uint8_t r = b(c.r), g = b(c.g), bl = b(c.b), a = b(c.a);
-	auto& v = impl_->activeCanvas == CanvasLayer::Watch ? impl_->watchCanvas : impl_->canvas;
-	for (const char* p = text.c_str(); *p;) {
-		const ImFontGlyph* glyph = impl_->font->FindGlyph(NextUtf8Codepoint(p));
-		if (!glyph) continue;
+	auto& v = impl_->canvases[static_cast<std::size_t>(impl_->activeCanvas)];
+	vr::text::ForEachCodepoint(text, [&](std::uint32_t cp) {
+		const ImFontGlyph* glyph = impl_->CanvasFont()->FindGlyph(static_cast<ImWchar>(cp));
+		if (!glyph) return;
 		const float geometryScale = scale * kFontGeometryScale;
 		const float x0 = x + glyph->X0 * geometryScale, x1 = x + glyph->X1 * geometryScale;
 		const float y0 = y + glyph->Y0 * geometryScale, y1 = y + glyph->Y1 * geometryScale;
 		v.push_back({x0, y0, glyph->U0, glyph->V0, r, g, bl, a}); v.push_back({x1, y0, glyph->U1, glyph->V0, r, g, bl, a}); v.push_back({x1, y1, glyph->U1, glyph->V1, r, g, bl, a});
 		v.push_back({x0, y0, glyph->U0, glyph->V0, r, g, bl, a}); v.push_back({x1, y1, glyph->U1, glyph->V1, r, g, bl, a}); v.push_back({x0, y1, glyph->U0, glyph->V1, r, g, bl, a});
 		x += glyph->AdvanceX * geometryScale;
-	}
+	});
 }
 
-void QuestHud::CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld, float pixelToMeter, float alpha, CanvasLayer layer)
+void QuestHud::CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld, float pixelToMeter, float alpha, CanvasLayer layer, bool respectDepth)
 {
 	if (!IsAvailable() || !(alpha > 0.002f)) return;
-	const auto& canvas = layer == CanvasLayer::Watch ? impl_->watchCanvas : impl_->canvas;
+	const auto& canvas = impl_->canvases[static_cast<std::size_t>(layer)];
 	if (canvas.empty()) return;
 	const GLboolean depth = glIsEnabled(GL_DEPTH_TEST), blend = glIsEnabled(GL_BLEND);
-	glDisable(GL_DEPTH_TEST);
+	const bool depthAware = respectDepth || layer == CanvasLayer::Watch || layer == CanvasLayer::Missions;
+	GLboolean writeDepth = GL_TRUE;
+	if (depthAware) { glGetBooleanv(GL_DEPTH_WRITEMASK,&writeDepth); glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); }
+	else glDisable(GL_DEPTH_TEST);
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	glUseProgram(impl_->program);
@@ -418,7 +475,8 @@ void QuestHud::CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& pane
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glUseProgram(0);
-	if (depth) glEnable(GL_DEPTH_TEST);
+	if (depthAware) glDepthMask(writeDepth);
+	if (depth) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
 	if (!blend) glDisable(GL_BLEND);
 }
 

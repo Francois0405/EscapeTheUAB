@@ -1,4 +1,6 @@
 #include "src/ui/RuntimeUiLogic.h"
+#include "src/gameplay/interaction/DesktopObjectives.h"
+#include <limits>
 #include "src/ui/StatusBar.h"
 #include "src/gameplay/interaction/Tutorial.h"
 
@@ -236,8 +238,41 @@ void TestChargeBlocks()
 		ChargeCellPixels(1.0f, 2.0f) == 8 && ChargeCellPixels(0.1f, 1.0f) == 2, "block size follows DPI in whole pixels");
 }
 
+
+static bool TestDesktopObjectives()
+{
+    using namespace game::objectives;
+#define OBJECTIVE_REQUIRE(x) do { if (!(x)) { std::cerr << "FAIL: desktop objectives: " << #x << '\n'; return false; } } while (false)
+    Snapshot s; OBJECTIVE_REQUIRE(Build(s).count == 0);
+    s.enabled = true; s.phoneRequired = true; s.puzzleAvailable = true;
+    auto r = Build(s); OBJECTIVE_REQUIRE(r.count == 6 && r.current == 0 && r.mask == 0);
+    Notices n; n.Update(s,r,1.0); OBJECTIVE_REQUIRE(n.Label(1.0)==nullptr);
+    s.phoneCollected = true; r = Build(s); OBJECTIVE_REQUIRE(r.current == 1 && r.items[0].done);
+    n.Update(s,r,2.0); OBJECTIVE_REQUIRE(n.Label(2.0) && !n.Label(5.0));
+    n.Update(s,r,7.0); OBJECTIVE_REQUIRE(!n.Label(7.0));
+    s.moved = true; s.doorOpened = true; r = Build(s);
+    OBJECTIVE_REQUIRE(r.current == 3 && !r.items[3].done && !r.items[4].done);
+    s.puzzleSolved = true; r = Build(s); OBJECTIVE_REQUIRE(r.current == 4 && r.items[3].done);
+    s.keyCollected = true; r = Build(s); OBJECTIVE_REQUIRE(r.current == 5 && !r.items[5].done);
+    s.escaped = true; r = Build(s); OBJECTIVE_REQUIRE(r.current == 6 && r.mask == 63);
+    n.Update(s,r,8.0); OBJECTIVE_REQUIRE(n.Label(8.0));
+    ++s.generation; s.phoneCollected = false; s.moved = false; s.doorOpened = false;
+    s.puzzleSolved = false; s.keyCollected = false; s.escaped = false;
+    r = Build(s); n.Update(s,r,9.0); OBJECTIVE_REQUIRE(!n.Label(9.0) && r.current == 0);
+    s.phoneRequired=false; r=Build(s); OBJECTIVE_REQUIRE(r.count==5 && r.items[0].id==Id::Move);
+    s.enabled=false; n.Update(s,Build(s),10.0); OBJECTIVE_REQUIRE(!n.Label(10.0));
+    const auto a=ProjectPhone(0,0,0,1); OBJECTIVE_REQUIRE(a.active && a.visible && a.x==0.5f && a.y==0.5f);
+    const auto b=ProjectPhone(1,-1,0,2); OBJECTIVE_REQUIRE(b.visible && b.x==0.75f && b.y==0.75f);
+    OBJECTIVE_REQUIRE(!ProjectPhone(3,0,0,1).visible && !ProjectPhone(0,0,0,-1).visible);
+    OBJECTIVE_REQUIRE(!ProjectPhone(0,0,2,1).visible && !ProjectPhone(0,0,0,0).visible);
+    OBJECTIVE_REQUIRE(!ProjectPhone(std::numeric_limits<float>::quiet_NaN(),0,0,1).visible);
+#undef OBJECTIVE_REQUIRE
+    return true;
+}
+
 int main()
 {
+    if (!TestDesktopObjectives()) return 1;
 	game::tutorial::State tutorial;
 	using game::tutorial::Event;
 	using game::tutorial::Platform;

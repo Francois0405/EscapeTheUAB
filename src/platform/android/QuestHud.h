@@ -1,7 +1,7 @@
 #pragma once
 
 // Minimal in-world text panel for Quest hints, using Dear ImGui's font atlas only (no ImGui context,
-// no windows): the built-in pixel font keeps the retro look and needs no extra assets.
+// no windows): system sans-serif with an embedded fallback, no extra packaged assets.
 
 #include <glm/glm.hpp>
 
@@ -16,7 +16,7 @@ struct HudLine {
 	glm::vec4 color{1.0f, 1.0f, 1.0f, 1.0f};
 };
 
-enum class CanvasLayer { Main, Watch };
+enum class CanvasLayer { Main, Watch, Subtitle, Missions, Count };
 
 class QuestHud {
 public:
@@ -36,10 +36,15 @@ public:
 	// Immediate-mode canvas for menus: coordinates are pixels of a panel centred on its origin (y down).
 	void CanvasBegin(CanvasLayer layer = CanvasLayer::Main);
 	void CanvasRect(float x0, float y0, float x1, float y1, const glm::vec4& color);
+	// The same atlas batch as CanvasRect; per-corner alpha for a soft scrim.
+	void CanvasGradientRect(float x0, float y0, float x1, float y1, const glm::vec4& topLeft,
+		const glm::vec4& topRight, const glm::vec4& bottomRight, const glm::vec4& bottomLeft);
+	void CanvasLine(float x0, float y0, float x1, float y1, float thickness, const glm::vec4& color);
+	void CanvasChamferedRect(float x0, float y0, float x1, float y1, float corner, const glm::vec4& color);
 	void CanvasText(float x, float y, const std::string& text, float scale, const glm::vec4& color);
 	[[nodiscard]] float CanvasTextWidth(const std::string& text, float scale) const;
 	[[nodiscard]] float CanvasLineHeight(float scale) const;
-	void CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld, float pixelToMeter, float alpha, CanvasLayer layer = CanvasLayer::Main);
+	void CanvasDraw(const glm::mat4& viewProjection, const glm::mat4& panelToWorld, float pixelToMeter, float alpha, CanvasLayer layer = CanvasLayer::Main, bool respectDepth = false);
 	// Controller pointer: thin translucent ray from `origin` to `tip` plus a pixel-plus cursor at `tip`
 	// when `hasCursor`. All positions are in the render world. Warm yellow when `interactable`.
 	// Comfort vignette: black peripheral fade centred on the eye's optical axis (NDC), drawn per eye.

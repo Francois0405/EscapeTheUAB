@@ -5,10 +5,13 @@
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/AmbientDust.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/MenuStorm.h"
 #include <cstddef>
 
 namespace
 {
+	rendering::menu_storm::Clock stormClock;
+	float stormStrength = 0.0f;
 	GLuint dustProgram = 0, dustVao = 0, dustVbo = 0;
 	GLuint compileDustShader(GLenum type, const char* source)
 	{
@@ -111,6 +114,13 @@ void releaseAmbientDust()
 	if (dustProgram) glDeleteProgram(dustProgram);
 	dustVbo = dustVao = dustProgram = 0;
 }
+
+void updateMenuStorm(bool active, double deltaSeconds)
+{
+	stormStrength = stormClock.Step(active, deltaSeconds);
+}
+
+float menuStormStrength() { return stormStrength; }
 
 // Slots 4-16 pertenecen a las luces declaradas en JSON. Los slots 0-3 siguen
 // reservados para las fuentes generales y la linterna móvil.

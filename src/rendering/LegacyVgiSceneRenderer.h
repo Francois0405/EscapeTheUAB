@@ -98,6 +98,8 @@ struct SceneRenderContext
 	void (*drawVrControllerRay)();
 	void (*endGpuQuery)();
 	void (*drawWorldDust)();
+	float menuStorm = 0.0f;
+	bool fixedSceneLights = true;
 	float defeatEndingTime = -1.0f; // isolated camera-space apparition, desktop only
 };
 

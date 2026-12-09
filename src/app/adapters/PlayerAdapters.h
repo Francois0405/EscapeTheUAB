@@ -30,3 +30,4 @@ glm::mat4 desktopIntroPhoneWorldMatrix();
 void skipDesktopIntroCinematic();
 void interactDesktopIntro();
 const char* desktopIntroPrompt();
+bool desktopIntroPhoneCollected();

@@ -40,12 +40,23 @@ def generate(filename, seconds, seed, synth, peak):
         file.writeframes(b"".join(struct.pack("<h", max(-32767, min(32767, round(v * scale * 32767)))) for v in values))
 
 def door(t, duration, noise, low, slow, closing):
-    movement = math.sin(math.pi*t/duration)**1.5
-    creak = (math.sin(TAU*(95*t+15*math.sin(3*t))) +
-             .5*math.sin(TAU*(166*t+3*math.sin(13*t)))) * .05
-    latch_time = duration-.11 if closing else .04
-    latch = math.exp(-max(0,t-latch_time)*54) if t >= latch_time else 0
-    return movement*(.38*low+.13*noise+creak) + latch*(.7*low+.23*noise+.23*math.sin(TAU*62*t))
+    u = min(1.0, max(0.0, t / duration))
+    swing = math.sin(math.pi * u) ** 1.45
+    # Stick/slip of a dry hinge with several metallic resonances.
+    chatter = .35 + .65 * (0.5 + 0.5 * math.sin(TAU * (7.5*t + .9*math.sin(5*t)))) ** 2
+    phase = TAU * (215*t + 24*math.sin(4.5*t) + 2.3*math.sin(16*t))
+    hinge = (math.sin(phase) + .36*math.sin(2.07*phase) + .12*math.sin(4.19*phase))
+    body = swing * chatter * (.10*hinge + .17*(noise-low) + .30*low)
+    def impact(at, strength, decay, bass):
+        dt = t - at
+        if dt < 0: return 0.0
+        env = math.exp(-dt*decay) * min(1.0, dt/.002)
+        resonance = (.46*math.sin(TAU*bass*dt) + .19*math.sin(TAU*173*dt)
+                     + .12*math.sin(TAU*630*dt))
+        return strength * env * (resonance + .28*(noise-low) + .18*low)
+    if closing:
+        return body + impact(duration-.22, .90, 15, 57) + impact(duration-.145, .48, 47, 135)
+    return body + impact(.045, .72, 39, 125) + impact(.115, .40, 48, 178)
 
 def wind(t, duration, noise, low, slow):
     # No melody or infrasonic pulses, just diffuse distant air and soft gusts.
@@ -54,6 +65,6 @@ def wind(t, duration, noise, low, slow):
 
 if __name__ == "__main__":
     # Las pisadas reales CC0 se conservan; este generador solo escribe puertas y viento.
-    generate("sfx/door_open.wav", 1.35, 241, lambda t,d,n,l,s: door(t,d,n,l,s,False), .62)
-    generate("sfx/door_close.wav", 1.20, 242, lambda t,d,n,l,s: door(t,d,n,l,s,True), .70)
+    generate("sfx/door_open.wav", 1.35, 241, lambda t,d,n,l,s: door(t,d,n,l,s,False), .82)
+    generate("sfx/door_close.wav", 1.20, 242, lambda t,d,n,l,s: door(t,d,n,l,s,True), .88)
     generate("sfx/wind.wav", 10.0, 957, wind, .42)

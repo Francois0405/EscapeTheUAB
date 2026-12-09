@@ -31,6 +31,8 @@ public:
 		const vr::space::VirtualOriginTransform& origin);
 	void Shutdown();
 	[[nodiscard]] bool IsAvailable() const { return available_; }
+	// Current frame wrist joint, in appSpace; no second locate or extension.
+	[[nodiscard]] bool WristPose(std::size_t side, vr::space::RigPose& pose) const;
 
 private:
 	struct Vertex { glm::vec3 position; glm::vec3 normal; };

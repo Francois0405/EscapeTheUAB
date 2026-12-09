@@ -2,6 +2,8 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/constants.hpp>
 
 #include <cmath>
 #include <cstdint>
@@ -110,5 +112,25 @@ namespace vr::space
 		const float length = glm::length(flat);
 		if (!std::isfinite(length) || length < 1.0e-5f) return glm::vec3(0.0f, 0.0f, -1.0f);
 		return flat / length;
+	}
+
+	// Game uses +Z up; OpenXR uses +Y up, -Z forward. Keep the scene's
+	// horizontal spawn heading, not its desktop camera pitch.
+	inline glm::mat4 GameToXrAtSpawn(const glm::vec3& feet, const glm::vec3& look)
+	{
+		const float yaw = std::hypot(look.x, look.y) > 1.0e-5f ? std::atan2(look.y, look.x) : glm::half_pi<float>();
+		const auto heading = glm::rotate(glm::mat4(1.0f), glm::half_pi<float>() - yaw, glm::vec3(0, 0, 1));
+		return glm::rotate(glm::mat4(1.0f), -glm::half_pi<float>(), glm::vec3(1, 0, 0)) *
+			glm::translate(heading, -(feet + glm::vec3(0, 0, 1.7f)));
+	}
+
+	// Once on entry, map the user's current physical heading to the game spawn.
+	// Rotate the complete rig around the head, not individual eyes or controllers.
+	inline bool AlignSpawnHeading(VirtualOriginTransform& origin, const RigPose& raw)
+	{
+		if (!IsUsablePose(raw.position, raw.orientation)) return false;
+		const glm::vec3 forward = HorizontalHeadForward(origin.orientation * raw.orientation);
+		ApplyVirtualTurn(origin, raw.position, -std::atan2(-forward.x, -forward.z));
+		return true;
 	}
 }

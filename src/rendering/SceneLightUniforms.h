@@ -66,7 +66,7 @@ namespace rendering
 	}
 
 	// Slots 4+: the lamps declared in the scene. Exactly the rules desktop used in updateSceneLights():
-	// one warm accent lamp in the corridor, 68/48 degree cone, 0.018/0.08/1 attenuation, area lamps sampled
+	// one dimmed lamp in the corridor (same white tint as its neighbours), 68/48 degree cone, 0.018/0.08/1 attenuation, area lamps sampled
 	// over their rectangle. `unslotted` counts lamps that did not fit.
 	inline std::vector<SceneLight> BuildSceneLights(const std::vector<SceneObject>& objects, bool lampsEnabled, std::size_t* unslotted = nullptr)
 	{
@@ -81,9 +81,9 @@ namespace rendering
 			const glm::vec3 axisV = glm::normalize(glm::vec3(model[2]));
 			const glm::vec3 direction = glm::normalize(glm::mat3(model) * glm::vec3(0.0f, -1.0f, 0.0f));
 			const glm::vec3 position(model * glm::vec4(object.luz.desplazamiento, 1.0f));
-			const bool warmAccent = object.id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
-			const glm::vec3 tint = warmAccent ? glm::vec3(1.0f, 0.55f, 0.32f) : object.luz.color;
-			const float intensity = object.luz.intensidad * (warmAccent ? 0.42f : 1.0f);
+			const bool dimmedCorridorLamp = object.id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
+			const glm::vec3 tint = object.luz.color;
+			const float intensity = object.luz.intensidad * (dimmedCorridorLamp ? 0.42f : 1.0f);
 			SceneLight light;
 			light.position = {position.x, position.y, position.z, 1.0f};
 			light.diffuse = {tint.r * intensity, tint.g * intensity, tint.b * intensity, 1.0f};

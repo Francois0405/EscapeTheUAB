@@ -1,0 +1,5 @@
+Kenney Factory Kit 3.0 - CC0 1.0
+https://kenney.nl/assets/factory-kit
+Source: Models/OBJ format/box-long.obj
+Archive SHA256: 7e31fb2308e90304672bd15cd18fa9d9f02c03731a8cbc57a8e3e1c181dfb0a7
+Modified: axis conversion, centered, normalized to 0.46 m.
