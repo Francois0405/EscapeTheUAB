@@ -1,6 +1,10 @@
 // Lighting and occluder data shared by desktop and Quest, checked against the REAL scene.
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/MenuStorm.h"
+#include "src/vr/QuestHeadlamp.h"
+#include "src/rendering/FrustumCulling.h"
+#include <limits>
 
 #include <cmath>
 #include <filesystem>
@@ -46,6 +50,52 @@ int main()
 		check(near(l.spotCosCutoff, std::cos(glm::radians(68.0f))) && near(l.spotInnerCosCutoff, std::cos(glm::radians(48.0f))), "68/48 degree cone");
 		check(std::abs(glm::length(l.spotDirection) - 1.0f) < 1e-3f, "unit spot direction");
 	}
+	// The dimmed corridor lamp must retain its authored colour and intensity scale.
+	std::size_t lampIndex = 0;
+	bool correctedLampFound = false;
+	for (const auto& object : scene.objetos) {
+		if (!object.luz.presente || !object.luz.encendida || lampIndex >= lights.size()) continue;
+		const bool dimmed = object.id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
+		const glm::vec3 expected = object.luz.color * object.luz.intensidad * (dimmed ? .42f : 1.0f);
+		check(glm::length(glm::vec3(lights[lampIndex].diffuse) - expected) < 1e-4f,
+			"authored white tint and unchanged brightness: " + object.id);
+		correctedLampFound |= dimmed;
+		++lampIndex;
+	}
+	check(correctedLampFound, "corrected corridor lamp present in the real scene");
+
+	namespace storm = rendering::menu_storm;
+	check(near(storm::Envelope(0), 0) && near(storm::Envelope(2.92), .5f) &&
+		near(storm::Envelope(3.04), 1.0f) && near(storm::Envelope(3.4), .5f) &&
+		near(storm::Envelope(3.77), 0) && near(storm::Envelope(52.04), 1.0f),
+		"storm has smooth onset, decay, darkness and repeats");
+	int pulses = 0;
+	bool previousActive = false;
+	double lastPulse = -100;
+	for (int i = 0; i < 4900; ++i) {
+		const double t = i * .01;
+		const float strength = storm::Envelope(t);
+		check(strength >= 0 && strength <= 1, "storm strength bounded");
+		if (strength > 0 && !previousActive) {
+			check(t - lastPulse > 9.0, "isolated strikes rather than a strobe");
+			lastPulse = t;
+			++pulses;
+		}
+		previousActive = strength > 0;
+	}
+	check(pulses == 4, "four irregular strikes per cycle");
+	storm::Clock clock;
+	for (int i = 0; i < 12; ++i) clock.Step(true, .25);
+	check(clock.Step(true, .04) > .99f, "clock advances in the menu");
+	check(near(clock.Step(false, .1), 0) && near(clock.Step(true, .1), 0),
+		"leaving menu clears strike and resets the clock");
+	check(near(clock.Step(true, 60), 0), "suspended frame cannot jump ahead to a strike");
+	check(storm::VrStrength < 1 && storm::VrStrength > 0 && near(storm::GlassGlow(1), .35f),
+		"VR uses lower intensity; glass glow bounded");
+	check(storm::FirstSlot > 0 && storm::FirstSlot + static_cast<int>(storm::SlotCount) <= 3,
+		"storm only uses the two idle slots, not the flashlight or scene lights");
+	for (const auto& light : storm::Lights(scene.objetos, 0))
+		check(!light.on, "no storm lights between strikes");
 	check(rendering::BuildSceneLights(scene.objetos, false).empty(), "with the lamp switch off no lamp is uploaded");
 	const auto fill = rendering::FillLight();
 	check(fill.on && near(fill.position.w, 0.0f) && near(fill.diffuse.g, 0.15f), "fill light: cool directional from +Z");
@@ -100,6 +150,23 @@ int main()
 		}
 		return false;
 	};
+	const auto windowLights = storm::Lights(scene.objetos, 1.0f);
+	const auto vrWindowLights = storm::Lights(scene.objetos, storm::VrStrength);
+	for (std::size_t i = 0; i < windowLights.size(); ++i) {
+		const auto& light = windowLights[i];
+		const glm::vec3 origin(light.position);
+		check(light.on && light.restricted && origin.x > 12.3f &&
+			std::abs(std::abs(origin.y) - 6.7723f) < .01f &&
+			light.spotDirection.x < -.95f, "storm light is outside the actual east window and points inward");
+		const glm::vec3 throughWindow(10.0f, origin.y, origin.z - .4f);
+		const glm::vec3 throughWall(11.0f, origin.y + (origin.y > 0 ? 6.0f : -6.0f), origin.z);
+		check(!blocked(occluders.block.portalWalls, origin, throughWindow),
+			"exterior light enters the real window aperture");
+		check(blocked(occluders.block.portalWalls, origin, throughWall),
+			"solid panels beside the glass block exterior light");
+		check(glm::length(glm::vec3(vrWindowLights[i].diffuse) -
+			glm::vec3(light.diffuse) * storm::VrStrength) < 1e-4f, "same strike, dimmer in headset");
+	}
 	glb::AnimatedScene doors;
 	const bool doorsLoaded = physics::LoadSceneAnimatedObjects(scene.animados, scenePath.parent_path(), doors, error);
 	check(doorsLoaded, "load real GLB doors: " + error);
@@ -174,6 +241,55 @@ int main()
 	const auto empty = rendering::BuildFlashlightOccluders({}, glm::vec3(0.0f), glm::vec3(1,0,0));
 	check(empty[0].half[3] == 0.0f, "empty list clears previous handheld shadows");
 
+	// The lamp follows the same rigid centre pose for both eyes, including physical
+	// pitch, artificial turns and movement in current scene coordinates.
+	{
+		using namespace vr::headlamp;
+		using namespace vr::space;
+		check(Active(true,true,false,true,true), "headlamp defaults on in tracked gameplay");
+		check(!Active(false,true,false,true,true) && !Active(true,false,false,true,true) &&
+			!Active(true,true,true,true,true) && !Active(true,true,false,false,true) &&
+			!Active(true,true,false,true,false), "preference, menus, invalid tracking and focus disable headlamp");
+		const glm::mat4 gameToXr = GameToXrAtSpawn(scene.spawn.pies, scene.spawn.direccion);
+		const glm::mat4 xrToGame = glm::inverse(gameToXr);
+		const RigPose raw{{.37f,1.64f,-.2f},glm::angleAxis(glm::radians(-35.0f),glm::vec3(1,0,0))};
+		VirtualOriginTransform rig;
+		ApplyVirtualTurn(rig,raw.position,glm::radians(90.0f));
+		const RigPose head = ApplyVirtualOrigin(raw,rig,glm::vec3(2,0,-6));
+		const auto light = Build(head,xrToGame,true);
+		const auto off = Build(head,xrToGame,false);
+		check(light.on && !off.on && light.restricted && light.spotInnerCosCutoff > light.spotCosCutoff, "single directional spot lamp with soft edges");
+		check(glm::length(glm::vec3(gameToXr*light.position) -
+			(head.position + head.orientation*glm::vec3(0,.055f,0))) < 1e-4f,
+			"headlamp origin tracks the virtual centre of head after locomotion");
+		check(glm::length(glm::mat3(gameToXr)*light.spotDirection -
+			head.orientation*glm::vec3(0,0,-1)) < 1e-4f,
+			"headlamp forward tracks yaw and pitch without using eye cameras");
+		check(!Build({head.position,glm::quat(0,0,0,0)},xrToGame,true).on &&
+			!Build({glm::vec3(std::numeric_limits<float>::quiet_NaN()),head.orientation},xrToGame,true).on,
+			"degenerate/invalid head poses never enable a light");
+		const glm::vec3 origin(light.position), forward(light.spotDirection);
+		const glm::mat4 vp = ShadowProjection(origin, forward);
+		const auto clip = [&](float distance) { return vp * glm::vec4(origin + forward * distance, 1); };
+		const auto center = clip(2.0f);
+		check(near(center.x / center.w,0) && near(center.y / center.w,0), "headlamp projection follows the actual head pose");
+		check(near(clip(ShadowNear).z / clip(ShadowNear).w,-1,0.001f) &&
+			near(clip(ShadowFar).z / clip(ShadowFar).w,1,0.001f), "shadow projection maps depth to the configured near/far range");
+		const glm::vec3 side = glm::normalize(glm::cross(forward,glm::vec3(0,0,1)));
+		const glm::vec4 edge = vp * glm::vec4(origin + forward * 2.0f +
+			side * (2.0f * std::tan(glm::radians(34.0f))),1);
+		check(std::abs(edge.x / edge.w) < 1.0f && std::abs(edge.y / edge.w) < 1.0f, "shadow projection covers outer beam");
+		const glm::vec3 lo(-.2f), hi(.2f);
+		check(!BoxOutsideFrustum(vp,glm::translate(glm::mat4(1),origin + forward*2.0f),lo,hi) &&
+			BoxOutsideFrustum(vp,glm::translate(glm::mat4(1),origin - forward*2.0f),lo,hi) &&
+			BoxOutsideFrustum(vp,glm::translate(glm::mat4(1),origin + forward*(ShadowFar+2.0f)),lo,hi),
+			"geometry culling retains near blockers and rejects behind/out of range objects");
+		for (const glm::vec3 direction : {glm::vec3(0,0,1),glm::vec3(0,0,-1)}) {
+			const auto vertical = ShadowProjection(origin,direction) * glm::vec4(origin+direction*2.0f,1);
+			check(near(vertical.x/vertical.w,0) && near(vertical.y/vertical.w,0),
+				"vertical head poses have a finite shadow projection");
+		}
+	}
 	if (failures == 0) std::cout << "SharedRenderingTests: PASS\n";
 	return failures;
 }

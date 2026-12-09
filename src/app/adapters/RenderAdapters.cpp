@@ -191,6 +191,9 @@ void dibuixa_Escena()
 			drawAmbientDust(retroSettings.dustBudget, retroCaptureEnabled() ? 2.0f : static_cast<float>(glfwGetTime()));
 			endGpuDustQuery();
 		},
+		.menuStorm = currentGameState == GAME_STATE_MAIN_MENU && !sceneEditor.IsEnabled() &&
+			!stereoTestMode && !openXrManager.IsSessionRunning() ? menuStormStrength() : 0.0f,
+		.fixedSceneLights = ifixe,
 		.defeatEndingTime = defeat ? static_cast<float>(runClock.EndingTime()) : -1.0f,
 	});
 }

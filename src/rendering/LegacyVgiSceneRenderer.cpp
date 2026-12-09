@@ -9,6 +9,8 @@
 #include "RenderMetrics.h"
 #include "UniformCache.h"
 #include "WindowGlassPass.h"
+#include "MenuStorm.h"
+#include "visualitzacio.h"
 #include "src/animation/DoorAnimation.h"
 #include "src/editor/SceneEditor.h"
 #include "src/networking/replication/NetAvatar.h"
@@ -241,6 +243,32 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	ctx.updatePhongOccluders(!shadowMapReady); // only build local boxes if the real map is unavailable
 	glUseProgram(ctx.shader_programID);
 	flashlightShadow.BindForScene(ctx.shader_programID, shadowMapReady);
+	// Borrow the otherwise idle general-light slots only for this draw. The
+	// existing Phong point-light path tests solid wall sections and doors.
+	std::array<bool, rendering::menu_storm::SlotCount> stormSlots{};
+	if (ctx.menuStorm > 0.0f) {
+		const auto lights = rendering::menu_storm::Lights(ctx.sceneObjects, ctx.menuStorm);
+		for (std::size_t i = 0; i < lights.size(); ++i) {
+			const int slot = rendering::menu_storm::FirstSlot + static_cast<int>(i);
+			const auto& source = lights[i];
+			if (!source.on || ctx.llumGL[slot].encesa) continue; // preserve explicit VGI debug lights
+			LLUM light{};
+			const glm::vec4 pos = ctx.fixedSceneLights ? source.position : ctx.ViewMatrix * source.position;
+			light.posicio = {pos.x, pos.y, pos.z, pos.w};
+			light.difusa = {source.diffuse.r, source.diffuse.g, source.diffuse.b, source.diffuse.a};
+			light.especular = {source.specular.r, source.specular.g, source.specular.b, source.specular.a};
+			light.atenuacio = {source.attenuation.x, source.attenuation.y, source.attenuation.z};
+			light.restringida = source.restricted;
+			light.spotdirection = {source.spotDirection.x, source.spotDirection.y, source.spotDirection.z, 0.0};
+			light.spotcoscutoff = source.spotCosCutoff;
+			light.spotInnerCosCutoff = source.spotInnerCosCutoff;
+			light.spotexponent = source.spotExponent;
+			light.encesa = true;
+			SubirLlum(ctx.shader_programID, slot, light);
+			stormSlots[i] = true;
+		}
+	}
+
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtStrength"), 0.0f);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uTextureEmission"), 0.0f);
 	glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uMobileSurface"), GL_FALSE);
@@ -481,6 +509,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uHasNormalMap"), GL_FALSE);
 		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtStrength"), 0.0f);
 		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), 1.0f);
+		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uTextureEmission"), rendering::menu_storm::GlassGlow(ctx.menuStorm));
 		for (const auto& glass : windowGlass)
 		{
 			glass.model->SetWindowGlassPass(true);
@@ -491,6 +520,20 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 				glass.model, glass.matrix);
 			glass.model->SetWindowGlassPass(false);
 		}
+		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uTextureEmission"), 0.0f);
+		glUseProgram(previousProgram);
+	}
+
+	// Restore ordinary lights without touching the application light array.
+	if (ctx.menuStorm > 0.0f) {
+		GLint previousProgram = 0;
+		glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
+		glUseProgram(ctx.shader_programID);
+		for (std::size_t i = 0; i < stormSlots.size(); ++i)
+			if (stormSlots[i]) {
+				const int slot = rendering::menu_storm::FirstSlot + static_cast<int>(i);
+				SubirLlum(ctx.shader_programID, slot, ctx.llumGL[slot]);
+			}
 		glUseProgram(previousProgram);
 	}
 

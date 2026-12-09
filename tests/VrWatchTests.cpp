@@ -1,4 +1,6 @@
 #include "src/vr/VrWatch.h"
+#include "src/vr/VrWristDevices.h"
+#include "src/vr/QuestAccentLighting.h"
 #include "src/gameplay/run/RunClock.h"
 
 #include <iostream>
@@ -63,6 +65,109 @@ int main() {
 	hand.position = {0, 1.45f, -0.5f};
 	hand.orientation = {0, 0, 0, 0};
 	check(!Panel(head, hand, true, turned), "invalid pose");
+	// Scene coordinates (Z up) and XR forward (-Z) agree for all spawn headings.
+	const glm::vec3 feet(-3.75f, -16.7f, -3.05f);
+	for (const glm::vec3 direction : {glm::vec3(0, 1, -0.85f), glm::vec3(1, 0, 0),
+		glm::vec3(0, -1, 0), glm::vec3(-1, 0, 0), glm::vec3(1, 1, 0)}) {
+		const glm::mat4 transform = vr::space::GameToXrAtSpawn(feet, direction);
+		const glm::vec3 forward = glm::normalize(glm::mat3(transform) * glm::vec3(direction.x, direction.y, 0));
+		check(glm::length(forward - glm::vec3(0, 0, -1)) < 0.0001f, "spawn look maps to OpenXR forward");
+		check(glm::length(glm::vec3(transform * glm::vec4(feet, 1)) - glm::vec3(0, -1.7f, 0)) < 0.0001f, "feet retain spawn and eye height");
+		check(glm::length(glm::vec3(transform * glm::vec4(feet + glm::vec3(0, 0, 1.7f), 1))) < 0.0001f, "spawn eye is origin");
+		check(glm::length(glm::mat3(transform) * glm::vec3(0, 0, 1) - glm::vec3(0, 1, 0)) < 0.0001f, "world stays upright");
+	}
+	const glm::mat4 classroom = vr::space::GameToXrAtSpawn(feet, {0, 0.705f, -0.85f});
+	const glm::vec3 board = glm::vec3(classroom * glm::vec4(-2.15f, -7.2057f, -1.57f, 1));
+	check(board.z < 0 && std::abs(board.x / board.z) < 0.2f, "classroom board is in front of spawn");
+	for (const float yaw : {0.0f, 1.57f, -1.57f, 3.14159f}) {
+		vr::space::VirtualOriginTransform rig;
+		const RigPose tracked{{0.25f, 0.13f, -0.17f}, glm::angleAxis(yaw, glm::vec3(0, 1, 0)) * glm::angleAxis(0.35f, glm::vec3(1, 0, 0))};
+		const RigPose controller{{0.4f, -0.1f, -0.6f}, {1, 0, 0, 0}};
+		const auto h0 = vr::space::ApplyVirtualOrigin(tracked, rig, glm::vec3(0));
+		const auto c0 = vr::space::ApplyVirtualOrigin(controller, rig, glm::vec3(0));
+		check(vr::space::AlignSpawnHeading(rig, tracked), "valid tracked heading aligned");
+		const auto h1 = vr::space::ApplyVirtualOrigin(tracked, rig, glm::vec3(0));
+		const auto c1 = vr::space::ApplyVirtualOrigin(controller, rig, glm::vec3(0));
+		check(glm::length(vr::space::HorizontalHeadForward(h1.orientation) - glm::vec3(0, 0, -1)) < 0.0001f, "arbitrary initial headset yaw corrected");
+		check(glm::length(h1.position - h0.position) < 0.0001f, "alignment preserves head position");
+		check(std::abs(glm::length(c1.position - h1.position) - glm::length(c0.position - h0.position)) < 0.0001f, "hands retain relative distance");
+		check(std::abs((h0.orientation * glm::vec3(0, 0, -1)).y - (h1.orientation * glm::vec3(0, 0, -1)).y) < 0.0001f, "physical pitch preserved");
+	}
+	{
+		using namespace vr::accent;
+		Bounds bounds({1,0,0});
+		check(!bounds.Finish(true).Valid(), "empty bounds have no fixture");
+		for (float x : {3.95f,4.05f}) for (float y : {5.5f,6.5f}) for (float z : {-3.0f,-.5f})
+			bounds.Include({x,y,z});
+		const auto door = bounds.Finish(true);
+		check(door.Valid() && glm::length(door.top - glm::vec3(4,6,-.5f)) < .001f &&
+			std::abs(door.height-2.5f)<.001f && std::abs(door.halfWidth-.5f)<.001f, "door wash follows frame");
+		std::vector<FixtureVertex> vertices;
+		AppendFixtures(vertices,door);
+		check(vertices.size()==144, "door has two small physical lights");
+		bool front=false, back=false;
+		for (const auto& v : vertices) {
+			front |= v.position.x > door.top.x+.1f; back |= v.position.x < door.top.x-.1f;
+			check(v.position.z>door.top.z && v.board==0, "door fixtures above lintel and steady");
+		}
+		check(front && back,"both sides of door have fixtures");
+		const auto board = bounds.Finish(false);
+		vertices.clear(); AppendFixtures(vertices,board);
+		check(vertices.size()==72 && std::count_if(vertices.begin(),vertices.end(),[](auto v){return v.board==1;})==36,
+			"board diffuser flickers while housing stays steady");
+		for (const auto& v : vertices) check(v.position.x>board.top.x && v.position.z>board.top.z,"board fixture stays above and in front");
+		check(BoardIntensity(0)==1 && BoardIntensity(4.45)<.33f && BoardIntensity(10.55)<.50f &&
+			BoardIntensity(13.0)==1, "two distinct gradual ballast dips");
+		float prev=1;
+		for (int frame=0;frame<72*26;++frame) {
+			const float level=BoardIntensity(frame/72.0);
+			check(level>=.309f && level<=1 && std::abs(level-prev)<.04f,"flicker remains gradual and nonzero");
+			prev=level;
+		}
+	}
+	{
+		namespace w = vr::wrist;
+		RigPose wrist{{-.10f, 1.48f, -.55f}, glm::angleAxis(1.570796f, glm::vec3(1,0,0))};
+		glm::mat4 left(1), right(1);
+		check(w::Panel(head,wrist,true,w::Anchor::Joint,false,left),"dorsal wrist raised in gaze");
+		check(glm::length(glm::vec3(left[3])-wrist.position)<.06f,"panel follows real wrist joint");
+		auto palm=wrist; palm.orientation=glm::angleAxis(-1.570796f,glm::vec3(1,0,0));
+		check(!w::Panel(head,palm,true,w::Anchor::Joint,false,right),"palm facing user does not activate");
+		check(!w::Panel(head,wrist,false,w::Anchor::Joint,true,right),"lost hand never retains stale panel");
+		check(w::Panel(head,palm,true,w::Anchor::Controller,false,right),"tracked controller fallback");
+		auto distant=wrist; distant.position={0,1.65f,-.95f};
+		check(!w::Panel(head,distant,true,w::Anchor::Joint,false,right) &&
+			w::Panel(head,distant,true,w::Anchor::Joint,true,right),"distance hysteresis");
+		auto other=wrist; other.position.x=.11f;
+		check(w::Panel(head,other,true,w::Anchor::Joint,false,right),"right wrist available");
+		bool showLeft=true,showRight=true;
+		w::Separate(head,left,left,showLeft,showRight);
+		check(showLeft && !showRight,"overlapping devices never stack");
+		other.position.x=.20f; wrist.position.x=-.20f; wrist.position.y=other.position.y=1.55f;
+		check(w::Panel(head,wrist,true,w::Anchor::Joint,false,left) &&
+			w::Panel(head,other,true,w::Anchor::Joint,false,right),"both wrists can be raised");
+		showLeft=showRight=true; w::Separate(head,left,right,showLeft,showRight);
+		check(showLeft && showRight,"separated devices stay visible");
+		const auto worldHead=vr::space::ApplyVirtualOrigin(head,origin,offset);
+		const auto worldWrist=vr::space::ApplyVirtualOrigin(wrist,origin,offset);
+		check(w::Panel(worldHead,worldWrist,true,w::Anchor::Joint,false,right) &&
+			glm::length(glm::vec3(right[3])-(origin.orientation*glm::vec3(left[3])+origin.translation+offset))<.0001f,
+			"wrist panel follows virtual turning and movement exactly once");
+		using S=w::MissionStage;
+		w::MissionState state{true,true,false,false,false,false};
+		check(w::Stage(state)==S::Puzzle && w::Current(S::Puzzle).completed==0,"puzzle is first");
+		state.solved=state.keyAvailable=true;
+		check(w::Stage(state)==S::Key && w::Current(S::Key).completed==1,"reward is available only when reported");
+		state.keyAvailable=false; state.keyCollected=true;
+		check(w::Stage(state)==S::Labyrinth && w::Current(S::Labyrinth).completed==2,"collected key advances objective");
+		state.online=true;
+		check(w::Current(w::Stage(state)).shared && w::Current(w::Stage(state)).tracked==0,"LAN never fabricates local reward progression");
+		check(w::Stage({})==S::Explore,"unavailable puzzle has no fabricated steps");
+		check(w::Stage({true,false,false,false,false,false})==S::PuzzleOnly && w::Current(S::PuzzleOnly).tracked==1,"puzzle without reward has one known step");
+		check(w::Stage({true,true,true,false,false,false})==S::Explore,"solved puzzle without reward does not invent a key");
+		for (auto mask:w::Digits) check(mask>0 && mask<=0x7f,"seven segment mask in range");
+		check(w::Digits[0]==0x3f && w::Digits[1]==6 && w::Digits[8]==0x7f,"digital glyphs correct");
+	}
 	if (!failures) std::cout << "VrWatchTests: PASS\n";
 	return failures != 0;
 }

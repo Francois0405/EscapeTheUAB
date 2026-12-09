@@ -259,6 +259,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		if (currentGameState != GAME_STATE_PLAYING) llumGL[3].encesa = false;
 		const auto inicioLuces = std::chrono::steady_clock::now();
 		updateSceneLights();
+		updateMenuStorm(currentGameState == GAME_STATE_MAIN_MENU && !sceneEditor.IsEnabled() &&
+			!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureEnabled(), delta);
 		if (renderMetrics::enabled) renderMetrics::lucesMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicioLuces).count();
 
 		retroCaptureBeforeUi(window);

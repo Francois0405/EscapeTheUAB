@@ -13,8 +13,8 @@
 namespace vr::menu
 {
 	enum class Page {
-		Main, Settings, VrSettings, GraphicsSettings, AudioSettings, AccessibilitySettings, WatchSettings,
-		Multiplayer, Connect, Controls, ConfirmQuit
+		Title, Main, Settings, VrSettings, GraphicsSettings, AudioSettings, AccessibilitySettings, WatchSettings,
+		Multiplayer, Connect, Controls, Credits, ConfirmQuit
 	};
 	enum class RowKind { Button, Choice, Info };
 
@@ -29,6 +29,8 @@ namespace vr::menu
 
 	struct Bindings
 	{
+		std::function<void()> start;
+		std::function<void()> returnTitle;
 		std::function<void()> resume;                                  // close the menu and return to the game
 		std::function<void()> quit;                                    // leave the application (after confirmation)
 		std::function<void(const std::string& id, int step)> adjust;   // change a Choice row (+1 / -1)
@@ -40,16 +42,18 @@ namespace vr::menu
 	inline const char* PageTitle(Page page)
 	{
 		switch (page) {
-		case Page::Main: return "EN PAUSA";
-		case Page::Settings: return "AJUSTES";
+		case Page::Title: return "ESCAPE THE UAB";
+		case Page::Main: return "SECTOR EN PAUSA";
+		case Page::Settings: return "OPCIONES";
 		case Page::VrSettings: return "REALIDAD VIRTUAL";
-		case Page::GraphicsSettings: return "GRAFICOS";
+		case Page::GraphicsSettings: return "GRÁFICOS";
 		case Page::AudioSettings: return "AUDIO";
 		case Page::AccessibilitySettings: return "ACCESIBILIDAD";
-		case Page::WatchSettings: return "RELOJ DE LA NOCHE";
+		case Page::WatchSettings: return "RELOJ Y MISIONES";
 		case Page::Multiplayer: return "MULTIJUGADOR";
 		case Page::Connect: return "CONECTAR A UNA PARTIDA";
 		case Page::Controls: return "CONTROLES";
+		case Page::Credits: return "CREDITOS";
 		case Page::ConfirmQuit: return "SALIR DEL JUEGO";
 		}
 		return "";
@@ -60,7 +64,8 @@ namespace vr::menu
 		switch (page) {
 		case Page::VrSettings: case Page::GraphicsSettings: case Page::AudioSettings: case Page::AccessibilitySettings: case Page::WatchSettings: return Page::Settings;
 		case Page::Connect: return Page::Multiplayer;
-		case Page::Settings: case Page::Multiplayer: case Page::Controls: case Page::ConfirmQuit: return Page::Main;
+		case Page::Controls: return Page::Settings;
+		case Page::Settings: case Page::Multiplayer: case Page::Credits: case Page::ConfirmQuit: return Page::Main;
 		default: return Page::Main;
 		}
 	}
@@ -73,47 +78,58 @@ namespace vr::menu
 		const auto choice = [](const char* id, const char* label) { return Row{id, label, RowKind::Choice, true, false}; };
 		const auto info = [](const char* id, const char* label) { return Row{id, label, RowKind::Info, true, false}; };
 		switch (page) {
+		case Page::Title:
+			return {button("play", "JUGAR"), button("multiplayer", "MULTIJUGADOR"), button("settings", "OPCIONES"),
+				button("credits", "CREDITOS"), button("quit", "SALIR", true)};
 		case Page::Main:
-			return {button("resume", "Continuar"), button("settings", "Ajustes"), button("multiplayer", "Multijugador"),
-				button("controls", "Controles"), button("quit", "Salir del juego", true), info("run.status", ""), info("update.status", "")};
+			return {button("resume", "REANUDAR"), button("settings", "OPCIONES"), button("title", "MENU PRINCIPAL"),
+				info("run.status", ""), info("update.status", "")};
 		case Page::Settings:
-			return {button("settings.vr", "Realidad virtual"), button("settings.graphics", "Graficos"), button("settings.audio", "Audio"),
-				button("settings.access", "Accesibilidad"), button("settings.watch", "Reloj y avisos"), button("back", "Atras")};
+			return {button("settings.vr", "Realidad virtual"), button("settings.graphics", "Gráficos"), button("settings.audio", "Audio"),
+				button("settings.access", "Accesibilidad"), button("settings.watch", "Reloj y misiones"), button("controls", "Controles"), button("settings.network", "Multijugador"), button("back", "Atrás")};
 		case Page::VrSettings:
 			return {choice("vr.profile", "Perfil de confort"), choice("vr.locomotion", "Desplazamiento"), choice("vr.walkspeed", "Velocidad al caminar"),
-				choice("vr.turnmode", "Tipo de giro"), choice("vr.turnspeed", "Velocidad de giro"), choice("vr.vignette", "Vineta de confort"),
-				choice("vr.posture", "Postura"), button("vr.recenter", "Recentrar altura y posicion"), button("back", "Atras")};
+				choice("vr.turnmode", "Tipo de giro"), choice("vr.turnspeed", "Ángulo / velocidad"), choice("vr.vignette", "Viñeta de confort"),
+				choice("vr.posture", "Postura"), button("vr.recenter", "Recentrar altura y posición"), button("back", "Atrás")};
 		case Page::GraphicsSettings:
 			return {choice("gfx.shader", "Shader de escena"), choice("gfx.pointer", "Rayo del puntero"),
-				info("gfx.info1", "Compartido = efecto PSX de escritorio (experimental)."), button("back", "Atras")};
+				choice("gfx.exposure", "Brillo (Quest)"), choice("gfx.headlamp", "Linterna frontal"),
+				choice("gfx.dust", "Polvo en las luces"),
+				info("gfx.info1", "Quest: nativo, sin pixelado. PC: experimental."), button("back", "Atrás")};
 		case Page::AudioSettings:
-			return {choice("audio.master", "Volumen general"), choice("audio.voices", "Voces y ambiente (Hirity)"), button("back", "Atras")};
+			return {choice("audio.master", "Volumen general"), choice("audio.voices", "Voces y ambiente (Hirity)"),
+				choice("audio.effects", "Pasos y puertas"), choice("audio.ambience", "Viento ambiental"),
+				choice("audio.music", "Música"), button("back", "Atrás")};
 		case Page::WatchSettings:
-			return {choice("watch.mode", "Mostrar reloj"), choice("watch.sound", "Aviso sonoro"), choice("watch.haptic", "Vibracion"),
-				info("watch.hint", "Acerca el mando izquierdo y miralo."), info("watch.hour", "Cada hora son 100 segundos activos."),
-				button("back", "Atras")};
+			return {choice("watch.mode", "Mostrar reloj"), choice("watch.missions", "Mostrar misiones"), choice("watch.sound", "Aviso sonoro"), choice("watch.haptic", "Vibración"),
+				info("watch.hint", "Mira la muñeca izquierda (reloj) o derecha (misiones)."), info("watch.hour", "Cada hora son 100 segundos activos."),
+				button("back", "Atrás")};
 		case Page::AccessibilitySettings:
-			return {choice("acc.subtitles", "Subtitulos"), choice("acc.captions", "Describir sonidos"), choice("acc.textsize", "Tamano del texto"),
-				choice("acc.hints", "Ayudas de interaccion"), choice("acc.tutorial", "Tutorial"),
-				button("acc.tutorial.reset", "Repetir el tutorial"), button("back", "Atras")};
+			return {choice("acc.subtitles", "Subtítulos"), choice("acc.captions", "Describir sonidos"), choice("acc.textsize", "Tamaño del texto"),
+				choice("acc.hints", "Ayudas de interacción"), choice("acc.tutorial", "Tutorial"),
+				button("acc.tutorial.reset", "Repetir el tutorial"), button("back", "Atrás")};
 		case Page::Multiplayer:
-			return {info("net.status", ""), info("net.players", ""), button("net.host", "Crear partida (anfitrion)"),
-				button("net.connect", "Conectar a una partida"), button("net.disconnect", "Desconectar"), button("back", "Atras")};
+			return {info("net.status", ""), info("net.players", ""), button("net.host", "Crear partida (anfitrión)"),
+				button("net.connect", "Conectar a una partida"), button("net.disconnect", "Desconectar"), button("back", "Atrás")};
 		case Page::Connect: {
 			std::vector<Row> rows;
 			for (const char* key : {"1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", ":"}) rows.push_back({std::string("key.") + key, key, RowKind::Button, true, false});
 			rows.push_back({"key.del", "Borrar", RowKind::Button, true, false});
 			rows.push_back({"net.join", "Conectar", RowKind::Button, true, false});
-			rows.push_back({"back", "Atras", RowKind::Button, true, false});
+			rows.push_back({"back", "Atrás", RowKind::Button, true, false});
 			return rows;
 		}
 		case Page::Controls:
-			return {info("c1", "Joystick izquierdo: moverte segun la mirada"), info("c2", "  (o apuntar y soltar para teletransportarte)"),
+			return {info("c1", "Joystick izquierdo: moverte según la mirada"), info("c2", "  (o apuntar y soltar para teletransportarte)"),
 				info("c3", "Joystick derecho: girar"), info("c4", "Gatillo derecho: abrir puertas, puzles y confirmar"),
 				info("c5", "Grip derecho: agarrar y soltar objetos"), info("c6", "Gatillo con objeto: mantener y soltar = lanzar"),
-				info("c7", "Boton Menu (izquierdo): pausa"), info("c8", "Mira el mando izquierdo para ver la hora"), button("back", "Atras")};
+				info("c7", "Botón Menú (izquierdo): pausa"), info("c8", "Mira el mando izquierdo para ver la hora"), button("back", "Atrás")};
+		case Page::Credits:
+			return {info("credits.project", "PROYECTO ACADEMICO / UAB"), info("credits.subject", "Desarrollado para la asignatura VGI"),
+				info("credits.game", "ESCAPE THE UAB"), info("credits.about", "Proyecto colaborativo de videojuego 3D"),
+				info("credits.tech", "C++20 / OpenGL / Dear ImGui / OpenXR"), info("credits.year", "Universitat Autonoma de Barcelona / 2026"), button("back", "ATRAS")};
 		case Page::ConfirmQuit:
-			return {info("quit.ask", "Volveras al inicio de Quest."), button("quit.yes", "Si, salir", true), button("quit.no", "No, seguir jugando")};
+			return {info("quit.ask", "Volverás al inicio de Quest."), button("quit.yes", "Sí, salir", true), button("quit.no", "No, volver al menú")};
 		}
 		return {};
 	}
@@ -130,7 +146,8 @@ namespace vr::menu
 		const std::string& Address() const { return address_; }
 		void SetAddress(std::string address) { address_ = std::move(address); }
 
-		void Open() { open_ = true; GoTo(Page::Main); }
+		void Open() { open_ = true; root_ = Page::Main; GoTo(root_); }
+		void OpenTitle() { open_ = true; root_ = Page::Title; GoTo(root_); }
 		void Close() { open_ = false; }
 
 		// Rows with availability resolved through the bindings.
@@ -185,6 +202,9 @@ namespace vr::menu
 			if (!Selectable(row) || row.kind == RowKind::Choice) return;
 			const std::string& id = row.id;
 			if (id == "back") { Back(); return; }
+			if (id == "play") { Close(); if (bindings_.start) bindings_.start(); return; }
+			if (id == "title") { OpenTitle(); if (bindings_.returnTitle) bindings_.returnTitle(); return; }
+			if (id == "credits") { GoTo(Page::Credits); return; }
 			if (id == "resume") { Close(); if (bindings_.resume) bindings_.resume(); return; }
 			if (id == "settings") { GoTo(Page::Settings); return; }
 			if (id == "settings.vr") { GoTo(Page::VrSettings); return; }
@@ -192,11 +212,11 @@ namespace vr::menu
 			if (id == "settings.audio") { GoTo(Page::AudioSettings); return; }
 			if (id == "settings.watch") { GoTo(Page::WatchSettings); return; }
 			if (id == "settings.access") { GoTo(Page::AccessibilitySettings); return; }
-			if (id == "multiplayer") { GoTo(Page::Multiplayer); return; }
+			if (id == "multiplayer" || id == "settings.network") { multiplayerParent_ = page_; GoTo(Page::Multiplayer); return; }
 			if (id == "controls") { GoTo(Page::Controls); return; }
 			if (id == "net.connect") { GoTo(Page::Connect); return; }
 			if (id == "quit") { GoTo(Page::ConfirmQuit); selected_ = 2; return; }   // default to the safe answer
-			if (id == "quit.no") { GoTo(Page::Main); return; }
+			if (id == "quit.no") { GoTo(root_); return; }
 			if (id == "quit.yes") { if (bindings_.quit) bindings_.quit(); return; }
 			if (id == "key.del") { if (!address_.empty()) address_.pop_back(); return; }
 			if (id.rfind("key.", 0) == 0) { if (address_.size() < 21) address_ += id.substr(4); return; }
@@ -217,11 +237,14 @@ namespace vr::menu
 			if (bindings_.adjust) bindings_.adjust(row.id, step > 0 ? 1 : -1);
 		}
 
-		// Back button / "Atras": one level up; from the main page it resumes the game.
+		// Back button / "Atrás": one level up; from the main page it resumes the game.
 		void Back()
 		{
 			if (page_ == Page::Main) { Close(); if (bindings_.resume) bindings_.resume(); return; }
-			GoTo(ParentOf(page_));
+			if (page_ == Page::Title) return; // Back cannot start a game.
+			if (page_ == Page::Multiplayer) { GoTo(multiplayerParent_); return; }
+			const Page parent = ParentOf(page_);
+			GoTo(parent == Page::Main ? root_ : parent);
 		}
 
 	private:
@@ -236,6 +259,7 @@ namespace vr::menu
 		Bindings bindings_;
 		bool open_{false};
 		Page page_{Page::Main};
+		Page root_{Page::Main}, multiplayerParent_{Page::Main};
 		int selected_{0};
 		std::string address_{"192.168.1.10:7777"};
 	};

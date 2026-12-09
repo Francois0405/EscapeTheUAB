@@ -1,6 +1,7 @@
 #pragma once
 
 #include "src/scene/SceneLoader.h"
+#include "src/vr/VrSpaceTransforms.h"
 #include <glm/gtc/quaternion.hpp>
 #include "src/animation/GlbAnimatedObjects.h"
 #include "src/platform/android/QuestPerf.h"
@@ -24,6 +25,12 @@ public:
 
 	[[nodiscard]] bool Load(const std::filesystem::path& scenePath, std::string& error);
 	void Update(float deltaSeconds);
+	void UpdateMenuStorm(bool titleVisible, double deltaSeconds);
+	void PrepareHeadlamp(const vr::space::RigPose& head, bool active, const ::physics::PhysicsScene* physicsScene);
+	// One shared world-space dust batch per stereo frame; opaque depth hides it in both eyes.
+	void PrepareDust(const glm::vec3& headXr, float seconds, int budget);
+	void DrawDust(const glm::mat4& viewProjection);
+	void SetAtmosphereExposure(float exposure) { atmosphereExposure_ = exposure; }
 	// `projection`/`view` (OpenXR view, Y-up) let the shared phong_shdrML path draw; without them, or with the
 	// selector off, the original Quest shader is used.
 	void Draw(const glm::mat4& viewProjection, const ::physics::PhysicsScene* physicsScene = nullptr,
@@ -40,6 +47,7 @@ public:
 	void Release();
 	[[nodiscard]] bool IsLoaded() const { return loaded_; }
 	[[nodiscard]] RenderCounters& Counters() { return counters_; }
+	[[nodiscard]] const RenderCounters& ShadowCounters() const { return shadowCounters_; }
 	[[nodiscard]] uint64_t TextureBytes() const;
 	[[nodiscard]] std::size_t ObjectCount() const { return scene_.objetos.size() + animated_.objetos.size(); }
 	[[nodiscard]] const SceneSpawn& Spawn() const { return scene_.spawn; }
@@ -62,12 +70,13 @@ private:
 	glm::mat4 gameToXr_{1.0f};
 	bool loaded_{};
 	bool sharedShader_{};
+	float atmosphereExposure_{1.0f};
 	int hirityFace_{10};
 	float hirityGazeWeight_{0.0f};
 	glm::quat hirityGaze_{1.0f, 0.0f, 0.0f, 0.0f};
 	bool hirityFacesLoaded_{};
 	void DrawShared(const glm::mat4& projection, const glm::mat4& view, const ::physics::PhysicsScene* physicsScene);
-	RenderCounters counters_{};
+	RenderCounters counters_{}, shadowCounters_{};
 };
 
 } // namespace entornvgi::platform::android

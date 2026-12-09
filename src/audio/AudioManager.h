@@ -53,6 +53,7 @@ public:
     static bool readWaveform(const std::string& path, std::vector<float>& peaks, float& seconds);
 
     bool isSoundPlaying(const std::string& id) const;
+    bool hasSound(const std::string& id) const { return m_initialized && m_sounds.contains(id); }
 
 private:
     ma_engine* m_engine = nullptr;

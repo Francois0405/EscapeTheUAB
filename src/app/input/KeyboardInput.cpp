@@ -6,6 +6,7 @@
 #include "src/app/state/NetworkState.h"
 #include "src/app/state/VrState.h"
 #include "src/app/input/KeyboardInput.h"
+#include "src/ui/DesktopEscape.h"
 #include "src/app/VrToggle.h"
 #include "src/app/adapters/InteractionAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
@@ -43,11 +44,29 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		syncFpsCursor(window);
 		return;
 	}
-	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS && mods == 0 &&
-		runtimeui::HandleMenuEscape(currentGameState, showNetworkPanel))
+	// Escape is handled before FPS/camera and ImGui capture gates. A submenu
+	// gets first refusal; the editor keeps its own cancel shortcut.
+	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
 	{
-		syncFpsCursor(window);
-		return;
+		const auto escape = runtimeui::EvaluateDesktopEscape(currentGameState, sceneEditor.IsEnabled(),
+			runtimeui::HandleMenuEscape(currentGameState, showNetworkPanel));
+		if (escape != runtimeui::EscapeAction::Unhandled)
+		{
+			if (escape == runtimeui::EscapeAction::Pause)
+			{
+				currentGameState = GAME_STATE_PAUSED;
+				cancelThrowChargeInput();
+			}
+			else if (escape == runtimeui::EscapeAction::Resume)
+			{
+				currentGameState = GAME_STATE_PLAYING;
+				fpsHasPreviousPosition = false;
+				mouseDeltaX = mouseDeltaY = 0.0;
+			}
+			fpsPaused = (currentGameState != GAME_STATE_PLAYING);
+			syncFpsCursor(window);
+			return;
+		}
 	}
 	if (key == GLFW_KEY_E && action == GLFW_RELEASE && throwChargeActive)
 	{
@@ -117,26 +136,6 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 
 	if (fpsModeActive())
 	{
-	// ESC: pausar y reanudar.
-	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-	{
-		if (currentGameState == GAME_STATE_PLAYING)
-		{
-			currentGameState = GAME_STATE_PAUSED;
-			cancelThrowChargeInput();
-		}
-		else if (currentGameState == GAME_STATE_PAUSED)
-		{
-			currentGameState = GAME_STATE_PLAYING;
-			fpsHasPreviousPosition = false;
-			mouseDeltaX = mouseDeltaY = 0.0;
-		}
-
-		fpsPaused = (currentGameState != GAME_STATE_PLAYING);
-		syncFpsCursor(window);
-		return;
-	}
-
 	// Aquí continúa el resto del código FPS.
 	if (key == GLFW_KEY_M && action == GLFW_PRESS &&
 		(mods & GLFW_MOD_CONTROL) && (mods & GLFW_MOD_SHIFT))
@@ -228,13 +227,7 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 
 // (2) ONLY forward mouse data to your underlying app/game.
 	if (!io.WantCaptureKeyboard) { //<Tractament mouse de l'aplicació>}
-		// EntornVGI: Si tecla pulsada és ESCAPE, tancar finestres i aplicació.
-		if (mods == 0 && key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-		{
-			if (sceneEditor.HasUnsavedChanges()) sceneEditor.RequestCloseConfirmation();
-			else glfwSetWindowShouldClose(window, GL_TRUE);
-		}
-		else if (mods == 0 && key == GLFW_KEY_PRINT_SCREEN && action == GLFW_PRESS) statusB = !statusB;
+		if (mods == 0 && key == GLFW_KEY_PRINT_SCREEN && action == GLFW_PRESS) statusB = !statusB;
 		else if ((mods == 1) && (action == GLFW_PRESS)) Teclat_Shift(key, window);	// Shorcuts Shift Key
 		else if ((mods == 2) && (action == GLFW_PRESS)) Teclat_Ctrl(key);	// Shortcuts Ctrl Key
 		else if ((objecte == C_BEZIER || objecte == C_BSPLINE || objecte == C_LEMNISCATA || objecte == C_HERMITTE

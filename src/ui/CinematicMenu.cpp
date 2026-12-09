@@ -32,6 +32,7 @@ constexpr ImU32 kMuted = IM_COL32(170, 178, 166, 255);
 
 Page page = Page::Main;
 Page rememberedStatePage = Page::Main;
+GameState rememberedGameState = GAME_STATE_MAIN_MENU;
 std::array<Page, 5> pageStack{};
 int stackSize = 0;
 float transitionTime = 0.0f;
@@ -75,6 +76,14 @@ void ResetNavigation(Page root)
 	keyboardNavigationMode = true;
 	ResetItemAnimations();
 	transitionTime = 0.0f;
+}
+
+// Update even when the menu is not drawn and before keyboard events navigate it.
+void SyncNavigation(GameState state)
+{
+	if (state == rememberedGameState) return;
+	rememberedGameState = state;
+	ResetNavigation(state == GAME_STATE_PAUSED ? Page::Pause : Page::Main);
 }
 
 bool IsInsideMenu()
@@ -361,15 +370,8 @@ void DrawMultiplayerPage(ImVec2 position, float scale, const MultiplayerContext&
 
 void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multiplayer, float uiScale)
 {
+	SyncNavigation(menu.state);
 	if (menu.state == GAME_STATE_PLAYING || menu.state == GAME_STATE_RESULT) return;
-	if (menu.state == GAME_STATE_MAIN_MENU && rememberedStatePage != Page::Main && page == Page::Main)
-		ResetNavigation(Page::Main);
-	if (menu.state == GAME_STATE_PAUSED && rememberedStatePage != Page::Pause && page == Page::Main)
-		ResetNavigation(Page::Pause);
-	if (menu.state == GAME_STATE_PLAYING && (page == Page::Pause || page == Page::Main))
-		ResetNavigation(Page::Main);
-	if (menu.state == GAME_STATE_MAIN_MENU && page == Page::Pause) ResetNavigation(Page::Main);
-	if (menu.state == GAME_STATE_PAUSED && page == Page::Main) ResetNavigation(Page::Pause);
 	if (page == Page::Multiplayer && !multiplayer.panelVisible) PopPage();
 
 	ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -431,6 +433,7 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 
 bool HandleCinematicMenuEscape(GameState state, bool& multiplayerPanelVisible)
 {
+	SyncNavigation(state);
 	if (state != GAME_STATE_MAIN_MENU && state != GAME_STATE_PAUSED) return false;
 	if (!IsInsideMenu()) return false;
 	if (page == Page::Multiplayer) multiplayerPanelVisible = false;
