@@ -8312,10 +8312,11 @@
         "type": "chem"
       },
       "physics": {
-        "type": "static",
+        "type": "dynamic",
         "shape": "box",
         "halfSize": [0.3711, 0.5254, 0.3711],
-        "offset": [-1.1197, 0.0257, 0.0]
+        "offset": [-1.1197, 0.0257, 0.0],
+        "mass": 0.25
       },
       "rotation": [
         90.0,

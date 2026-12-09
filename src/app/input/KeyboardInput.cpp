@@ -206,10 +206,7 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 			emitGrabTrace(registro.str());
 		}
 		if (gateJuego && gateInterfaz)
-		{
-			if (playerHoldsObject()) beginThrowCharge();
-			else performInteraction();
-		}
+			handleInteractInput();
 		return;
 	}
 	// F3: activar/desactivar OpenXR de forma EXPLÍCITA (independiente de F2).

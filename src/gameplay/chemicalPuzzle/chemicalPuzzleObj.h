@@ -29,6 +29,11 @@ public:
 
     int indiceQuimicoDeObjeto(int indiceObjetoEscena) const;
     bool esVasoPrincipal(int indiceObjetoEscena) const;
+    bool esTelevision(int indiceObjetoEscena) const;
+    bool esTarjetaVerde(int indiceObjetoEscena) const;
+    bool recogerTarjetaVerde(int indiceObjetoEscena);
+    bool tarjetaVerdeRecogida() const { return m_tarjetaVerdeRecogida; }
+    bool usaValidacionEnTelevision() const { return m_flujoRecompensaTelevision; }
     bool estaResuelto() const;
     bool mezclaPasada() const;
     ResultadoValidacion resultadoValidacion() const { return m_resultadoValidacion; }
@@ -43,10 +48,17 @@ private:
     physics::PhysicsScene& m_escenaFisica;
 
     int m_indiceVaso = -1;
+    int m_indiceTelevision = -1;
+    int m_indiceTarjetaVerde = -1;
     int m_indicesFrascos[NUM_FRASCOS];
     ResultadoValidacion m_resultadoValidacion = ResultadoValidacion::Ninguno;
+    bool m_flujoRecompensaTelevision = false;
+    bool m_tarjetaVerdeDisponible = false;
+    bool m_tarjetaVerdeRecogida = false;
 
     std::string m_idVaso = "obj_Glassware";
+    std::string m_idTelevision = "obj_televisionVintage";
+    std::string m_idTarjetaVerde = "obj_keycard";
     std::string m_idsFrascos[NUM_FRASCOS] = {
         "obj_bot2.1",
         "obj_bot2.2",

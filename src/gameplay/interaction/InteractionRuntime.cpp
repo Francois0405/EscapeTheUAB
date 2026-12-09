@@ -32,6 +32,24 @@ namespace game::interaction
 			return chemicalIndex >= 0 && HeldObjectAimedAtGlassware(context, glasswareIndex);
 		}
 
+		bool HeldMixedVesselAimedAtTelevision(const InteractionContext& context, int& televisionIndex)
+		{
+			if (context.session.IsActive() || !context.chemicalPuzzle ||
+				!context.chemicalPuzzle->usaValidacionEnTelevision() ||
+				!context.physicsScene || !context.physicsScene->HasGrab()) return false;
+
+			const int heldIndex = context.physicsScene->GrabbedObject();
+			if (!context.chemicalPuzzle->esVasoPrincipal(heldIndex)) return false;
+
+			glm::vec3 origin, direction;
+			context.lookRay(origin, direction);
+			const physics::IdCuerpo body = context.physicsWorld.BodyAtRayEnd(origin, direction,
+				std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION),
+				nullptr, context.physicsWorld.HeldBody());
+			televisionIndex = context.physicsScene->IndexObjectOfBody(body);
+			return context.chemicalPuzzle->esTelevision(televisionIndex);
+		}
+
 		std::string ChemicalPourPrompt(const ChemicalPuzzleObj& puzzle, int chemicalIndex)
 		{
 			std::string prompt = "[E] Verter color " + std::to_string(chemicalIndex + 1) + " | Mezcla:";
@@ -65,6 +83,7 @@ namespace game::interaction
 		{
 			if (!context.chemicalPuzzle || !context.physicsScene || !context.physicsScene->HasGrab())
 				return false;
+			if (context.chemicalPuzzle->usaValidacionEnTelevision()) return false;
 			const int heldIndex = context.physicsScene->GrabbedObject();
 			if (context.chemicalPuzzle->indiceQuimicoDeObjeto(heldIndex) >= 0)
 				return false;
@@ -89,11 +108,17 @@ namespace game::interaction
 	{
 		if (PlayerHasGrab(context))
 		{
+			int televisionIndex = -1;
+			if (HeldMixedVesselAimedAtTelevision(context, televisionIndex))
+				return { InteractionAction::ValidateChemical, televisionIndex, nullptr, 0.0f,
+					ChemicalValidationPrompt(*context.chemicalPuzzle) };
+
 			int bottleIndex = -1, glasswareIndex = -1, chemicalIndex = -1;
 			if (HeldChemicalAimedAtGlassware(context, bottleIndex, glasswareIndex, chemicalIndex))
 				return { InteractionAction::PourChemical, glasswareIndex, nullptr, 0.0f,
 					ChemicalPourPrompt(*context.chemicalPuzzle, chemicalIndex) };
-			if (HeldObjectAimedAtGlassware(context, glasswareIndex) &&
+			if ((!context.chemicalPuzzle || !context.chemicalPuzzle->usaValidacionEnTelevision()) &&
+				HeldObjectAimedAtGlassware(context, glasswareIndex) &&
 				context.chemicalPuzzle->indiceQuimicoDeObjeto(context.physicsScene->GrabbedObject()) < 0)
 				return { InteractionAction::ValidateChemical, glasswareIndex, nullptr, 0.0f,
 					ChemicalValidationPrompt(*context.chemicalPuzzle) };
@@ -106,6 +131,7 @@ namespace game::interaction
 		if (target.kind == WorldTargetKind::SceneObject) {
 			const int index = target.objectIndex;
 			if (!context.session.IsActive() && context.chemicalPuzzle &&
+				!context.chemicalPuzzle->usaValidacionEnTelevision() &&
 				index >= 0 && index < static_cast<int>(context.sceneObjects.size()) &&
 				context.sceneObjects[static_cast<std::size_t>(index)].id == "obj_Glassware" &&
 				context.chemicalPuzzle->esVasoPrincipal(index))
@@ -115,9 +141,12 @@ namespace game::interaction
 		}
 		if (target.kind == WorldTargetKind::DynamicObject) {
 			const auto& id = context.sceneObjects[target.objectIndex].id;
-			if (id == "obj_Glassware") return {};
+			if (id == "obj_Glassware" &&
+				(!context.chemicalPuzzle || !context.chemicalPuzzle->usaValidacionEnTelevision())) return {};
 			const char* prompt = "[E] Coger";
-			if (game::puzzle::IsKey(id)) prompt = "[E] Recoger llave";
+			if (context.chemicalPuzzle && context.chemicalPuzzle->usaValidacionEnTelevision() &&
+				context.chemicalPuzzle->esTarjetaVerde(target.objectIndex)) prompt = "[E] Guardar tarjeta";
+			else if (game::puzzle::IsKey(id)) prompt = "[E] Recoger llave";
 			else if (id.rfind("obj_pieza", 0) == 0)
 				prompt = context.slidingPuzzle && context.slidingPuzzle->puedeMoverObjeto(target.objectIndex)
 					? "[E] Mover pieza" : "Solo piezas junto al hueco";
@@ -169,6 +198,14 @@ namespace game::interaction
 
 		if (objetivo.indiceDinamico >= 0 && objetivo.indiceDinamico < static_cast<int>(sceneObjects.size())) {
 			const std::string& id = sceneObjects[objetivo.indiceDinamico].id;
+			if (context.chemicalPuzzle && context.chemicalPuzzle->usaValidacionEnTelevision() &&
+				context.chemicalPuzzle->esTarjetaVerde(objetivo.indiceDinamico)) {
+				if (!networkGame.IsActive() &&
+					context.chemicalPuzzle->recogerTarjetaVerde(objetivo.indiceDinamico) &&
+					context.onConfirmedTutorialEvent)
+					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
+				return;
+			}
 			if (game::puzzle::IsKey(id)) {
 				if (!networkGame.IsActive() && context.slidingPuzzle &&
 					context.slidingPuzzle->recogerLlave(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
@@ -236,6 +273,15 @@ namespace game::interaction
 			if (objetivo.accion == InteractionAction::Open && context.onConfirmedTutorialEvent)
 				context.onConfirmedTutorialEvent(game::tutorial::Event::OpenDoor);
 		}
+	}
+
+	void HandleInteractInput(const InteractionContext& context)
+	{
+		if (!PlayerHasGrab(context) || context.currentTarget.accion == InteractionAction::ValidateChemical) {
+			Interact(context);
+			return;
+		}
+		StartThrowCharge(context);
 	}
 
 	// Cada fotograma de juego: la "mano" sigue a la mirada. Solo si se puede jugar (sin pausa, sin

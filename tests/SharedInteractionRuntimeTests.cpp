@@ -150,7 +150,7 @@ int main()
     check(puzzle.recogerLlave(rewardIndex) && puzzle.resolverDeveloper() && puzzle.llaveRecogida(),
         "developer never respawns a collected key");
 
-	// Chemical bottles are ordinary dynamic props; the static glassware is only a pour target.
+	// Chemical bottles and the mixed vessel are carryable; the television validates the completed mixture.
 	physics::PhysicsWorld chemicalWorld;
 	auto chemicalScene = std::make_unique<physics::PhysicsScene>(chemicalWorld);
 	std::vector<SceneObject> chemicalObjects;
@@ -185,9 +185,31 @@ int main()
 	glassware.escala = glm::vec3(1.0f);
 	glassware.puzzle.tipo = physics::PuzzleType::chem;
 	glassware.fisica.presente = true;
-	glassware.fisica.tipo = physics::BodyType::Static;
+	glassware.fisica.tipo = physics::BodyType::Dynamic;
 	glassware.fisica.halfExtents = glm::vec3(0.2f);
+	glassware.fisica.masa = 0.25f;
+	const int glasswareIndex = static_cast<int>(chemicalObjects.size());
 	chemicalObjects.push_back(glassware);
+	SceneObject television;
+	television.id = "obj_televisionVintage";
+	television.position = { 0.0f, 6.0f, 1.0f };
+	television.eulerRotation = glm::vec3(0.0f);
+	television.escala = glm::vec3(1.0f);
+	television.fisica.presente = true;
+	television.fisica.tipo = physics::BodyType::Static;
+	television.fisica.halfExtents = glm::vec3(0.3f);
+	chemicalObjects.push_back(television);
+	SceneObject keycard;
+	keycard.id = "obj_keycard";
+	keycard.position = { 0.0f, 9.0f, 1.0f };
+	keycard.eulerRotation = glm::vec3(0.0f);
+	keycard.escala = glm::vec3(1.0f);
+	keycard.fisica.presente = true;
+	keycard.fisica.tipo = physics::BodyType::Dynamic;
+	keycard.fisica.halfExtents = glm::vec3(0.1f);
+	keycard.fisica.masa = 0.1f;
+	const int keycardIndex = static_cast<int>(chemicalObjects.size());
+	chemicalObjects.push_back(keycard);
 	glb::AnimatedScene chemicalAnimated;
 	if (!chemicalScene->Create(chemicalObjects, chemicalAnimated, {}, error)) {
 		check(false, "create the chemical puzzle physics scene");
@@ -196,11 +218,14 @@ int main()
 	}
 	ChemicalPuzzleObj chemistry(chemicalObjects, *chemicalScene);
 	check(chemistry.iniciar(), "initialise the six-color chemical mixture");
+	check(chemistry.usaValidacionEnTelevision() && !chemicalScene->IsObjectEnabled(keycardIndex),
+		"the television reward flow hides the green keycard at initialization");
 
 	netgame::NetworkGame chemicalNetwork;
 	std::unique_ptr<netgame::GlbDoors> chemicalDoors;
 	game::interaction::InteractionTarget chemicalTarget;
 	bool chemicalCharging = false;
+	bool greenKeycardCollectedEvent = false;
 	float chemicalChargeSeconds = 0.0f;
 	const bool chemicalDebugPanels = false;
 	glm::vec3 chemicalRayOrigin(0.0f), chemicalRayDirection(0.0f, 1.0f, 0.0f);
@@ -212,7 +237,11 @@ int main()
 		[&](glm::vec3& origin, glm::vec3& direction) { origin = chemicalRayOrigin; direction = chemicalRayDirection; },
 		[] { return 0.0; },
 		[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
-		[] {}, [](float) {}, {}
+		[] {}, [](float) {},
+		[&](game::tutorial::Event event)
+		{
+			if (event == game::tutorial::Event::PuzzleKey) greenKeycardCollectedEvent = true;
+		}
 	};
 	auto aimAtChemicalObject = [&](int objectIndex) {
 		glm::vec3 position = chemicalObjects[objectIndex].position;
@@ -220,6 +249,11 @@ int main()
 		chemicalRayOrigin = position - glm::vec3(0.0f, 1.0f, 0.0f);
 		chemicalRayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
 	};
+	chemicalRayOrigin = keycard.position - glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalRayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
+	check(game::interaction::FindInteractionTarget(chemicalContext).accion ==
+		game::interaction::InteractionAction::None,
+		"the green keycard cannot be targeted before the chemical puzzle is solved");
 	for (int color = 0; color < ChemicalPuzzle::NUM_QUIMICOS; ++color) {
 		aimAtChemicalObject(color);
 		chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
@@ -232,9 +266,9 @@ int main()
 	chemicalScene->SetDynamicObjectEnabled(0, false);
 	chemicalRayOrigin = glassware.position - glm::vec3(0.0f, 1.0f, 0.0f);
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
-	check(chemicalTarget.accion == game::interaction::InteractionAction::ValidateChemical &&
-		chemicalTarget.texto == "[E] Comprobar mezcla",
-		"the empty-handed glassware target offers solution validation, not pickup");
+	check(chemicalTarget.accion == game::interaction::InteractionAction::PickUp &&
+		chemicalTarget.indiceDinamico == glasswareIndex,
+		"the mixed vessel can be picked up from its original work surface");
 	chemicalScene->SetDynamicObjectEnabled(0, true);
 
 	aimAtChemicalObject(0);
@@ -258,8 +292,8 @@ int main()
 		glm::vec3(231.0f, 231.0f, 231.0f) / 255.0f,
 		glm::vec3(121.0f, 28.0f, 141.0f) / 255.0f
 	};
-	check(chemicalObjects.back().material.runtimeTintEnabled &&
-		glm::length(chemicalObjects.back().material.runtimeTint - chemicalColors[0]) < 0.001f,
+	check(chemicalObjects[glasswareIndex].material.runtimeTintEnabled &&
+		glm::length(chemicalObjects[glasswareIndex].material.runtimeTint - chemicalColors[0]) < 0.001f,
 		"the first poured color tints the glassware");
 	chemicalRayOrigin = chemicalObjects[1].position - glm::vec3(0.0f, 1.0f, 0.0f);
 	game::interaction::StartThrowCharge(chemicalContext);
@@ -281,51 +315,86 @@ int main()
 	glm::vec3 expectedMixtureColor(0.0f);
 	for (const glm::vec3& color : chemicalColors) expectedMixtureColor += color;
 	expectedMixtureColor /= static_cast<float>(ChemicalPuzzle::NUM_QUIMICOS);
-	check(chemicalObjects.back().material.runtimeTintEnabled &&
-		glm::length(chemicalObjects.back().material.runtimeTint - expectedMixtureColor) < 0.001f,
+	check(chemicalObjects[glasswareIndex].material.runtimeTintEnabled &&
+		glm::length(chemicalObjects[glasswareIndex].material.runtimeTint - expectedMixtureColor) < 0.001f,
 		"the glassware tint blends all present colors by their dose counts");
 
-	chemicalScene->SetDynamicObjectEnabled(0, false);
-	chemicalRayOrigin = glassware.position - glm::vec3(0.0f, 1.0f, 0.0f);
+	aimAtChemicalObject(glasswareIndex);
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	game::interaction::Interact(chemicalContext);
+	check(chemicalScene->GrabbedObject() == glasswareIndex,
+		"the filled glassware can be carried as the mixed vessel");
+	chemicalRayOrigin = television.position - glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
+	check(chemicalTarget.accion == game::interaction::InteractionAction::ValidateChemical,
+		"holding the mixed vessel at the vintage television offers validation");
+	game::interaction::HandleInteractInput(chemicalContext);
 	bool emptyAfterIncorrectValidation = true;
 	for (int color = 0; color < ChemicalPuzzle::NUM_QUIMICOS; ++color)
 		emptyAfterIncorrectValidation &= chemistry.puzzle().getCantidad(color) == 0;
 	check(chemistry.resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Incorrecto &&
-		emptyAfterIncorrectValidation && !chemicalObjects.back().material.runtimeTintEnabled,
+		emptyAfterIncorrectValidation && !chemicalObjects[glasswareIndex].material.runtimeTintEnabled &&
+		chemicalScene->HasGrab() && !chemicalScene->IsObjectEnabled(keycardIndex) && !chemicalCharging,
 		"an incorrect validation clears every dose and restores the glassware color");
-	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
-	check(chemicalTarget.texto == "Solución incorrecta. Mezcla reiniciada",
-		"the glassware reports that the incorrect mixture was reset");
+	chemicalScene->ReleaseGrab();
 
-	check(chemistry.verterQuimico(0, 2) && chemistry.verterQuimico(1) &&
-		chemistry.verterQuimico(3, 3), "load the configured correct solution");
-	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
-	check(chemicalTarget.accion == game::interaction::InteractionAction::ValidateChemical,
-		"a complete solution can be validated at the glassware");
-	game::interaction::Interact(chemicalContext);
-	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
-	check(chemistry.resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto &&
-		chemistry.estaResuelto() && chemicalTarget.texto == "Solución correcta",
-		"a correct validation reports success and preserves the solution");
-
-	check(chemistry.verterQuimico(0), "add an extra dose before testing a held non-bottle");
+	check(chemistry.verterQuimico(0), "load an incorrect dose before testing a non-vessel held object");
 	glm::vec3 propPosition = chemicalObjects[6].position;
 	chemicalScene->DynamicObjectPosition(6, propPosition);
 	chemicalRayOrigin = propPosition - glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalRayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	game::interaction::Interact(chemicalContext);
-	chemicalRayOrigin = glassware.position - glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalRayOrigin = television.position - glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
+	check(chemicalTarget.accion == game::interaction::InteractionAction::None,
+		"the television does not accept a non-vessel object for mixture validation");
+	game::interaction::HandleInteractInput(chemicalContext);
+	check(chemicalCharging && chemistry.puzzle().getCantidad(0) == 1,
+		"a non-vessel held object at the television is not consumed as a validation");
+	game::interaction::CancelThrowCharge(chemicalContext);
+	chemicalScene->ReleaseGrab();
+	chemistry.vaciarVaso();
+
+	const ChemicalPuzzle::Dosis correctDoses{ 2, 3, 1, 4, 2, 4 };
+	bool correctSolutionLoaded = true;
+	for (int color = 0; color < ChemicalPuzzle::NUM_QUIMICOS; ++color)
+		correctSolutionLoaded &= chemistry.verterQuimico(color, correctDoses[static_cast<std::size_t>(color)]);
+	check(correctSolutionLoaded && chemistry.estaResuelto(), "load the configured correct solution");
+	aimAtChemicalObject(glasswareIndex);
+	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
+	check(chemicalTarget.accion == game::interaction::InteractionAction::PickUp,
+		"a complete solution still requires carrying its vessel to the television");
+	game::interaction::Interact(chemicalContext);
+	chemicalRayOrigin = television.position - glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalRayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	check(chemicalTarget.accion == game::interaction::InteractionAction::ValidateChemical,
-		"aiming at glassware with a non-bottle held still offers validation");
-	game::interaction::StartThrowCharge(chemicalContext);
-	check(!chemicalCharging && chemicalScene->HasGrab() &&
-		chemistry.resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Incorrecto &&
-		chemistry.puzzle().getCantidad(0) == 0,
-		"validating with a non-bottle in hand does not throw it and resets a wrong mixture");
-	chemicalScene->ReleaseGrab();
+		"a correct solution can be validated only at the television while holding the vessel");
+	game::interaction::HandleInteractInput(chemicalContext);
+	check(chemistry.resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto &&
+		chemistry.estaResuelto() && !chemicalScene->IsObjectEnabled(glasswareIndex) &&
+		chemicalScene->IsObjectEnabled(keycardIndex) && !chemicalScene->HasGrab(),
+		"a correct validation removes the mixed vessel and reveals the green keycard");
+	glm::vec3 keycardPosition(0.0f);
+	chemicalScene->DynamicObjectPosition(keycardIndex, keycardPosition);
+	check(glm::length(keycardPosition - glassware.position) < 0.001f,
+		"the green keycard appears at the mixed vessel's original scene position");
+	chemicalRayOrigin = glassware.position - glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalRayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
+	check(chemicalTarget.accion == game::interaction::InteractionAction::PickUp &&
+		chemicalTarget.indiceDinamico == keycardIndex && chemicalTarget.texto == "[E] Guardar tarjeta",
+		"the revealed green keycard is offered as an inventory collection");
+	check(!chemicalScene->HoldDynamicObject(keycardIndex, chemicalRayOrigin, chemicalRayDirection),
+		"the green keycard reward is kinematic and cannot be held or thrown");
+	game::interaction::HandleInteractInput(chemicalContext);
+	check(chemistry.tarjetaVerdeRecogida() && !chemicalScene->IsObjectEnabled(keycardIndex) &&
+		!chemicalScene->HasGrab() && greenKeycardCollectedEvent,
+		"collecting the green keycard stores it once without grabbing its body and raises the key event");
+	check(chemistry.validarMezcla() && chemistry.tarjetaVerdeRecogida() &&
+		!chemicalScene->IsObjectEnabled(keycardIndex),
+		"revalidating the solved mixture does not respawn the collected green keycard");
 
     if (failures == 0) std::cout << "SharedInteractionRuntimeTests: PASS\n";
 	return failures;

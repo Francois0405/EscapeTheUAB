@@ -116,9 +116,8 @@ namespace physics
 			const glm::vec3 centro = objeto.position + glm::vec3(giro * glm::vec4(desplazamiento, 0.0f));
 			const glm::vec3 mitad = glm::abs(objeto.escala) * objeto.fisica.halfExtents;
 
-			// The reward is a collectible, not a throwable rigid body. It stays
-			// exactly on the board until picked up, including in an uncovered board.
-			const bool reward = game::puzzle::IsKey(objeto.id);
+			// Puzzle rewards are collectibles, not throwable rigid bodies.
+			const bool reward = game::puzzle::IsReward(objeto.id);
 			const BodyType tipoFisico = reward || (IsDynamicBody(objeto.fisica.tipo) && !physicsAuthority)
 				? BodyType::Kinematic : objeto.fisica.tipo;
 			const float masaFisica = IsDynamicBody(tipoFisico) ? objeto.fisica.masa : 0.0f;

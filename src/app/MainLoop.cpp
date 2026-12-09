@@ -204,8 +204,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			{
 				if (openXrManager.GatilloRecienPulsado())
 				{
-			if (playerHoldsObject()) beginThrowCharge();
-					else performInteraction();
+					handleInteractInput();
 				}
 				if (openXrManager.TriggerJustReleased() && throwChargeActive)
 					throwHeldObject();

@@ -251,15 +251,10 @@ void updateCurrentInteractionTarget(bool permitido)
 	}
 }
 
-void beginThrowCharge()
-{
-	game::interaction::StartThrowCharge(interactionBindings());
-}
-
-void performInteraction()
+void handleInteractInput()
 {
 	if (desktopIntroActive()) { interactDesktopIntro(); return; }
-	game::interaction::Interact(interactionBindings());
+	game::interaction::HandleInteractInput(interactionBindings());
 }
 
 void updateHeldObject(bool puedeJugar)
