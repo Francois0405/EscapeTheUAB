@@ -19,7 +19,7 @@
 #include <cmath>
 
 //cap a los fps - 1 = 60 fps, 0 = unlocked
-#define FPS_CAP 0
+#define FPS_CAP 1
 
 void ParseNetworkArguments(int argc, char** argv)
 {
