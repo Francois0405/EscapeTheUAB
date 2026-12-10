@@ -1,5 +1,7 @@
 # Hybrid Lighting V2 — Fase 1: auditoría, línea base y primeras optimizaciones
 
+> Estado posterior: el prototipo de `perf-shader` se integró (ver [DESIGN.md](DESIGN.md)). Este documento conserva la auditoría y las mediciones de la fase 1.
+
 Rama: `feat/lighting-hybrid-v2` (desde `master` = `4d41070`). Sin push ni merge.
 Estado: **solo escritorio, solo una GPU discreta**. Nada de esto está medido en gráfica integrada, macOS ni Quest 3.
 
@@ -65,7 +67,7 @@ Usar ≥3 repeticiones y mediana.
 
 ## 4. Prototipo del equipo en `origin/perf-shader` (`2ce3b1b`, «Pending EOD»)
 
-Hornea al cargar la visibilidad de lámparas y la sonda de rebote en una rejilla 3D (4 texturas RGBA8, vóxel 0,2 m; 129×205×25 = ~2,6 MB; 330 ms de CPU al cargar) y solo evalúa las puertas animadas por fragmento. Solo escritorio.
+Hornea al cargar la visibilidad de lámparas y la sonda de rebote en una rejilla 3D (4 texturas RGBA8, vóxel 0,2 m; 129×205×25 vóxeles × 16 bytes = ~10,6 MB de VRAM (dato corregido: no 2,6 MB); 330 ms de CPU al cargar) y solo evalúa las puertas animadas por fragmento. Solo escritorio.
 
 - **Tal cual no compila** en el driver NVIDIA: `shader.cpp` busca `"#version"` y encuentra el comentario `//#version 330 core` de la línea 13, inyectando el `#define` antes de la directiva real. Corrección de una línea: buscar `"\n#version"`. Evaluado con esa corrección, en una rama temporal descartada (parche no integrado).
 - Medido con el mismo arnés (`data/perfshader.csv`): GPU escena P50 **5,89→1,01**, **4,94→1,47**, **5,99→0,89** ms (−75…−85 %). Es coherente en dirección con la mejora 10–12→30 FPS que reporta el equipo, **pero no la reproduce** (otra GPU, otra métrica).
