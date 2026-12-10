@@ -1119,6 +1119,7 @@ private:
 	{
 		input_ = {};
 		leftTriggerDown_ = rightTriggerDown_ = leftGripDown_ = rightGripDown_ = false;
+		rightGripChemicalActionFired_ = false;
 		pointerValid_ = false;
 		leftStickClickDown_ = rightStickClickDown_ = leftMenuDown_ = rightADown_ = rightBDown_ = false;
 		vr::input::UpdateSnapTurn(snapTurnState_, false, 0.0f);
@@ -1185,14 +1186,29 @@ private:
 			pointerValid_ = true;
 		}
 		const bool gripPressed = input_.rightGrip.pressed;
+		const bool gripReleased = input_.rightGrip.released;
 		const bool triggerPressed = input_.rightTrigger.pressed;
-		if (gripPressed || triggerPressed) {
+		bool chemicalGripActionHandled = false;
+		if (gripReleased) {
+			if (gi::PlayerHasGrab(ctx) && !rightGripChemicalActionFired_) {
+				interactionTarget_ = hintTarget_;
+				chemicalGripActionHandled = gi::HandleChemicalInteractInput(ctx);
+				if (chemicalGripActionHandled) PulseHaptic();
+				interactionTarget_ = {};
+			}
+			rightGripChemicalActionFired_ = false;
+		}
+		if ((gripPressed || triggerPressed) && !chemicalGripActionHandled) {
 			if (gi::PlayerHasGrab(ctx)) {
-				if (triggerPressed) {
-					interactionTarget_ = hintTarget_;
-					gi::HandleInteractInput(ctx);
-					interactionTarget_ = {};
+				interactionTarget_ = hintTarget_;
+				if (gripPressed) {
+					rightGripChemicalActionFired_ = gi::HandleChemicalInteractInput(ctx);
+					chemicalGripActionHandled = rightGripChemicalActionFired_;
+					if (chemicalGripActionHandled) PulseHaptic();
 				}
+				if (triggerPressed && !chemicalGripActionHandled)
+					gi::HandleInteractInput(ctx);
+				interactionTarget_ = {};
 			} else {
 				interactionTarget_ = hintTarget_;
 				const bool pickUp = interactionTarget_.accion == gi::InteractionAction::PickUp;
@@ -1229,12 +1245,16 @@ private:
 
 		gi::UpdateThrowCharge(ctx, deltaSeconds,
 			[this] { return input_.rightTriggerActive && input_.rightTrigger.down; });
-		if (throwChargeActive_ && input_.rightTrigger.released) gi::ThrowChargedObject(ctx);
+		const bool throwReleased = throwChargeActive_ && input_.rightTrigger.released;
+		if (throwReleased) gi::ThrowChargedObject(ctx);
 		if (!input_.rightTriggerActive && throwChargeActive_) gi::CancelThrowCharge(ctx);
 
-		if (input_.rightGrip.released && !throwChargeActive_) ReleaseHeldObject();
+		if (!throwReleased && !throwChargeActive_ &&
+			((input_.rightGrip.released && !input_.rightTrigger.down) ||
+			 (input_.rightTrigger.released && !input_.rightGrip.down)))
+			ReleaseHeldObject();
 		else if (!input_.rightGripActive && !input_.rightTriggerActive) ReleaseHeldObject();
-		else if (physicsScene_->HasGrab() && (input_.rightGrip.down || throwChargeActive_))
+		else if (physicsScene_->HasGrab() && (input_.rightGrip.down || input_.rightTrigger.down || throwChargeActive_))
 			gi::UpdatePlayerGrab(ctx, true);
 	}
 
@@ -1495,7 +1515,14 @@ private:
 		} else if (teleportAiming_ && hintsEnabled_) {
 			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no válido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
 		} else if (hintsEnabled_ && physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
-			lines.push_back({"Grip: soltar", accent});
+			if (rightGripChemicalActionFired_)
+				lines.push_back({"Mezcla actualizada", accent});
+			else if (hintTarget_.accion == gi::InteractionAction::PourChemical)
+				lines.push_back({input_.rightGrip.down ? "Suelta Grip: verter" : "Grip: verter", accent});
+			else if (hintTarget_.accion == gi::InteractionAction::ValidateChemical)
+				lines.push_back({input_.rightGrip.down ? "Suelta Grip: validar" : "Grip: validar", accent});
+			else
+				lines.push_back({"Grip: soltar", accent});
 			lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Open) {
 			lines.push_back({"Gatillo derecho: abrir puerta", accent});
@@ -2917,6 +2944,7 @@ private:
 	vr::input::SnapTurnState snapTurnState_{};
 	vr::quest_comfort::SnapFade snapFade_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
+	bool rightGripChemicalActionFired_{};
 	bool throwChargeActive_{};
 	vr::input::ComfortSettings comfort_{vr::quest_comfort::Defaults()};
 	vr::input::StickStepper menuStickX_, menuStickY_;

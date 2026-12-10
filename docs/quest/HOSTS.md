@@ -76,6 +76,7 @@ Precondición: Carlos/propietario habilita Developer Mode y depuración ADB en e
 - [ ] Girar a saltos de 30° con joystick derecho; anotar mareo, repetición involuntaria o pérdida de orientación.
 - [ ] Caminar contra una pared y confirmar que Bullet impide atravesarla.
 - [ ] Apuntar/usar trigger y grip: agarrar, soltar y lanzar un objeto; probar una puerta y el puzle disponible.
+- [ ] Con un objeto sostenido, apuntar el frasco al Glassware y el Glassware a la televisión vintage; usar el grip derecho para verter/validar (al soltarlo si ese grip sostiene el objeto). Confirmar que no lo lanza.
 - [x] Manos visibles: Carlos confirma que se ven bien en la versión anterior. Escala/orientación/dedos y comportamiento tras el nuevo APK quedan sin validar por separado.
 - [ ] Confirmar que trigger y grip responden gradualmente a su umbral, y que perder foco/reanudar no produce liberaciones o lanzamientos falsos.
 - [ ] Jugar 10 minutos: anotar cuelgues, pérdida de tracking, errores visuales, calor o caída de rendimiento.

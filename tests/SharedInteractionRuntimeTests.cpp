@@ -278,10 +278,13 @@ int main()
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	check(chemicalTarget.accion == game::interaction::InteractionAction::PourChemical,
 		"aiming a held bottle at the glassware offers pouring");
-	game::interaction::HandleInteractInput(chemicalContext);
+	chemicalCharging = true;
+	chemicalChargeSeconds = 0.5f;
+	check(game::interaction::HandleChemicalInteractInput(chemicalContext),
+		"the grip interaction accepts a targeted chemical pour");
 	check(!chemicalCharging && chemicalScene->HasGrab() &&
 		chemistry.puzzle().getCantidad(0) == 1,
-		"pressing E pours one color dose without throwing the bottle");
+		"the grip interaction cancels throw charge and pours without throwing the bottle");
 	check(chemicalTarget.texto.find("Mezcla:") != std::string::npos,
 		"the pour prompt displays the mixture counters");
 	const std::array<glm::vec3, ChemicalPuzzle::NUM_QUIMICOS> chemicalColors = {
@@ -349,6 +352,10 @@ int main()
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	check(chemicalTarget.accion == game::interaction::InteractionAction::None,
 		"the television does not accept a non-vessel object for mixture validation");
+	chemicalCharging = true;
+	chemicalChargeSeconds = 0.5f;
+	check(!game::interaction::HandleChemicalInteractInput(chemicalContext) && chemicalCharging,
+		"the grip interaction leaves unrelated targets and the existing throw charge untouched");
 	game::interaction::HandleInteractInput(chemicalContext);
 	check(chemicalCharging && chemistry.puzzle().getCantidad(0) == 1,
 		"a non-vessel held object at the television is not consumed as a validation");
@@ -371,7 +378,8 @@ int main()
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	check(chemicalTarget.accion == game::interaction::InteractionAction::ValidateChemical,
 		"a correct solution can be validated only at the television while holding the vessel");
-	game::interaction::HandleInteractInput(chemicalContext);
+	check(game::interaction::HandleChemicalInteractInput(chemicalContext),
+		"the grip interaction accepts validation at the vintage television");
 	check(chemistry.resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto &&
 		chemistry.estaResuelto() && !chemicalScene->IsObjectEnabled(glasswareIndex) &&
 		chemicalScene->IsObjectEnabled(keycardIndex) && !chemicalScene->HasGrab(),
