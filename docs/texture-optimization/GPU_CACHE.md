@@ -65,7 +65,9 @@ cada una tiene su referencia (`SceneRuntime::ReleaseMaterialTextures` hace `Rele
 `tests/TextureCacheTests.cpp` hashea con el código de la cache los 254 ficheros de imagen y las 12 imágenes incrustadas
 de `assets/` y compara las particiones con el inventario de `tools/texture_audit.py`. Resultado: **25 grupos, 120
 ficheros, idénticos a los del auditor** (se ejecutó `texture_audit.py` solo lectura con salida fuera del repositorio:
-mismos 25 grupos / 120 ficheros). La clasificación runtime/escena sale de `inventory.csv`; "evitados" = objetos GL que
+mismos 25 grupos / 120 ficheros). La clasificación runtime/escena y el cargador salen de `inventory.csv` (`users_sample`: los
+24 ficheros no-GLB confirmados en runtime llegan todos por `<modelo>.obj:<material>`, es decir, por el cargador de OBJ/MTL,
+y las imágenes de GLB por el de GLB; la prueba lo comprueba); "evitados" = objetos GL que
 la cache no sube (solo se unifican peticiones del mismo cargador). VRAM = RGBA8 con cadena de mips, la misma estimación
 del inventario (no medida con herramienta de GPU).
 
@@ -96,8 +98,11 @@ ruta+tamaño+fecha). El tiempo de carga no se ha medido.
   límite conocido (mismo tamaño **y** misma fecha no se detecta);
 - árbol real: particiones idénticas a `texture_audit.py` y cifras de la tabla (se imprimen al ejecutar).
 
-Resultado en este equipo: `TextureCacheTests` OK; resto de la batería ctest (36 pruebas) OK salvo `SceneLoaderTests`, que ya
-falla en una copia limpia por un motivo ajeno.
+Resultado en este equipo (Windows Release): `TextureCacheTests` OK; otras 36 pruebas ejecutadas OK salvo `SceneLoaderTests`
+(falla ya en una copia limpia por un motivo ajeno). **No se ejecutaron** 4 de las 41: `ObjLoaderTests` (abre una ventana GLFW
+oculta), `AudioPlaybackTests` (dispositivo de audio), `OpenXRTests` y `WindowsLauncherDoesNotRunStaleBuild`. La configuración
+Debug no se compiló (solo Release); el código solo de Debug (`DebugPanelDiagnostics.cpp`, `LoadDiagnostics.h`) lee
+`CacheStats` por nombre de campo, así que añadir `sharedByContent` no lo rompe (revisado por búsqueda, no compilado).
 
 ## Límites
 
@@ -110,6 +115,21 @@ falla en una copia limpia por un motivo ajeno.
 - `ObjLoaderTests` (cubre las estadísticas de la cache OBJ) abre una ventana GLFW oculta; **no se ejecutó** (norma de
   trabajo sin GUI). Se revisaron a mano sus aserciones contra el nuevo comportamiento: escoba (3 peticiones, 2 cargas,
   texturas de contenido distinto) y cables (acierto desde ruta normalizada distinta) deberían seguir igual.
+
+## Riesgos conocidos
+
+- `AcquireXxx` ignora el valor de `TextureRegistry::Insert`: solo podría fallar si GL devolviese un nombre ya registrado
+  (no ocurre); en ese caso el objeto no se compartiría ni se liberaría con `Release`.
+- OBJ: ahora cada petición hace `fopen` y un `stat` (también en aciertos). Un fichero borrado tras su primera carga falla
+  en una segunda petición en lugar de devolver la textura cacheada por ruta.
+- La prueba fija `== 25` grupos y depende de `inventory.csv`: fallará si cambian los assets sin regenerar el inventario
+  (`python -I tools/texture_audit.py`).
+- GLB: `Release` ya no es un `glDeleteTextures` inocuo si se repite; no hay copias de primitivas tras subirlas (los modelos
+  viven en un mapa y `ReleaseModelFromGpu` pone `texture = 0`), pero una copia futura de un `GlbModel` subido restaría
+  una referencia ajena.
+- `visualstudio/EntornVGI.vcxproj(.filters)`: se añadieron a mano solo las 3 entradas nuevas. Regenerarlo con
+  `tools/generate_vs_project.py` desde una build Release quita fuentes de depuración y añade entradas atrasadas ajenas a
+  este cambio, así que no se usó el generador.
 
 ## Qué debe comprobar una persona a ojo
 

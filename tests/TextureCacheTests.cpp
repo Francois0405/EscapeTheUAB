@@ -282,10 +282,11 @@ namespace
 		const auto cab = campos(linea);
 		auto col = [&](const char* n) { return static_cast<std::size_t>(std::find(cab.begin(), cab.end(), n) - cab.begin()); };
 		const std::size_t cPath = col("path"), cDup = col("dup_group"), cRun = col("runtime_loaded"),
-			cMain = col("in_main_scene"), cMip = col("gpu_rgba8_mip");
+			cMain = col("in_main_scene"), cMip = col("gpu_rgba8_mip"), cUsers = col("users_sample");
 		std::map<std::string, std::set<std::string>> csvGrupos;
 		std::map<std::string, std::string> runtime, mainScene;
 		std::map<std::string, std::uint64_t> mip;
+		std::map<std::string, std::string> usuarios;
 		while (std::getline(in, linea))
 		{
 			if (linea.empty()) continue;
@@ -295,6 +296,7 @@ namespace
 			runtime[f[cPath]] = f[cRun];
 			mainScene[f[cPath]] = f[cMain];
 			mip[f[cPath]] = std::strtoull(f[cMip].c_str(), nullptr, 10);
+			usuarios[f[cPath]] = f[cUsers];
 		}
 		std::set<std::set<std::string>> esperados, obtenidos;
 		for (const auto& [id, s] : csvGrupos) esperados.insert(s);
@@ -306,8 +308,21 @@ namespace
 			std::cerr << "  obtenidos=" << obtenidos.size() << " esperados=" << esperados.size() << '\n';
 
 		// 3) Cuantos objetos GL se evitan. Los duplicados solo se comparten si usan el mismo cargador:
-		//    las imagenes de GLB (#imageN) tienen otro cargador que los ficheros PNG/JPG.
-		auto cargador = [](const std::string& ruta) { return ruta.find('#') != std::string::npos ? 1 : 0; };
+		//    las imagenes de GLB (#imageN) tienen otro cargador que los ficheros PNG/JPG, y una textura pedida
+		//    por el JSON de escena (material) usa loadIMA_SOIL, distinto del cargador de OBJ/MTL. El cargador se
+		//    deduce de users_sample del inventario: "<modelo>.obj:<material>" = MTL (OBJ); otra cosa = material JSON.
+		auto cargador = [&](const std::string& ruta) {
+			if (ruta.find('#') != std::string::npos) return 1;
+			return usuarios[ruta].find(".obj:") != std::string::npos ? 0 : 2;
+		};
+		// Todos los ficheros confirmados en runtime (que no son de GLB) deben llegar por el cargador de OBJ/MTL.
+		std::size_t viaObj = 0, viaOtro = 0;
+		for (const auto& s : esperados)
+			for (const auto& ruta : s)
+				if (runtime[ruta] == "si" && ruta.find('#') == std::string::npos)
+					(cargador(ruta) == 0 ? viaObj : viaOtro)++;
+		std::cout << "Duplicados confirmados en runtime por cargador (no GLB): OBJ/MTL=" << viaObj << " otro=" << viaOtro << '\n';
+		comprobar(viaOtro == 0, "los duplicados confirmados llegan todos por el cargador de OBJ/MTL");
 		auto ahorro = [&](auto&& cargada) {
 			std::uint64_t evitados = 0, bytes = 0, objetos = 0;
 			for (const auto& s : esperados)
