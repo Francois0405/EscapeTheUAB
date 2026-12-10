@@ -1,5 +1,6 @@
 #include "QuestSceneRenderer.h"
 #include "QuestObjParsing.h"
+#include "QuestAstcTexture.h"
 #include "src/physics/PhysicsScene.h"
 #include "QuestHeadlampShadow.h"
 #include "src/rendering/FrustumCulling.h"
@@ -613,6 +614,8 @@ struct QuestSceneRenderer::Impl {
 		int width{}, height{}, channels{}, originalWidth{}, originalHeight{};
 		std::vector<stbi_uc> rgba;
 		double decodeMs{};
+		std::filesystem::path path;                          // original image, for the fallback after a failed ASTC upload
+		std::optional<astc::Sidecar> astc;                   // set when a valid <image>.ktx2 replaces the decode
 	};
 
 	static void HalveTexture(DecodedTexture& t)
@@ -633,12 +636,23 @@ struct QuestSceneRenderer::Impl {
 		t.rgba = std::move(half); t.width = nw; t.height = nh;
 	}
 
-	static DecodedTexture DecodeTexture(const std::filesystem::path& path)
+	static DecodedTexture DecodeTexture(const std::filesystem::path& path, bool srgb, bool allowAstc = true)
 	{
 		DecodedTexture out;
 		out.key = path.string();
 		out.name = path.filename().string();
+		out.path = path;
 		const auto start = PerfClock::now();
+		if (allowAstc) {
+			if (auto sidecar = astc::LoadSidecar(path, srgb, kMaxTextureSize)) {
+				const auto& level = sidecar->info.levels[sidecar->firstLevel];
+				out.width = static_cast<int>(level.width); out.height = static_cast<int>(level.height); out.channels = 4;
+				out.originalWidth = static_cast<int>(sidecar->info.width); out.originalHeight = static_cast<int>(sidecar->info.height);
+				out.astc = std::move(sidecar);
+				out.decodeMs = MsBetween(start, PerfClock::now());
+				return out;
+			}
+		}
 		stbi_uc* pixels = stbi_load(out.key.c_str(), &out.width, &out.height, &out.channels, STBI_rgb_alpha);
 		if (pixels) {
 			out.originalWidth = out.width; out.originalHeight = out.height;
@@ -654,6 +668,24 @@ struct QuestSceneRenderer::Impl {
 	GLuint UploadTexture(DecodedTexture&& decoded, bool srgb)
 	{
 		textureDecodeMs += decoded.decodeMs;
+		if (decoded.astc) {
+			const auto astcStart = PerfClock::now();
+			if (const GLuint astcName = astc::Upload(*decoded.astc)) {
+				glFinish();
+				const double astcMs = MsBetween(astcStart, PerfClock::now());
+				textureUploadMs += astcMs;
+				textureBytes += decoded.astc->gpuBytes;
+				__android_log_print(ANDROID_LOG_INFO, kTag, "Quest GLES texture ready: %s (%dx%d ASTC %ux%u%s, %.1f MB, load %.0f ms, upload %.0f ms)",
+					decoded.name.c_str(), decoded.width, decoded.height, decoded.astc->info.blockW, decoded.astc->info.blockH,
+					decoded.width != decoded.originalWidth ? " capped" : "", decoded.astc->gpuBytes / 1048576.0, decoded.decodeMs, astcMs);
+				textures.emplace(decoded.key, astcName);
+				return astcName;
+			}
+			__android_log_print(ANDROID_LOG_WARN, kTag, "Quest ASTC upload failed for %s; using the original image", decoded.name.c_str());
+			const std::string key = decoded.key;
+			decoded = DecodeTexture(decoded.path, srgb, false);
+			decoded.key = key;
+		}
 		if (decoded.rgba.empty()) {
 			__android_log_print(ANDROID_LOG_WARN, kTag, "Quest GLES texture decode failed: %s", decoded.name.c_str());
 			textures.emplace(decoded.key, 0);
@@ -697,7 +729,8 @@ struct QuestSceneRenderer::Impl {
 	{
 		const std::string key = path.string() + (srgb ? "#srgb" : "#linear");
 		if (auto found = textures.find(key); found != textures.end()) return found->second;
-		DecodedTexture decoded = DecodeTexture(path);
+		astc::DetectSupport();
+		DecodedTexture decoded = DecodeTexture(path, srgb);
 		decoded.key = key;
 		return UploadTexture(std::move(decoded), srgb);
 	}
@@ -712,6 +745,7 @@ struct QuestSceneRenderer::Impl {
 			if (textures.contains(key) || !seen.emplace(key, true).second) continue;
 			pending.push_back(path);
 		}
+		astc::DetectSupport();  // render thread: workers below only read the cached result
 		std::atomic<std::size_t> next{0};
 		std::mutex mutex;
 		std::condition_variable ready;
@@ -723,7 +757,7 @@ struct QuestSceneRenderer::Impl {
 				for (;;) {
 					const std::size_t i = next.fetch_add(1);
 					if (i >= pending.size()) break;
-					DecodedTexture decoded = DecodeTexture(pending[i]);
+					DecodedTexture decoded = DecodeTexture(pending[i], srgb);
 					decoded.key += srgb ? "#srgb" : "#linear";
 					std::lock_guard lock(mutex);
 					results[i] = std::move(decoded);

@@ -266,6 +266,11 @@ target_include_directories(QuestObjParsingTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(QuestObjParsingTests PRIVATE cxx_std_20)
 add_test(NAME QuestObjParsingTests COMMAND QuestObjParsingTests)
 
+add_executable(Ktx2ParserTests Ktx2ParserTests.cpp)
+target_include_directories(Ktx2ParserTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(Ktx2ParserTests PRIVATE cxx_std_20)
+add_test(NAME Ktx2ParserTests COMMAND Ktx2ParserTests)
+
 add_executable(ObjLoaderTests
 	ObjLoaderTests.cpp
 	${PROJECT_SOURCE_DIR}/src/scene/objLoader.cpp
