@@ -96,6 +96,11 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
                     raise ValueError(f"MTL map has no filename: {asset}")
                 pending.append(_safe_asset(root, asset.parent, filename))
 
+    # Rejilla de visibilidad horneada (generada por LightVisBake; opcional: sin ella Quest hornea en segundo plano).
+    for grid in sorted((root / "lightvis").glob("lightvis_*.bin")):
+        if grid.is_file():
+            seen.add(grid.resolve(strict=True))
+
     # Runtime audio and subtitles are loaded by path, not referenced from the scene JSON.
     for footstep in sorted((root / "audio").glob("paso_*.wav")):
         if footstep.is_file():
