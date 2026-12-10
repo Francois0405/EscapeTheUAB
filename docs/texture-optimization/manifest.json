@@ -14,7 +14,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "029085cba5105df5a88a1fae765555b9f49be0aacd8edad3c2787b5aea864919",
+   "decision_hash": "74e9a932454fee2a647ec1708ca64c471422afa9c47a7b12779dbbc353f7f8a9",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 443279,
@@ -36,7 +36,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "c9dc2909ebb2d976691097f27fe19d66672a65ee9141c7c935d43d2e2143267f",
+   "decision_hash": "4975abe15f79e625e5869a68eafc6cbff259807913423180bbd34ef76b6ea5d7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 366098,
@@ -58,7 +58,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "9ef3f02a335d7a83cf13f232f2bfbffd26ea067aea97fbdfe0a754654f36d81e",
+   "decision_hash": "7b25fe9289e1bdb35320f903d062932949688acb6f853d845e22200faf1aac6d",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 239830,
@@ -80,7 +80,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "1351c933218ba25d8b287ae9beef4fc3be37d6da01cc73a93f65e47b21cac70a",
+   "decision_hash": "4b541beafc6d9b654448a6a19c0eeddf955a787a221e158fafadc507a4c38acd",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 70654,
@@ -102,7 +102,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "c3e1ce9ae141cb6bfdc652e6a294f953e36065c83c04f9cd093063e8ae055555",
+   "decision_hash": "8063a087cbe3863c16d333d9b3a49ec58303657adfe5b13fc5d0b419d26be73b",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 3024,
@@ -124,7 +124,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "de0e8cba7e15946609ad3d13549f7952d0ee9c065d63c196811d5faee987d37c",
+   "decision_hash": "5b1574f2cc9b8c4d3b56657c8eccdefc75ece778db29f0b4b7cf80eae1e87b3a",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 3019,
@@ -146,7 +146,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "f81aa6ac402cbab88b6f4ecd7ccf3bd7dbcc2592f8927a1b32c48829428cb75e",
+   "decision_hash": "e14db6012cddee36bf1fd08f67a3580f8f2fb44c8b96141f70f26869d4727b79",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 76519,
@@ -168,7 +168,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "ea218608d57814c4efd0992673352f3a017873e5b41be58ecea0cf47199594b0",
+   "decision_hash": "b19241ba651d9e5f3297e689b916c00d46e117ecbe44f8374e56fbec09091f25",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 3080,
@@ -190,7 +190,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "07dd9e132b4c67023adfa0187f9e448d96ae4d7da9c7a2de33b2d8c45f60d514",
+   "decision_hash": "632094306478a5784fab6c8729a99d20aeb99cfb5384f33fa2ac3f044ee3579b",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 3003,
@@ -212,7 +212,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "73dd4eefe5b8e04655ceadfe5241ea55060f4af83ca8b26ae0924d4bcf934fa7",
+   "decision_hash": "8a0c7bd2f4cd0c0c189e47de0f0b2aac45d33ebc4fdb030ebf8b703e6a6afbb7",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 67127,
@@ -234,7 +234,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "e1d0aa5795857ea075c0c8137c4e2bbc83762cca375e5a49d480a4a6f9c939d1",
+   "decision_hash": "960ea0d11d78cf3377c2e837ae6eea069503d037137f2fc36958ac0fac79ee7d",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 3044,
@@ -256,7 +256,7 @@
   {
    "class": "imagen-embebida-GLB",
    "decision": "protected",
-   "decision_hash": "cddafee079ad62b29f3cf30896fc94a77629e34000d907771d634ac928772135",
+   "decision_hash": "397dd9a80e9201659f44e7cf208b29dba4dfafb3e3df32f6fe350f32a6307468",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 3017,
@@ -278,7 +278,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "d61cf38a0ebcc6b525625f5ac22e5e1a34f153f0633076b8ee9073849b9cf77c",
+   "decision_hash": "e0f1e2c32eacf3991284cec1f8904ae83d4f6c46c77be325e5ac538d434d5713",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121493,
@@ -300,7 +300,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "dbbb16617d1b38a795b0042ce6dfa0030e3cbe136d55a12bd3fbdf5566707cb1",
+   "decision_hash": "05d2dbbd182f8b858b3901cb888b54d5e1605ff8ebdc8614256150f7a6943bbe",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 124270,
@@ -322,7 +322,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "be503a2899fede82ff3904ce6842b5eb9707d2b176c3c305bfeb99b5c012cbde",
+   "decision_hash": "81812fe7d545e1ecd0bcda2737aaa70bcad7c6e6a3d6a00fefd057c4bf3bf1fe",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 212947,
@@ -344,7 +344,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "37e23a3d82c0cc0315e2282f35a7c8bebdedf56d41f3394ba872f4fed10abc28",
+   "decision_hash": "fe9e375b875de1124983b257930e50f30a103115e6e1d963eea44c8f6a54f2bc",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 129260,
@@ -366,7 +366,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "1844e7a907c2ad74778637fc636fb92a19b1ad3dca129b4f5d0682f3f38f7d2c",
+   "decision_hash": "4305bb3a5c296817e2d2b8becf4514b397b27734122a646aa84219645ddc7a89",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 44313,
@@ -388,7 +388,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "5a242578257c0ed9ef144d6528dd51da947de270e0464112a811c34bd54994ad",
+   "decision_hash": "55fda66db56c152d2425cd4d0007bd21a345bc3098c699373689f0aefbc292f4",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 24654,
@@ -410,7 +410,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "9008ac83ba2f713725cef19c5ba2839a5b70f1d0f36bf088f61f8ff05f9ddb49",
+   "decision_hash": "3eb48af6892e612f631a388a1e34bb2f597aabe7dee5c9ac575c1949c98ea784",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 37021,
@@ -432,7 +432,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "920d38525365ef91b4dbba1493031c3a32f7eb03d19bd78e27e07d3a1a524b34",
+   "decision_hash": "13b0ed369f7555e5cda321505ad33ba9f75e4c4dc862cc0af7f04795e069af4c",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 61610,
@@ -454,7 +454,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "5adb690bf1139e9265cbc93831d35d0480385fc9fdc8d0792687ff2c77ce8005",
+   "decision_hash": "205f8fe54def27f52d1812306d4e719ef883992547fb93f344cc4089d61d6403",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86208,
@@ -476,7 +476,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "2625257fe9a61a893df28a372f1b84e7b1c3d9a4e8bc2c7f479f9310f88eddd9",
+   "decision_hash": "c4baafcc9b2f59eadfe9fc439c502df535f71b7c046ca8d01a8c2657cab08bca",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 6168071,
@@ -498,7 +498,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "reduce",
-   "decision_hash": "d82dc66e27080ceeafa1c97ffd7e316b71884319962cd6944997326fcc44f9ae",
+   "decision_hash": "5c722c787f184410b9bc167bfd4b49ee4d721520378c962447e80b059197ac7d",
    "in_main_scene": true,
    "new_size": [
     2048,
@@ -523,7 +523,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "reduce",
-   "decision_hash": "4b759fd380effdffc2706c307132e3c8a408f7f6b97a0ddb4de156972dff71a2",
+   "decision_hash": "4d49e316c7ff51a877837b8fb7ef53ad2a662de4d4bc1b3f110fa5b389f364b8",
    "in_main_scene": false,
    "new_size": [
     2048,
@@ -548,7 +548,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "d9b618b800630cbca78abb80a9c4d182c0bf605c57ee3b642956c53b6c047ebc",
+   "decision_hash": "26fad4430455b5ccff1fca2ffc0b869341e8e2698420e4bc9c9978f3ad585c04",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 13965915,
@@ -570,7 +570,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "reduce",
-   "decision_hash": "94d42a9e132062855885852010f575a226d0d985a083b2f813d09f2cdbe532db",
+   "decision_hash": "326eccb50bb018758669cff816fce15c61199c764453150b9ffa83e9db72eb46",
    "in_main_scene": true,
    "new_size": [
     2048,
@@ -595,7 +595,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "df34a3101fdfa127e11f0d9be276c42b45bea950d7b3b7b4f627c06235b3f2a0",
+   "decision_hash": "df1bf18069445dde8955e62aa0af1edd396eb36f52ee4b76a52784cbe1968b65",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 118026,
@@ -617,7 +617,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "b8e77ef4f8b70d3ee2f697ea9bd38ad1064ab4d40590a14a1c4b5b42efd18363",
+   "decision_hash": "c7b62ed0cdd5ccbb85ee1259c0499dc421c27a537b019d45eb27d66abbb61029",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 126171,
@@ -639,7 +639,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "b8e77ef4f8b70d3ee2f697ea9bd38ad1064ab4d40590a14a1c4b5b42efd18363",
+   "decision_hash": "c7b62ed0cdd5ccbb85ee1259c0499dc421c27a537b019d45eb27d66abbb61029",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 126171,
@@ -661,7 +661,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "4f1de03f352cfe197e6353b985be242467ea750a704ab291eaedcb3afe59026a",
+   "decision_hash": "973d9c723f20788a96efffb50db2b9dfa4e6d7b796c44adcc9485855a0dee612",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111291,
@@ -683,7 +683,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "b79b7cef2778a7ef9a421be423085ab19a6672afaf38155d70107471f37cc420",
+   "decision_hash": "1b87c4a1d679a48bf76da697ae76e58e46f2fb934d138f8f6f52db484c856975",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 78180,
@@ -705,7 +705,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "6cd3d90bfecdec3e91a525e8a8299321c1c3d73270d02dfb4ab1e152107371c0",
+   "decision_hash": "aa63c09cfe9aba7e4fb1d40f9b0335bb7b2698b7f3daf4bdf5a165db5446e86b",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 129083,
@@ -727,7 +727,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -749,7 +749,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -771,7 +771,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -793,7 +793,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
+   "decision_hash": "cfcf3d9618643d5a85f663c07efbce12ffa6dbb63d6588360c1bc02c9cd5f6f7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -815,7 +815,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "b59b827ebcfd1dc9804a5307440beadce1b74452138c96914e227b62e4798726",
+   "decision_hash": "2836a75e2b21914a5ea6405b946fb3412f3e08c76dd728a05924738157fb9224",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 142236,
@@ -837,7 +837,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "6cd3d90bfecdec3e91a525e8a8299321c1c3d73270d02dfb4ab1e152107371c0",
+   "decision_hash": "aa63c09cfe9aba7e4fb1d40f9b0335bb7b2698b7f3daf4bdf5a165db5446e86b",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 129083,
@@ -859,7 +859,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "6cd3d90bfecdec3e91a525e8a8299321c1c3d73270d02dfb4ab1e152107371c0",
+   "decision_hash": "aa63c09cfe9aba7e4fb1d40f9b0335bb7b2698b7f3daf4bdf5a165db5446e86b",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 129083,
@@ -881,7 +881,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "7eeea277378fa95c0a37543211a61a19e5cb21fa865b29d8823ad0b1bfc98ce8",
+   "decision_hash": "d60be511f9ac84bdddef9e0b0815ae8a99e3222240686c7709367592a59d7a7d",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121396,
@@ -903,7 +903,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -925,7 +925,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -947,7 +947,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -969,7 +969,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -991,7 +991,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1013,7 +1013,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1035,7 +1035,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1057,7 +1057,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1079,7 +1079,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1101,7 +1101,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "36639003930c09c718f5e70cc7783fb2316e02aa3e7e1a4d07142265d9aee820",
+   "decision_hash": "45e5acfa78326dfa8c7b460f8d4df7903c675bc7ef8c32a248fec931abd83f6d",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 135010,
@@ -1123,7 +1123,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -1145,7 +1145,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -1167,7 +1167,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "4f1de03f352cfe197e6353b985be242467ea750a704ab291eaedcb3afe59026a",
+   "decision_hash": "973d9c723f20788a96efffb50db2b9dfa4e6d7b796c44adcc9485855a0dee612",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111291,
@@ -1189,7 +1189,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
+   "decision_hash": "a7bb5c3e08a8e220444582d82676a3c6794b3f7efd283472d0c59bdc4a6d52c1",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1211,7 +1211,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
+   "decision_hash": "a7bb5c3e08a8e220444582d82676a3c6794b3f7efd283472d0c59bdc4a6d52c1",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1233,7 +1233,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
+   "decision_hash": "a7bb5c3e08a8e220444582d82676a3c6794b3f7efd283472d0c59bdc4a6d52c1",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1255,7 +1255,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
+   "decision_hash": "a7bb5c3e08a8e220444582d82676a3c6794b3f7efd283472d0c59bdc4a6d52c1",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1277,7 +1277,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
+   "decision_hash": "a7bb5c3e08a8e220444582d82676a3c6794b3f7efd283472d0c59bdc4a6d52c1",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1299,7 +1299,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0fcc65f6512f093258d0bb4d03bb59c9f5f19532ce223c0be3a41302fed4ed1e",
+   "decision_hash": "1d53de926f147cdd986ca9c0b4c5455c8fd6ceff2e7a79d35eeca8b9f17bfdb7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 90389,
@@ -1321,7 +1321,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "4f1de03f352cfe197e6353b985be242467ea750a704ab291eaedcb3afe59026a",
+   "decision_hash": "973d9c723f20788a96efffb50db2b9dfa4e6d7b796c44adcc9485855a0dee612",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111291,
@@ -1343,7 +1343,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1365,7 +1365,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1387,7 +1387,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1409,7 +1409,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -1431,7 +1431,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -1453,7 +1453,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1475,7 +1475,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "53efdbac72e20bc1ed6832b16fabf9e11f90ee827c11a587ae42e2a7ad7a7c3c",
+   "decision_hash": "750e794561ae0d986dfa37cf316db38eb4c7e88ddec67ce054df2f47f44d5dd7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121396,
@@ -1497,7 +1497,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "53efdbac72e20bc1ed6832b16fabf9e11f90ee827c11a587ae42e2a7ad7a7c3c",
+   "decision_hash": "750e794561ae0d986dfa37cf316db38eb4c7e88ddec67ce054df2f47f44d5dd7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121396,
@@ -1519,7 +1519,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "9d05901464f7169909d738db2109cf67bf6adc2db1519495ee4d7f9349af9b89",
+   "decision_hash": "ac85fc51f883ded49ec9e4d9255a76838be97eb65ebb02d91535c52317f4ce99",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 115572,
@@ -1541,7 +1541,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "48a38f53721757dea3dd687eb99359cd70722d5370635bd8591be13414ec26b4",
+   "decision_hash": "192a6e5bbb888ae46d52f41d94b1104ef5347a30f8b25b7ccfb614dc3b5dd583",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 139631,
@@ -1563,7 +1563,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "53bb7c5d0473d93bd89aa368fb2bbb8b307d28e39d59023934ab96f5f8a5c67a",
+   "decision_hash": "cef04357f79b83bf7eba76e24c28be7e9fb36648bff3f0b17d6a538e225f7eaf",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 115572,
@@ -1585,7 +1585,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "9d05901464f7169909d738db2109cf67bf6adc2db1519495ee4d7f9349af9b89",
+   "decision_hash": "ac85fc51f883ded49ec9e4d9255a76838be97eb65ebb02d91535c52317f4ce99",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 115572,
@@ -1607,7 +1607,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "53bb7c5d0473d93bd89aa368fb2bbb8b307d28e39d59023934ab96f5f8a5c67a",
+   "decision_hash": "cef04357f79b83bf7eba76e24c28be7e9fb36648bff3f0b17d6a538e225f7eaf",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 115572,
@@ -1629,7 +1629,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "621f9782fad77c5e15a5f84883d75406186698111a09bbe2c35150123f5ccedd",
+   "decision_hash": "6cd4c48ddf6a2b8d324fdb3262809a31c39633278d0eb4577c68ab67661aba71",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 128711,
@@ -1651,7 +1651,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "621f9782fad77c5e15a5f84883d75406186698111a09bbe2c35150123f5ccedd",
+   "decision_hash": "6cd4c48ddf6a2b8d324fdb3262809a31c39633278d0eb4577c68ab67661aba71",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 128711,
@@ -1673,7 +1673,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "df34a3101fdfa127e11f0d9be276c42b45bea950d7b3b7b4f627c06235b3f2a0",
+   "decision_hash": "df1bf18069445dde8955e62aa0af1edd396eb36f52ee4b76a52784cbe1968b65",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 118026,
@@ -1695,7 +1695,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "1c98c8b563198d9dcd9b6f5f7a0238d936830ed42347a4cdf50a219a8750bf85",
+   "decision_hash": "d357dba922acff6d1635fb797a4cfd146be22f2e847995bbf14316b8513546d2",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 139631,
@@ -1717,7 +1717,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "53efdbac72e20bc1ed6832b16fabf9e11f90ee827c11a587ae42e2a7ad7a7c3c",
+   "decision_hash": "750e794561ae0d986dfa37cf316db38eb4c7e88ddec67ce054df2f47f44d5dd7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121396,
@@ -1739,7 +1739,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "53efdbac72e20bc1ed6832b16fabf9e11f90ee827c11a587ae42e2a7ad7a7c3c",
+   "decision_hash": "750e794561ae0d986dfa37cf316db38eb4c7e88ddec67ce054df2f47f44d5dd7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121396,
@@ -1761,7 +1761,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "9d466dea61edb369d91bcae3909f5e75ea680a64486a6b001dc8267d39c5e9a1",
+   "decision_hash": "866f7eea62edaa9212a4430eae0f06d0ee9aaffa620e0d68a3a74b4fcee9ac59",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 128300,
@@ -1783,7 +1783,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "604a2cd467b49970f54c24b527518e0a93ec49e635b60e495202f4c9dc889e7e",
+   "decision_hash": "4aa52a3bf2888591ca58a0639f5c70e4a84b7f6cd1fbde6b9c67b6e519abb9aa",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 131798,
@@ -1805,7 +1805,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "604a2cd467b49970f54c24b527518e0a93ec49e635b60e495202f4c9dc889e7e",
+   "decision_hash": "4aa52a3bf2888591ca58a0639f5c70e4a84b7f6cd1fbde6b9c67b6e519abb9aa",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 131798,
@@ -1827,7 +1827,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "c3a433526685f1e1769808d21cae236104f5789d1bc2390f4341fdcb0b4870fe",
+   "decision_hash": "84da0c81ceaf86e89222697ba7c25f5ad38e48997efe9a6fd9b05ea3d2a5b47a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107660,
@@ -1849,7 +1849,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "c3a433526685f1e1769808d21cae236104f5789d1bc2390f4341fdcb0b4870fe",
+   "decision_hash": "84da0c81ceaf86e89222697ba7c25f5ad38e48997efe9a6fd9b05ea3d2a5b47a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107660,
@@ -1871,7 +1871,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
+   "decision_hash": "cfcf3d9618643d5a85f663c07efbce12ffa6dbb63d6588360c1bc02c9cd5f6f7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1893,7 +1893,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
+   "decision_hash": "cfcf3d9618643d5a85f663c07efbce12ffa6dbb63d6588360c1bc02c9cd5f6f7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1915,7 +1915,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "ad48cd6df7623d5772c0f7453e939ca0597f3ca09f35ca2e5c33d5c902cc4048",
+   "decision_hash": "a76251ebb7e36b53a65c3ad75701cb55f2893f5f034035a1b33fc8f50b768531",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 66778,
@@ -1937,7 +1937,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
+   "decision_hash": "cfcf3d9618643d5a85f663c07efbce12ffa6dbb63d6588360c1bc02c9cd5f6f7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1959,7 +1959,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
+   "decision_hash": "cfcf3d9618643d5a85f663c07efbce12ffa6dbb63d6588360c1bc02c9cd5f6f7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1981,7 +1981,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
+   "decision_hash": "cfcf3d9618643d5a85f663c07efbce12ffa6dbb63d6588360c1bc02c9cd5f6f7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -2003,7 +2003,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
+   "decision_hash": "cfcf3d9618643d5a85f663c07efbce12ffa6dbb63d6588360c1bc02c9cd5f6f7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -2025,7 +2025,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
+   "decision_hash": "824c030c3dc173157b22fa54ac4d66ab88538246b339538c03d976e4b5acd842",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -2047,7 +2047,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
+   "decision_hash": "824c030c3dc173157b22fa54ac4d66ab88538246b339538c03d976e4b5acd842",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -2069,7 +2069,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
+   "decision_hash": "824c030c3dc173157b22fa54ac4d66ab88538246b339538c03d976e4b5acd842",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -2091,7 +2091,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
+   "decision_hash": "824c030c3dc173157b22fa54ac4d66ab88538246b339538c03d976e4b5acd842",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -2113,7 +2113,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
+   "decision_hash": "824c030c3dc173157b22fa54ac4d66ab88538246b339538c03d976e4b5acd842",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -2135,7 +2135,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "c3a433526685f1e1769808d21cae236104f5789d1bc2390f4341fdcb0b4870fe",
+   "decision_hash": "84da0c81ceaf86e89222697ba7c25f5ad38e48997efe9a6fd9b05ea3d2a5b47a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107660,
@@ -2157,7 +2157,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "621f9782fad77c5e15a5f84883d75406186698111a09bbe2c35150123f5ccedd",
+   "decision_hash": "6cd4c48ddf6a2b8d324fdb3262809a31c39633278d0eb4577c68ab67661aba71",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 128711,
@@ -2179,7 +2179,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "c4b41a8c9f0d343c9ebcee75bbcf551a2a4f00674bd6300acf68f6af654846af",
+   "decision_hash": "aa5e9de5479ef09b278c82df660d07c53e30bb4e5c47facb3f54c89694793f8f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 2792199,
@@ -2201,7 +2201,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2223,7 +2223,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 731,
@@ -2245,7 +2245,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
+   "decision_hash": "2f063d879fdab8a277ad1f537c051384e6309a4594c052b3feb692b49458a823",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2267,7 +2267,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 731,
@@ -2289,7 +2289,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2311,7 +2311,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2333,7 +2333,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 731,
@@ -2355,7 +2355,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 731,
@@ -2377,7 +2377,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2399,7 +2399,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2421,7 +2421,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2443,7 +2443,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2465,7 +2465,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 731,
@@ -2487,7 +2487,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 731,
@@ -2509,7 +2509,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 731,
@@ -2531,7 +2531,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "0d8df199e76302cf6b858ba047e68e722835fd29e6e403bef94da11d8c7efd58",
+   "decision_hash": "50c4c8b2e7d9b32e4a5fd29fa80494f50bcc84006392b811ec5907e2605fd9d0",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2553,7 +2553,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "decision_hash": "a59cb23fef0c9e5d31b320e5f907cbde5df8cf73ff75f1484a3a266fddca68ad",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 731,
@@ -2575,7 +2575,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
+   "decision_hash": "2f063d879fdab8a277ad1f537c051384e6309a4594c052b3feb692b49458a823",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2597,7 +2597,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
+   "decision_hash": "2f063d879fdab8a277ad1f537c051384e6309a4594c052b3feb692b49458a823",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2619,7 +2619,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
+   "decision_hash": "2f063d879fdab8a277ad1f537c051384e6309a4594c052b3feb692b49458a823",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2641,7 +2641,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
+   "decision_hash": "2f063d879fdab8a277ad1f537c051384e6309a4594c052b3feb692b49458a823",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2663,7 +2663,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
+   "decision_hash": "2f063d879fdab8a277ad1f537c051384e6309a4594c052b3feb692b49458a823",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2685,7 +2685,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
+   "decision_hash": "2f063d879fdab8a277ad1f537c051384e6309a4594c052b3feb692b49458a823",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2707,7 +2707,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
+   "decision_hash": "2f063d879fdab8a277ad1f537c051384e6309a4594c052b3feb692b49458a823",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2729,7 +2729,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "a6801cd7884ea16d38dd7cc92521aeeb1e77c4914fd60bd80ee6665ce9c96b7c",
+   "decision_hash": "da87317ad67ce9148898d3e067ef40c88be416283eef0b272909e2350ea4b48b",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 11813,
@@ -2751,7 +2751,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "94d07458796665b431bdd047d1151db8a2e9c38edcea2231fabe8c6ac52a1085",
+   "decision_hash": "5092bd0e7d306dc381502d323c1cb703170afde20bc607f8f7df8ab7f5cd511c",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 161794,
@@ -2773,7 +2773,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "75848e293ad50744f0d8e27a95b1145ca6dd41d3ea1b30a3eb6b0662cf79b758",
+   "decision_hash": "6adda2f05b1bc349ee02785360a5dc1fcd661cb58b425366d25d765a6db1c4df",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 965873,
@@ -2795,7 +2795,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "fc8ab4daa82347f3b85a862fe90024152c01a38f77fb8a42bc1636e02ff0d55b",
+   "decision_hash": "b8ea323b0f35d4209568042c6d65cb3bd1b02f74be41af21fa96d66562697de2",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 1150649,
@@ -2817,7 +2817,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "keep",
-   "decision_hash": "1c0355b887502e88a940919fd074bd4e1ce4a1218037a6818e6111ade04ff8b5",
+   "decision_hash": "b017cc22f5db7af4afb927a8f91766ef7a2a8040a480d3d09e36d6521eb26d2a",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 779284,
@@ -2839,7 +2839,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
+   "decision_hash": "2d07da0836d4bcb887209550a77001a41d26f54288c9ebb8e1062826171c896f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -2861,7 +2861,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
+   "decision_hash": "cfcf3d9618643d5a85f663c07efbce12ffa6dbb63d6588360c1bc02c9cd5f6f7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -2883,7 +2883,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "4f1de03f352cfe197e6353b985be242467ea750a704ab291eaedcb3afe59026a",
+   "decision_hash": "973d9c723f20788a96efffb50db2b9dfa4e6d7b796c44adcc9485855a0dee612",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111291,
@@ -2905,7 +2905,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "c3a433526685f1e1769808d21cae236104f5789d1bc2390f4341fdcb0b4870fe",
+   "decision_hash": "84da0c81ceaf86e89222697ba7c25f5ad38e48997efe9a6fd9b05ea3d2a5b47a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107660,
@@ -2927,7 +2927,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -2949,7 +2949,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "ad48cd6df7623d5772c0f7453e939ca0597f3ca09f35ca2e5c33d5c902cc4048",
+   "decision_hash": "a76251ebb7e36b53a65c3ad75701cb55f2893f5f034035a1b33fc8f50b768531",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 66778,
@@ -2971,7 +2971,7 @@
   {
    "class": "escape_pack-albedo",
    "decision": "skipped",
-   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
+   "decision_hash": "c18ee71a935efa002e6a805e636b2d7da29acca73ce1d5402421c7b13a255717",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -2993,7 +2993,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "protected",
-   "decision_hash": "45b0adc1ad6a079eed9523564c330efb451dbee8a12546863a07207736f27bb1",
+   "decision_hash": "6ddeb39582fe1e4986a15ee0010f9fd647d2b923506e97bcb5280c7f82426b7e",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 26258,
@@ -3015,7 +3015,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "protected",
-   "decision_hash": "c2e7643c825868f5c754544993df235e201d2ff6dd2f97cf2d670c9bf1d09be0",
+   "decision_hash": "a31b8a603db8ab12e63d0cce6d6d981de836180d796015d1dd930b74fd705ea9",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 177924,
@@ -3037,7 +3037,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "85e4bc9f4e804cd92d2b4405c549bac78177350833fef66bcb568cae6f9a7e35",
+   "decision_hash": "7215bc7cd5b0692032738571c58cce22c8ab204aeca5e8c18ed1416f2afc9472",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 2846,
@@ -3059,7 +3059,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "ed32cc633ae8949f0753555ccbd6bdb56e57ccd547363bd686341e1515e01e7c",
+   "decision_hash": "281bff3edc161386e6398eeae2af8226d9672235f0f82404926a9f9d374f5df7",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 22039,
@@ -3081,7 +3081,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "621799aefdeac4464a72ebcccadca4d79ad0dd70adac3d53c6a6c0198326862b",
+   "decision_hash": "eaa48f7bd6529d247d498dd8079a2aee5dd02fa6e51d5d1ddee7a959caf6bbea",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 10923,
@@ -3103,7 +3103,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "278805bc3c3117d11429af9480cc9d11ff08a300d87db3188327748474a91be5",
+   "decision_hash": "3e1c9aeabbd1fb32b7a81ce4ac45de9a8467ad37895e70af2d1e0bde528a3676",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 45434,
@@ -3125,7 +3125,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "3d67f3cb659837e02070b4ad7d19646a72e562e2fbe21c84d091fc351d8df3a9",
+   "decision_hash": "5bac02ffc47a14b30d931dca3feb39f65a325a70c737b2686cef721509235afd",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 22738,
@@ -3147,7 +3147,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "3ed85b754845d7901684fedc50f34d150144a34b884fd3e95cf384f7392c09c7",
+   "decision_hash": "95d2f1d2fbd9e20b010610bb1b5c13fbc94392ad994072e56a3a052af032e889",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 120947,
@@ -3169,7 +3169,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "321ddead9678a00e204f2e4a2733867d7c067497b3a8756c07442b4ba216a22d",
+   "decision_hash": "b5fd359eace11e8a1b889f270264302e31cd0885992b06b00f7f4ee8c28f8996",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 130286,
@@ -3191,7 +3191,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "5e745fc2472112689b74095dcf22e03292dbda0d3876019c7d7ef82523ccebda",
+   "decision_hash": "b512f56c8d975021100b913eadf16dca87952efbc9bddc27295761b3b328b2da",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 213022,
@@ -3213,7 +3213,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "87f8371dfd6a9cd692027a1e369d4b3860752804d8be31395d9759147e786370",
+   "decision_hash": "c8aba6457a50bedc1602eda407a7a78a68295455846c1e5f05a05359823f0479",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 160913,
@@ -3235,7 +3235,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "aa281200d6c31eb098e3da5dab123e11d83795a8bc0329e3c47e9f1a9e32b42d",
+   "decision_hash": "cec52a6c25be6faf680e8ea808e79d0db2ba27dc863a9485340d0dc0568b81fe",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 81479,
@@ -3257,7 +3257,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "fe7ec0873ebd46cfcb3eb598e0fbc65185b6f7a561cae913449a16f29d499e88",
+   "decision_hash": "c6cbe043415255a5c579cccbca964507ea3878af25eeea9c510dcc6c1cf272a8",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 22101,
@@ -3279,7 +3279,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "4c997017824d340183789e992d4e780811dd1214def8d002d69aab5e5bbd23e6",
+   "decision_hash": "e9e9e55c7e9b01d66e1feea3e71a87d5e48ff15b897e99e9aa86ab3079fc9c40",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 34448,
@@ -3301,7 +3301,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "32e3a98916d0b11ca53aed743cfded47a8ea9d77273263645112ba2637ddc095",
+   "decision_hash": "a4a69b8e5eda510907c10e5de2a4dbcb0575777a9fa542ffaae36c04941dff53",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 16401,
@@ -3323,7 +3323,7 @@
   {
    "class": "rostro-hirity",
    "decision": "protected",
-   "decision_hash": "94318e3386e8d1d18c9b68080935783a1bdb7ff0d8507bde58db6a0d710456c6",
+   "decision_hash": "5cb8116bc354ef87e2bf4a3c50fb8771e6b6dd2b1a60f33a60088a7e61531496",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 50473,
@@ -3345,7 +3345,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "e29bda99b67add6e8500075ac65198c468003b6bbd01ab5e054db8a6322e228f",
+   "decision_hash": "51eba7be3167c49577565ffa0dcb52b4d5664afd8682cb2ea5cc0c70db948d34",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 1611611,
@@ -3367,7 +3367,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "75f6d2bae358446c5140f1f8bb669bcdcec0fc36240d919c3e5d956064d563b4",
+   "decision_hash": "4ba8f8d21b0719304b0df8cbca95d4f3e02bd4e9d9a3705c1bfa04560902ba16",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 5099119,
@@ -3389,7 +3389,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "ccb3d6c52cea4a3787e5d84c08831e6852daebb4c9f0fce40a64660f5b78065c",
+   "decision_hash": "a4fea06d0beb2eadfbaac3023e8a5cb2895bed2f3b4f13752368d6377dbc5794",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 3385248,
@@ -3411,7 +3411,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "b85ad9d8308e193de0d47e317b0cbe67da65e3ff3743bf72d9ec84fa379095c3",
+   "decision_hash": "29fba0f5e3d1cf8e2bf9897d45785c846825df9d1b8c1604bc446a378932810b",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 455360,
@@ -3433,7 +3433,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "458cdc86087aea57768940ae2645f39021f75713d320b1f6e1fe8b8f50ef9b12",
+   "decision_hash": "f76cf7af40975ff9e472db700f28904656cad28d1bd522fbaba127d2aee7cfa2",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 577314,
@@ -3455,7 +3455,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "b8a905371b4623640b288495b1c75631bf3c617277bcb3ae9c825ce71f8519ed",
+   "decision_hash": "9e094e21496e0d7dcdcb0675cde287cdcea7e65835702ab36b061e39d54f1a16",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 599699,
@@ -3477,7 +3477,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "0c70f1debb72b41b8129da14298d01f8d07fd0d47fb9ffacded926567c16a2a7",
+   "decision_hash": "77ea4046006971770291050855c8c627b64e468d2e109d50e4bf1754b3d940e8",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 537850,
@@ -3499,7 +3499,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "fb725f7e89841ee08c2255781477112d163f02763b0c13363d82849779e5b719",
+   "decision_hash": "1a289728bddefa1474f7cee5732fe468ffb5a3298c64d4101c317b1db52a8f2e",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 5233,
@@ -3521,7 +3521,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "9fa2f0b4d7e8c7f05dc59b99e06fe13587f0a419427a0cff2af100cc5211db25",
+   "decision_hash": "d5fcfa3abdd982f5c3e490b154bd66eed29c3efb37f7b50ab75e149014be26aa",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 15192,
@@ -3543,7 +3543,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "72d5e86aee8377284dda5b2e9a479dc364b3535e3dd9256a6e5c5dd125d4f89b",
+   "decision_hash": "d0d7384b56538ea5578cdc704643eda810fc22be1953eb70f2a1ea1d6c5c3e6f",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 10983,
@@ -3565,7 +3565,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "931e2af0f4704db0043bfeeca02383da10459b7ff22124d1d423bf74152579f9",
+   "decision_hash": "7b3123f550865b2da8a88fbb3a74afb462459f157c9e84ab1dc363279228afb6",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 11297,
@@ -3587,7 +3587,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "158034411acd407e29c09ca1a55b4e648f531a1f1d64daabfa2ac3d39218f5ff",
+   "decision_hash": "cc179d141ddb8f725bd0322fe9f726ddad91332dedee56f3ada3c3f60bba5469",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 19459,
@@ -3609,7 +3609,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "e4518a650bd9e9fbc6702894c39c98ea6de96e322f4d34bd6947d52fc705bc62",
+   "decision_hash": "3b7d7475f210fd5d28c3da22e3af644ac0965028db9ccb37c368bc2cf8abd802",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 19731,
@@ -3631,7 +3631,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "c9ea63f13af6fe761781c2e193dc0757ac81eac2f1210bf09948a46a07f7ae02",
+   "decision_hash": "f44dd6421766c2f79b4a1a89615af971ebc6cf5c7e24448f5a20af945631f625",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 18181,
@@ -3653,7 +3653,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "a74a17f808efa3d8614db424e4b21fe5e3402bbddb881fb6a5ae900012d70fb1",
+   "decision_hash": "94d84cd9615c740e1e56f12d64f3a3b4075348564e16d4ab27c6af0e8788fbb5",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 18300,
@@ -3675,7 +3675,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "b9fcf1cdffe1676a72c7f521be3346b636840967b2491bc3aeef390e2d35ed95",
+   "decision_hash": "3c0ba1d6d604577c18cb9be07f99050782820824f7edbbeaa21ffc267b4f5122",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 11403,
@@ -3697,7 +3697,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "0c6597d44a61db0f5306ab0d490d183584b43702be69bc01eaa2115fe597318b",
+   "decision_hash": "2676a5af19c5005eb5d9673f683ad8042f31571469553e7ce0af0750a575ef4e",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 7904,
@@ -3719,7 +3719,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "ee9489b8fc2b3e9c2bbb799d0e948f49a094ab0fa2acbad9deb0611901f5a264",
+   "decision_hash": "90ce7d9d45bf7d97798099719437afc287a15dba5e72ef0b92e2d5bb9d03ed83",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 12498,
@@ -3741,7 +3741,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "ce913b28bfb25aad67b2a91f6987b5dbfe2910fae323b413a356b385e0b1a43e",
+   "decision_hash": "0fed7d47cfc24fc21a51c64ee762a06dd86470cd0cb4f5492616d23ba9d24d29",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 7408,
@@ -3763,7 +3763,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "a7459a11d40c77d1e44d5d84ad8edcbe1f8cef137601798373a55d49601b4f08",
+   "decision_hash": "7b469324dfbe779a94c026a1b3b6afa6ca6c8a0016a577d57080ae8fde44653a",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 16201,
@@ -3785,7 +3785,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "3ab0b9a462a16e03d3b6193eb68f4a4f7c1ed4a983b56c1c19150f07db1ae44b",
+   "decision_hash": "0d97e47de09690ecd2cd5da7a0a06296dea15175cae9c98931723fc08a072e21",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 5418,
@@ -3807,7 +3807,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "94b36b5dbd8de0952284aca344528b28b0381741ada6325a0d142196b853cb63",
+   "decision_hash": "bcf83fb3957e7e3ca21718063354cbe27dbcf9a81bd640c26e2d407530dc2787",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 5356,
@@ -3829,7 +3829,7 @@
   {
    "class": "foto-pista-puzzle",
    "decision": "protected",
-   "decision_hash": "29f96cd360fbbf8b6e351c7e7f495a22fa3f7e8feca8be0aa85c95c2e20c05eb",
+   "decision_hash": "dabb48498acfbe99fcf91cc04861ab2cfec0e1a6225a08a71fdc2aa0c71222bf",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 9432,
@@ -3851,7 +3851,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "dc02650aad33d6785cf5f533c0d61316511a03b91cb63881f08325dad3883e2d",
+   "decision_hash": "a1541f757f00c5db28ed174a24faadf86b3e1d3b642eae412e2196fa76d2cd5a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 90683,
@@ -3873,7 +3873,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "protected",
-   "decision_hash": "5702078b9a5baf5822743ff8a28e26ad52a711bec0fe30d5a5029051979f8017",
+   "decision_hash": "0ec52dd8d37f70145a9a977efdd402c7c00580ddcb9f9bb4939bc8072297694e",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 208233,
@@ -3895,7 +3895,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "4cc67d0af9dc686bded9991f5d520a3558151ee106e36a17a95e1fd4a7e4d60d",
+   "decision_hash": "c51545c6513894337760c901e45d59871686291fc6036230fbbf247d7a175801",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 2143012,
@@ -3917,7 +3917,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "9e53e780a2fa88bd6fbd0139aefa20e512769a854fd046e9a77cb183b527904f",
+   "decision_hash": "49cd29dc8b2059a576542dd42b4180eb3a2e081496bcef9367b3e0f8d1af9ef1",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 2522714,
@@ -3939,7 +3939,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "fb1c65d400b5bb766b99da711ef2e8828a90185b224022f16c8ccc87bea4549d",
+   "decision_hash": "47f44233e70d6720c85c9ae44ac70ff986e1f45a832786fc86b3ee5661892f92",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 442938,
@@ -3961,7 +3961,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "protected",
-   "decision_hash": "82af73bb615855ff6563a085e61af4916e67ea40556723b6e9ab840a99ba1498",
+   "decision_hash": "89fcfb4726223e3414da724959a7a9db5e829351a5da1f1d4ae8853bb6b01fc6",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 92603,
@@ -3983,7 +3983,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "cecb5fd034048dd81d893021390fac4578a9f2f952464f294e027b9955a2d9ff",
+   "decision_hash": "726c48c6bea99e8502d678d24da373d9d9549032c5b5ec972c30fbd440fa936a",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 332,
@@ -4005,7 +4005,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "902ee1feaf425c7a6f0688d9ee7c156a3ab13af213c2ff8daf084257deed746c",
+   "decision_hash": "18a6049faf5614efe6394280f8040a84de674a262463d031b22557e0acda4334",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 589,
@@ -4027,7 +4027,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "protected",
-   "decision_hash": "fbb4b7f6416360bc38c7e3edabf661f67c3507bfde2ff7f509e797dbda3e4d07",
+   "decision_hash": "73240b068fa80be4b4d53cfb62380a187b8eb40d200bbcb96885b35e0a27eff5",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 589,
@@ -4049,7 +4049,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "902ee1feaf425c7a6f0688d9ee7c156a3ab13af213c2ff8daf084257deed746c",
+   "decision_hash": "18a6049faf5614efe6394280f8040a84de674a262463d031b22557e0acda4334",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 589,
@@ -4071,7 +4071,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "85c47abc54b0d6f2e9c039fa8abd97ac05d58eb98a5e5fcf9a6eeb58babacbdd",
+   "decision_hash": "2d24655bc1843a477169527d2cc35b985eeca3aceb9dd6142a387a7ee89fe575",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 750,
@@ -4093,7 +4093,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "b6181d8dfdd81e18617703080c1f1d2e3428a35842c10206235d2e7198a301aa",
+   "decision_hash": "4ac2cb0d82032a800d39218379ce6b022532feb47ca65078efb3d7ac26c759ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 1060689,
@@ -4115,7 +4115,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "202bd5a660c5da0450b2bce2de84656b488af1586d8a943c6eee2f3cf6349461",
+   "decision_hash": "63cc163706bf9fdce8279d69d82d844eb31a5b2b8efa4b27fbdbf354ef56da56",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 137812,
@@ -4137,7 +4137,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "b6181d8dfdd81e18617703080c1f1d2e3428a35842c10206235d2e7198a301aa",
+   "decision_hash": "4ac2cb0d82032a800d39218379ce6b022532feb47ca65078efb3d7ac26c759ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 1060689,
@@ -4159,7 +4159,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "1f185c8cfc79e1bc0e8429a5db3856076c378aa9e8b39f366a521d582f0ea8a9",
+   "decision_hash": "a0beddec166fa647b283042ea52ac13f079804d5b09df5732442e15b28314567",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 1117954,
@@ -4181,7 +4181,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "17f1e2783ae3655b8f73b4b92754e81e3e961fc3615dc89c7dfdac821c73da61",
+   "decision_hash": "c21c628e1684fbf0f4080c00eefcc6f3e460bbce64be80e20d3c8ab72237ebfc",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 135342,
@@ -4203,7 +4203,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "1f185c8cfc79e1bc0e8429a5db3856076c378aa9e8b39f366a521d582f0ea8a9",
+   "decision_hash": "a0beddec166fa647b283042ea52ac13f079804d5b09df5732442e15b28314567",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 1117954,
@@ -4225,7 +4225,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "17f1e2783ae3655b8f73b4b92754e81e3e961fc3615dc89c7dfdac821c73da61",
+   "decision_hash": "c21c628e1684fbf0f4080c00eefcc6f3e460bbce64be80e20d3c8ab72237ebfc",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 135342,
@@ -4247,7 +4247,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "e274751fb2ee6ccf8f4b681f096397f7ff6c3d97d025b09f407d3c5621f6362c",
+   "decision_hash": "194859ecbf8cbbcf9ae7ef0df8da2b8e5cab2d8c582778e1a513bb76f4f1d006",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 238990,
@@ -4269,7 +4269,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "74f9645cddae20bc3c9c0a103c220f40dc0f0028d854fcb4c654eaac9d38bde7",
+   "decision_hash": "52675b8b97734a2a5dd2e5ccd8269d3e6e3a04ad8c6915f97062d43b95910179",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 26418,
@@ -4291,7 +4291,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "ea42444137d22d67cc67dd68525f1fe7eaee2efb92045da209891d2dd00a4dcd",
+   "decision_hash": "0d0dfa16f67d843cbadbfcef638eb61bf5fd6ee04b058ebf4b2cf2e369ea3019",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 147071,
@@ -4313,7 +4313,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "protected",
-   "decision_hash": "2e125978753848ce72bbfbcb7a8cc80c50817fa617a08ff49975b313bc6cc0de",
+   "decision_hash": "655abc80102bd95dd6dea8f972fd5c52e239f9779d88cd565f5d55f3738108af",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 271788,
@@ -4335,7 +4335,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "a40b5ebd19c65b507b6593e56a4778430cbacba109759720dedbd35f80cae4e1",
+   "decision_hash": "c5ef0bad3bdc64ac42eada10b59f531768ab74997c5c258d7a4ad6e79264d27e",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 40056,
@@ -4357,7 +4357,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "e8e324bb63df3e45ff3e21877f706b194b0113fc8d3871a2946a1fd02fa1103c",
+   "decision_hash": "55ce96a78d73d8ea79c9647a8bcd21bef4c95abf99885af8dd507d2c6f0480c2",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 2103430,
@@ -4379,7 +4379,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "c3a825a185446a889077f41538a39f408885f201ebbe694f30b08e4b97ca69d6",
+   "decision_hash": "48617e82583bab8491feaa48362df56a005fb62aa5928e58cfab83f307a43e00",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 47260,
@@ -4401,7 +4401,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "26b505c7e58963a0208177decc0b95abdf830726f4619220044af8988907d958",
+   "decision_hash": "38d892601d614705315e321c353e73447286ef3f8e508c9f7ae570d70f545c3c",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 5073083,
@@ -4423,7 +4423,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "4e7ca7d0437360032bf3671efc355aaac855173329af5eacfd129e9162deb135",
+   "decision_hash": "5db00f46b961d2855423d51d0b6f033fd69d0bddd8bb1df92dab24aad679f151",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 12332,
@@ -4445,7 +4445,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "7e4e0ea407ebae3608153d14a2199bab182a0e8d0967a43023b766aca1b8cc82",
+   "decision_hash": "a91a0352dc7a84975f727e9319721e9a985d55d976e2103e9aff32aabd7df1c0",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 4622965,
@@ -4467,7 +4467,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "2f45eb673b5af3a9a02dc2dd127559e79d8fc3a5c8f7159d897c8ab5c32c2cb8",
+   "decision_hash": "438e632f15e3b00510b11b08d0ebc3364dba7d9b134584620c79c64265f04048",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 444184,
@@ -4489,7 +4489,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "4862b4ddb137a56223405477a5dc0a5c0a131472a61b4a99a2d5449d367e9614",
+   "decision_hash": "5c8ffcf20d97950a589c0762d3b150e292d53d79fe1c444ae31951fb83e8ebff",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 2544035,
@@ -4511,7 +4511,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
+   "decision_hash": "d3a6bf56b027fafa2b2f60d8a0b6e6cda4ba6a1e26e6515d2e9251e8d7a00673",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 915,
@@ -4533,7 +4533,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
+   "decision_hash": "d3a6bf56b027fafa2b2f60d8a0b6e6cda4ba6a1e26e6515d2e9251e8d7a00673",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 915,
@@ -4555,7 +4555,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
+   "decision_hash": "d3a6bf56b027fafa2b2f60d8a0b6e6cda4ba6a1e26e6515d2e9251e8d7a00673",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 915,
@@ -4577,7 +4577,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
+   "decision_hash": "d3a6bf56b027fafa2b2f60d8a0b6e6cda4ba6a1e26e6515d2e9251e8d7a00673",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 915,
@@ -4599,7 +4599,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
+   "decision_hash": "d3a6bf56b027fafa2b2f60d8a0b6e6cda4ba6a1e26e6515d2e9251e8d7a00673",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 915,
@@ -4621,7 +4621,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
+   "decision_hash": "d3a6bf56b027fafa2b2f60d8a0b6e6cda4ba6a1e26e6515d2e9251e8d7a00673",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 915,
@@ -4643,7 +4643,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
+   "decision_hash": "d3a6bf56b027fafa2b2f60d8a0b6e6cda4ba6a1e26e6515d2e9251e8d7a00673",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 915,
@@ -4665,7 +4665,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "6b57fc076f6738ab313e7986b7a1f8a35270844f86da917ca17d99d11ccb5198",
+   "decision_hash": "0b2a25a16352aae83493f9b5e285393e1016e17907d807dace67ad7c249a3288",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 1144929,
@@ -4687,7 +4687,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "skipped",
-   "decision_hash": "e5f125c9c2ed3f59275157ccb33270fa35519084460370ba51f0ad059af1b1d2",
+   "decision_hash": "bcbdff45784a0796803abd350f63f5e33cb6a967197cb184fd348ae36197f1a8",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 175196,
@@ -4709,7 +4709,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "protected",
-   "decision_hash": "c19c953e905a4ff0a9e3f8699094346a9b3b1efbd661ec1dfd29dd36d426aa42",
+   "decision_hash": "d66255c8e0a8c356b4d18199820842c83161c54c5870e6780f0e2bc449a77e41",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 59210,
@@ -4731,7 +4731,7 @@
   {
    "class": "otra-sin-clasificar",
    "decision": "protected",
-   "decision_hash": "c974f3e10f5fba877221f80fc4973498b0ffa023f333315467a0238582e59e65",
+   "decision_hash": "4ab456d10fe75bb56103b28076ad895ce2ed030f370ce1d802d6ae47fcbb72d3",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 51870,
@@ -4753,7 +4753,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "823446fed9f4516837fd8b4c144019abbfd04904040c5813ff05c4be31488738",
+   "decision_hash": "b294d627da9ba7df9229f066f9b69fd72ba47b7b25dcf550fb3d7c6fc1d29766",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 4046,
@@ -4775,7 +4775,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "b153ddf1332a48020bb0d2a9cd24b9677569cc8fb90a3e920a4c4a74f4c26454",
+   "decision_hash": "d20092fdb79da12c59b8c851aad9324f0414f110a8ca6cf4d685626074d5d419",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 656580,
@@ -4797,7 +4797,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "1f0f0fc023bf8416725ba0e586b7eacd447ebd046b2553441f9bb49cd001f516",
+   "decision_hash": "4d0cbb5a0a01f573434afbb4c0baed828d8d46ad1247ca732484c06e24b2c069",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 4062,
@@ -4819,7 +4819,7 @@
   {
    "class": "posible-texto-rotulo-foto",
    "decision": "protected",
-   "decision_hash": "13bb5158ad976642185debe41a0b16275e559623e94154976955255f9cb357f4",
+   "decision_hash": "c8d70be2d52242a1dd3ab7cb2e58fac1bb86e1f04738c95be60d32749b8683b0",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 1565068,
@@ -4841,7 +4841,7 @@
   {
    "class": "ui-menu",
    "decision": "protected",
-   "decision_hash": "f812149c7a6abd9f562837065ee27f3ba36d55f39fa1770687e4aaf8d160ed02",
+   "decision_hash": "b8d466775dd9a57393ad51b343a8be26a1d15d46512ec2f076f29cb90fd4e1ce",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 137387,
@@ -4863,7 +4863,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "keep",
-   "decision_hash": "cb499ee4a68dc23a97566c65b8d35507eed4a4ccf428deb54dba551888b43f0f",
+   "decision_hash": "60458ed01316226b058e8108dd0b7b1e8cc74b3ed46a3dd3e49a346997e9606e",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 722173,
@@ -4885,7 +4885,7 @@
   {
    "class": "material-pbr-normal",
    "decision": "keep",
-   "decision_hash": "906a74bccc7c45b1b81e9e3ccf2d3b925fe1ed8bd7f32913947a16c285d3c155",
+   "decision_hash": "1a51f65254e788ad2cec19526e9f462c9fbd2cda55c405190b8f784794a87d01",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 1068884,
@@ -4907,7 +4907,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "reduce",
-   "decision_hash": "e16c8804dcf6a5a846a7a50aa432107a0529dd213076b5963f3283dca29abceb",
+   "decision_hash": "0eead4f48d53a69a86b21d3cf6d60b83efb5f2f1c24e5309e3f95e4955f678c2",
    "in_main_scene": true,
    "new_size": [
     512,
@@ -4932,7 +4932,7 @@
   {
    "class": "material-pbr-normal",
    "decision": "reduce",
-   "decision_hash": "7b748809c61e7e430e8deb94465d3e9e80b343da26878662612a15edaf0f626a",
+   "decision_hash": "2cc561b863949988658890d296c304d53f71ec79970c000823d08a6ccc530868",
    "in_main_scene": true,
    "new_size": [
     512,
@@ -4957,7 +4957,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "88d2c53e8850b5eece0eaa229eb72aef754600493e845ed59e95645e5aea0c0c",
+   "decision_hash": "0528e9763a09a26fd2c3cbc8c04ee661aa8f5813a5f1de7238aface6f1f89eda",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 239830,
@@ -4979,7 +4979,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "717c381afaf30b32ee8fd96bc909c253ebf6a570dcf8e40fa3a96144a3e510a5",
+   "decision_hash": "5fb6af8a1b12004fbd3e8649e544df1f009f01d7233462e92d7bca751ab108ba",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 354233,
@@ -5001,7 +5001,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "4adb2f5597a046a0fae5694c02620ebf767726a61481019f62620995502a2f58",
+   "decision_hash": "12f4c081f3fc733dee4752e1bcebcd99ed3c6c9d6c182be54ea5f8f7a2622a1a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 366098,
@@ -5023,7 +5023,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "ede60499377689ed66c76c111d2448aa2b73d9390fd27198ef0c1a30e8af088b",
+   "decision_hash": "7da8cfbe9a33445df19ca8d5436c1546c0fd31c0211f282b7e8a0fbd75cfd997",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 330001,
@@ -5045,7 +5045,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "70bb5a4aba3c4cbd36ff18b5fdd7044c0a9cf1ce3c76b72a8b7c876857921802",
+   "decision_hash": "fab91c2f9826d8bfb9feb6b37af0d7048409b2f7d179f26331255e41900700f5",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 20552,
@@ -5067,7 +5067,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "59e4a1ae75218b6004cb747a88b3799e262d70c79ff9d22748187da0dbac6c0e",
+   "decision_hash": "bbb16dc072dca38d1fd94f1f8adb6224b285164bf56943518cef1b5d2c839e3f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 492392,
@@ -5089,7 +5089,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "80686571eb7e1164c2f167b05a174eb5386d54ba778b14a97cbe67618664de47",
+   "decision_hash": "f3cf57e79f25e1b6d31d52dd58448e5792b62db112e4435e85abe3b74c177925",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 442057,
@@ -5111,7 +5111,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "keep",
-   "decision_hash": "8f47194b26bb22b82cbf3e70d715eebc742605a050db753d6594bdb973fa476f",
+   "decision_hash": "b4d3e2915dafba7dc3d318c1072911ad741f5859213004d1d4741fd38b559a74",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 22705,
@@ -5133,7 +5133,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "keep",
-   "decision_hash": "2947570e4a34a379a59e4aae5ceb0bfb35fee4c1373705592232a3a882ee47a7",
+   "decision_hash": "340af170742d853aa5e65e50d9d3dffc699a6758ababc5d2504c92af5f293339",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 153738,
@@ -5155,7 +5155,7 @@
   {
    "class": "material-pbr-normal",
    "decision": "keep",
-   "decision_hash": "b5605ac3a089ea1d10b2f6188a0c83b3cd22dae02701e8de2f7f084c28546590",
+   "decision_hash": "130496f66584b19e21bd009cbca171b43efae3311bd7413768dba1e725b73732",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 1847149,
@@ -5177,7 +5177,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "d30f067b9098d3ea2c0983f164a4c213743289c8b8ba6247f029872a6face6f9",
+   "decision_hash": "2ede780b50d10ff66fd13fcf5fc3a6762fa520beb6c7fb8e49040c5918a20c14",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 1679808,
@@ -5199,7 +5199,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "c9bbd1b7ba0da227344945fb1216da46c5303382ca5d690e3d4978f0bbcf14e5",
+   "decision_hash": "52e1322cc669d1d97ce86542df801fec7d7340eba6aa17b1e8f24fa49e5d7bb9",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 2037325,
@@ -5221,7 +5221,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "5c23edcd996f90696be444e565b893d934d546571119cd370963e4f639290bb8",
+   "decision_hash": "73c1cf4f887e19300cc8a55f316da34592b2dca97b1f52d7dc2373cc2d58490d",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 882059,
@@ -5243,7 +5243,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "5cafc7cbb30f5e8885bf4a34ebf594e491283f89883efdf4348e1df71ebd0570",
+   "decision_hash": "4ba9777908dcaeeea4fdcd6616051b8f0b1bbe9b6ceeb262b59429a6987a6fdd",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 87337,
@@ -5265,7 +5265,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "076fed38f3429277f1790e0648739763663ba2e436e454d8043083e43465f29f",
+   "decision_hash": "fb59b6b4b63e7d7a218de1bf3766b656156ceae4fde37db8a1e69b45cd450441",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 443279,
@@ -5287,7 +5287,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "keep",
-   "decision_hash": "ee8e9fe2ffdd9197d208e00cc87949241858af05a5b0e3e54393a2cef5f3e6e8",
+   "decision_hash": "79b3def83e962ceaf6852a7dd847a57fe8f70c4f84dfe00c12a0e0237eed4cb3",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 35103,
@@ -5309,7 +5309,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "9b8b2594eeaf09ceb75435010428aaf15e961309e786a6285445ac28168c2bc8",
+   "decision_hash": "a23bcce1212ca70c3899559a2d0cdb0b259b52ebdbd76b4701541e50df30195e",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 275968,
@@ -5331,7 +5331,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "keep",
-   "decision_hash": "f42464aa02d40890aac5c589d39151ed05bb372d89c7eed7705afe1f3c98bc00",
+   "decision_hash": "3a1fa4280826c5b0d10b6aa0790eeca066e7cb331a69ab877238950804969784",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 527219,
@@ -5353,7 +5353,7 @@
   {
    "class": "material-pbr-normal",
    "decision": "keep",
-   "decision_hash": "a346fd184c141e9bd6f69895e2b4cde19ec84b4834ac7f3482dfc3cd093e4279",
+   "decision_hash": "7be1f4c7b90307c3adaeeda2067eac55344eb2e06657afec12325dae2162fe47",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 652310,
@@ -5375,7 +5375,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "keep",
-   "decision_hash": "41a21d63052402516cda351dd736e9a95fdadf450c1f23d23c04b4886d4482cd",
+   "decision_hash": "cb97db4b1524e23215f221073019b3a91e9f96f9756f71f89e686711233efa3e",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 119547,
@@ -5397,7 +5397,7 @@
   {
    "class": "material-pbr-normal",
    "decision": "keep",
-   "decision_hash": "a80fb98ee139e366728422c1bcbd54772b683e323f02b7272081732a60df4c60",
+   "decision_hash": "33818a748466d391a72211d7d4d79860b92ee318260e3ded35af81a1d559ed09",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 108634,
@@ -5419,7 +5419,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "5620e1fb71a37033023b1d23830c2010d97bd05626306931094b545c4716a316",
+   "decision_hash": "a5cc5a654fcbab80a7b311c69284d536707dfff72efb7e86caccd730f582ba81",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 761543,
@@ -5441,7 +5441,7 @@
   {
    "class": "material-pbr-albedo",
    "decision": "skipped",
-   "decision_hash": "f424b353f45bc6427bd39d01a353b555673c21e4e293a2d686b5075e28dc28ca",
+   "decision_hash": "2b5705b9a046c94f124e09ef8660f2ce697c02b4fb871d4452c139bbb5900b76",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 70552,
@@ -5463,7 +5463,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "98f163cd9d06043f40beeea3eda5ec8e4dc42fc2328b54d3fc357a42a04e8665",
+   "decision_hash": "cac7541a3017870815797f1e1ce94e3cb015933cbc6b56a40ab2e290dedd295d",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 741592,
@@ -5485,7 +5485,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "4a65f9a97dc6d196be67c612cdf799b70220d187f85eb48425f2a5dac41b1818",
+   "decision_hash": "81b6d698aa87864c13ee9b836fe8432e2541912970e4e7828aad5d3ea55e03f8",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 1004443,
@@ -5507,7 +5507,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "58110f9f2c629707e73e22df5b42eb607f2fafadec11c45c806e0623464acb4d",
+   "decision_hash": "4ace28997362bc5ef1cf5c6e40ae84e79beb31c3962af04d25cdf0210542a8de",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 551919,
@@ -5529,7 +5529,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "679d800936aa614686925c16c43034ff356085e1870b44f2ca5c40fcb4e25386",
+   "decision_hash": "8f49659bc68498d4d1fe65414a656120ec12c70e37a17c2ae114b74e09c491ad",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 696805,
@@ -5551,7 +5551,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "9f514dc50fd77e7236bdaf23c8cdd0c40ea3eae5e3d28864ad4a92811423fcd4",
+   "decision_hash": "41bfc576d692b1cf54e840c5d4712f577e3abe139b0043de447078c2545f37c1",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 711902,
@@ -5573,7 +5573,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "0835f56c5c2281676d5e5e91c6af10e0f68537fb175af70dde8471f5161ff095",
+   "decision_hash": "0e138069a4ac6c26cbcd9c6e86f22841c24db8afcaba7f8acf4868307905adfe",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 525322,
@@ -5595,7 +5595,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "05c4ce1eef6145d221802359e3a9f9caba5724b288b36e2d63529422223726e4",
+   "decision_hash": "a766105a20bd1a6c998c03e902d173e454b2b4a2a20c11a514ea66ac70b4ded0",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 746308,
@@ -5617,7 +5617,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "52546a22c2714cd04ca57cb196f41f8e1d446200489978d9db64ec5b187f23ad",
+   "decision_hash": "8d5f69ebb534b8e46e4774d00dce794a5e21fcc0e3029316888ad1347c74e2ca",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 406661,
@@ -5639,7 +5639,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "77e46df4610aa58bae635e4fcc686aeaff896b700868c7b08b5a7e4e955ddbdb",
+   "decision_hash": "d7714320e43250a1b90db2626a521f6cf450c204205f245e0c2821fc4ab00f5e",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 503967,
@@ -5661,7 +5661,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "3a090d892f8adef83f9664425990d8866dc2fe71577066dd288fea40bc6609a4",
+   "decision_hash": "092c589a15c1a0ee563c433720c58cff1a6698b93c0d5f3db946f7322aba0ff1",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 552778,
@@ -5683,7 +5683,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "9260c493d6ae8375d7e1f58edf0322ded3d1f970c9f6c35c7d3bc96cc26f0cc0",
+   "decision_hash": "e3f32f049af254d67a27b14887ea91d583521cbbc26fad3a8280430d7ab1f50a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 389824,
@@ -5705,7 +5705,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "a69f438de8a61992cd7ef05d70ba0f9e213e276d9e03b5d1ef7bf2ba73c35bee",
+   "decision_hash": "6bc0258e337e7eb0c780fd4986a87157452c73056972664dafe8be047ba7a366",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 740068,
@@ -5727,7 +5727,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "65f08f8bc1e4d78d8b51e9efa23399aa2c9cfc55da5c9ec4eca811feb9ef3685",
+   "decision_hash": "100bfeaba24b7cecb5621e31b49f1df492deae6645fd874573b05220747db3d2",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 280589,
@@ -5749,7 +5749,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "dac2a304dfd665f456844e6fe44e5c4aa2df91aec44e0f37fc9b47513fed6e9e",
+   "decision_hash": "2e532ba34c1c4a7275d4ded956d798e9c25ccc1f651cca83d2abbb9f762db1a7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 473329,
@@ -5771,7 +5771,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "287316850bacd9caf9389922f9223ff5885e2de7e742a58f0a0c044f4275610f",
+   "decision_hash": "09d1ff8966d5b184e3e22bb69034b192e63a0b098e456c4b6aa893f80d1b66e3",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 601885,
@@ -5793,7 +5793,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "fdef878a049b8b029c2dffeaf4924ca3d9a588443f055ef5652c713a0065f5fc",
+   "decision_hash": "d596a883f6da6854a1c73aebf7b3cdb97fa924ae9329c9bfcc33288e11a3d151",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 538038,
@@ -5815,7 +5815,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "400b22bc95d698392a3173b52021640a85edb8a1787eeae910f7c8f6c63dc054",
+   "decision_hash": "dd960b03f8124d5ba094a3f20f422765c1ca2626a69f8f3579798528edbc6c75",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 346139,
@@ -5837,7 +5837,7 @@
   {
    "class": "skybox",
    "decision": "protected",
-   "decision_hash": "7c73c3ae8c483f7750c945879559ccd8ad037aea0a46407d6142c6dfee3366cd",
+   "decision_hash": "8c7c2eb1b2a96e2f3497bcf80cf8ad2f262fe05818095240a382a6254f1856d2",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 561091,
@@ -5859,7 +5859,7 @@
   {
    "class": "ui-menu",
    "decision": "protected",
-   "decision_hash": "86741cac018310964dd3f5f0177100d1b2931cefc8fcae863519e4d289cd2bd0",
+   "decision_hash": "0bebbc919d462ad5d718c583cd11509719027a9175240ea5c6248c3fbae1d300",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 20974,
@@ -5879,11 +5879,14 @@
    "visual_risk": null
   }
  ],
- "generator_version": "1",
+ "generator_version": "2",
+ "input_count": 266,
+ "inputs_sha256": "ecc47bdee55cefad576d2280f6e3191274949390a6bc3e1878d85f6768114b43",
  "numpy": "2.5.5",
  "pillow": "13.0.0",
- "policy_file": "tools/texture_policy.json",
- "policy_sha256": "4510da818557bc51a572f53fcd077853248ea6fd8391e73cb2150f0bc50e4d85",
+ "policy_file": "texture_policy.json",
+ "policy_sha256": "052a7678ff6847f7ddcd9083b7b6853059c49c1f44ac197db8378b5ad56c7d2f",
+ "profile": "conservative",
  "summary": {
   "desktop_all_loaded": {
    "disk_after_bytes": 32234282,
@@ -5913,5 +5916,6 @@
    "vram_after_bytes": 365457140,
    "vram_before_bytes": 373845748
   }
- }
+ },
+ "tool_version": "2.0.0"
 }

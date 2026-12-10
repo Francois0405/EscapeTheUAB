@@ -1,8 +1,14 @@
 # Política de optimización de texturas
 
-Fichero: `tools/texture_policy.json` (versión 1). Principio: **denegar por defecto**. Una textura solo se reduce si
+Fichero: `tools/texture_policy.json` (versión 2). Principio: **denegar por defecto**. Una textura solo se reduce si
 está clasificada de forma positiva como segura; todo lo demás queda intacto y se lista con su motivo en
 [manifest.json](manifest.json) (`decision`: `reduce`, `keep`, `protected`, `skipped`).
+
+> **Perfiles (versión 2):** los valores de primer nivel del JSON son el perfil `conservative`; `profiles.ps1` y
+> `profiles.off` sobrescriben claves (`reference_texel_density_px_per_m`, `targets`, `cap_target`,
+> `accept_runtime_loaded`, `enabled`). Las cifras de más abajo describen `conservative`; `ps1` en
+> [PS1_EVALUATION.md](PS1_EVALUATION.md). Rutas elegibles añadidas: `models/Marc/textures/pinetree_albedo.tga.png` y
+> `safe_*.png`.
 
 ## Qué se carga realmente (base del inventario)
 

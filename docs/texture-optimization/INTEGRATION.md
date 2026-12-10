@@ -24,6 +24,13 @@
 - **Quest:** `package_quest_assets.py --texture-overlay <carpeta>` sustituye los bytes de las imágenes que existan en
   la superposición antes de calcular hashes e índice. Sin la opción, el resultado es el mismo que antes (hay prueba).
 
+## Hecho en esta rama (escritorio)
+
+El punto 1 de la lista siguiente se resolvió de otra forma: `cmake/TextureOptimization.cmake` añade el destino
+`optimize_textures`, que sincroniza `bin/assets` (copia de ejecución) con la salida del generador tras el paso de
+copia. `texture_overlay.py` sigue funcionando como anulación manual. Gradle/Quest sigue como se describe abajo; la CLI
+estable para Q1 está en [README.md](README.md).
+
 ## Lo que falta y solo se propone (ficheros que no son claramente míos)
 
 1. **CMake (`src/CMakeLists.txt`):** añadir una opción `ENTORNVGI_TEXTURE_OVERLAY_DIR` (vacía por defecto). En el bucle

@@ -12,6 +12,14 @@
 | Normales: salida de módulo 1 +- 0,03 (cuantización 8 bits) | prueba automática |
 | Texturas protegidas: sin salida (o idénticas con `--copy-unchanged`) | prueba automática |
 
+## Añadido en `feat/texture-pipeline-integration`
+
+| Comprobación | Resultado |
+|---|---|
+| `PYTHONPATH=. python -m unittest tests.test_texture_optimize` (22 pruebas: perfiles, protegidas en todos los perfiles, determinismo, `sync_runtime`, CLI y `--soft`, MTL sin rutas absolutas ni referencias a ficheros inexistentes, comprobación estática de CMake) | OK |
+| `cmake/TextureOptimization.cmake` en un proyecto de prueba aparte (CMake y Ninja de `pip`, sin compilador): Python con Pillow genera y aplica; Python sin Pillow avisa y no crea el destino; segunda compilación recalcula 0 | OK |
+| Compilación completa de `EntornVGI` con el nuevo paso | **NO realizada** (no hay CMake/vcpkg/MSVC en esta máquina de trabajo). Solo se comprobó el módulo en aislamiento |
+
 ## NO verificado
 
 - **Ninguna validación visual.** No se comparó ninguna captura. No se ha mirado ninguna imagen reducida.
