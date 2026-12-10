@@ -1185,11 +1185,6 @@ private:
 			pointerInteractable_ = hintTarget_.accion != gi::InteractionAction::None;
 			pointerValid_ = true;
 		}
-		if (chemicalInteractionDiagnosticSeconds_ > 0.0f) {
-			chemicalInteractionDiagnosticSeconds_ = std::max(0.0f,
-				chemicalInteractionDiagnosticSeconds_ - std::max(0.0f, deltaSeconds));
-			if (chemicalInteractionDiagnosticSeconds_ == 0.0f) chemicalInteractionDiagnostic_.clear();
-		}
 		const bool gripPressed = input_.rightGrip.pressed;
 		const bool gripReleased = input_.rightGrip.released;
 		const bool triggerPressed = input_.rightTrigger.pressed;
@@ -1243,12 +1238,6 @@ private:
 				dose0, dose1, dose2, dose3, dose4, dose5,
 				origin.x, origin.y, origin.z, direction.x, direction.y, direction.z);
 			Log(ANDROID_LOG_INFO, line);
-			char hudLine[192];
-			std::snprintf(hudLine, sizeof(hudLine), "Q held=%s hit=%s action=%s puzzle=%s TV=%s",
-				heldId, objectId(rayIndex), action, chemicalPuzzle_ ? "ok" : "missing",
-				chemicalPuzzle_ && chemicalPuzzle_->usaValidacionEnTelevision() ? "yes" : "no");
-			chemicalInteractionDiagnostic_ = hudLine;
-			chemicalInteractionDiagnosticSeconds_ = 8.0f;
 		};
 		if (gripReleased) {
 			if (gi::PlayerHasGrab(ctx) && !rightGripChemicalActionFired_) {
@@ -1629,9 +1618,6 @@ private:
 				else lines.push_back({watchTracked ? "Mira la muñeca izquierda: reloj" : "Mira la muñeca derecha: misiones", dim});
 			}
 		}
-		if (!menuBlocking_ && chemicalInteractionDiagnosticSeconds_ > 0.0f &&
-			!chemicalInteractionDiagnostic_.empty())
-			lines.push_back({chemicalInteractionDiagnostic_, glm::vec4(1.0f, 0.55f, 0.4f, 1.0f)});
 		hud_.SetLines(std::move(lines));
 	}
 
@@ -3011,8 +2997,6 @@ private:
 	vr::quest_comfort::SnapFade snapFade_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
 	bool rightGripChemicalActionFired_{};
-	std::string chemicalInteractionDiagnostic_;
-	float chemicalInteractionDiagnosticSeconds_{};
 	bool throwChargeActive_{};
 	vr::input::ComfortSettings comfort_{vr::quest_comfort::Defaults()};
 	vr::input::StickStepper menuStickX_, menuStickY_;
