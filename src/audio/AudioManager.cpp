@@ -446,8 +446,8 @@ void AudioManager::updateLampHum(const std::vector<CeilingLampSource>& sources,
     if (!active || !m_environmentActive || !std::isfinite(listener.x) ||
         !std::isfinite(listener.y) || !std::isfinite(listener.z)) { stopLampHum(); return; }
     struct Candidate { const CeilingLampSource* lamp; float distance; };
-    std::vector<Candidate> near;
-    near.reserve(sources.size());
+    std::vector<Candidate> nearbyCandidates;
+    nearbyCandidates.reserve(sources.size());
     // EscapeUAB lamp proximity v2: narrow horizontal pool below each fixture.
     constexpr float range = 1.650f;
     constexpr float maxHeight = 3.2f;
@@ -455,13 +455,13 @@ void AudioManager::updateLampHum(const std::vector<CeilingLampSource>& sources,
         const glm::vec3 offset = source.position - listener;
         const float distance = glm::length(glm::vec2(offset.x, offset.y));
         if (std::isfinite(distance) && std::isfinite(offset.z) && offset.z >= -0.3f &&
-            offset.z < maxHeight && distance < range) near.push_back({&source, distance});
+            offset.z < maxHeight && distance < range) nearbyCandidates.push_back({&source, distance});
     }
-    std::sort(near.begin(), near.end(), [](const Candidate& a, const Candidate& b) {
+    std::sort(nearbyCandidates.begin(), nearbyCandidates.end(), [](const Candidate& a, const Candidate& b) {
         if (a.distance != b.distance) return a.distance < b.distance;
         return a.lamp->id < b.lamp->id;
     });
-    if (near.size() > 2) near.resize(2); // at most two nearby fixtures (plus fading tails)
+    if (nearbyCandidates.size() > 2) nearbyCandidates.resize(2); // at most two nearby fixtures (plus fading tails)
     const float dt = std::isfinite(delta) ? std::clamp(delta, 0.0f, 0.1f) : 0.0f;
     // EscapeUAB lamp fades v3: independent exponential attack and release (about 95% in the specified time).
     constexpr float attackSeconds = 0.850f;
@@ -473,9 +473,9 @@ void AudioManager::updateLampHum(const std::vector<CeilingLampSource>& sources,
         auto it = m_sounds.find(id);
         if (it == m_sounds.end()) continue;
         auto& voice = m_lampVoices[i];
-        const auto candidate = std::find_if(near.begin(), near.end(), [&](const Candidate& v) { return v.lamp->id == voice.source; });
+        const auto candidate = std::find_if(nearbyCandidates.begin(), nearbyCandidates.end(), [&](const Candidate& v) { return v.lamp->id == voice.source; });
         float target = 0.0f;
-        if (!voice.source.empty() && candidate != near.end()) {
+        if (!voice.source.empty() && candidate != nearbyCandidates.end()) {
             const auto& p = candidate->lamp->position;
             ma_sound_set_position(it->second, p.x, p.y, p.z);
             const float t = std::clamp((range - candidate->distance) / (range - 0.35f), 0.0f, 1.0f);
@@ -490,12 +490,12 @@ void AudioManager::updateLampHum(const std::vector<CeilingLampSource>& sources,
         const float blend = 1.0f - std::exp(-3.0f * dt / seconds);
         voice.gain += (target - voice.gain) * blend;
         ma_sound_set_volume(it->second, voice.gain);
-        if (!voice.source.empty() && candidate == near.end() && voice.gain < 0.00015f) {
+        if (!voice.source.empty() && candidate == nearbyCandidates.end() && voice.gain < 0.00015f) {
             ma_sound_stop(it->second);
             voice = {};
         }
     }
-    for (const auto& candidate : near) {
+    for (const auto& candidate : nearbyCandidates) {
         if (std::any_of(m_lampVoices.begin(), m_lampVoices.end(), [&](const LampVoice& v) { return v.source == candidate.lamp->id; })) continue;
         for (int i = 0; i < kLampVoices; ++i) {
             auto& voice = m_lampVoices[i];
