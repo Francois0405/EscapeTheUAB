@@ -91,8 +91,9 @@ namespace rendering::gles
 
 	// `nativeFragment` is the original Quest scene shader (QuestShaderSources.h): its local-light helpers and the headlamp
 	// comparison lookup are reused so that the shared shader draws the same lamp pools as the native one.
-	inline PhongPatchResult PatchPhongFragment(const std::string& rawSource, const std::string& nativeFragment, const PhongPatchOptions& options)
+	inline PhongPatchResult PatchPhongFragment(const std::string& rawSource, const std::string& nativeFragmentRaw, const PhongPatchOptions& options)
 	{
+		const std::string nativeFragment = NormalizeNewlines(nativeFragmentRaw);   // raw-string literals follow the checkout line endings
 		using detail::ReplaceOnce;
 		PhongPatchResult result;
 		const auto fail = [&result](const char* name) { result.failedAnchors.push_back(name); };
