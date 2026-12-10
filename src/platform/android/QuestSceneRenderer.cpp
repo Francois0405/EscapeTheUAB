@@ -953,8 +953,15 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 					}
 					ph.ready = glGetError() == GL_NO_ERROR;
 					__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader: phong_shdrML %s on GLES (%s)", ph.ready ? "READY" : "linked with GL errors", baked ? "baked-lighting variant" : "exact lighting");
-					impl->bakedVariant = baked;
-					if (baked && ph.ready) impl->bakedGl.Initialize(ph.program);   // sampler units + uBakedLighting = false
+					if (baked && !ph.ready) {
+						// The baked variant linked but left GL errors: discard it and let the next attempt build the exact text.
+						glDeleteProgram(ph.program); ph.program = 0;
+						if (ph.zeroBlock) { glDeleteBuffers(1, &ph.zeroBlock); ph.zeroBlock = 0; }
+						__android_log_print(ANDROID_LOG_WARN, kTag, "Shared shader: baked-lighting variant discarded, retrying exact lighting");
+					} else {
+						impl->bakedVariant = baked;
+						if (baked && ph.ready) impl->bakedGl.Initialize(ph.program);   // sampler units + uBakedLighting = false
+					}
 				}
 			}
 		}

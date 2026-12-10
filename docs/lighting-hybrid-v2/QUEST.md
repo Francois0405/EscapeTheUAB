@@ -155,3 +155,27 @@ Con una APK construida en Windows, el shader compartido pasa a compilarse ahora 
 3. Tiempo de frame (GPU y CPU) con rejilla vs. sin ella; hitch durante la subida de las 8 texturas y durante un horneado en segundo plano (no debe verse).
 4. Que el horneado en segundo plano no degrada el pose tracking/timing XR (prioridad `nice`).
 5. Que no aparecen errores GL ni mensajes «anchor not found» / «compile failed» en logcat.
+
+## 9. Revisión de seguridad: shader compartido, fallback y transparencia
+
+**Cadena de fallback en Quest** (verificada leyendo el código y con el parche aplicado a los shaders reales en
+`QuestBakedLightingTests`; no probada en el visor):
+1. Se parchea `phong_shdrML.{vert,frag}` con `GlesPhongPatch.h` (todas las anclas son obligatorias; si una falla se
+   registra por nombre). Si el parche, la compilación o el enlace de la variante con rejilla fallan, o si enlaza pero
+   deja errores GL, se reconstruye el texto **exacto** (sin rejilla) y, si también falla, se usa el shader nativo de
+   Quest (`Draw`). La rama «enlaza con errores GL» se añadió en esta revisión.
+2. `uBakedLighting` solo se activa con las 8 texturas residentes y los límites del dispositivo cumplidos
+   (`GL_MAX_TEXTURE_IMAGE_UNITS` ≥ 12, `GL_MAX_3D_TEXTURE_SIZE`). Mientras no haya rejilla, camino exacto.
+3. `adb shell setprop debug.escapetheuab.bakedlighting 0` fuerza el camino exacto.
+
+**Transparencia y early-outs del shader.** El alpha de un fragmento es `aValor / numMat`, acumulado por cada muestra
+y término (difuso, especular) **aunque el término sea cero por sombra**. Revisión:
+- Early-out de oclusión directa (`sampleCanContribute`): solo se salta el test de sombra; la acumulación de alpha
+  queda intacta. Sin efecto en transparencia.
+- Early-outs de la sonda de rebote: solo tocan `indirectLampAvailability`. Sin efecto.
+- **Hallazgo y corrección:** el `continue` de la rejilla (`bakedLampVis <= 0`) saltaba también la acumulación de
+  alpha, que el camino exacto sí realiza. Como los alphas de emisión/ambiente/difuso/especular pueden diferir, el
+  alpha de materiales translúcidos podía cambiar según las luces ocluidas. Ahora, antes de ese `continue`, se suma
+  lo mismo que habría sumado el camino exacto (`sampleCount` muestras × alpha difuso/especular). `sampleCount` se
+  declara antes del bloque para que la ancla `LightSource[i].areaSource ? 4 : 1` del parche GLES siga siendo única.
+- Pendiente: comprobar a ojo cristales/ventanas con y sin `ENTORNVGI_LIGHT_MASK=0x100`.

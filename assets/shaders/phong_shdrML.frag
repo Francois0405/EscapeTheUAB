@@ -471,6 +471,8 @@ vec3 phongModel(inout int numMat, inout float aValue)
         if (i >= 4 && (uLightingFeatureMask & 1) != 0) continue;
         // Baked lamps (scene lamps in slots 4..16): a lamp whose slot maps to a bake channel reads its visibility
         // and bounce from the grid; any other lamp (new, moved, edited) takes the exact per-fragment path.
+        int sampleCount = LightSource[i].areaSource ? 4 : 1;
+        float sampleWeight = 1.0 / float(sampleCount);
         float bakedLampVis = 1.0;
         float bakedDoorVis = -1.0;
         bool bakedLamp = false;
@@ -487,10 +489,19 @@ vec3 phongModel(inout int numMat, inout float aValue)
                 indirectLampAvailability += clamp(lamp_lum, 0.0, 1.0) * bakedBounce[bakedChannel >> 2][bakedChannel & 3];
             }
             bakedLampVis = bakedVis[bakedChannel >> 2][bakedChannel & 3];
-            if (bakedLampVis <= 0.0) continue;
+            if (bakedLampVis <= 0.0)
+            {
+                // Fully occluded in the grid: no light, but the transparency average (aValue / numMat) must stay identical
+                // to the exact path, which adds the material alpha once per sample and per enabled term even when the
+                // shadow test zeroes the light. Skipping it would shift the alpha of translucent materials.
+                if (sw_material)
+                {
+                    if (sw_intensity[2]) { numMat += sampleCount; aValue += float(sampleCount) * material.diffuse.a; }
+                    if (sw_intensity[3] && (uLightingFeatureMask & 64) == 0) { numMat += sampleCount; aValue += float(sampleCount) * material.specular.a; }
+                }
+                continue;
+            }
         }
-        int sampleCount = LightSource[i].areaSource ? 4 : 1;
-        float sampleWeight = 1.0 / float(sampleCount);
         vec4 basePositionPV = fixedLight ? viewMatrix * LightSource[i].position : LightSource[i].position;
         vec3 basePositionWorld = fixedLight ? LightSource[i].position.xyz :
             inverseView3 * LightSource[i].position.xyz + inverseViewOrigin;
