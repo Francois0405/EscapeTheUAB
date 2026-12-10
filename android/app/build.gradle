@@ -18,6 +18,8 @@ def packageQuestAssets = tasks.register("packageQuestAssets", Exec) {
     if (project.findProperty("questOriginalTextures")?.toString() == "true") {
         args "--originals-only"
     }
+    // -PquestTextureProfile=conservative|ps1|off selects the texture profile (default conservative).
+    args "--texture-profile", (project.findProperty("questTextureProfile") ?: "conservative").toString()
     outputs.dir(questAssetsOutput)
     outputs.upToDateWhen { false }
 }

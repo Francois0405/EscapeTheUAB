@@ -235,7 +235,8 @@ def package(root: Path, scene: Path, output: Path, texture_overlay: Path | None 
     return {"count": len(entries), "bytes": sum(entry["size"] for entry in entries), "bundleSha256": index["bundleSha256"], "scene": scene_path}
 
 
-def build_optimized_overlay(root: Path, work_dir: Path, optimizer: Path | None = None, runner=None, warn=None) -> Path | None:
+def build_optimized_overlay(root: Path, work_dir: Path, optimizer: Path | None = None, runner=None, warn=None,
+                            profile: str = "conservative") -> Path | None:
     """Ejecuta tools/texture_optimize.py (otra rama/worker) si existe y devuelve la carpeta superpuesta,
     o None (con aviso) para empaquetar los originales."""
     warn = warn or (lambda message: print(f"warning: {message}", file=sys.stderr))
@@ -245,7 +246,8 @@ def build_optimized_overlay(root: Path, work_dir: Path, optimizer: Path | None =
         warn(f"{optimizer.name} not found: packaging ORIGINAL textures (no optimized overlay)")
         return None
     out = work_dir / "textures-optimized"
-    result = runner([sys.executable, "-I", str(optimizer), "--assets", str(root), "--out", str(out)],
+    result = runner([sys.executable, "-I", str(optimizer), "--assets", str(root), "--out", str(out),
+                     "--profile", profile],
                     capture_output=True, text=True)
     if result.returncode != 0 or not out.is_dir():
         detail = ((result.stderr or result.stdout or "").strip().splitlines() or ["no output"])[-1]
@@ -259,6 +261,8 @@ def main() -> int:
     parser.add_argument("--asset-root", type=Path, default=Path("assets"))
     parser.add_argument("--scene", type=Path, default=Path("assets/scenes/aula_informatica_calibrada.json"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--texture-profile", choices=("conservative", "ps1", "off"), default="conservative",
+                        help="perfil de texturas para el paquete (por defecto conservative)")
     parser.add_argument("--originals-only", action="store_true",
                         help="empaqueta solo los originales (sin texturas optimizadas ni sidecars ASTC)")
     parser.add_argument("--texture-overlay", type=Path, default=None,
@@ -279,7 +283,7 @@ def main() -> int:
         if args.originals_only:
             print("Packaging ORIGINAL textures only (--originals-only)")
         else:
-            overlay = args.texture_overlay or build_optimized_overlay(args.asset_root, work_dir)
+            overlay = args.texture_overlay or build_optimized_overlay(args.asset_root, work_dir, profile=args.texture_profile)
             if not args.no_astc_sidecars:
                 astc_dir = args.astc_sidecars or Path(__file__).resolve().parents[1] / "build" / "textures-astc"
         result = package(args.asset_root, args.scene, args.output, overlay, astc_dir, manifest_out)
