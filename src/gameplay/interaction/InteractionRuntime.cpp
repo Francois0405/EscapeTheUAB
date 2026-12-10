@@ -72,6 +72,17 @@ namespace game::interaction
 			return "[E] Comprobar mezcla";
 		}
 
+		bool HeldBroom(const InteractionContext& context)
+		{
+			return context.broomPuzzle && !context.session.IsActive() && context.broomPuzzle->escobaSujeta();
+		}
+
+		std::string StainCleaningPrompt(const BroomPuzzleObj& puzzle)
+		{
+			const int percent = static_cast<int>(puzzle.progresoLimpieza() * 100.0f + 0.5f);
+			return "[E] Mantén para limpiar la sangre (" + std::to_string(percent) + "%)";
+		}
+
 		bool TryPourHeldChemical(const InteractionContext& context)
 		{
 			int bottleIndex = -1, glasswareIndex = -1, chemicalIndex = -1;
@@ -108,6 +119,15 @@ namespace game::interaction
 	{
 		if (PlayerHasGrab(context))
 		{
+			if (HeldBroom(context)) {
+				glm::vec3 origin, direction;
+				context.lookRay(origin, direction);
+				if (context.broomPuzzle->apuntaMancha(origin, direction, context.physicsWorld))
+					return { InteractionAction::CleanStain, context.broomPuzzle->stainObjectIndex(), nullptr, 0.0f,
+						StainCleaningPrompt(*context.broomPuzzle) };
+				return { InteractionAction::DropBroom, context.broomPuzzle->broomObjectIndex(), nullptr, 0.0f,
+					"[E] Soltar escoba" };
+			}
 			int televisionIndex = -1;
 			if (HeldMixedVesselAimedAtTelevision(context, televisionIndex))
 				return { InteractionAction::ValidateChemical, televisionIndex, nullptr, 0.0f,
@@ -146,7 +166,8 @@ namespace game::interaction
 			const char* prompt = "[E] Coger";
 			if (context.chemicalPuzzle && context.chemicalPuzzle->usaValidacionEnTelevision() &&
 				context.chemicalPuzzle->esTarjetaVerde(target.objectIndex)) prompt = "[E] Guardar tarjeta";
-			else if (game::puzzle::IsKey(id)) prompt = "[E] Recoger llave";
+			else if (game::puzzle::IsKey(id) || game::puzzle::IsBroomKey(id)) prompt = "[E] Recoger llave";
+			else if (context.broomPuzzle && context.broomPuzzle->esEscoba(target.objectIndex)) prompt = "[E] Coger escoba";
 			else if (id.rfind("obj_pieza", 0) == 0)
 				prompt = context.slidingPuzzle && context.slidingPuzzle->puedeMoverObjeto(target.objectIndex)
 					? "[E] Mover pieza" : "Solo piezas junto al hueco";
@@ -195,6 +216,19 @@ namespace game::interaction
 			if (context.chemicalPuzzle) context.chemicalPuzzle->validarMezcla();
 			return;
 		}
+		// La limpieza avanza mientras E sigue pulsada (UpdateBroomCleaning); pulsar no hace nada mas.
+		if (objetivo.accion == InteractionAction::CleanStain) return;
+		if (objetivo.accion == InteractionAction::DropBroom) {
+			if (!physicsScene->HasGrab()) return;
+			const int indice = physicsScene->GrabbedObject();
+			glm::vec3 position(0.0f);
+			if (indice >= 0) physicsScene->DynamicObjectPosition(indice, position);
+			physicsScene->ReleaseGrab();
+			if (indice >= 0 && indice < static_cast<int>(sceneObjects.size()))
+				context.traceGrab("released", netgame::HashId(sceneObjects[indice].id), net::kUnassignedPeerId,
+					netgame::kSinDueno, position, glm::vec3(0.0f), "broom-dropped");
+			return;
+		}
 
 		if (objetivo.indiceDinamico >= 0 && objetivo.indiceDinamico < static_cast<int>(sceneObjects.size())) {
 			const std::string& id = sceneObjects[objetivo.indiceDinamico].id;
@@ -203,6 +237,12 @@ namespace game::interaction
 				if (!networkGame.IsActive() &&
 					context.chemicalPuzzle->recogerTarjetaVerde(objetivo.indiceDinamico) &&
 					context.onConfirmedTutorialEvent)
+					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
+				return;
+			}
+			if (game::puzzle::IsBroomKey(id)) {
+				if (!networkGame.IsActive() && context.broomPuzzle &&
+					context.broomPuzzle->recogerLlave(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
 				return;
 			}
@@ -277,7 +317,9 @@ namespace game::interaction
 
 	void HandleInteractInput(const InteractionContext& context)
 	{
-		if (!PlayerHasGrab(context) || context.currentTarget.accion == InteractionAction::ValidateChemical) {
+		const InteractionAction held = context.currentTarget.accion;
+		if (!PlayerHasGrab(context) || held == InteractionAction::ValidateChemical ||
+			held == InteractionAction::CleanStain || held == InteractionAction::DropBroom) {
 			Interact(context);
 			return;
 		}
@@ -292,6 +334,15 @@ namespace game::interaction
 		glm::vec3 origen, direccion;
 		context.lookRay(origen, direccion);
 		context.physicsScene->UpdateGrab(origen, direccion);
+	}
+
+	bool UpdateBroomCleaning(const InteractionContext& context, float delta,
+		const std::function<bool()>& interactHeld)
+	{
+		if (context.currentTarget.accion != InteractionAction::CleanStain || !HeldBroom(context) ||
+			!context.fpsInputActive()) return false;
+		if (!interactHeld || !interactHeld()) return false;
+		return context.broomPuzzle->limpiar(delta);
 	}
 
 	void StartThrowCharge(const InteractionContext& context)

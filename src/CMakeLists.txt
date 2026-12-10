@@ -64,10 +64,12 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/audio/SubtitleManager.cpp
 	${REPO_ROOT}/src/physics/ColliderDrawing.cpp
 	${REPO_ROOT}/src/rendering/GlbDrawing.cpp
+	${REPO_ROOT}/src/rendering/BloodDecal.cpp
 	${REPO_ROOT}/src/editor/SceneEditor.cpp
 	${REPO_ROOT}/src/editor/SceneSerializer.cpp
 	${REPO_ROOT}/src/gameplay/hirity/HiritiRuntime.cpp
 	${REPO_ROOT}/src/gameplay/hirity/HiritiDirector.cpp
+	${REPO_ROOT}/src/gameplay/broomPuzzle/BroomPuzzleObj.cpp
 	${REPO_ROOT}/src/gameplay/chemicalPuzzle/chemicalPuzzle.cpp
 	${REPO_ROOT}/src/gameplay/chemicalPuzzle/chemicalPuzzleObj.cpp
 	${REPO_ROOT}/src/gameplay/interaction/InteractionQueries.cpp

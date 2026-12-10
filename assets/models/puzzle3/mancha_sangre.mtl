@@ -1,0 +1,7 @@
+# Solo lo usan renderizadores sin pase de decals (p. ej. Quest); el escritorio dibuja blood_stain.png con alfa.
+newmtl mancha_sangre
+Ka 0.30 0.02 0.02
+Kd 0.30 0.02 0.02
+Ks 0.00 0.00 0.00
+d 1.0
+illum 1

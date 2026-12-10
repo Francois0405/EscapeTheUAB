@@ -107,6 +107,10 @@ namespace physics
 		// Coloca la "mano" para este fotograma y suelta el objeto si se ha quedado atascado lejos.
 		void UpdateGrab(const glm::vec3& origen, const glm::vec3& direccion);
 		void ReleaseGrab();
+		// Agarre "de escoba": mientras se sujeta ese objeto queda en vertical (su eje Y de modelo hacia
+		// arriba), de cara al jugador y con su punto mas bajo apoyado en el suelo o en lo que haya debajo.
+		// centerHeight: altura del centro del collider sobre su punto mas bajo, en metros. -1 desactiva.
+		void ConfigureUprightGrab(int objectIndex, float centerHeight);
 		bool ThrowGrab(const glm::vec3& speed);
 		bool HasGrab() const;
 		// Índice (en la lista de la escena) del objeto que se sujeta, o -1.
@@ -160,5 +164,9 @@ namespace physics
 		std::vector<CollisionEntry> colisionesNodo;
 		std::vector<ObjectAssociation> asociacionesObjetos;
 		bool physicsAuthority = true;
+		int uprightObjectIndex = -1;
+		float uprightCenterHeight = 0.0f;
+		glm::quat UprightRotation(const glm::vec3& direccion) const;
+		void AlignUprightGrab(const glm::vec3& origen, const glm::vec3& direccion, glm::vec3& destino);
 	};
 }

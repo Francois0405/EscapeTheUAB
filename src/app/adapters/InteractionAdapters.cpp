@@ -5,6 +5,7 @@
 #include "src/app/state/NetworkState.h"
 #include "src/app/state/VrState.h"
 #include "src/app/adapters/InteractionAdapters.h"
+#include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/SceneAdapters.h"
@@ -218,7 +219,8 @@ game::interaction::InteractionContext interactionBindings()
 			}
 			if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle && slidingPuzzle->estaResuelto() && hiritiAnimator.IsDiscovered())
 				triggerHirityDialogue("progress.puzzle_complete");
-		}
+		},
+		broomPuzzle.get()
 	};
 	return contexto;
 }
@@ -246,7 +248,7 @@ void updateCurrentInteractionTarget(bool permitido)
 		const auto& id = sceneObjects[currentInteractionTarget.indiceDinamico].id;
 		if (id.rfind("obj_pieza", 0) == 0 && !tutorialState.Has(game::tutorial::Event::PuzzleMove))
 			triggerHirityDialogue("tutorial.puzzle");
-		else if (id != "obj_llave_puzle1" && id.rfind("obj_pieza", 0) != 0 && !tutorialState.Has(game::tutorial::Event::Grab))
+		else if (id != "obj_llave_puzle1" && !game::puzzle::IsBroomKey(id) && id.rfind("obj_pieza", 0) != 0 && !tutorialState.Has(game::tutorial::Event::Grab))
 			triggerHirityDialogue("tutorial.grab");
 	}
 }
@@ -276,4 +278,6 @@ void updateThrowChargeInput(GLFWwindow* window, float delta)
 {
 	game::interaction::UpdateThrowCharge(interactionBindings(), delta, [window]
 		{ return glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS || openXrManager.GatilloPulsado(); });
+	game::interaction::UpdateBroomCleaning(interactionBindings(), delta, [window]
+		{ return glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS; });
 }

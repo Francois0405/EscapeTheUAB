@@ -9,6 +9,7 @@
 #include "RenderMetrics.h"
 #include "UniformCache.h"
 #include "WindowGlassPass.h"
+#include "BloodDecal.h"
 #include "MenuStorm.h"
 #include "visualitzacio.h"
 #include "src/animation/DoorAnimation.h"
@@ -142,7 +143,7 @@ namespace
 	}
 }
 
-void ReleaseFlashlightShadow() { flashlightShadow.Destroy(); }
+void ReleaseFlashlightShadow() { flashlightShadow.Destroy(); rendering::ReleaseBloodDecals(); }
 
 void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 {
@@ -294,6 +295,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	glm::mat4 matrizEnMano(1.0f);
 	struct GlassDraw { COBJModel* model; glm::mat4 matrix; };
 	std::vector<GlassDraw> windowGlass;
+	std::vector<rendering::BloodDecalDraw> bloodDecals;   // manchas del puzzle 3: pase transparente propio
 
 	// Dibuja cada objeto de la habitacion con su transformacion.
 	if (!ctx.sceneObjects.empty())
@@ -303,6 +305,13 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			const SceneObject& obj = ctx.sceneObjects[i];
 			if (!ctx.sceneEditor.IsEnabled() && !ctx.physicsScene->IsObjectEnabled(static_cast<int>(i))) continue;
 			if (!ctx.sceneEditor.IsObjectVisible(i)) continue;   // visibilidad TEMPORAL de la vista de edicion
+			if (rendering::IsBloodDecalObject(obj.id))
+			{
+				// La opacidad la fija el puzzle en material.runtimeTint.x; sin puzzle (editor) se ve entera.
+				bloodDecals.push_back({ physics::ObjectMatrix(obj), ctx.materialTexture(obj.material),
+					obj.material.runtimeTintEnabled ? obj.material.runtimeTint.x : 1.0f });
+				continue;
+			}
 			auto geometry = GetWorldGeometry(ctx, i);
 			COBJModel* model = geometry.model;
 			if (!model) continue;
@@ -537,6 +546,9 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uTextureEmission"), 0.0f);
 		glUseProgram(previousProgram);
 	}
+
+	// Manchas de sangre: transparentes, despues del cristal y sin escribir profundidad.
+	rendering::DrawBloodDecals(ctx.ProjectionMatrix, ctx.ViewMatrix, bloodDecals);
 
 	// Restore ordinary lights without touching the application light array.
 	if (ctx.menuStorm > 0.0f) {

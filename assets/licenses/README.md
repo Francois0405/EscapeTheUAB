@@ -18,6 +18,15 @@ Comparados byte a byte (MD5) con el fichero que descarga hoy el publicador.
 | `suelo_laboratorio.jpg` | Poly Haven `metal_grate_rusty`, Diffuse 4K | CC0 |
 | `metal_walkway010_color.png` | ambientCG `MetalWalkway010_2K-PNG_Color.png` | CC0 1.0, <https://docs.ambientcg.com/license/> |
 
+## Puzzle 3: mancha de sangre
+
+Descargada el 2026-12-10 de OpenGameArt: [Blood Splatter](https://opengameart.org/content/blood-splatter), de ExileGL, licencia **CC0** (indicada en la página del recurso). No se incorpora ningún recurso de otro videojuego.
+
+| Uso | Archivo | SHA-256 |
+|---|---|---|
+| Original descargado (`blood_0.png`, 1600×1200, no se versiona) | n/a | `2f625d3ce46c723c54f3a78a94cd54aef808ef2480b470dd70bf7b6fdbb42c14` |
+| Mancha del puzzle 3 (recorte central 800×800 a 512×512, bordes difuminados con máscara radial y charco central añadido; modificado) | `assets/textures/puzzle3/blood_stain.png` | `c25c277b95f921e168bab8e8588050ce27324f2c299bbc9ab6344dba112f8d46` |
+
 ## Materiales de escenario añadidos
 
 Descargados el 2026-12-03 de las páginas oficiales indicadas. Poly Haven publica sus recursos bajo CC0; ambientCG publica sus recursos bajo CC0 1.0. Los mapas `NormalGL` del ladrillo, yeso y techo están activos. Se conservan mapas normales ambientCG y maple como recursos de referencia, pero los MTL y el GLB actuales solo consumen color; no se ha añadido soporte normal nuevo a esos formatos. Las texturas de superficies extensas son 1K (1024×1024); los albedos de mobiliario se reducen a 512×512 con `sips`.

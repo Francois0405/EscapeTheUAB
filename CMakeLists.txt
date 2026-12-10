@@ -104,12 +104,19 @@ if(ANDROID)
 	target_link_libraries(EntornVGI_chemical_puzzle PUBLIC EntornVGI_physics)
 	target_compile_features(EntornVGI_chemical_puzzle PUBLIC cxx_std_20)
 
+	add_library(EntornVGI_broom_puzzle STATIC
+		"${PROJECT_SOURCE_DIR}/src/gameplay/broomPuzzle/BroomPuzzleObj.cpp"
+	)
+	target_include_directories(EntornVGI_broom_puzzle PUBLIC "${PROJECT_SOURCE_DIR}")
+	target_link_libraries(EntornVGI_broom_puzzle PUBLIC EntornVGI_physics)
+	target_compile_features(EntornVGI_broom_puzzle PUBLIC cxx_std_20)
+
 	add_library(EntornVGI_interaction_runtime STATIC
 		"${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp"
 	)
 	target_include_directories(EntornVGI_interaction_runtime PUBLIC "${PROJECT_SOURCE_DIR}")
 	target_link_libraries(EntornVGI_interaction_runtime PUBLIC
-		EntornVGI_interaction_queries EntornVGI_sliding_puzzle EntornVGI_chemical_puzzle
+		EntornVGI_interaction_queries EntornVGI_sliding_puzzle EntornVGI_chemical_puzzle EntornVGI_broom_puzzle
 		EntornVGI_network_game EntornVGI_animated_glb)
 	target_compile_features(EntornVGI_interaction_runtime PUBLIC cxx_std_20)
 	target_compile_definitions(EntornVGI_interaction_runtime PRIVATE GLM_ENABLE_EXPERIMENTAL)

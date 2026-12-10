@@ -8853,6 +8853,61 @@
         0.2499999701976776,
         0.25
       ]
+    },
+    {
+      "id": "obj_mancha_sangre",
+      "material": {
+        "texture": "../textures/puzzle3/blood_stain.png"
+      },
+      "model": "../models/puzzle3/mancha_sangre.obj",
+      "position": [
+        -9.2,
+        4.45,
+        -3.04
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        25.0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_llave_puzle3",
+      "model": "../models/items/3dexter/key.obj",
+      "physics": {
+        "halfSize": [
+          0.2240000069141388,
+          0.03500000014901161,
+          0.5
+        ],
+        "mass": 0.10000000149011612,
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "dynamic"
+      },
+      "position": [
+        -9.2,
+        4.45,
+        -3.02
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.3199999928474426,
+        0.3199999928474426,
+        0.3199999928474426
+      ]
     }
   ],
   "playerSpawn": {

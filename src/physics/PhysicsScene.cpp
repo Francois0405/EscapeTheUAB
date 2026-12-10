@@ -2,9 +2,12 @@
 #include "src/physics/PhysicsScene.h"
 #include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace physics
 {
@@ -60,6 +63,7 @@ namespace physics
 		dinamicos.clear();
 		colisionesNodo.clear();
 		asociacionesObjetos.clear();
+		uprightObjectIndex = -1;
 	}
 
 	// Calcula dónde está AHORA la caja de un nodo animado, en coordenadas del mundo.
@@ -382,7 +386,9 @@ namespace physics
 		{
 			if (d.objectIndex != objectIndex) continue;
 			if (!mundo.HoldBody(d.cuerpo)) return false;
-			mundo.SetHoldDestination(GrabDestination(origen, direccion));
+			glm::vec3 destino = GrabDestination(origen, direccion);
+			if (objectIndex == uprightObjectIndex) AlignUprightGrab(origen, direccion, destino);
+			mundo.SetHoldDestination(destino);
 			return true;
 		}
 		return false;
@@ -391,7 +397,9 @@ namespace physics
 	void PhysicsScene::UpdateGrab(const glm::vec3& origen, const glm::vec3& direccion)
 	{
 		if (!HasGrab()) return;
-		mundo.SetHoldDestination(GrabDestination(origen, direccion));
+		glm::vec3 destino = GrabDestination(origen, direccion);
+		if (GrabbedObject() == uprightObjectIndex) AlignUprightGrab(origen, direccion, destino);
+		mundo.SetHoldDestination(destino);
 		// Si algo (una pared) frena el objeto y la mano ya está lejos, se suelta: así no queda
 		// "tensando" contra el obstáculo ni cruza al otro lado cuando por fin cede.
 		if (glm::distance(mundo.PoseOf(mundo.HeldBody()).position, mundo.HoldDestination()) > SoltarSiSeAleja)
@@ -399,6 +407,38 @@ namespace physics
 	}
 
 	void PhysicsScene::ReleaseGrab() { mundo.ReleaseHeldBody(); }
+
+	void PhysicsScene::ConfigureUprightGrab(int objectIndex, float centerHeight)
+	{
+		const bool valid = objectIndex >= 0 && std::isfinite(centerHeight) && centerHeight > 0.0f;
+		uprightObjectIndex = valid ? objectIndex : -1;
+		uprightCenterHeight = valid ? centerHeight : 0.0f;
+	}
+
+	// Rz(guinada) * Rx(90 grados): el eje Y del modelo pasa a ser el vertical del mundo (Z) y el eje largo
+	// del cabezal queda perpendicular a la mirada del jugador.
+	glm::quat PhysicsScene::UprightRotation(const glm::vec3& direccion) const
+	{
+		glm::vec2 horizontal(direccion.x, direccion.y);
+		const float yaw = glm::length(horizontal) > 1.0e-4f ? std::atan2(horizontal.y, horizontal.x) : 0.0f;
+		const glm::quat giro = glm::angleAxis(yaw, glm::vec3(0.0f, 0.0f, 1.0f));
+		const glm::quat levantar = glm::angleAxis(glm::half_pi<float>(), glm::vec3(1.0f, 0.0f, 0.0f));
+		return giro * levantar;
+	}
+
+	void PhysicsScene::AlignUprightGrab(const glm::vec3& origen, const glm::vec3& direccion, glm::vec3& destino)
+	{
+		const IdCuerpo sujeto = mundo.HeldBody();
+		if (sujeto == CuerpoInvalido) return;
+		// Suelo (o superficie) bajo la mano: el rayo baja desde la altura de la mano ignorando el objeto sujeto.
+		constexpr float AlcanceHaciaAbajo = 4.0f;
+		// El rayo nace como mucho a la altura de los ojos: mirando arriba la mano podria quedar sobre el techo.
+		const glm::vec3 inicio(destino.x, destino.y, std::min(destino.z, origen.z));
+		const float bajada = mundo.ObstacleDistanceOnRay(inicio, glm::vec3(0.0f, 0.0f, -1.0f), AlcanceHaciaAbajo, sujeto);
+		if (bajada < AlcanceHaciaAbajo)
+			destino.z = inicio.z - bajada + uprightCenterHeight + 0.003f;
+		mundo.SetDynamicBodyRotation(sujeto, UprightRotation(direccion));
+	}
 	bool PhysicsScene::ThrowGrab(const glm::vec3& speed) { return mundo.ThrowHeldBody(speed); }
 	bool PhysicsScene::HasGrab() const { return GrabbedObject() >= 0; }
 

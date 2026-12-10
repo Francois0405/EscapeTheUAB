@@ -154,6 +154,7 @@ add_executable(SharedInteractionRuntimeTests
 	SharedInteractionRuntimeTests.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/broomPuzzle/BroomPuzzleObj.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzle.cpp
@@ -164,6 +165,22 @@ target_compile_definitions(SharedInteractionRuntimeTests PRIVATE GLM_ENABLE_EXPE
 target_compile_features(SharedInteractionRuntimeTests PRIVATE cxx_std_20)
 target_link_libraries(SharedInteractionRuntimeTests PRIVATE EntornVGI_physics EntornVGI_network_game)
 add_test(NAME SharedInteractionRuntimeTests COMMAND SharedInteractionRuntimeTests)
+
+add_executable(BroomPuzzleTests
+	BroomPuzzleTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/broomPuzzle/BroomPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzleObj.cpp
+)
+target_include_directories(BroomPuzzleTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(BroomPuzzleTests PRIVATE GLM_ENABLE_EXPERIMENTAL)
+target_compile_features(BroomPuzzleTests PRIVATE cxx_std_20)
+target_link_libraries(BroomPuzzleTests PRIVATE EntornVGI_physics EntornVGI_network_game)
+add_test(NAME BroomPuzzleTests COMMAND BroomPuzzleTests)
 
 add_executable(DemoRunTests DemoRunTests.cpp ${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp)
 target_include_directories(DemoRunTests PRIVATE ${PROJECT_SOURCE_DIR})

@@ -283,6 +283,25 @@ namespace physics
 		return true;
 	}
 
+	bool PhysicsWorld::SetDynamicBodyRotation(IdCuerpo id, const glm::quat& rotation)
+	{
+		btRigidBody* cuerpo = const_cast<btRigidBody*>(impl->Buscar(id));
+		const float norm = glm::length(rotation);
+		if (cuerpo == nullptr || !IsDynamicBody(impl->cuerpos[static_cast<std::size_t>(id)].tipo) ||
+			!std::isfinite(norm) || norm < 1.0e-6f)
+			return false;
+		const glm::quat q = rotation / norm;
+		btTransform transformacion = cuerpo->getWorldTransform();
+		transformacion.setRotation(btQuaternion(q.x, q.y, q.z, q.w));
+		cuerpo->setWorldTransform(transformacion);
+		cuerpo->setInterpolationWorldTransform(transformacion);
+		if (cuerpo->getMotionState()) cuerpo->getMotionState()->setWorldTransform(transformacion);
+		cuerpo->setAngularVelocity(btVector3(0.0f, 0.0f, 0.0f));
+		cuerpo->activate(true);
+		if (cuerpo->getBroadphaseHandle() != nullptr) impl->mundo.updateSingleAabb(cuerpo);
+		return true;
+	}
+
 	bool PhysicsWorld::TeleportDynamicBody(IdCuerpo id, const glm::vec3& centro)
 	{
 		btRigidBody* cuerpo = const_cast<btRigidBody*>(impl->Buscar(id));
