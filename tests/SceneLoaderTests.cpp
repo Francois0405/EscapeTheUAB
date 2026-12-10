@@ -373,11 +373,16 @@ int main()
         return nullptr;
     };
     const SceneObject* hiriti = dinamico("hiriti");
+    const SceneObject* vasoQuimico = dinamico("obj_Glassware");
+    const SceneObject* tarjetaVerde = dinamico("obj_keycard");
     comprobar(hiriti && hiriti->modelo == "../models/Hiriti.obj" &&
         hiriti->fisica.tipo == physics::BodyType::Bouncer &&
         hiriti->fisica.forma == physics::BodyShape::Sphere &&
         hiriti->fisica.desplazamiento == glm::vec3(0.0f),
         "Hiriti mantiene su esfera rebotadora centrada en la malla");
+    comprobar(vasoQuimico && tarjetaVerde &&
+        vasoQuimico->position == tarjetaVerde->position,
+        "la green keycard está configurada en el JSON junto al frasco químico");
     const SceneObject* frasco = dinamico("frasco_muestras_sur");
     const SceneObject* escritorio = dinamico("mesa_control_sur");
     comprobar(frasco && frasco->fisica.presente && frasco->fisica.tipo == physics::BodyType::Dynamic && frasco->fisica.masa > 0.0f,

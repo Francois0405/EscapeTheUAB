@@ -127,14 +127,6 @@ bool ChemicalPuzzleObj::validarMezcla() {
     if (m_puzzle.estaResuelto()) {
         m_resultadoValidacion = ResultadoValidacion::Correcto;
         if (m_flujoRecompensaTelevision && !m_tarjetaVerdeDisponible && !m_tarjetaVerdeRecogida) {
-            const SceneObject& tarjeta = m_objetosEscena[m_indiceTarjetaVerde];
-            const glm::vec3 offsetTarjeta = glm::vec3(
-                physics::ObjectMatrix(tarjeta) * glm::vec4(tarjeta.fisica.desplazamiento, 0.0f));
-            const glm::vec3 centroTarjeta = m_objetosEscena[m_indiceVaso].position + offsetTarjeta;
-            if (!m_escenaFisica.SetRewardPose(m_indiceTarjetaVerde, centroTarjeta)) {
-                std::cerr << "No se ha podido colocar la green keycard junto al frasco\n";
-                return false;
-            }
             if (!m_escenaFisica.SetDynamicObjectEnabled(m_indiceVaso, false)) {
                 std::cerr << "No se ha podido ocultar el frasco mezclado\n";
                 return false;

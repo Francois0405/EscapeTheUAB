@@ -378,10 +378,9 @@ int main()
 		"a correct validation removes the mixed vessel and reveals the green keycard");
 	glm::vec3 keycardPosition(0.0f);
 	chemicalScene->DynamicObjectPosition(keycardIndex, keycardPosition);
-	check(glm::length(keycardPosition - glassware.position) < 0.001f,
-		"the green keycard appears at the mixed vessel's original scene position");
-	chemicalRayOrigin = glassware.position - glm::vec3(0.0f, 1.0f, 0.0f);
-	chemicalRayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
+	check(glm::length(keycardPosition - keycard.position) < 0.001f,
+		"the green keycard remains at its configured scene position when revealed");
+	aimAtChemicalObject(keycardIndex);
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	check(chemicalTarget.accion == game::interaction::InteractionAction::PickUp &&
 		chemicalTarget.indiceDinamico == keycardIndex && chemicalTarget.texto == "[E] Guardar tarjeta",
