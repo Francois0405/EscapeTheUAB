@@ -72,7 +72,7 @@ GLuint Shader::loadFileShaders(std::string file_Vert, std::string file_Frag)
 	if (file_Frag.find("phong_shdrML.frag") != std::string::npos)
 	{
 		fragmentWithDefines = fs;
-		// The file starts with a commented "//#version"; match the directive at the start of a line.
+		// Match the directive at the start of a line.
 		const size_t versionLine = fragmentWithDefines.find("\n#version");
 		const size_t version = versionLine == std::string::npos ? std::string::npos : versionLine + 1;
 		const size_t lineEnd = version == std::string::npos ? std::string::npos : fragmentWithDefines.find('\n', version);

@@ -10,7 +10,6 @@
 //     f) Calcul component a de transpar�ncia segons color sigui provinent de material o de VAO
 //     g) Algorisme incremental iluminaci� Phong encapsulat en phongModel()
 
-//#version 330 core
 #version 330 core
 
 #define MaxLights 17
