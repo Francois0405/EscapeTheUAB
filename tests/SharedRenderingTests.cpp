@@ -1,11 +1,13 @@
 // Lighting and occluder data shared by desktop and Quest, checked against the REAL scene.
 #include "src/rendering/PhongOccluders.h"
+#include "src/rendering/LightVisibilityBake.h"
 #include "src/rendering/SceneLightUniforms.h"
 #include "src/rendering/MenuStorm.h"
 #include "src/vr/QuestHeadlamp.h"
 #include "src/rendering/FrustumCulling.h"
 #include <limits>
 
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <iostream>
@@ -288,6 +290,53 @@ int main()
 			const auto vertical = ShadowProjection(origin,direction) * glm::vec4(origin+direction*2.0f,1);
 			check(near(vertical.x/vertical.w,0) && near(vertical.y/vertical.w,0),
 				"vertical head poses have a finite shadow projection");
+		}
+	}
+	{	// Baked lamp visibility: same occluder rules as the shader, folded into a grid.
+		using namespace rendering;
+		rendering::SceneLight lamp;
+		lamp.position = {0.0f, 0.0f, 3.0f, 1.0f};
+		lamp.diffuse = {1.0f, 1.0f, 1.0f, 1.0f};
+		lamp.attenuation = {0.018f, 0.08f, 1.0f};
+		lamp.restricted = true;
+		lamp.spotDirection = {0.0f, 0.0f, -1.0f};
+		lamp.spotCosCutoff = std::cos(glm::radians(68.0f));
+		lamp.spotInnerCosCutoff = std::cos(glm::radians(48.0f));
+		lamp.on = true;
+		OccluderSet set;
+		set.block.direct[0] = MakePortalOccluder(glm::translate(glm::mat4(1.0f), glm::vec3(1.2f, 0.0f, 1.5f)), glm::vec3(0.1f, 5.0f, 2.0f));
+		set.direct = 1;
+		set.block.indirect[0] = set.block.direct[0];
+		set.indirect = 1;
+		const LightVisibilityGrid grid = BakeLightVisibility(set, {lamp}, 0.25f);
+		check(grid.valid && grid.lampCount == 1, "baking one lamp yields a valid grid");
+		const auto texel = [&](const glm::vec3& p, int channel) {
+			const glm::ivec3 i = glm::ivec3(glm::floor((p - grid.origin) / grid.voxel));
+			if (glm::any(glm::lessThan(i, glm::ivec3(0))) || glm::any(glm::greaterThanEqual(i, grid.dim))) return -1.0f;
+			const std::size_t at = ((static_cast<std::size_t>(i.z) * grid.dim.y + i.y) * grid.dim.x + i.x) * 4 + static_cast<std::size_t>(channel % 4);
+			return grid.texels[static_cast<std::size_t>(channel / 4)][at] / 255.0f;
+		};
+		check(texel({-1.0f, 0.0f, 0.5f}, 0) > 0.99f, "baked: open floor under the cone sees the lamp");
+		check(texel({2.0f, 0.0f, 0.5f}, 0) < 0.01f, "baked: a point behind a wall box is shadowed");
+		check(texel({-1.0f, 0.0f, 0.5f}, kBakedBounceChannel) > 0.0f, "baked: bounce reaches the open floor near the lamp");
+		check(texel({2.0f, 0.0f, 0.5f}, kBakedBounceChannel) == 0.0f || texel({2.0f, 0.0f, 0.5f}, kBakedBounceChannel) <
+			texel({-1.0f, 0.0f, 0.5f}, kBakedBounceChannel), "baked: bounce is not stronger behind the wall");
+		check(BakeLightVisibility(set, {}).valid == false, "no lamps, no grid");
+
+		// Real scene: the grid must cover the lamps and respect the voxel budget.
+		const auto realLights = BuildSceneLights(scene.objetos, true);
+		const auto begin = std::chrono::steady_clock::now();
+		const LightVisibilityGrid real = BakeLightVisibility(BuildOccluders(scene.objetos), realLights);
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
+		std::cout << "baked grid " << real.dim.x << 'x' << real.dim.y << 'x' << real.dim.z << " voxel " << real.voxel << " m in " << ms << " ms\n";
+		check(real.valid && real.lampCount == static_cast<int>(std::min<std::size_t>(realLights.size(), kBakedLampChannels)), "real scene bakes every slotted lamp");
+		check(static_cast<std::size_t>(real.dim.x) * real.dim.y * real.dim.z <= 1500000u, "real scene grid stays within the voxel budget");
+		for (std::size_t k = 0; k < realLights.size() && k < static_cast<std::size_t>(kBakedLampChannels); ++k)
+		{
+			const glm::vec3 below = glm::vec3(realLights[k].position) + glm::vec3(0.0f, 0.0f, -1.2f);
+			const glm::ivec3 i = glm::ivec3(glm::floor((below - real.origin) / real.voxel));
+			const std::size_t at = ((static_cast<std::size_t>(i.z) * real.dim.y + i.y) * real.dim.x + i.x) * 4 + k % 4;
+			check(real.texels[k / 4][at] > 0, "a lamp is visible 1.2 m below itself in the real scene");
 		}
 	}
 	if (failures == 0) std::cout << "SharedRenderingTests: PASS\n";

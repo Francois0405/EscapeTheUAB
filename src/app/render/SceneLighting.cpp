@@ -5,6 +5,7 @@
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/AmbientDust.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/LightVisibilityBake.h"
 #include "src/rendering/MenuStorm.h"
 #include <cstddef>
 
@@ -174,6 +175,94 @@ void updateSceneLights()
 	}
 }
 
+// ---- Baked lamp visibility (desktop). Texture units 4..7 hold the four RGBA8 3D textures of the grid.
+namespace
+{
+	constexpr GLint kBakedFirstUnit = 4;
+	std::array<GLuint, 4> bakedTextures{};
+	rendering::LightVisibilityGrid bakedGrid;
+	std::size_t bakedSignature = 0;
+	bool bakedSignatureKnown = false;
+
+	std::size_t lightingSignature(const std::vector<rendering::SceneLight>& lights, std::size_t staticOccluders)
+	{
+		std::size_t sig = staticOccluders ^ 0x9e3779b97f4a7c15ull;
+		const auto mix = [&sig](float v) { sig ^= std::hash<float>{}(v) + 0x9e3779b97f4a7c15ull + (sig << 6) + (sig >> 2); };
+		for (const auto& light : lights)
+		{
+			for (int i = 0; i < 4; ++i) { mix(light.position[i]); mix(light.diffuse[i]); }
+			for (int i = 0; i < 3; ++i) { mix(light.spotDirection[i]); mix(light.areaAxisU[i]); mix(light.areaAxisV[i]); }
+			mix(light.areaHalfSize.x); mix(light.areaHalfSize.y); mix(light.spotCosCutoff);
+			mix(light.restricted ? 1.0f : 0.0f); mix(light.areaSource ? 1.0f : 0.0f);
+		}
+		return sig;
+	}
+
+	void uploadBakedGrid()
+	{
+		if (!bakedGrid.valid) return;
+		for (std::size_t i = 0; i < bakedTextures.size(); ++i)
+		{
+			if (bakedTextures[i] == 0) glGenTextures(1, &bakedTextures[i]);
+			glBindTexture(GL_TEXTURE_3D, bakedTextures[i]);
+			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+			glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA8, bakedGrid.dim.x, bakedGrid.dim.y, bakedGrid.dim.z, 0,
+				GL_RGBA, GL_UNSIGNED_BYTE, bakedGrid.texels[i].data());
+			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+		}
+		glBindTexture(GL_TEXTURE_3D, 0);
+	}
+}
+
+// Re-bakes when the static occluders or the lamps change, then publishes the grid to the current Phong program.
+void updateBakedLightVisibility(std::size_t staticOccluderSignature)
+{
+	if (shader_programID == 0) return;
+	const GLint enabledLocation = glcache::UniformLocation(shader_programID, "uBakedLighting");
+	if (enabledLocation < 0) return; // shader built without the baked path (or the uniform was optimised away)
+
+	const auto lights = labLampsEnabled ? rendering::BuildSceneLights(sceneObjects, true) : std::vector<rendering::SceneLight>{};
+	const std::size_t signature = lightingSignature(lights, staticOccluderSignature);
+	if (!bakedSignatureKnown || signature != bakedSignature)
+	{
+		bakedSignature = signature;
+		bakedSignatureKnown = true;
+		const auto start = std::chrono::steady_clock::now();
+		bakedGrid = lights.empty() ? rendering::LightVisibilityGrid{} :
+			rendering::BakeLightVisibility(rendering::BuildOccluders(sceneObjects), lights);
+		uploadBakedGrid();
+		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+		if (bakedGrid.valid)
+			std::cerr << "Iluminacion horneada: rejilla " << bakedGrid.dim.x << 'x' << bakedGrid.dim.y << 'x' << bakedGrid.dim.z
+				<< " (voxel " << bakedGrid.voxel << " m), " << bakedGrid.lampCount << " lamparas, " << ms << " ms\n";
+	}
+
+	GLint previousProgram = 0, previousActive = GL_TEXTURE0;
+	glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
+	glGetIntegerv(GL_ACTIVE_TEXTURE, &previousActive);
+	glUseProgram(shader_programID);
+	glUniform1i(enabledLocation, bakedGrid.valid ? GL_TRUE : GL_FALSE);
+	if (bakedGrid.valid)
+	{
+		const glm::vec3 invSize = 1.0f / bakedGrid.size();
+		glUniform3f(glcache::UniformLocation(shader_programID, "uLightVisOrigin"), bakedGrid.origin.x, bakedGrid.origin.y, bakedGrid.origin.z);
+		glUniform3f(glcache::UniformLocation(shader_programID, "uLightVisInvSize"), invSize.x, invSize.y, invSize.z);
+		glUniform1f(glcache::UniformLocation(shader_programID, "uLightVisVoxel"), bakedGrid.voxel);
+		glUniform1f(glcache::UniformLocation(shader_programID, "uBakedBounceScale"), labLampsEnabled ? 1.0f : 0.0f);
+		for (int i = 0; i < 4; ++i)
+		{
+			glActiveTexture(GL_TEXTURE0 + kBakedFirstUnit + i);
+			glBindTexture(GL_TEXTURE_3D, bakedTextures[static_cast<std::size_t>(i)]);
+		}
+		glActiveTexture(static_cast<GLenum>(previousActive));
+	}
+	glUseProgram(static_cast<GLuint>(previousProgram));
+}
+
 void updatePhongOccluders(bool useFlashlightFallback)
 {
 	const auto inicio = std::chrono::steady_clock::now();
@@ -202,6 +291,7 @@ void updatePhongOccluders(bool useFlashlightFallback)
 			mezclar(std::hash<float>{}(apertura.alto)); mezclar(std::hash<float>{}(apertura.base));
 		}
 	}
+	updateBakedLightVisibility(firma);
 	constexpr GLuint bindingOclusores = 0;
 	// Block layout shared with Quest and the Phong shader.
 	using BloqueOclusoresGpu = rendering::OccluderBlock;

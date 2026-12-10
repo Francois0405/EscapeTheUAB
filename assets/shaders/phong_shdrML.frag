@@ -10,7 +10,6 @@
 //     f) Calcul component a de transpar�ncia segons color sigui provinent de material o de VAO
 //     g) Algorisme incremental iluminaci� Phong encapsulat en phongModel()
 
-//#version 330 core
 #version 330 core
 
 #define MaxLights 17
@@ -36,6 +35,19 @@ layout(std140) uniform PhongOccludersBlock
 	PhongOccluderData animatedOccluders[MaxAnimatedOccluders];
 };
 uniform float uLampEmissionScale;
+#ifdef ENTORN_BAKED_LIGHTING
+// Desktop only (the loader injects the define). Static lamp visibility and the bounce probe are baked into a 3D
+// grid at scene load: channels 0..12 = lamp slot 4+k, channel 13 = bounce availability (see LightVisibilityBake.h).
+uniform bool uBakedLighting;
+uniform sampler3D uLightVis0;
+uniform sampler3D uLightVis1;
+uniform sampler3D uLightVis2;
+uniform sampler3D uLightVis3;
+uniform vec3 uLightVisOrigin;
+uniform vec3 uLightVisInvSize;
+uniform float uLightVisVoxel;
+uniform float uBakedBounceScale;
+#endif
 // Optional desktop depth atlas. Defaults to false on Quest and standalone tests.
 uniform bool uFlashlightShadowEnabled;
 uniform mat4 uFlashlightShadowVP;
@@ -156,6 +168,22 @@ bool portalBlocks(vec3 origin, vec3 target)
     }
     return false;
 }
+
+#ifdef ENTORN_BAKED_LIGHTING
+// Animated doors only: the static architecture is already folded into the baked grid.
+bool animatedBlocks(vec3 origin, vec3 target)
+{
+    float distance = length(target-origin);
+    if (distance < 1.0e-4) return false;
+    float margin = 0.005 / distance;
+    for (int i = 0; i < MaxAnimatedOccluders; ++i)
+    {
+        if (animatedOccluders[i].halfSize.w < 0.5) break;
+        if (portalBoxBlocks(animatedOccluders[i], origin, target, margin)) return true;
+    }
+    return false;
+}
+#endif
 
 bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 {
@@ -380,8 +408,11 @@ vec3 phongModel(inout int numMat, inout float aValue)
 // ---- Luz directa con oclusión de cajas OBB y muestras rectangulares.
     // La normal de entrada ya está en espacio de cámara. La orientación ambiental
     // siempre se evalúa en mundo, aunque las posiciones de las luces usen otro espacio.
-    mat4 inverseView = inverse(viewMatrix);
-    vec3 normalWorld = normalize(mat3(inverseView) * N);
+    // Inverse of a rigid (optionally uniformly scaled) view matrix without a per-fragment mat4 inverse().
+    mat3 view3 = mat3(viewMatrix);
+    mat3 inverseView3 = transpose(view3) / dot(view3[0], view3[0]);
+    vec3 inverseViewOrigin = -(inverseView3 * viewMatrix[3].xyz);
+    vec3 normalWorld = normalize(inverseView3 * N);
     float hemisphereUp = clamp(normalWorld.z * 0.5 + 0.5, 0.0, 1.0);
     // Relleno indirecto por orientación: suelo 1.0, paredes 0.35, techo 0.10.
     // Las dos curvas smoothstep se encuentran con la misma pendiente en vertical,
@@ -391,22 +422,52 @@ vec3 phongModel(inout int numMat, inout float aValue)
         : mix(0.10, 0.35, smoothstep(-1.0, 0.0, normalWorld.z));
     vec3 baseDiffuse = sw_material ? material.diffuse.rgb : vertexColor.rgb;
     const vec2 areaPattern[4] = vec2[4](vec2(-0.5,-0.5), vec2(0.5,-0.5), vec2(-0.5,0.5), vec2(0.5,0.5));
+    // Baked static visibility (desktop). Sampled one voxel off the surface along the geometric normal so that a
+    // wall face reads the room it faces, not the voxels inside the wall.
+    bool bakedActive = false;
+    vec4 bakedVis[4] = vec4[4](vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0));
+#ifdef ENTORN_BAKED_LIGHTING
+    if (uBakedLighting)
+    {
+        vec3 geometricNormalWorld = normalize(inverseView3 * normalize(vertexNormalPV));
+        vec3 gridUvw = (vertexWorldPosition + geometricNormalWorld * uLightVisVoxel - uLightVisOrigin) * uLightVisInvSize;
+        if (all(greaterThanEqual(gridUvw, vec3(0.0))) && all(lessThanEqual(gridUvw, vec3(1.0))))
+        {
+            bakedActive = true;
+            bakedVis[0] = texture(uLightVis0, gridUvw);
+            bakedVis[1] = texture(uLightVis1, gridUvw);
+            bakedVis[2] = texture(uLightVis2, gridUvw);
+            bakedVis[3] = texture(uLightVis3, gridUvw);
+        }
+    }
+#endif
     for (int i = 0; i < MaxLights; ++i)
     {
         if (!LightSource[i].sw_light) continue;
+        // Baked lamps (scene lamps in slots 4..16): skip the whole lamp when the voxel cannot see it.
+        float bakedLampVis = 1.0;
+        float bakedDoorVis = -1.0;
+        bool bakedLamp = false;
+        if (bakedActive && i >= 4 && LightSource[i].position.w == 1.0)
+        {
+            bakedLamp = true;
+            int lampIndex = i - 4;
+            bakedLampVis = bakedVis[lampIndex >> 2][lampIndex & 3];
+            if (bakedLampVis <= 0.0) continue;
+        }
         int sampleCount = LightSource[i].areaSource ? 4 : 1;
         float sampleWeight = 1.0 / float(sampleCount);
         vec4 basePositionPV = fixedLight ? viewMatrix * LightSource[i].position : LightSource[i].position;
         vec3 basePositionWorld = fixedLight ? LightSource[i].position.xyz :
-            (inverseView * vec4(LightSource[i].position.xyz, 1.0)).xyz;
-        vec3 axisUPV = mat3(viewMatrix) * LightSource[i].areaAxisU;
-        vec3 axisVPV = mat3(viewMatrix) * LightSource[i].areaAxisV;
-        spotDirectionPV = normalize(mat3(viewMatrix) * LightSource[i].spotDirection);
+            inverseView3 * LightSource[i].position.xyz + inverseViewOrigin;
+        vec3 axisUPV = LightSource[i].areaSource ? view3 * LightSource[i].areaAxisU : vec3(0.0);
+        vec3 axisVPV = LightSource[i].areaSource ? view3 * LightSource[i].areaAxisV : vec3(0.0);
+        spotDirectionPV = LightSource[i].restricted ? normalize(view3 * LightSource[i].spotDirection) : vec3(0.0);
 
         // Aproximacion de rebote por una sonda bajo cada luminaria. Su visibilidad
         // no depende del cono ni del rayo directo; la arquitectura y el radio limitan
         // la luz a la habitacion cercana.
-        if (i >= 4 && LightSource[i].position.w == 1.0)
+        if (i >= 4 && LightSource[i].position.w == 1.0 && !bakedActive)
         {
             const float probeDrop = 0.75;
             const float probeRadius = 6.0;
@@ -481,7 +542,27 @@ vec3 phongModel(inout int numMat, inout float aValue)
                         sampleFatt *= flashlightDepthVisibility(vertexWorldPosition, dot(N,L));
                     else sampleFatt *= flashlightVisibility(samplePositionWorld, vertexWorldPosition);
                 }
-                else if (segmentoBloqueadoPorArquitectura(samplePositionWorld, vertexWorldPosition)) sampleFatt = 0.0;
+                else
+                {
+                    // Skip the ray when this sample contributes nothing (face turned away from the lamp and no
+                    // specular lobe): the occlusion factor would be multiplied by zero anyway.
+                    bool contributes = dot(L, N) > 0.0;
+                    if (!contributes && sw_intensity[3])
+                        contributes = dot(normalize(-reflect(L, N)), V) > 0.0;
+                    if (contributes)
+                    {
+#ifdef ENTORN_BAKED_LIGHTING
+                        if (bakedLamp)
+                        {
+                            // Doors move: one runtime test per lamp (from the lamp centre), only when it still lights this voxel.
+                            if (bakedDoorVis < 0.0) bakedDoorVis = animatedBlocks(basePositionWorld, vertexWorldPosition) ? 0.0 : 1.0;
+                            sampleFatt *= bakedLampVis * bakedDoorVis;
+                        }
+                        else
+#endif
+                        if (segmentoBloqueadoPorArquitectura(samplePositionWorld, vertexWorldPosition)) sampleFatt = 0.0;
+                    }
+                }
             }
 
             Idiffuse = vec3(0.0);
@@ -519,6 +600,10 @@ vec3 phongModel(inout int numMat, inout float aValue)
         ? material.emission.rgb * uLampEmissionScale : vec3(0.0);
     vec3 ambientHemisphereColor = mix(uIndirectFloorColor, uIndirectSkyColor, hemisphereUp);
     vec3 ambientBase = baseDiffuse * ambientHemisphereColor * clamp(uIndirectAmbientBase, 0.0, 0.15);
+#ifdef ENTORN_BAKED_LIGHTING
+    // Baked bounce: the grid stores clamp(2*sum, 0, 1); the formula below multiplies by 2 and clamps again.
+    if (bakedActive) indirectLampAvailability = bakedVis[3].y * 0.5 * uBakedBounceScale;
+#endif
     vec3 indirect = baseDiffuse * uIndirectFloorColor * clamp(uIndirectIntensity, 0.0, 0.5) *
         clamp(indirectLampAvailability * 2.0, 0.0, 1.0) * hemisphere;
     if (uLightingDebugMode == 1) return Iambient * hemisphere + ambientBase * hemisphere;

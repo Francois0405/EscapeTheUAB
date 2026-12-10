@@ -1533,6 +1533,8 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
+		const glm::vec3 runtimeTint = object.material.runtimeTintEnabled
+			? object.material.runtimeTint : glm::vec3(1.0f);
 		glm::mat4 gameModel = physicsScene
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
 			: ObjectMatrix(object);
@@ -1564,7 +1566,8 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 				glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
 				glUniform2f(impl_->clueLight, textureName && !item.hasOverride ? batch.clueLight : 0.0f,
 					textureName && !item.hasOverride ? batch.clueCeiling : 0.0f);
-				glUniform4f(impl_->color, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
+				const glm::vec3 diffuse = batch.diffuse * runtimeTint;
+				glUniform4f(impl_->color, diffuse.r, diffuse.g, diffuse.b, 1.0f);
 				const glm::vec3 emission = batch.emission * rendering::LampEmissionScale(object, true);
 				glUniform3fv(impl_->materialEmission, 1, glm::value_ptr(emission));
 				if (textureName != boundTexture) {
@@ -1730,6 +1733,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
+		const glm::vec3 runtimeTint = object.material.runtimeTintEnabled
+			? object.material.runtimeTint : glm::vec3(1.0f);
 		glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
 		const ObjModel* drawModel = item.model;
 		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {
@@ -1762,8 +1767,10 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 					textureName && !item.hasOverride ? batch.clueCeiling : 0.0f);
 				const glm::vec3 emission = item.accent.Valid() ? glm::vec3(0.0f) : batch.emission;
 				glUniform4f(ph.matEmission, emission.r, emission.g, emission.b, 1.0f);
-				glUniform4f(ph.matAmbient, batch.ambient.r, batch.ambient.g, batch.ambient.b, 1.0f);
-				glUniform4f(ph.matDiffuse, batch.diffuse.r, batch.diffuse.g, batch.diffuse.b, 1.0f);
+				const glm::vec3 ambient = batch.ambient * runtimeTint;
+				const glm::vec3 diffuse = batch.diffuse * runtimeTint;
+				glUniform4f(ph.matAmbient, ambient.r, ambient.g, ambient.b, 1.0f);
+				glUniform4f(ph.matDiffuse, diffuse.r, diffuse.g, diffuse.b, 1.0f);
 				glUniform4f(ph.matSpecular, batch.specular.r, batch.specular.g, batch.specular.b, 1.0f);
 				glUniform1f(ph.matShininess, object.material.presente ? rendering::ShininessFromRoughness(object.material.roughness) : batch.shininess);
 				if (textureName != boundTexture) { glBindTexture(GL_TEXTURE_2D, textureName); boundTexture = textureName; ++counters_.textureBinds; }

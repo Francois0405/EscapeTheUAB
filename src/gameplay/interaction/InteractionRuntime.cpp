@@ -313,6 +313,16 @@ namespace game::interaction
 		StartThrowCharge(context);
 	}
 
+	bool HandleChemicalInteractInput(const InteractionContext& context)
+	{
+		const InteractionAction action = context.currentTarget.accion;
+		if (action != InteractionAction::PourChemical && action != InteractionAction::ValidateChemical)
+			return false;
+		CancelThrowCharge(context);
+		Interact(context);
+		return true;
+	}
+
 	// Cada fotograma de juego: la "mano" sigue a la mirada. Solo si se puede jugar (sin pausa, sin
 	// paneles F1 y con foco); si no, el objeto se queda donde estaba.
 	void UpdatePlayerGrab(const InteractionContext& context, bool canPlay)

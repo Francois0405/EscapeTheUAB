@@ -223,7 +223,7 @@ dibujo del objeto que sostiene el jugador local. Hiriti y los objetos de más de
 - `PhysicsScene` relaciona cuerpos con **índices** de `sceneObjects`. `Hiriti` se reconoce por el id `"hiriti"`.
 - E: interactuar o coger; con un objeto, mantener carga (1,25 s máximo) y soltar lanza (3 a 15 m/s).
 - `PlayerHasGrab` cubre el agarre local y, en un cliente, el objeto que el host le ha asignado.
-- OpenXR usa el gatillo derecho para coger y lanzar y el izquierdo para la linterna.
+- Quest usa el gatillo derecho para coger/interactuar/lanzar y el grip derecho para agarrar, soltar y accionar el puzle químico; el izquierdo controla la linterna.
 
 ## 8. Multijugador y autoridad
 

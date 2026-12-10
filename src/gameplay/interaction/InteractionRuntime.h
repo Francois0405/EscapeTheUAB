@@ -75,6 +75,7 @@ namespace game::interaction
 	// Quien la llame debe comprobar antes la pausa, el foco y el teclado de ImGui.
 	void Interact(const InteractionContext& context);
 	void HandleInteractInput(const InteractionContext& context);
+	bool HandleChemicalInteractInput(const InteractionContext& context);
 	void UpdatePlayerGrab(const InteractionContext& context, bool canPlay);
 	// Con la escoba en la mano, pasarla sobre la mancha la va aclarando. Devuelve true el fotograma en que
 	// la mancha queda limpia.
