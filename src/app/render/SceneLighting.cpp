@@ -129,6 +129,10 @@ float menuStormStrength() { return stormStrength; }
 
 // Lit scene lamps in shader-slot order. With more lamps than slots the approved look keeps scene order; set
 // ENTORNVGI_LAMP_SLOTS=nearest to keep the lamps nearest to the camera instead (opt-in: lamps can pop in and out).
+// Geometry keys of the lamps uploaded to slots 4.. by the last updateSceneLights(): the slot -> bake channel map is
+// derived from exactly this list, never from a second selection (the view matrix can change between the two calls).
+static std::vector<std::uint64_t> uploadedSlotKeys;
+
 static std::vector<rendering::SceneLight> currentSceneLights(std::size_t* unslotted)
 {
 	static const bool nearest = [] { const char* v = std::getenv("ENTORNVGI_LAMP_SLOTS"); return v && std::string(v) == "nearest"; }();
@@ -150,6 +154,7 @@ void updateSceneLights()
 		llumGL[slot].areaSource = false;
 		llumGL[slot].areaHalfSizeU = llumGL[slot].areaHalfSizeV = 0.0f;
 	}
+	uploadedSlotKeys.clear();
 	if (!hayLucesDeEscena) return;
 
 	if (!labLampsEnabled) return;
@@ -160,6 +165,7 @@ void updateSceneLights()
 	int slot = primerSlot;
 	for (const rendering::SceneLight& origen : compartidas)
 	{
+		uploadedSlotKeys.push_back(rendering::LampGeometryKey(origen));
 		auto& luz = llumGL[slot++];
 		luz.posicio = { origen.position.x, origen.position.y, origen.position.z, origen.position.w };
 		luz.difusa = { origen.diffuse.r, origen.diffuse.g, origen.diffuse.b, origen.diffuse.a };
@@ -306,9 +312,8 @@ void updateBakedLightVisibility(std::size_t staticOccluderSignature)
 	channels.fill(-1);
 	if (bakedGrid.valid)
 	{
-		const auto slotted = currentSceneLights(nullptr);
-		for (std::size_t j = 0; j < slotted.size() && rendering::kFirstSceneLightSlot + j < channels.size(); ++j)
-			channels[rendering::kFirstSceneLightSlot + j] = bakedGrid.ChannelOf(rendering::LampGeometryKey(slotted[j]));
+		for (std::size_t j = 0; j < uploadedSlotKeys.size() && rendering::kFirstSceneLightSlot + j < channels.size(); ++j)
+			channels[rendering::kFirstSceneLightSlot + j] = bakedGrid.ChannelOf(uploadedSlotKeys[j]);
 	}
 
 	GLint previousProgram = 0, previousActive = GL_TEXTURE0;

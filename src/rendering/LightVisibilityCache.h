@@ -127,6 +127,8 @@ namespace rendering
 		in.read(reinterpret_cast<char*>(&header), sizeof(header));
 		if (!in || std::memcmp(header.magic, kMagic, sizeof(kMagic)) != 0 || header.version != kLightVisibilityBakeVersion || header.key != key) return false;
 		if (header.dim[0] <= 0 || header.dim[1] <= 0 || header.dim[2] <= 0 || !(header.voxel > 0.0f)) return false;
+		constexpr std::int32_t kMaxDim = 4096;   // per axis, so the product below cannot wrap before it is checked
+		if (header.dim[0] > kMaxDim || header.dim[1] > kMaxDim || header.dim[2] > kMaxDim) return false;
 		const std::size_t voxels = static_cast<std::size_t>(header.dim[0]) * static_cast<std::size_t>(header.dim[1]) * static_cast<std::size_t>(header.dim[2]);
 		if (voxels > kMaxVoxels || header.dim[0] % 2 != 0 || header.dim[1] % 2 != 0 || header.dim[2] % 2 != 0) return false;   // checked before allocating
 		if (header.lampCount < 0 || header.lampCount > kBakedLampChannels) return false;
