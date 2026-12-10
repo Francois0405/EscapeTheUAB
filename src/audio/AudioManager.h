@@ -1,5 +1,7 @@
 #pragma once
 #include <functional>
+#include <array>
+#include <glm/glm.hpp>
 #include <random>
 #include <string>
 #include <unordered_map>
@@ -9,6 +11,8 @@
 
 struct ma_engine;
 struct ma_sound;
+
+struct CeilingLampSource { std::string id; glm::vec3 position; };
 
 class AudioManager {
 public:
@@ -46,6 +50,8 @@ public:
     void playFootstep(fps::StepState estado);
     void playDoorSound(bool opening, float x, float y, float z);
     void setEnvironmentActive(bool active);
+    // EscapeUAB ceiling lamp hum v1: local 3D ambience, four bounded voices.
+    void updateLampHum(const std::vector<CeilingLampSource>& sources, const glm::vec3& listener, float delta, bool active);
     const audioeditor::Settings& editorSettings() const { return m_editorSettings; }
     bool configureAudio(const std::string& root, const audioeditor::Settings& settings, bool allowMissing = false);
     void setMix(float effects, float ambience, float music);
@@ -68,6 +74,10 @@ private:
     int m_lastFootstep = -1;
     std::minstd_rand m_footstepRng{20261207};
     static constexpr int kDoorVoices = 3;
+    static constexpr int kLampVoices = 4;
+    struct LampVoice { std::string source; float gain = 0.0f; };
+    std::array<LampVoice, kLampVoices> m_lampVoices{};
+    void stopLampHum();
     
     std::unordered_map<std::string, ma_sound*> m_sounds;
     struct OneShot { ma_sound* sound; unsigned int id; };

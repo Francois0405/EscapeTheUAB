@@ -62,6 +62,19 @@ bool AudioManager::init(bool noDevice, const std::string& audioRoot) {
 
     ma_engine_listener_set_world_up(m_engine, 0, 0.0f, 0.0f, 1.0f);
     const bool mixReady = configureAudio(audioRoot, audioeditor::Load(audioRoot), true);
+    const auto humPath = (std::filesystem::path(audioRoot) / "sfx/ceiling_lamp_hum.wav").string();
+    // Optional asset: the game must still start if an old package lacks it.
+    if (std::filesystem::exists(humPath)) {
+        for (int i = 0; i < kLampVoices; ++i) {
+            const std::string id = "ceiling_lamp_hum_" + std::to_string(i);
+            if (loadSound(id, humPath, true, true)) {
+                auto* sound = m_sounds.at(id);
+                ma_sound_set_attenuation_model(sound, ma_attenuation_model_none);
+                ma_sound_set_pitch(sound, 1.0f); // no beating between detuned lamps
+                ma_sound_set_volume(sound, 0.0f);
+            }
+        }
+    }
 #ifdef __ANDROID__
     __android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest",
         "Quest audio mix: %zu sounds, footsteps=%d wind=%d doors=%d/%d music=%d, effects=%.2f ambience=%.2f musicGain=%.2f (%s)",
@@ -186,6 +199,7 @@ void AudioManager::shutdown() {
         delete pair.second;
     }
     m_sounds.clear();
+    m_lampVoices = {};
 
     ma_engine_uninit(m_engine);
     delete m_engine;
@@ -417,6 +431,90 @@ void AudioManager::playDoorSound(bool opening, float x, float y, float z) {
     playSound(selected, 0.88f * m_sfxVolume);
 }
 
+// EscapeUAB ceiling lamp hum v1. Independent of renderer light slots and shadows.
+void AudioManager::stopLampHum() {
+    for (int i = 0; i < kLampVoices; ++i) {
+        const std::string id = "ceiling_lamp_hum_" + std::to_string(i);
+        stopSound(id);
+        m_lampVoices[i] = {};
+    }
+}
+
+void AudioManager::updateLampHum(const std::vector<CeilingLampSource>& sources,
+    const glm::vec3& listener, float delta, bool active) {
+    if (!m_initialized) return;
+    if (!active || !m_environmentActive || !std::isfinite(listener.x) ||
+        !std::isfinite(listener.y) || !std::isfinite(listener.z)) { stopLampHum(); return; }
+    struct Candidate { const CeilingLampSource* lamp; float distance; };
+    std::vector<Candidate> near;
+    near.reserve(sources.size());
+    // EscapeUAB lamp proximity v2: narrow horizontal pool below each fixture.
+    constexpr float range = 1.650f;
+    constexpr float maxHeight = 3.2f;
+    for (const auto& source : sources) {
+        const glm::vec3 offset = source.position - listener;
+        const float distance = glm::length(glm::vec2(offset.x, offset.y));
+        if (std::isfinite(distance) && std::isfinite(offset.z) && offset.z >= -0.3f &&
+            offset.z < maxHeight && distance < range) near.push_back({&source, distance});
+    }
+    std::sort(near.begin(), near.end(), [](const Candidate& a, const Candidate& b) {
+        if (a.distance != b.distance) return a.distance < b.distance;
+        return a.lamp->id < b.lamp->id;
+    });
+    if (near.size() > 2) near.resize(2); // at most two nearby fixtures (plus fading tails)
+    const float dt = std::isfinite(delta) ? std::clamp(delta, 0.0f, 0.1f) : 0.0f;
+    // EscapeUAB lamp fades v3: independent exponential attack and release (about 95% in the specified time).
+    constexpr float attackSeconds = 0.850f;
+    constexpr float releaseSeconds = 1.600f;
+    constexpr float edgeLevel = 0.300f;
+    // Fade out old assignments before moving a sound to a different source.
+    for (int i = 0; i < kLampVoices; ++i) {
+        const std::string id = "ceiling_lamp_hum_" + std::to_string(i);
+        auto it = m_sounds.find(id);
+        if (it == m_sounds.end()) continue;
+        auto& voice = m_lampVoices[i];
+        const auto candidate = std::find_if(near.begin(), near.end(), [&](const Candidate& v) { return v.lamp->id == voice.source; });
+        float target = 0.0f;
+        if (!voice.source.empty() && candidate != near.end()) {
+            const auto& p = candidate->lamp->position;
+            ma_sound_set_position(it->second, p.x, p.y, p.z);
+            const float t = std::clamp((range - candidate->distance) / (range - 0.35f), 0.0f, 1.0f);
+            const float height = std::max(0.0f, p.z - listener.z);
+            const float h = std::clamp((maxHeight - height) / 0.8f, 0.0f, 1.0f);
+            const float spatial = edgeLevel + (1.0f - edgeLevel) * t * t * (3.0f - 2.0f*t);
+            target = 0.260f * spatial * h * m_ambientVolume;
+        }
+        // Release continues at the last source position even after leaving the radius.
+        // Never restart a playing voice just because the listener crosses the boundary.
+        const float seconds = target > voice.gain ? attackSeconds : releaseSeconds;
+        const float blend = 1.0f - std::exp(-3.0f * dt / seconds);
+        voice.gain += (target - voice.gain) * blend;
+        ma_sound_set_volume(it->second, voice.gain);
+        if (!voice.source.empty() && candidate == near.end() && voice.gain < 0.00015f) {
+            ma_sound_stop(it->second);
+            voice = {};
+        }
+    }
+    for (const auto& candidate : near) {
+        if (std::any_of(m_lampVoices.begin(), m_lampVoices.end(), [&](const LampVoice& v) { return v.source == candidate.lamp->id; })) continue;
+        for (int i = 0; i < kLampVoices; ++i) {
+            auto& voice = m_lampVoices[i];
+            if (!voice.source.empty()) continue;
+            const std::string id = "ceiling_lamp_hum_" + std::to_string(i);
+            auto it = m_sounds.find(id);
+            if (it == m_sounds.end()) continue;
+            voice.source = candidate.lamp->id;
+            voice.gain = 0.0f;
+            const auto& p = candidate.lamp->position;
+            ma_sound_set_position(it->second, p.x, p.y, p.z);
+            ma_sound_set_volume(it->second, 0.0f);
+            ma_sound_seek_to_pcm_frame(it->second, 12017u * static_cast<unsigned>(i));
+            ma_sound_start(it->second);
+            break;
+        }
+    }
+}
+
 void AudioManager::resetMusicCursor() {
     const auto it = m_sounds.find("editor_music");
     if (it != m_sounds.end()) ma_sound_seek_to_pcm_frame(it->second, 0);
@@ -435,6 +533,7 @@ void AudioManager::setEnvironmentActive(bool active) {
             if (it != m_sounds.end()) ma_sound_start(it->second);
         }
     } else {
+        stopLampHum();
         stopSound("wind");
         stopSound("editor_music");
         for (int i = 0; i < 3; ++i) stopSound("paso_" + std::to_string(i));

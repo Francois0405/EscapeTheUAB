@@ -3,12 +3,31 @@
 // Local presentation only: no networking messages, no authority or gameplay changes.
 #include "src/audio/AudioManager.h"
 #include "src/animation/GlbAnimatedObjects.h"
+#include "src/physics/PhysicsScene.h"
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
 
 namespace audio
 {
+    // EscapeUAB ceiling lamp hum v1: scene-authored light instances, even when no shader slot exists.
+    inline std::vector<CeilingLampSource> CeilingLampSources(const std::vector<SceneObject>& objects)
+    {
+        std::vector<CeilingLampSource> sources;
+        for (const auto& object : objects) {
+            if (!object.luz.presente || !object.luz.encendida || object.id.empty()) continue;
+            const glm::mat4 model = physics::ObjectMatrix(object);
+            const glm::vec3 direction = glm::mat3(model) * glm::vec3(0.0f, -1.0f, 0.0f);
+            const float length = glm::length(direction);
+            // Same local lamp direction used by the shared renderer. Exclude upward/sideways lights.
+            if (!std::isfinite(length) || length < 1e-5f || direction.z / length > -0.5f) continue;
+            const glm::vec3 position(model * glm::vec4(object.luz.desplazamiento, 1.0f));
+            if (std::isfinite(position.x) && std::isfinite(position.y) && std::isfinite(position.z))
+                sources.push_back({object.id, position});
+        }
+        return sources;
+    }
+
     // Observe the actual animation state (including host-replicated doors). No action
     // sounds for locked doors, initial snapshots, completed animations or paused frames.
     class DoorSoundTracker

@@ -579,6 +579,8 @@ public:
 			gameplayReady_ && physicsWorld_.IsPlayerGrounded(),
 			walking ? fps::StepState::Walking : fps::StepState::Idle,
 			gameplayReady_ ? physicsWorld_.PlayerFeetPosition() : glm::vec3(0.0f));
+		audio_.updateLampHum(environmentActive ? audio::CeilingLampSources(sceneRenderer_.Scene().objetos) : std::vector<CeilingLampSource>{},
+			lastHeadGamePosition_, deltaSeconds, environmentActive);
 		sample.net = mark(perfNet_);
 		const auto beforeRender = perf::PerfClock::now();
 		perfSim_.Add(perf::MsBetween(afterWait, beforeRender));
