@@ -18,7 +18,8 @@ namespace rendering
 		float opacity = 1.0f;      // 0..1
 	};
 
-	inline bool IsBloodDecalObject(std::string_view id) { return id == "obj_mancha_sangre"; }
+	// La mancha y el codigo que hay debajo (obj_puzzle3_codigo, definido antes en la escena para dibujarse antes).
+	inline bool IsBloodDecalObject(std::string_view id) { return id == "obj_mancha_sangre" || id == "obj_puzzle3_codigo"; }
 
 	void DrawBloodDecals(const glm::mat4& projection, const glm::mat4& view, const std::vector<BloodDecalDraw>& decals);
 	// Antes de destruir el contexto OpenGL.

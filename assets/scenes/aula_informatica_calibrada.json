@@ -8855,6 +8855,28 @@
       ]
     },
     {
+      "id": "obj_puzzle3_codigo",
+      "material": {
+        "texture": "../ui/puzzle3_code.png"
+      },
+      "model": "../models/puzzle3/mancha_sangre.obj",
+      "position": [
+        -9.2,
+        4.45,
+        -3.04
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        25.0
+      ],
+      "scale": [
+        0.45,
+        0.2188,
+        1.0
+      ]
+    },
+    {
       "id": "obj_mancha_sangre",
       "material": {
         "texture": "../textures/puzzle3/blood_stain.png"

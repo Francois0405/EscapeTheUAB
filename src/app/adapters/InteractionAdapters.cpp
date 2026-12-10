@@ -278,6 +278,5 @@ void updateThrowChargeInput(GLFWwindow* window, float delta)
 {
 	game::interaction::UpdateThrowCharge(interactionBindings(), delta, [window]
 		{ return glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS || openXrManager.GatilloPulsado(); });
-	game::interaction::UpdateBroomCleaning(interactionBindings(), delta, [window]
-		{ return glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS; });
+	game::interaction::UpdateBroomCleaning(interactionBindings(), delta);
 }

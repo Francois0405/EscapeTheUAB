@@ -77,12 +77,6 @@ namespace game::interaction
 			return context.broomPuzzle && !context.session.IsActive() && context.broomPuzzle->escobaSujeta();
 		}
 
-		std::string StainCleaningPrompt(const BroomPuzzleObj& puzzle)
-		{
-			const int percent = static_cast<int>(puzzle.progresoLimpieza() * 100.0f + 0.5f);
-			return "[E] Mantén para limpiar la sangre (" + std::to_string(percent) + "%)";
-		}
-
 		bool TryPourHeldChemical(const InteractionContext& context)
 		{
 			int bottleIndex = -1, glasswareIndex = -1, chemicalIndex = -1;
@@ -120,11 +114,6 @@ namespace game::interaction
 		if (PlayerHasGrab(context))
 		{
 			if (HeldBroom(context)) {
-				glm::vec3 origin, direction;
-				context.lookRay(origin, direction);
-				if (context.broomPuzzle->apuntaMancha(origin, direction, context.physicsWorld))
-					return { InteractionAction::CleanStain, context.broomPuzzle->stainObjectIndex(), nullptr, 0.0f,
-						StainCleaningPrompt(*context.broomPuzzle) };
 				return { InteractionAction::DropBroom, context.broomPuzzle->broomObjectIndex(), nullptr, 0.0f,
 					"[E] Soltar escoba" };
 			}
@@ -216,8 +205,6 @@ namespace game::interaction
 			if (context.chemicalPuzzle) context.chemicalPuzzle->validarMezcla();
 			return;
 		}
-		// La limpieza avanza mientras E sigue pulsada (UpdateBroomCleaning); pulsar no hace nada mas.
-		if (objetivo.accion == InteractionAction::CleanStain) return;
 		if (objetivo.accion == InteractionAction::DropBroom) {
 			if (!physicsScene->HasGrab()) return;
 			const int indice = physicsScene->GrabbedObject();
@@ -319,7 +306,7 @@ namespace game::interaction
 	{
 		const InteractionAction held = context.currentTarget.accion;
 		if (!PlayerHasGrab(context) || held == InteractionAction::ValidateChemical ||
-			held == InteractionAction::CleanStain || held == InteractionAction::DropBroom) {
+			held == InteractionAction::DropBroom) {
 			Interact(context);
 			return;
 		}
@@ -336,13 +323,10 @@ namespace game::interaction
 		context.physicsScene->UpdateGrab(origen, direccion);
 	}
 
-	bool UpdateBroomCleaning(const InteractionContext& context, float delta,
-		const std::function<bool()>& interactHeld)
+	bool UpdateBroomCleaning(const InteractionContext& context, float delta)
 	{
-		if (context.currentTarget.accion != InteractionAction::CleanStain || !HeldBroom(context) ||
-			!context.fpsInputActive()) return false;
-		if (!interactHeld || !interactHeld()) return false;
-		return context.broomPuzzle->limpiar(delta);
+		if (!HeldBroom(context) || !context.fpsInputActive()) return false;
+		return context.broomPuzzle->barrer(delta);
 	}
 
 	void StartThrowCharge(const InteractionContext& context)

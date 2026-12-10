@@ -3,6 +3,7 @@
 // manteniendo E, que aparezca la llave, recogerla y soltar la escoba.
 #include "src/gameplay/interaction/InteractionRuntime.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <string>
@@ -50,6 +51,10 @@ int main()
 	const int stainIndex = static_cast<int>(objects.size());
 	objects.push_back(stain);
 
+	SceneObject code = MakeObject("obj_puzzle3_codigo", { 1.5f, 3.0f, 0.01f }, glm::vec3(0.0f), { 0.45f, 0.22f, 1.0f });
+	const int codeIndex = static_cast<int>(objects.size());
+	objects.push_back(code);
+
 	SceneObject key = MakeObject("obj_llave_puzle3", { 1.5f, 3.0f, 0.04f }, { 90.0f, 0.0f, 0.0f }, glm::vec3(0.32f));
 	key.fisica = { true, physics::BodyType::Dynamic, physics::BodyShape::Box,
 		{ 0.224f, 0.035f, 0.5f }, glm::vec3(0.0f), 0.1f };
@@ -68,6 +73,8 @@ int main()
 	check(!scene->IsObjectEnabled(keyIndex) && !puzzle.llaveDisponible(), "key is hidden until the stain is clean");
 	check(objects[stainIndex].material.runtimeTintEnabled && objects[stainIndex].material.runtimeTint.x == 1.0f,
 		"the stain starts fully opaque");
+	check(objects[codeIndex].material.runtimeTintEnabled && objects[codeIndex].material.runtimeTint.x == 0.0f,
+		"the code under the stain starts hidden");
 
 	netgame::NetworkGame network;
 	std::unique_ptr<netgame::GlbDoors> doors;
@@ -140,43 +147,56 @@ int main()
 	game::interaction::HandleInteractInput(context);
 	check(puzzle.escobaSujeta(), "the broom can be picked up again");
 
-	const glm::vec3 eye(1.5f, 1.0f, 1.5f);
-	rayOrigin = eye;
-	rayDirection = glm::normalize(glm::vec3(1.5f, 3.0f, 0.01f) - eye);
-	step(60);
-	refreshTarget();
-	check(target.accion == game::interaction::InteractionAction::CleanStain, "looking at the stain offers cleaning");
-	game::interaction::HandleInteractInput(context);   // pulsar E no suelta la escoba junto a la mancha
-	check(scene->HasGrab(), "pressing E at the stain does not drop the broom");
+	// Lejos de la mancha, la escoba no limpia nada.
+	rayOrigin = glm::vec3(1.5f, -1.0f, 1.5f);
+	rayDirection = glm::normalize(glm::vec3(0.0f, 1.0f, -0.05f));
+	step(120);
+	check(!puzzle.escobaSobreMancha(), "away from the stain the broom does not touch it");
+	for (int i = 0; i < 30; ++i) game::interaction::UpdateBroomCleaning(context, 1.0f / 30.0f);
+	check(objects[stainIndex].material.runtimeTint.x == 1.0f, "sweeping elsewhere leaves the stain intact");
 
-	float lastOpacity = 1.0f;
+	// Llevar la escoba sobre la mancha: se adelanta al jugador hasta que las cerdas la cubren.
+	glm::vec3 broomPosition(0.0f);
+	for (int i = 0; i < 40 && !puzzle.escobaSobreMancha(); ++i) {
+		scene->DynamicObjectPosition(broomIndex, broomPosition);
+		rayOrigin.y += std::clamp(3.0f - broomPosition.y, -0.5f, 0.5f);
+		step(30);
+	}
+	check(puzzle.escobaSobreMancha(), "the held broom can be passed over the stain");
+
+	float lastOpacity = 1.0f, lastCode = 0.0f;
 	bool monotonic = true, cleanedNow = false;
 	const float dt = 1.0f / 30.0f;
 	const int frames = static_cast<int>(BroomPuzzleObj::kCleanSeconds / dt) + 10;
 	for (int i = 0; i < frames && !cleanedNow; ++i) {
 		step(1);
-		refreshTarget();
-		cleanedNow = game::interaction::UpdateBroomCleaning(context, dt, [] { return true; });
+		cleanedNow = game::interaction::UpdateBroomCleaning(context, dt);
 		const float opacity = objects[stainIndex].material.runtimeTint.x;
-		monotonic = monotonic && opacity <= lastOpacity + 1.0e-6f;
+		const float code = objects[codeIndex].material.runtimeTint.x;
+		monotonic = monotonic && opacity <= lastOpacity + 1.0e-6f && code >= lastCode - 1.0e-6f;
 		lastOpacity = opacity;
-		if (i == frames / 3) check(opacity > 0.0f && opacity < 1.0f, "the stain fades gradually, not instantly");
+		lastCode = code;
+		if (i == frames / 3) check(opacity > 0.0f && opacity < 1.0f && code > 0.0f && code < 1.0f,
+			"the stain fades gradually while the code appears, not instantly");
 	}
-	check(monotonic, "the stain only gets more transparent");
-	check(cleanedNow && puzzle.manchaLimpia() && lastOpacity == 0.0f, "the stain ends fully transparent");
+	check(monotonic, "the stain only gets more transparent and the code more visible");
+	check(cleanedNow && puzzle.manchaLimpia() && lastOpacity == 0.0f && lastCode == 1.0f,
+		"the stain ends fully transparent and the code fully visible");
 	check(puzzle.llaveDisponible() && scene->IsObjectEnabled(keyIndex), "the key appears when the stain is clean");
 
-	// Sin pulsar E no avanza; ya limpia, E suelta la escoba.
 	refreshTarget();
-	check(target.accion == game::interaction::InteractionAction::DropBroom, "a clean floor no longer offers cleaning");
+	check(target.accion == game::interaction::InteractionAction::DropBroom, "a clean floor still lets E drop the broom");
 
 	// 5) Recoger la llave una sola vez.
 	game::interaction::HandleInteractInput(context);
 	check(!scene->HasGrab(), "the broom is released");
 	glm::vec3 keyPosition(0.0f);
 	scene->DynamicObjectPosition(keyIndex, keyPosition);
-	rayOrigin = keyPosition - glm::vec3(0.0f, 1.0f, 0.0f);
-	rayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
+	// La escoba soltada puede haber caido junto a la llave: se apunta desde arriba.
+	step(60);
+	scene->DynamicObjectPosition(keyIndex, keyPosition);
+	rayOrigin = keyPosition + glm::vec3(0.0f, 0.0f, 1.0f);
+	rayDirection = glm::vec3(0.0f, 0.0f, -1.0f);
 	refreshTarget();
 	check(target.indiceDinamico == keyIndex && target.texto.find("llave") != std::string::npos, "the key is reachable by the shared ray");
 	game::interaction::Interact(context);

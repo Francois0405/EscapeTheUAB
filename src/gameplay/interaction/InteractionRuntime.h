@@ -25,7 +25,7 @@
 namespace game::interaction
 {
 	// El valor numerico aparece en los registros de diagnostico de agarre: no reordenar.
-	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical, CleanStain, DropBroom };
+	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical, DropBroom };
 
 	struct InteractionTarget
 	{
@@ -76,10 +76,9 @@ namespace game::interaction
 	void Interact(const InteractionContext& context);
 	void HandleInteractInput(const InteractionContext& context);
 	void UpdatePlayerGrab(const InteractionContext& context, bool canPlay);
-	// Mantener E con la escoba en la mano y mirando la mancha la va limpiando. interactHeld solo se
-	// consulta si hay algo que limpiar. Devuelve true el fotograma en que la mancha queda limpia.
-	bool UpdateBroomCleaning(const InteractionContext& context, float delta,
-		const std::function<bool()>& interactHeld);
+	// Con la escoba en la mano, pasarla sobre la mancha la va aclarando. Devuelve true el fotograma en que
+	// la mancha queda limpia.
+	bool UpdateBroomCleaning(const InteractionContext& context, float delta);
 	void StartThrowCharge(const InteractionContext& context);
 	void CancelThrowCharge(const InteractionContext& context);
 	void ThrowChargedObject(const InteractionContext& context);

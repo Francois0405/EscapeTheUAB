@@ -1,6 +1,7 @@
 #pragma once
 
-// Puzzle 3: coger la escoba (E), llevarla a la mancha de sangre y mantener E para limpiarla.
+// Puzzle 3: coger la escoba (E) y pasarla sobre la mancha de sangre: mientras las cerdas la tocan, la
+// mancha se vuelve transparente poco a poco y deja ver el codigo que hay debajo (obj_puzzle3_codigo).
 // Al terminar aparece la llave (obj_llave_puzle3), igual que la del sliding puzzle.
 // El estado vive en src/app; aqui solo se prestan la escena y la fisica.
 
@@ -13,8 +14,8 @@
 
 class BroomPuzzleObj {
 public:
-    static constexpr float kCleanSeconds = 7.0f;   // segundos con E pulsada para limpiar del todo
-    static constexpr float kReach = 3.0f;          // m: distancia maxima a la mancha
+    static constexpr float kCleanSeconds = 7.0f;   // segundos con las cerdas sobre la mancha para limpiarla del todo
+    static constexpr float kBristleHeight = 0.45f; // m: altura maxima de las cerdas sobre la mancha para barrerla
 
     BroomPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica);
 
@@ -23,11 +24,13 @@ public:
 
     bool esEscoba(int indiceObjeto) const { return m_broomIndex >= 0 && indiceObjeto == m_broomIndex; }
     bool escobaSujeta() const;
-    // La mancha sigue sin limpiar del todo y el rayo de mirada la toca.
-    bool apuntaMancha(const glm::vec3& origen, const glm::vec3& direccion, const physics::PhysicsWorld& mundo) const;
+    // La escoba esta en la mano y sus cerdas estan sobre la mancha (que aun no esta limpia del todo).
+    bool escobaSobreMancha() const;
 
     // Avanza la limpieza `delta` segundos. Devuelve true si la mancha acaba de quedar limpia.
     bool limpiar(float delta);
+    // Un fotograma de juego: si la escoba pasa sobre la mancha, limpia. Devuelve true si acaba de quedar limpia.
+    bool barrer(float delta);
     float progresoLimpieza() const { return m_progress; }
     bool manchaLimpia() const { return m_progress >= 1.0f; }
 
@@ -38,6 +41,7 @@ public:
     int keyObjectIndex() const { return m_keyIndex; }
     int broomObjectIndex() const { return m_broomIndex; }
     int stainObjectIndex() const { return m_stainIndex; }
+    int codeObjectIndex() const { return m_codeIndex; }
 
     // Opacidad de la mancha para un progreso 0..1 (1 = sangre intacta, 0 = limpia).
     static float opacidadMancha(float progreso);
@@ -47,6 +51,8 @@ private:
     physics::PhysicsScene& m_escenaFisica;
     int m_broomIndex = -1;
     int m_stainIndex = -1;
+    int m_codeIndex = -1;   // opcional: el codigo bajo la mancha
+    float m_broomCenterHeight = 0.0f;
     int m_keyIndex = -1;
     float m_progress = 0.0f;
     bool m_keyAvailable = false;

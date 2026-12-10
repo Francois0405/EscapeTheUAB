@@ -10,6 +10,7 @@
 namespace {
 constexpr const char* kBroomId = "obj_escoba";
 constexpr const char* kStainId = "obj_mancha_sangre";
+constexpr const char* kCodeId = "obj_puzzle3_codigo";
 }
 
 BroomPuzzleObj::BroomPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica)
@@ -17,7 +18,7 @@ BroomPuzzleObj::BroomPuzzleObj(std::vector<SceneObject>& objetosEscena, physics:
 
 bool BroomPuzzleObj::iniciar()
 {
-    m_broomIndex = m_stainIndex = m_keyIndex = -1;
+    m_broomIndex = m_stainIndex = m_keyIndex = m_codeIndex = -1;
     m_progress = 0.0f;
     m_keyAvailable = m_keyCollected = false;
     m_escenaFisica.ConfigureUprightGrab(-1, 0.0f);
@@ -26,6 +27,7 @@ bool BroomPuzzleObj::iniciar()
         const std::string& id = m_objetosEscena[static_cast<std::size_t>(i)].id;
         if (id == kBroomId) m_broomIndex = i;
         else if (id == kStainId) m_stainIndex = i;
+        else if (id == kCodeId) m_codeIndex = i;
         else if (game::puzzle::IsBroomKey(id)) m_keyIndex = i;
     }
     if (m_broomIndex < 0 || m_stainIndex < 0 || m_keyIndex < 0) return false;
@@ -39,6 +41,7 @@ bool BroomPuzzleObj::iniciar()
     // (mitad en Y + desplazamiento en Y) por encima de la punta de las cerdas (el punto mas bajo).
     const float centerHeight = std::abs(broom.escala.y) *
         (broom.fisica.halfExtents.y + broom.fisica.desplazamiento.y);
+    m_broomCenterHeight = centerHeight;
     m_escenaFisica.ConfigureUprightGrab(m_broomIndex, centerHeight);
 
     // La llave nace oculta (cuerpo y malla) en el lugar donde esta colocada en la escena.
@@ -67,35 +70,34 @@ void BroomPuzzleObj::aplicarOpacidad()
     SceneObject& stain = m_objetosEscena[static_cast<std::size_t>(m_stainIndex)];
     // El pase de decals lee la opacidad de runtimeTint.x.
     stain.material.runtimeTintEnabled = true;
-    stain.material.runtimeTint = glm::vec3(opacidadMancha(m_progress));
+    const float opacity = opacidadMancha(m_progress);
+    stain.material.runtimeTint = glm::vec3(opacity);
+    // El codigo de debajo se revela justo al reves: invisible con la mancha entera, nitido sin ella.
+    if (m_codeIndex >= 0) {
+        SceneObject& code = m_objetosEscena[static_cast<std::size_t>(m_codeIndex)];
+        code.material.runtimeTintEnabled = true;
+        code.material.runtimeTint = glm::vec3(1.0f - opacity);
+    }
 }
 
-bool BroomPuzzleObj::apuntaMancha(const glm::vec3& origen, const glm::vec3& direccion,
-    const physics::PhysicsWorld& mundo) const
+bool BroomPuzzleObj::escobaSobreMancha() const
 {
-    if (m_stainIndex < 0 || manchaLimpia()) return false;
-    const float length = glm::length(direccion);
-    if (!(length > 1.0e-5f) || !std::isfinite(length)) return false;
-    const glm::vec3 dir = direccion / length;
+    if (m_stainIndex < 0 || manchaLimpia() || !escobaSujeta()) return false;
+    glm::vec3 center(0.0f);
+    if (!m_escenaFisica.DynamicObjectPosition(m_broomIndex, center)) return false;
+    // Sujeta, la escoba esta vertical: las cerdas (punto mas bajo) quedan centerHeight por debajo del centro.
+    const glm::vec3 tip = center - glm::vec3(0.0f, 0.0f, m_broomCenterHeight);
 
     const SceneObject& stain = m_objetosEscena[static_cast<std::size_t>(m_stainIndex)];
-    const glm::mat4 model = physics::ObjectMatrix(stain);
-    const glm::mat4 inverse = glm::inverse(model);
-    const glm::vec3 localOrigin = glm::vec3(inverse * glm::vec4(origen, 1.0f));
-    const glm::vec3 localDir = glm::vec3(inverse * glm::vec4(dir, 0.0f));
-    if (std::abs(localDir.z) < 1.0e-5f) return false;
-    const float tLocal = -localOrigin.z / localDir.z;   // el plano del quad es z = 0 en el modelo
-    if (tLocal <= 0.0f) return false;
-    const glm::vec3 hit = localOrigin + localDir * tLocal;
+    if (std::abs(tip.z - stain.position.z) > kBristleHeight) return false;
+    const glm::vec3 local = glm::vec3(glm::inverse(physics::ObjectMatrix(stain)) * glm::vec4(tip, 1.0f));
     // El quad mide +-1; las salpicaduras utiles ocupan la zona central.
-    if (std::abs(hit.x) > 0.85f || std::abs(hit.y) > 0.85f) return false;
+    return std::abs(local.x) <= 0.9f && std::abs(local.y) <= 0.9f;
+}
 
-    const glm::vec3 worldHit = glm::vec3(model * glm::vec4(hit, 1.0f));
-    const float distance = glm::length(worldHit - origen);
-    if (distance > kReach) return false;
-    // Nada solido por delante (una pared o una caja entre el jugador y la mancha).
-    const float obstacle = mundo.ObstacleDistanceOnRay(origen, dir, kReach, mundo.HeldBody());
-    return obstacle >= distance - 0.06f;
+bool BroomPuzzleObj::barrer(float delta)
+{
+    return escobaSobreMancha() && limpiar(delta);
 }
 
 bool BroomPuzzleObj::limpiar(float delta)

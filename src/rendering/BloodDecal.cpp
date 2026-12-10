@@ -84,6 +84,8 @@ void main() {
 		GLint previousProgram = 0, previousVao = 0, previousTexture = 0, previousActive = 0;
 		GLboolean offsetFill = glIsEnabled(GL_POLYGON_OFFSET_FILL);
 		GLfloat offsetFactor = 0.0f, offsetUnits = 0.0f;
+		GLint depthFunc = GL_LESS;
+		glGetIntegerv(GL_DEPTH_FUNC, &depthFunc);
 		glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
 		glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVao);
 		glGetIntegerv(GL_ACTIVE_TEXTURE, &previousActive);
@@ -95,6 +97,7 @@ void main() {
 			WindowGlassPass state;   // blend alfa, lee profundidad sin escribirla, sin culling; restaura al salir
 			glEnable(GL_POLYGON_OFFSET_FILL);
 			glPolygonOffset(-2.0f, -2.0f);
+			glDepthFunc(GL_LEQUAL);   // la mancha se dibuja sobre el codigo, a la misma profundidad
 			glUseProgram(program);
 			glBindVertexArray(vao);
 			glUniform1i(uTexture, 0);
@@ -109,6 +112,7 @@ void main() {
 				glDrawArrays(GL_TRIANGLES, 0, 6);
 			}
 		}
+		glDepthFunc(static_cast<GLenum>(depthFunc));
 		glPolygonOffset(offsetFactor, offsetUnits);
 		if (!offsetFill) glDisable(GL_POLYGON_OFFSET_FILL);
 		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
