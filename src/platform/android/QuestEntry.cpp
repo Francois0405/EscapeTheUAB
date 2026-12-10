@@ -353,9 +353,11 @@ public:
 			return false;
 		}
 		InitializeSlidingPuzzle();
+		InitializeChemicalPuzzle(true);
 		glm::vec3 feet, groundNormal;
 		if (!physicsWorld_.ValidatePlayerSpawn(scene.spawn.pies, feet, groundNormal, error)) {
 			slidingPuzzle_.reset();
+			chemicalPuzzle_.reset();
 			physicsScene_->ClearBodies();
 			return false;
 		}
@@ -363,6 +365,7 @@ public:
 		if (!physicsWorld_.CreatePlayerBody(feet)) {
 			error = "Bullet could not create the Quest player capsule.";
 			slidingPuzzle_.reset();
+			chemicalPuzzle_.reset();
 			physicsScene_->ClearBodies();
 			return false;
 		}
@@ -753,8 +756,10 @@ private:
 			sceneRenderer_.AnimatedSceneForGameplay(), sceneRenderer_.SceneForGameplay().animados,
 			error, physicsAuthority)) return false;
 		slidingPuzzle_.reset();
+		chemicalPuzzle_.reset();
 		physicsScene_ = std::move(replacement);
 		InitializeSlidingPuzzle();
+		InitializeChemicalPuzzle(physicsAuthority);
 		return true;
 	}
 
@@ -809,6 +814,23 @@ private:
 		if (!slidingPuzzle_->iniciar()) {
 			Log(ANDROID_LOG_WARN, "Quest sliding puzzle initialization failed; puzzle pieces remain non-interactive");
 			slidingPuzzle_.reset();
+		}
+	}
+
+	void InitializeChemicalPuzzle(bool physicsAuthority)
+	{
+		chemicalPuzzle_.reset();
+		if (!physicsAuthority || !physicsScene_) return;
+		auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+		const bool hasGlassware = std::any_of(objects.begin(), objects.end(),
+			[](const SceneObject& object) {
+				return object.id == "obj_Glassware" && object.puzzle.tipo == physics::PuzzleType::chem;
+			});
+		if (!hasGlassware) return;
+		chemicalPuzzle_ = std::make_unique<ChemicalPuzzleObj>(objects, *physicsScene_);
+		if (!chemicalPuzzle_->iniciar()) {
+			Log(ANDROID_LOG_WARN, "Quest chemical puzzle initialization failed; puzzle remains non-interactive");
+			chemicalPuzzle_.reset();
 		}
 	}
 
@@ -1097,6 +1119,7 @@ private:
 	{
 		input_ = {};
 		leftTriggerDown_ = rightTriggerDown_ = leftGripDown_ = rightGripDown_ = false;
+		rightGripChemicalActionFired_ = false;
 		pointerValid_ = false;
 		leftStickClickDown_ = rightStickClickDown_ = leftMenuDown_ = rightADown_ = rightBDown_ = false;
 		vr::input::UpdateSnapTurn(snapTurnState_, false, 0.0f);
@@ -1149,7 +1172,7 @@ private:
 
 		const game::interaction::InteractionContext ctx = MakeInteractionContext();
 		namespace gi = game::interaction;
-		hintTarget_ = gi::PlayerHasGrab(ctx) ? gi::InteractionTarget{} : gi::FindInteractionTarget(ctx);
+		hintTarget_ = gi::FindInteractionTarget(ctx);
 		{
 			// Visual pointer uses the SAME ray, reach and physics query as the interaction above.
 			const float reach = std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION);
@@ -1163,10 +1186,81 @@ private:
 			pointerValid_ = true;
 		}
 		const bool gripPressed = input_.rightGrip.pressed;
+		const bool gripReleased = input_.rightGrip.released;
 		const bool triggerPressed = input_.rightTrigger.pressed;
-		if (gripPressed || triggerPressed) {
+		bool chemicalGripActionHandled = false;
+		const auto logChemicalGripAttempt = [this, &origin, &direction](const char* event, bool handled) {
+			const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+			const auto objectId = [&objects](int index) -> const char* {
+				return index >= 0 && index < static_cast<int>(objects.size())
+					? objects[static_cast<std::size_t>(index)].id.c_str() : "none";
+			};
+			const int heldIndex = physicsScene_->GrabbedObject();
+			const char* heldId = objectId(heldIndex);
+			const bool chemicalHeld = std::strncmp(heldId, "obj_bot2.", 9) == 0 ||
+				std::strcmp(heldId, "obj_Glassware") == 0;
+			const bool chemicalTarget = hintTarget_.accion == gi::InteractionAction::PourChemical ||
+				hintTarget_.accion == gi::InteractionAction::ValidateChemical;
+			if (!chemicalHeld && !chemicalTarget) return;
+
+			const char* action = "none";
+			switch (hintTarget_.accion) {
+			case gi::InteractionAction::PourChemical: action = "pour"; break;
+			case gi::InteractionAction::ValidateChemical: action = "validate"; break;
+			default: break;
+			}
+			const float reach = std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION);
+			const physics::IdCuerpo rayBody = physicsWorld_.BodyAtRayEnd(
+				origin, direction, reach, nullptr, physicsWorld_.HeldBody());
+			const int rayIndex = physicsScene_->IndexObjectOfBody(rayBody);
+			const int heldChemical = chemicalPuzzle_ && heldIndex >= 0
+				? chemicalPuzzle_->indiceQuimicoDeObjeto(heldIndex) : -1;
+			const bool heldGlassware = chemicalPuzzle_ && heldIndex >= 0 &&
+				chemicalPuzzle_->esVasoPrincipal(heldIndex);
+			const auto* doses = chemicalPuzzle_ ? &chemicalPuzzle_->puzzle().getActuales() : nullptr;
+			const int dose0 = doses ? (*doses)[0] : -1;
+			const int dose1 = doses ? (*doses)[1] : -1;
+			const int dose2 = doses ? (*doses)[2] : -1;
+			const int dose3 = doses ? (*doses)[3] : -1;
+			const int dose4 = doses ? (*doses)[4] : -1;
+			const int dose5 = doses ? (*doses)[5] : -1;
+			const int validation = chemicalPuzzle_ ? static_cast<int>(chemicalPuzzle_->resultadoValidacion()) : -1;
+			char line[640];
+			std::snprintf(line, sizeof(line),
+				"Chemical XR grip: event=%s handled=%s puzzle=%s tvFlow=%s network=%s held=%s(%d) chemical=%d glassware=%s action=%s target=%s(%d) ray=%s(%d) validation=%d solved=%s keycardCollected=%s doses=%d,%d,%d,%d,%d,%d origin=(%.2f,%.2f,%.2f) dir=(%.2f,%.2f,%.2f)",
+				event, handled ? "yes" : "no", chemicalPuzzle_ ? "ready" : "missing",
+				chemicalPuzzle_ && chemicalPuzzle_->usaValidacionEnTelevision() ? "yes" : "no",
+				networkGame_.IsActive() ? "active" : "offline", heldId, heldIndex, heldChemical,
+				heldGlassware ? "yes" : "no", action,
+				objectId(hintTarget_.indiceDinamico), hintTarget_.indiceDinamico, objectId(rayIndex), rayIndex,
+				validation, chemicalPuzzle_ && chemicalPuzzle_->estaResuelto() ? "yes" : "no",
+				chemicalPuzzle_ && chemicalPuzzle_->tarjetaVerdeRecogida() ? "yes" : "no",
+				dose0, dose1, dose2, dose3, dose4, dose5,
+				origin.x, origin.y, origin.z, direction.x, direction.y, direction.z);
+			Log(ANDROID_LOG_INFO, line);
+		};
+		if (gripReleased) {
+			if (gi::PlayerHasGrab(ctx) && !rightGripChemicalActionFired_) {
+				interactionTarget_ = hintTarget_;
+				chemicalGripActionHandled = gi::HandleChemicalInteractInput(ctx);
+				logChemicalGripAttempt("release", chemicalGripActionHandled);
+				if (chemicalGripActionHandled) PulseHaptic();
+				interactionTarget_ = {};
+			}
+			rightGripChemicalActionFired_ = false;
+		}
+		if ((gripPressed || triggerPressed) && !chemicalGripActionHandled) {
 			if (gi::PlayerHasGrab(ctx)) {
-				if (triggerPressed) gi::StartThrowCharge(ctx);
+				interactionTarget_ = hintTarget_;
+				if (gripPressed) {
+					rightGripChemicalActionFired_ = gi::HandleChemicalInteractInput(ctx);
+					chemicalGripActionHandled = rightGripChemicalActionFired_;
+					logChemicalGripAttempt("press", chemicalGripActionHandled);
+					if (chemicalGripActionHandled) PulseHaptic();
+				}
+				if (triggerPressed && !chemicalGripActionHandled)
+					gi::HandleInteractInput(ctx);
+				interactionTarget_ = {};
 			} else {
 				interactionTarget_ = hintTarget_;
 				const bool pickUp = interactionTarget_.accion == gi::InteractionAction::PickUp;
@@ -1203,19 +1297,23 @@ private:
 
 		gi::UpdateThrowCharge(ctx, deltaSeconds,
 			[this] { return input_.rightTriggerActive && input_.rightTrigger.down; });
-		if (throwChargeActive_ && input_.rightTrigger.released) gi::ThrowChargedObject(ctx);
+		const bool throwReleased = throwChargeActive_ && input_.rightTrigger.released;
+		if (throwReleased) gi::ThrowChargedObject(ctx);
 		if (!input_.rightTriggerActive && throwChargeActive_) gi::CancelThrowCharge(ctx);
 
-		if (input_.rightGrip.released && !throwChargeActive_) ReleaseHeldObject();
+		if (!throwReleased && !throwChargeActive_ &&
+			((input_.rightGrip.released && !input_.rightTrigger.down) ||
+			 (input_.rightTrigger.released && !input_.rightGrip.down)))
+			ReleaseHeldObject();
 		else if (!input_.rightGripActive && !input_.rightTriggerActive) ReleaseHeldObject();
-		else if (physicsScene_->HasGrab() && (input_.rightGrip.down || throwChargeActive_))
+		else if (physicsScene_->HasGrab() && (input_.rightGrip.down || input_.rightTrigger.down || throwChargeActive_))
 			gi::UpdatePlayerGrab(ctx, true);
 	}
 
 	game::interaction::InteractionContext MakeInteractionContext()
 	{
 		return game::interaction::InteractionContext{
-			sceneRenderer_.SceneForGameplay().objetos, slidingPuzzle_.get(), nullptr, physicsScene_, physicsWorld_,
+			sceneRenderer_.SceneForGameplay().objetos, slidingPuzzle_.get(), chemicalPuzzle_.get(), physicsScene_, physicsWorld_,
 			networkGame_, sceneRenderer_.AnimatedSceneForGameplay(), networkDoors_, interactionTarget_,
 			throwChargeActive_, throwChargeSeconds_, interactionDebugPanels_,
 			[] { return true; },
@@ -1469,7 +1567,14 @@ private:
 		} else if (teleportAiming_ && hintsEnabled_) {
 			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no válido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
 		} else if (hintsEnabled_ && physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
-			lines.push_back({"Grip: soltar", accent});
+			if (rightGripChemicalActionFired_)
+				lines.push_back({"Mezcla actualizada", accent});
+			else if (hintTarget_.accion == gi::InteractionAction::PourChemical)
+				lines.push_back({input_.rightGrip.down ? "Suelta Grip: verter" : "Grip: verter", accent});
+			else if (hintTarget_.accion == gi::InteractionAction::ValidateChemical)
+				lines.push_back({input_.rightGrip.down ? "Suelta Grip: validar" : "Grip: validar", accent});
+			else
+				lines.push_back({"Grip: soltar", accent});
 			lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Open) {
 			lines.push_back({"Gatillo derecho: abrir puerta", accent});
@@ -2891,6 +2996,7 @@ private:
 	vr::input::SnapTurnState snapTurnState_{};
 	vr::quest_comfort::SnapFade snapFade_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
+	bool rightGripChemicalActionFired_{};
 	bool throwChargeActive_{};
 	vr::input::ComfortSettings comfort_{vr::quest_comfort::Defaults()};
 	vr::input::StickStepper menuStickX_, menuStickY_;

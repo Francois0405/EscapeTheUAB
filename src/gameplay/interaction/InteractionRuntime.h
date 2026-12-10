@@ -72,6 +72,7 @@ namespace game::interaction
 	// Quien la llame debe comprobar antes la pausa, el foco y el teclado de ImGui.
 	void Interact(const InteractionContext& context);
 	void HandleInteractInput(const InteractionContext& context);
+	bool HandleChemicalInteractInput(const InteractionContext& context);
 	void UpdatePlayerGrab(const InteractionContext& context, bool canPlay);
 	void StartThrowCharge(const InteractionContext& context);
 	void CancelThrowCharge(const InteractionContext& context);

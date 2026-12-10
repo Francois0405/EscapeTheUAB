@@ -77,7 +77,7 @@ Resto de `app/`: `input/` (`KeyboardInput`, `MouseInput`, `CursorCapture`), `ren
 | `gameplay/player/` | `FpsMovement.h` (velocidad, estamina, balanceo; puro), `PlayerRuntime.*` (cámara y cápsula) |
 | `gameplay/sanity/` | `Sanity.h` (degradación y efectos derivados), `SanityEffects.h` (eventos visuales temporizados) |
 | `gameplay/interaction/` | `InteractionRuntime.*` (objetivo, coger, soltar, lanzar, puertas), `ThrowCharge.h` (tiempos y velocidades) |
-| `gameplay/chemicalPuzzle/` | `chemicalPuzzle.*`, `chemicalPuzzleObj.*` (seis colores, tinte ponderado, validación con reinicio incorrecto y, en la escena principal, frasco transportable, validación en la televisión y green keycard coleccionable como recompensa) |
+| `gameplay/chemicalPuzzle/` | `chemicalPuzzle.*`, `chemicalPuzzleObj.*` (seis colores, tinte ponderado, validación con reinicio incorrecto y, en la escena principal, frasco transportable, validación en la televisión y green keycard oculta hasta resolverse, colocada junto al frasco desde el JSON y coleccionable como recompensa) |
 | `gameplay/hirity/` | `HiritiRuntime.*`, `HiritiDirector.*` (diálogos, caras, tutorial; compartido con Quest), `HiritiAnimation.h` (mirada, seguimiento, reaparición), `HiritiAudioTimer.h`, `HiritiSoundVolume.h` |
 | `scene/` | `SceneLoader.*` (JSON → datos), `SceneRuntime.*` (carga transaccional), `escena.*` (dibujo VGI), `objLoader.*` |
 | `physics/` | `PhysicsWorld.*` (Bullet, pimpl), `PhysicsScene.*` (puente escena ↔ cuerpos), `ColliderDrawing.*` |
@@ -223,7 +223,7 @@ dibujo del objeto que sostiene el jugador local. Hiriti y los objetos de más de
 - `PhysicsScene` relaciona cuerpos con **índices** de `sceneObjects`. `Hiriti` se reconoce por el id `"hiriti"`.
 - E: interactuar o coger; con un objeto, mantener carga (1,25 s máximo) y soltar lanza (3 a 15 m/s).
 - `PlayerHasGrab` cubre el agarre local y, en un cliente, el objeto que el host le ha asignado.
-- OpenXR usa el gatillo derecho para coger y lanzar y el izquierdo para la linterna.
+- Quest usa el gatillo derecho para coger/interactuar/lanzar y el grip derecho para agarrar, soltar y accionar el puzle químico; el izquierdo controla la linterna.
 
 ## 8. Multijugador y autoridad
 

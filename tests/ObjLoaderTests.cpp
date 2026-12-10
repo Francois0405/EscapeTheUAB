@@ -1172,6 +1172,27 @@ int main()
         phone.netejaVAOList_OBJ();
     }
     {
+        auto broom = std::make_unique<COBJModel>();
+        const fs::path broomPath = fs::path(ESCAPETHEUAB_SOURCE_DIR) /
+            "assets/models/escoba.obj";
+        const auto before = scene::objtextures::GetCacheStats();
+        std::string path = broomPath.string();
+        const bool loaded = broom->LoadModel(path.data()) == 0;
+        const auto after = scene::objtextures::GetCacheStats();
+        if (!loaded ||
+            after.requests - before.requests != 3 ||
+            after.actualLoads - before.actualLoads != 2 ||
+            after.loadFailures != before.loadFailures ||
+            after.uniqueLoaded - before.uniqueLoaded != 2 ||
+            after.activeReferences - before.activeReferences != 3)
+        {
+            std::cerr << "FALLO: escoba.obj debe cargar sus dos texturas MTL en los tres materiales.\n";
+            ++failures;
+        }
+        broom->netejaTextures_OBJ();
+        broom->netejaVAOList_OBJ();
+    }
+    {
         const fs::path scifi = fs::path(ESCAPETHEUAB_SOURCE_DIR) /
             "assets/models/escape_pack/scifi";
         const auto before = scene::objtextures::GetCacheStats();
