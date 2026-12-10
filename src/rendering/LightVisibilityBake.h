@@ -231,8 +231,10 @@ namespace rendering
 	}
 
 	// `lamps` = BuildDeclaredLamps (every declared lamp, scene order); only the first kBakedLampChannels are baked.
+	// `maxWorkers` only limits how many threads share the slices; the result is bit-identical for any value (each slice is
+	// independent). The default keeps the desktop behaviour; Quest passes a small number so the bake does not starve the XR threads.
 	inline LightVisibilityGrid BakeLightVisibility(const OccluderSet& occluders, const std::vector<SceneLight>& lamps_,
-		float voxel = 0.2f, std::size_t maxVoxels = 1500000)
+		float voxel = 0.2f, std::size_t maxVoxels = 1500000, unsigned maxWorkers = 8)
 	{
 		using namespace bake_detail;
 		LightVisibilityGrid grid;
@@ -320,7 +322,7 @@ namespace rendering
 				}
 		};
 
-		const unsigned workers = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
+		const unsigned workers = std::clamp(std::thread::hardware_concurrency(), 1u, std::max(1u, maxWorkers));
 		std::vector<std::thread> threads;
 		for (unsigned w = 0; w < workers; ++w)
 			threads.emplace_back([&, w]

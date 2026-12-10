@@ -245,6 +245,21 @@ target_compile_features(SharedRenderingTests PRIVATE cxx_std_20)
 target_link_libraries(SharedRenderingTests PRIVATE EntornVGI_physics)
 add_test(NAME SharedRenderingTests COMMAND SharedRenderingTests)
 
+# Quest baked lighting: GLES shader patcher against the real shader files, shipped-grid key, grid life cycle. CPU only.
+add_executable(QuestBakedLightingTests QuestBakedLightingTests.cpp)
+target_include_directories(QuestBakedLightingTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(QuestBakedLightingTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(QuestBakedLightingTests PRIVATE cxx_std_20)
+target_link_libraries(QuestBakedLightingTests PRIVATE EntornVGI_physics)
+add_test(NAME QuestBakedLightingTests COMMAND QuestBakedLightingTests)
+
+# Headless generator of the grid shipped in the Quest APK (no window, no GL). See docs/lighting-hybrid-v2/QUEST.md.
+add_executable(LightVisBake ${PROJECT_SOURCE_DIR}/tools/lightvis_bake.cpp)
+target_include_directories(LightVisBake PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(LightVisBake PRIVATE GLM_ENABLE_EXPERIMENTAL)
+target_compile_features(LightVisBake PRIVATE cxx_std_20)
+target_link_libraries(LightVisBake PRIVATE EntornVGI_physics)
+
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(GLEW REQUIRED)
