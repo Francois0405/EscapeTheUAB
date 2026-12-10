@@ -278,7 +278,7 @@ int main()
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	check(chemicalTarget.accion == game::interaction::InteractionAction::PourChemical,
 		"aiming a held bottle at the glassware offers pouring");
-	game::interaction::StartThrowCharge(chemicalContext);
+	game::interaction::HandleInteractInput(chemicalContext);
 	check(!chemicalCharging && chemicalScene->HasGrab() &&
 		chemistry.puzzle().getCantidad(0) == 1,
 		"pressing E pours one color dose without throwing the bottle");

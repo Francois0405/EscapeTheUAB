@@ -1171,7 +1171,7 @@ private:
 
 		const game::interaction::InteractionContext ctx = MakeInteractionContext();
 		namespace gi = game::interaction;
-		hintTarget_ = gi::PlayerHasGrab(ctx) ? gi::InteractionTarget{} : gi::FindInteractionTarget(ctx);
+		hintTarget_ = gi::FindInteractionTarget(ctx);
 		{
 			// Visual pointer uses the SAME ray, reach and physics query as the interaction above.
 			const float reach = std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION);
@@ -1188,7 +1188,11 @@ private:
 		const bool triggerPressed = input_.rightTrigger.pressed;
 		if (gripPressed || triggerPressed) {
 			if (gi::PlayerHasGrab(ctx)) {
-				if (triggerPressed) gi::StartThrowCharge(ctx);
+				if (triggerPressed) {
+					interactionTarget_ = hintTarget_;
+					gi::HandleInteractInput(ctx);
+					interactionTarget_ = {};
+				}
 			} else {
 				interactionTarget_ = hintTarget_;
 				const bool pickUp = interactionTarget_.accion == gi::InteractionAction::PickUp;
