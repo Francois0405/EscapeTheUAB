@@ -11,7 +11,13 @@ def packageQuestAssets = tasks.register("packageQuestAssets", Exec) {
     commandLine questPython, new File(questRepoRoot, "tools/package_quest_assets.py"),
         "--asset-root", new File(questRepoRoot, "assets"),
         "--scene", new File(questRepoRoot, "assets/scenes/aula_informatica_calibrada.json"),
-        "--output", questAssetsOutput.get().asFile
+        "--output", questAssetsOutput.get().asFile,
+        "--work-dir", layout.buildDirectory.dir("generated/questPackaging").get().asFile
+    // Optimised textures (tools/texture_optimize.py) and ASTC sidecars (tools/quest_astc.py, if generated)
+    // are included by default; -PquestOriginalTextures=true packages the untouched originals only.
+    if (project.findProperty("questOriginalTextures")?.toString() == "true") {
+        args "--originals-only"
+    }
     outputs.dir(questAssetsOutput)
     outputs.upToDateWhen { false }
 }

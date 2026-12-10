@@ -155,6 +155,7 @@ if(ANDROID)
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestHud.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestAssets.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestSceneRenderer.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestAstcTexture.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/PlatformPaths.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/SystemUsageMetrics.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/Sha256.cpp"
