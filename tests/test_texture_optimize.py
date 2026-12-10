@@ -1,0 +1,200 @@
+"""Pruebas de tools/texture_optimize.py con un arbol de assets sintetico (sin tocar assets/ reales).
+
+Ejecutar desde la raiz del repositorio:
+    python -I -m unittest tests/test_texture_optimize.py
+"""
+import hashlib
+import json
+import shutil
+import unittest
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from tools.package_quest_assets import package
+from tools.texture_optimize import run
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICY = ROOT / "tools" / "texture_policy.json"
+
+
+def load_image(path):
+    with Image.open(path) as im:
+        im.load()
+        return im.copy()
+
+
+def noise_rgb(size, seed):
+    rng = np.random.default_rng(seed)
+    base = np.linspace(0, 255, size[0], dtype=np.float32)[None, :, None] * np.ones((size[1], 1, 3), np.float32)
+    return Image.fromarray(np.clip(base + rng.normal(0, 20, (size[1], size[0], 3)), 0, 255).astype(np.uint8))
+
+
+def normal_map(size, seed):
+    rng = np.random.default_rng(seed)
+    v = rng.normal(0, 0.35, (size[1], size[0], 3)).astype(np.float32)
+    v[..., 2] = 1.0
+    v /= np.linalg.norm(v, axis=-1, keepdims=True)
+    return Image.fromarray(np.rint((v + 1) * 127.5).astype(np.uint8))
+
+
+class TextureOptimizeTests(unittest.TestCase):
+    def setUp(self):
+        self.base = ROOT / "build" / "texture-optimize-tests" / self._testMethodName
+        if self.base.exists():
+            shutil.rmtree(self.base)
+        self.assets = self.base / "assets"
+        mats = self.assets / "textures" / "materials"
+        (self.assets / "scenes").mkdir(parents=True)
+        mats.mkdir(parents=True)
+        (self.assets / "models" / "imatges").mkdir(parents=True)
+        (self.assets / "models" / "hirity").mkdir(parents=True)
+        (self.assets / "ui").mkdir(parents=True)
+        noise_rgb((1024, 1024), 1).save(mats / "rock_diff.jpg", quality=92)
+        noise_rgb((1024, 512), 2).save(mats / "wide_diff.jpg", quality=92)
+        normal_map((1024, 1024), 3).save(mats / "rock_nor.png")
+        rgba = np.asarray(noise_rgb((1024, 1024), 4)).copy()
+        alpha = np.tile(np.linspace(0, 255, 1024, dtype=np.uint8), (1024, 1))
+        Image.fromarray(np.dstack([rgba, alpha]), "RGBA").save(mats / "cutout_diff.png")
+        noise_rgb((2048, 2048), 5).save(self.assets / "models" / "imatges" / "photo.png")
+        noise_rgb((1024, 1024), 6).save(self.assets / "models" / "hirity" / "image_01.png")
+        noise_rgb((1024, 1024), 7).save(self.assets / "ui" / "hand.png")
+        noise_rgb((1024, 1024), 8).save(mats / "sign_text_diff.png")
+        objects = []
+        for name, key in (("rock_diff.jpg", "texture"), ("wide_diff.jpg", "texture"), ("cutout_diff.png", "texture"),
+                          ("sign_text_diff.png", "texture"), ("rock_nor.png", "normalTexture")):
+            objects.append({"id": name, "material": {"tileSize": [1.0, 1.0], key: f"../textures/materials/{name}"}})
+        objects.append({"id": "photo", "material": {"tileSize": [1.0, 1.0], "texture": "../models/imatges/photo.png"}})
+        objects.append({"id": "face", "material": {"tileSize": [1.0, 1.0], "texture": "../models/hirity/image_01.png"}})
+        (self.assets / "scenes" / "aula_informatica_calibrada.json").write_text(
+            json.dumps({"objects": objects}), encoding="utf-8")
+
+    def generate(self, name):
+        out = self.base / name
+        manifest, text, _ = run(self.assets, out, POLICY, False, False)
+        return out, manifest, text
+
+    def test_manifest_and_outputs_are_deterministic(self):
+        out_a, _, text_a = self.generate("out_a")
+        out_b, _, text_b = self.generate("out_b")
+        self.assertEqual(text_a, text_b)
+        self.assertEqual((out_a / "manifest.json").read_bytes(), (out_b / "manifest.json").read_bytes())
+        files = sorted(p.relative_to(out_a).as_posix() for p in out_a.rglob("*") if p.is_file())
+        self.assertEqual(files, sorted(p.relative_to(out_b).as_posix() for p in out_b.rglob("*") if p.is_file()))
+        for rel in files:
+            self.assertEqual((out_a / rel).read_bytes(), (out_b / rel).read_bytes(), rel)
+
+    def test_incremental_run_skips_unchanged(self):
+        out, first, _ = self.generate("out_inc")
+        _, text, stats = run(self.assets, out, POLICY, False, False)
+        self.assertEqual(stats["processed"], 0)
+        self.assertGreater(stats["skipped_unchanged"], 0)
+        self.assertEqual(text, (out / "manifest.json").read_text(encoding="utf-8"))
+
+    def test_protected_textures_are_never_reduced(self):
+        out, manifest, _ = self.generate("out_prot")
+        by_path = {e["path"]: e for e in manifest["entries"]}
+        for rel in ("models/imatges/photo.png", "models/hirity/image_01.png", "ui/hand.png",
+                    "textures/materials/sign_text_diff.png"):
+            self.assertEqual(by_path[rel]["decision"], "protected", rel)
+            self.assertIsNone(by_path[rel]["new_size"], rel)
+            self.assertFalse((out / rel).exists(), rel)
+        # Con --copy-unchanged los protegidos salen byte a byte iguales.
+        out2 = self.base / "out_copy"
+        run(self.assets, out2, POLICY, False, True)
+        for rel in ("models/imatges/photo.png", "models/hirity/image_01.png", "ui/hand.png"):
+            self.assertEqual((out2 / rel).read_bytes(), (self.assets / rel).read_bytes(), rel)
+
+    def test_eligible_textures_keep_aspect_alpha_and_extension(self):
+        out, manifest, _ = self.generate("out_elig")
+        by_path = {e["path"]: e for e in manifest["entries"]}
+        rock = load_image(out / "textures/materials/rock_diff.jpg")
+        self.assertEqual(rock.size, (512, 512))
+        wide = load_image(out / "textures/materials/wide_diff.jpg")
+        self.assertEqual(wide.size, (512, 256))
+        cut = load_image(out / "textures/materials/cutout_diff.png")
+        self.assertEqual(cut.mode, "RGBA")
+        self.assertEqual(cut.size, (512, 512))
+        alpha = np.asarray(cut)[..., 3]
+        self.assertLess(int(alpha[:, 0].max()), 8)
+        self.assertGreater(int(alpha[:, -1].min()), 247)
+        self.assertEqual(by_path["textures/materials/rock_diff.jpg"]["decision"], "reduce")
+        # el original no se toca
+        self.assertEqual(load_image(self.assets / "textures/materials/rock_diff.jpg").size, (1024, 1024))
+
+    def test_normal_maps_are_renormalised(self):
+        out, manifest, _ = self.generate("out_nor")
+        img = load_image(out / "textures/materials/rock_nor.png")
+        self.assertEqual(img.size, (512, 512))
+        v = np.asarray(img, dtype=np.float32) / 255.0 * 2.0 - 1.0
+        length = np.linalg.norm(v, axis=-1)
+        self.assertLess(float(np.abs(length - 1.0).max()), 0.03)  # solo cuantizacion a 8 bits
+
+    def test_manifest_records_input_hash(self):
+        _, manifest, _ = self.generate("out_hash")
+        for e in manifest["entries"]:
+            if e["path"] == "textures/materials/rock_diff.jpg":
+                src = (self.assets / e["path"]).read_bytes()
+                self.assertEqual(e["original_sha256"], hashlib.sha256(src).hexdigest())
+
+    def test_quest_overlay_is_opt_in_and_default_is_unchanged(self):
+        out, _, _ = self.generate("out_q")
+        scene = self.assets / "scenes" / "aula_informatica_calibrada.json"
+        plain = package(self.assets, scene, self.base / "pkg_plain")
+        again = package(self.assets, scene, self.base / "pkg_again")
+        self.assertEqual(plain["bundleSha256"], again["bundleSha256"])
+        with_overlay = package(self.assets, scene, self.base / "pkg_overlay", out)
+        self.assertNotEqual(plain["bundleSha256"], with_overlay["bundleSha256"])
+        self.assertEqual(plain["count"], with_overlay["count"])
+        self.assertLess(with_overlay["bytes"], plain["bytes"])
+
+    def test_policy_change_removes_stale_outputs_and_rollback_is_clean(self):
+        out, manifest, _ = self.generate("out_stale")
+        self.assertTrue((out / "textures/materials/rock_diff.jpg").is_file())
+        none = self.base / "policy_none.json"
+        policy = json.loads(POLICY.read_text(encoding="utf-8"))
+        policy["eligible_globs"] = []
+        none.write_text(json.dumps(policy), encoding="utf-8")
+        run(self.assets, out, none, False, False)
+        images = [p for p in out.rglob("*") if p.is_file() and p.suffix.lower() in (".jpg", ".png")]
+        self.assertEqual(images, [])
+        scene = self.assets / "scenes" / "aula_informatica_calibrada.json"
+        plain = package(self.assets, scene, self.base / "pkg_p")
+        rolled = package(self.assets, scene, self.base / "pkg_r", out)
+        self.assertEqual(plain["bundleSha256"], rolled["bundleSha256"])
+
+    def test_runtime_overlay_restore_works_after_policy_change(self):
+        from tools.texture_overlay import main as overlay_main
+        out, _, _ = self.generate("out_rb")
+        runtime = self.base / "runtime_assets"
+        shutil.copytree(self.assets, runtime)
+        args = ["--runtime", str(runtime), "--overlay", str(out), "--assets", str(self.assets)]
+        overlay_main(["apply", *args])
+        none = self.base / "policy_none.json"
+        policy = json.loads(POLICY.read_text(encoding="utf-8"))
+        policy["eligible_globs"] = []
+        none.write_text(json.dumps(policy), encoding="utf-8")
+        run(self.assets, out, none, False, False)  # el manifiesto ya no lista reducciones
+        overlay_main(["restore", *args])
+        rel = "textures/materials/rock_diff.jpg"
+        self.assertEqual((runtime / rel).read_bytes(), (self.assets / rel).read_bytes())
+
+    def test_runtime_overlay_applies_and_restores_but_refuses_source_tree(self):
+        from tools.texture_overlay import main as overlay_main
+        out, _, _ = self.generate("out_ov")
+        runtime = self.base / "runtime_assets"
+        shutil.copytree(self.assets, runtime)
+        rel = "textures/materials/rock_diff.jpg"
+        original = (runtime / rel).read_bytes()
+        args = ["--runtime", str(runtime), "--overlay", str(out), "--assets", str(self.assets)]
+        self.assertEqual(overlay_main(["apply", *args]), 0)
+        self.assertEqual(load_image(runtime / rel).size, (512, 512))
+        self.assertEqual(overlay_main(["restore", *args]), 0)
+        self.assertEqual((runtime / rel).read_bytes(), original)
+        self.assertEqual(overlay_main(["apply", "--runtime", str(self.assets), "--overlay", str(out),
+                                       "--assets", str(self.assets)]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

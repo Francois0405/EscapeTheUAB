@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "_doc": "Politica de optimizacion de texturas. Ver docs/texture-optimization/POLICY.md. Denegar por defecto: solo se reduce lo que esta clasificado de forma positiva.",
+  "reference_texel_density_px_per_m": 512,
+  "targets": [256, 512, 1024],
+  "cap_target": 2048,
+  "_cap_doc": "Si la densidad pedida supera 1024 px se admite hasta cap_target; nunca por encima (paridad con kMaxTextureSize=2048 de Quest). Poner 4096 desactiva el tope.",
+  "min_side_to_consider": 512,
+  "allowed_modes": ["RGB", "RGBA", "L", "LA"],
+  "eligible_roles": ["albedo", "normal"],
+  "eligible_globs": [
+    "textures/materials/**",
+    "models/escape_pack/**"
+  ],
+  "protected_globs": [
+    {"glob": "models/hirity/**", "reason": "caras de Hirity: la legibilidad del rostro es un requisito del proyecto"},
+    {"glob": "models/imatges/**", "reason": "fotografias, pistas y puzzles (tratadas como pistas en QuestClueLighting)"},
+    {"glob": "ui/**", "reason": "interfaz de usuario"},
+    {"glob": "fonde-menu.png", "reason": "fondo de menu (interfaz)"},
+    {"glob": "textures/fonde-menu.png", "reason": "fondo de menu (interfaz)"},
+    {"glob": "textures/skybox/**", "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad"},
+    {"glob": "animations/**", "reason": "imagenes de GLB: el contenedor no se reescribe en esta fase"},
+    {"glob": "**/*.glb#*", "reason": "imagen embebida en GLB: el contenedor no se reescribe en esta fase"}
+  ],
+  "protected_name_patterns": [
+    {"pattern": "document|doc_|papel|paper|note|nota|label|etiqueta|sign|cartel|poster|letrero|readme|text|logo|screen|pantalla|monitor|keycard|card|plate|map|mapa|clue|pista|puzzle|puzle|pieza|cuadro|pizarra|tauler|board|phone|server|decal|hirity|hiriti|face|uab", "reason": "posible texto legible, rotulo, foto, pista o rostro; no se reduce sin revision humana"}
+  ]
+}
