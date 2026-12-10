@@ -1,6 +1,7 @@
 // Identificacion de reproducciones, cursor, parada y fin de AudioManager con un motor sin
 // dispositivo: el tiempo avanza a mano y no suena nada.
 #include "src/audio/AudioManager.h"
+#include "src/audio/CeilingLampMix.h"
 #include "src/audio/EnvironmentAudio.h"
 #include "src/audio/SubtitleManager.h"
 
@@ -125,6 +126,54 @@ int main()
 	Check(manager.isSoundPlaying("wind") && !manager.isSoundPlaying("door_close_0"), "resume does not replay a stale door event");
 	environment.Suspend(manager);
 	Check(!manager.isSoundPlaying("wind"), "XR session suspension stops ambience");
+
+
+    // Lamp mixer regression: one actual looping voice, even for coincident fixtures.
+    {
+        const std::vector<CeilingLampSource> lamps{{"left", {-0.6f, 0.0f, 1.5f}},
+            {"right", {0.6f, 0.0f, 1.5f}}};
+        const glm::vec3 midpoint(0.0f);
+        const auto both = audio::lamp::ComputeTarget(lamps, midpoint);
+        const auto single = audio::lamp::ComputeTarget(std::vector<CeilingLampSource>{lamps[0]}, midpoint);
+        Check(std::abs(both.gain - single.gain) < 1e-6f && std::abs(both.x) < 1e-6f,
+            "overlapping lamps do not add gain; their spatial position is blended");
+        const auto edge = audio::lamp::ComputeTarget(std::vector<CeilingLampSource>{lamps[0]},
+            glm::vec3(lamps[0].position.x + audio::lamp::kRange - 0.001f, 0.0f, 0.0f));
+        Check(edge.gain < 1e-5f, "proximity gain approaches zero at boundary");
+        Check(audio::lamp::ComputeTarget(lamps, glm::vec3(10.0f, 0.0f, 0.0f)).gain == 0.0f,
+            "outside lamp field is silent");
+        float g30 = 0.0f, g60 = 0.0f;
+        for (int i = 0; i < 30; ++i) g30 = audio::lamp::ApproachGain(g30, both.gain, 1.0f/30.0f);
+        for (int i = 0; i < 60; ++i) g60 = audio::lamp::ApproachGain(g60, both.gain, 1.0f/60.0f);
+        Check(std::abs(g30-g60) < 1e-5f && g60 > 0.0f && g60 <= both.gain,
+            "lamp gain smoothing is frame-rate independent");
+        const auto previousMix = manager.editorSettings();
+        manager.setMix(previousMix.effects, 1.0f, previousMix.musicGain);
+        manager.setEnvironmentActive(true);
+        Check(manager.hasSound("ceiling_lamp_hum_0") && !manager.hasSound("ceiling_lamp_hum_1") &&
+            !manager.hasSound("ceiling_lamp_hum_2") && !manager.hasSound("ceiling_lamp_hum_3"),
+            "exactly one lamp waveform loaded");
+        manager.updateLampHum(lamps, glm::vec3(10.0f, 0.0f, 0.0f), 0.1f, true);
+        Check(!manager.isSoundPlaying("ceiling_lamp_hum_0"), "no lamp playback outside zone");
+        for (int i = 0; i < 12; ++i) {
+            manager.updateLampHum(lamps, midpoint, 0.1f, true);
+            manager.advanceWithoutDevice(4800);
+        }
+        Check(manager.isSoundPlaying("ceiling_lamp_hum_0"), "overlap plays one loop");
+        manager.updateLampHum(lamps, glm::vec3(0.6f, 0.0f, 0.0f), 0.1f, true);
+        Check(manager.isSoundPlaying("ceiling_lamp_hum_0"), "lamp handoff keeps the active loop");
+        manager.updateLampHum(lamps, glm::vec3(10.0f, 0.0f, 0.0f), 0.1f, true);
+        Check(manager.isSoundPlaying("ceiling_lamp_hum_0"), "leaving lamp field starts a release, not a cut");
+        for (int i = 0; i < 40; ++i) {
+            manager.updateLampHum(lamps, glm::vec3(10.0f, 0.0f, 0.0f), 0.1f, true);
+            manager.advanceWithoutDevice(4800);
+        }
+        Check(!manager.isSoundPlaying("ceiling_lamp_hum_0"), "lamp voice stops after its release");
+        manager.updateLampHum(lamps, midpoint, 0.1f, true);
+        manager.setEnvironmentActive(false);
+        Check(!manager.isSoundPlaying("ceiling_lamp_hum_0"), "pause immediately suspends lamp audio");
+        manager.setMix(previousMix.effects, previousMix.ambience, previousMix.musicGain);
+    }
 
     // Editor: inspect a real clip, apply new music without a sound device, and
     // reject a broken replacement without losing the previous valid assignment.

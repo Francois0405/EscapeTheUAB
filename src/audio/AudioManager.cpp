@@ -10,6 +10,7 @@
 #include "miniaudio.h"
 
 #include "src/audio/AudioManager.h"
+#include "src/audio/CeilingLampMix.h"
 #include <iostream>
 #include <filesystem>
 #ifdef __ANDROID__
@@ -64,16 +65,12 @@ bool AudioManager::init(bool noDevice, const std::string& audioRoot) {
     const bool mixReady = configureAudio(audioRoot, audioeditor::Load(audioRoot), true);
     const auto humPath = (std::filesystem::path(audioRoot) / "sfx/ceiling_lamp_hum.wav").string();
     // Optional asset: the game must still start if an old package lacks it.
-    if (std::filesystem::exists(humPath)) {
-        for (int i = 0; i < kLampVoices; ++i) {
-            const std::string id = "ceiling_lamp_hum_" + std::to_string(i);
-            if (loadSound(id, humPath, true, true)) {
-                auto* sound = m_sounds.at(id);
-                ma_sound_set_attenuation_model(sound, ma_attenuation_model_none);
-                ma_sound_set_pitch(sound, 1.0f); // no beating between detuned lamps
-                ma_sound_set_volume(sound, 0.0f);
-            }
-        }
+    if (std::filesystem::exists(humPath) && loadSound("ceiling_lamp_hum_0", humPath, true, true)) {
+        auto* sound = m_sounds.at("ceiling_lamp_hum_0");
+        // Attenuation is calculated once in CeilingLampMix, not a second time by miniaudio.
+        ma_sound_set_attenuation_model(sound, ma_attenuation_model_none);
+        ma_sound_set_pitch(sound, 1.0f);
+        ma_sound_set_volume(sound, 0.0f);
     }
 #ifdef __ANDROID__
     __android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest",
@@ -199,7 +196,7 @@ void AudioManager::shutdown() {
         delete pair.second;
     }
     m_sounds.clear();
-    m_lampVoices = {};
+    m_lampVoice = {};
 
     ma_engine_uninit(m_engine);
     delete m_engine;
@@ -431,13 +428,13 @@ void AudioManager::playDoorSound(bool opening, float x, float y, float z) {
     playSound(selected, 0.88f * m_sfxVolume);
 }
 
-// EscapeUAB ceiling lamp hum v1. Independent of renderer light slots and shadows.
+// EscapeUAB ceiling lamp hum v4: one continuous spatial voice for the whole lamp field.
 void AudioManager::stopLampHum() {
-    for (int i = 0; i < kLampVoices; ++i) {
-        const std::string id = "ceiling_lamp_hum_" + std::to_string(i);
-        stopSound(id);
-        m_lampVoices[i] = {};
+    if (const auto it = m_sounds.find("ceiling_lamp_hum_0"); it != m_sounds.end()) {
+        ma_sound_set_volume(it->second, 0.0f);
+        ma_sound_stop(it->second);
     }
+    m_lampVoice = {};
 }
 
 void AudioManager::updateLampHum(const std::vector<CeilingLampSource>& sources,
@@ -445,74 +442,33 @@ void AudioManager::updateLampHum(const std::vector<CeilingLampSource>& sources,
     if (!m_initialized) return;
     if (!active || !m_environmentActive || !std::isfinite(listener.x) ||
         !std::isfinite(listener.y) || !std::isfinite(listener.z)) { stopLampHum(); return; }
-    struct Candidate { const CeilingLampSource* lamp; float distance; };
-    std::vector<Candidate> nearbyCandidates;
-    nearbyCandidates.reserve(sources.size());
-    // EscapeUAB lamp proximity v2: narrow horizontal pool below each fixture.
-    constexpr float range = 1.650f;
-    constexpr float maxHeight = 3.2f;
-    for (const auto& source : sources) {
-        const glm::vec3 offset = source.position - listener;
-        const float distance = glm::length(glm::vec2(offset.x, offset.y));
-        if (std::isfinite(distance) && std::isfinite(offset.z) && offset.z >= -0.3f &&
-            offset.z < maxHeight && distance < range) nearbyCandidates.push_back({&source, distance});
-    }
-    std::sort(nearbyCandidates.begin(), nearbyCandidates.end(), [](const Candidate& a, const Candidate& b) {
-        if (a.distance != b.distance) return a.distance < b.distance;
-        return a.lamp->id < b.lamp->id;
-    });
-    if (nearbyCandidates.size() > 2) nearbyCandidates.resize(2); // at most two nearby fixtures (plus fading tails)
-    const float dt = std::isfinite(delta) ? std::clamp(delta, 0.0f, 0.1f) : 0.0f;
-    // EscapeUAB lamp fades v3: independent exponential attack and release (about 95% in the specified time).
-    constexpr float attackSeconds = 0.850f;
-    constexpr float releaseSeconds = 1.600f;
-    constexpr float edgeLevel = 0.300f;
-    // Fade out old assignments before moving a sound to a different source.
-    for (int i = 0; i < kLampVoices; ++i) {
-        const std::string id = "ceiling_lamp_hum_" + std::to_string(i);
-        auto it = m_sounds.find(id);
-        if (it == m_sounds.end()) continue;
-        auto& voice = m_lampVoices[i];
-        const auto candidate = std::find_if(nearbyCandidates.begin(), nearbyCandidates.end(), [&](const Candidate& v) { return v.lamp->id == voice.source; });
-        float target = 0.0f;
-        if (!voice.source.empty() && candidate != nearbyCandidates.end()) {
-            const auto& p = candidate->lamp->position;
-            ma_sound_set_position(it->second, p.x, p.y, p.z);
-            const float t = std::clamp((range - candidate->distance) / (range - 0.35f), 0.0f, 1.0f);
-            const float height = std::max(0.0f, p.z - listener.z);
-            const float h = std::clamp((maxHeight - height) / 0.8f, 0.0f, 1.0f);
-            const float spatial = edgeLevel + (1.0f - edgeLevel) * t * t * (3.0f - 2.0f*t);
-            target = 0.260f * spatial * h * m_ambientVolume;
-        }
-        // Release continues at the last source position even after leaving the radius.
-        // Never restart a playing voice just because the listener crosses the boundary.
-        const float seconds = target > voice.gain ? attackSeconds : releaseSeconds;
-        const float blend = 1.0f - std::exp(-3.0f * dt / seconds);
-        voice.gain += (target - voice.gain) * blend;
-        ma_sound_set_volume(it->second, voice.gain);
-        if (!voice.source.empty() && candidate == nearbyCandidates.end() && voice.gain < 0.00015f) {
-            ma_sound_stop(it->second);
-            voice = {};
-        }
-    }
-    for (const auto& candidate : nearbyCandidates) {
-        if (std::any_of(m_lampVoices.begin(), m_lampVoices.end(), [&](const LampVoice& v) { return v.source == candidate.lamp->id; })) continue;
-        for (int i = 0; i < kLampVoices; ++i) {
-            auto& voice = m_lampVoices[i];
-            if (!voice.source.empty()) continue;
-            const std::string id = "ceiling_lamp_hum_" + std::to_string(i);
-            auto it = m_sounds.find(id);
-            if (it == m_sounds.end()) continue;
-            voice.source = candidate.lamp->id;
+    const auto it = m_sounds.find("ceiling_lamp_hum_0");
+    if (it == m_sounds.end()) return;
+    auto* sound = it->second;
+    auto& voice = m_lampVoice;
+    const auto mix = audio::lamp::ComputeTarget(sources, listener);
+    const float ambience = std::isfinite(m_ambientVolume) ? std::clamp(m_ambientVolume, 0.0f, 1.0f) : 0.0f;
+    const float target = mix.gain * ambience;
+    if (target > audio::lamp::kStopGain) {
+        const glm::vec3 position(mix.x, mix.y, mix.z);
+        if (!voice.playing) {
+            voice.position = position;
             voice.gain = 0.0f;
-            const auto& p = candidate.lamp->position;
-            ma_sound_set_position(it->second, p.x, p.y, p.z);
-            ma_sound_set_volume(it->second, 0.0f);
-            ma_sound_seek_to_pcm_frame(it->second, 12017u * static_cast<unsigned>(i));
-            ma_sound_start(it->second);
-            break;
+            ma_sound_set_position(sound, position.x, position.y, position.z);
+            ma_sound_set_volume(sound, 0.0f);
+            // No seek: resume the same loop cursor; never restart on a lamp change.
+            if (ma_sound_start(sound) != MA_SUCCESS) return;
+            voice.playing = true;
+        } else {
+            voice.position += (position - voice.position) * audio::lamp::Blend(delta, audio::lamp::kPositionSeconds);
+            ma_sound_set_position(sound, voice.position.x, voice.position.y, voice.position.z);
         }
     }
+    if (!voice.playing) return;
+    // Outside the radius, keep the last world position and fade the same voice out.
+    voice.gain = audio::lamp::ApproachGain(voice.gain, target, delta);
+    ma_sound_set_volume(sound, voice.gain);
+    if (target <= audio::lamp::kStopGain && voice.gain <= audio::lamp::kStopGain) stopLampHum();
 }
 
 void AudioManager::resetMusicCursor() {
