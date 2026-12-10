@@ -54,6 +54,16 @@ int main(int argc, char** argv)
 	const rendering::LightVisibilityGrid grid = rendering::BakeLightVisibility(occluders, lamps, rendering::kBakeVoxel, rendering::kBakeMaxVoxels, threads);
 	if (!grid.valid) { std::cerr << "bake failed\n"; return 1; }
 	if (!rendering::SaveLightVisibility(outDirectory, key, grid)) { std::cerr << "cannot write the grid file\n"; return 1; }
+	// One grid per output folder: a stale 12 MB file must never ride along with a packager glob.
+	{
+		std::error_code ec;
+		const std::string keep = rendering::LightVisibilityFileName(key);
+		for (const auto& entry : std::filesystem::directory_iterator(outDirectory, ec))
+		{
+			const std::string name = entry.path().filename().string();
+			if (name != keep && name.rfind("lightvis_", 0) == 0 && entry.path().extension() == ".bin") std::filesystem::remove(entry.path(), ec);
+		}
+	}
 	const rendering::GridMemory memory = rendering::GridTextureBytes(grid.dim);
 	const std::filesystem::path file = outDirectory / rendering::LightVisibilityFileName(key);
 	std::printf("wrote %s\n", file.generic_string().c_str());

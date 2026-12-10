@@ -22,7 +22,7 @@ Las mismas 8 texturas 3D RGBA8 que en escritorio (4 de visibilidad fina + 4 de r
 | Fuente del shader nativo de Quest (movida para poder testear con el texto real) | `src/platform/android/QuestShaderSources.h` |
 | Origen de la rejilla, invalidación, tabla slot→canal, hilo de horneado (puro, sin GL) | `src/rendering/BakedLightingController.h` |
 | Subida a GPU, unidades, uniforms, comprobación de capacidades | `src/platform/android/QuestBakedLighting.{h,cpp}` |
-| Generador sin ventana del grid enviado | `tools/lightvis_bake.cpp` (objetivo CMake `LightVisBake`, solo escritorio) |
+| Generador sin ventana del grid enviado | `tools/lightvis_bake.cpp` (objetivo CMake `LightVisBakeTestTool`, ejecutable `LightVisBake`, solo escritorio; el nombre contiene «Test» para que `generate_vs_project.py` no lo meta en el proyecto del juego) |
 | Tests | `tests/QuestBakedLightingTests.cpp` |
 
 El código de horneado/caché (`LightVisibilityBake.h`, `LightVisibilityCache.h`, `SceneLightUniforms.h`) es el mismo que en escritorio; solo se añadió el parámetro
@@ -68,7 +68,11 @@ El hilo es *detached* con copias de todo lo que lee: `Release()` no espera a un 
 | Oclusores estáticos | se descarta toda la rejilla; camino exacto hasta que llegue la nueva |
 | Puertas animadas, linterna | siguen siendo prueba por fragmento en el shader |
 
-En Quest las lámparas y los oclusores se suben una vez en `Load`; el renderizador consulta la escena dos veces por segundo (`Update`) solo para reaccionar a ediciones (hoy nada las produce) y recoger un horneado terminado.
+En Quest las lámparas y los oclusores del shader se escriben **una sola vez, en `Load`** (el UBO de oclusores estáticos y los uniforms de los slots 4..). Por eso el grid describe una instantánea de la escena de `Load`
+(`bakedLoadObjects`), que se entrega al controlador en el primer `DrawShared` y se libera; el juego puede mutar `scene_` después (interacción, puzle, puertas de red) y **no** debe llegar al grid ni disparar reconstrucciones.
+La invalidación del controlador (tabla anterior) se prueba en escritorio y queda disponible para un futuro editor/recarga en Quest, pero hoy el grid vive todo el `Load`.
+El horneado empieza en el primer dibujo con el shader compartido, no en `Load`: una sesión que nunca lo usa no paga CPU ni los 12 MB.
+`PollJob()` y la subida a GPU se ejecutan en el hilo de render (`DrawShared`); `QuestSceneRenderer::Update` ya no toca el controlador. En `QuestEntry` `Update` y `Draw` son del mismo hilo principal.
 El mapa slot→canal se deriva de la lista `sceneLights` realmente subida a los slots 4.., como en escritorio (`uploadedSlotKeys`).
 Una reconstrucción **no** reutiliza el grid enviado (solo vale para la escena tal como se empaquetó).
 
@@ -96,7 +100,7 @@ APK/instalación: +12,5 MB sin comprimir y su SHA-256 en la primera extracción.
 | Caché corrupta/truncada/versión antigua | rechazada (cabecera, tamaño exacto, hash), se hornea |
 | `GL_MAX_TEXTURE_IMAGE_UNITS < 12` o 3D demasiado grande | rejilla desactivada, log, camino exacto |
 | La variante horneada no compila/enlaza | texto exacto previo, log |
-| Una anclas del parcheo no coincide | shader nativo de Quest (como antes), log con la ancla |
+| Una ancla del parcheo no coincide | shader nativo de Quest (como antes), log con la ancla |
 | `setprop debug.escapetheuab.bakedlighting 0` | camino exacto (A/B) |
 | Lámpara no horneada (más de 16, nueva, movida) / slots 0–3 / lámpara direccional | camino exacto, igual que escritorio |
 
@@ -132,6 +136,11 @@ y ejecutar `LightVisBake` antes de `assembleLocalDebug`. **Hasta entonces el gri
 - Quest nativo: `gradlew -p android :app:assembleLocalDebug` termina con BUILD SUCCESSFUL (NDK 27.3.13750724, CMake 3.30.5 del SDK, arm64-v8a, Release). Entorno usado, sin ficheros versionados ni rutas fijas:
   `ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT`, `ANDROID_HOME`/`ANDROID_SDK_ROOT` = `<raíz>/android-sdk`, **`ANDROID_NDK_HOME`** = `<raíz>/android-sdk/ndk/27.3.13750724` (lo exige el toolchain de vcpkg; sin él falla «Could not find android ndk»),
   `GRADLE_USER_HOME`, `VCPKG_ROOT`, `VCPKG_DOWNLOADS`, `VCPKG_DEFAULT_BINARIES_CACHE`, `JAVA_HOME` (JDK 17). Antes, `clang++ --target=aarch64-linux-android32 -std=c++20 -fsyntax-only` sobre las dos unidades tocadas: sin errores.
+
+## 8b. Cambio de comportamiento a tener en cuenta (CRLF)
+
+El parcheador normaliza los finales de línea. Antes, con un árbol de trabajo en **CRLF** (el de Windows en este repo, con `autocrlf`), la ancla multilínea de `portalBlocks` no coincidía, `toGles` devolvía texto vacío y Quest caía en silencio al shader nativo.
+Con una APK construida en Windows, el shader compartido pasa a compilarse ahora donde antes no. Cualquier cifra de visor anterior «con shader compartido» tomada de una compilación Windows puede haber sido del shader nativo: no es comparable con la de esta rama.
 
 ## 9. Diferencias conocidas con el camino exacto actual de Quest (para el A/B)
 

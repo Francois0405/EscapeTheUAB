@@ -430,7 +430,8 @@ struct QuestSceneRenderer::Impl {
 	QuestBakedLightingGl bakedGl;
 	std::vector<rendering::SceneLight> bakedSlotLamps;   // lamps uploaded to slots 4.., in slot order
 	bool bakedVariant{};                                // the linked program was built with ENTORN_BAKED_LIGHTING
-	float bakedPollSeconds{};
+	std::vector<SceneObject> bakedLoadObjects;          // Load-time scene: what the shader's occluders and lamps describe
+	bool bakedStarted{};
 	rendering::SceneLighting lighting;
 	std::vector<rendering::SceneLight> sceneLights;
 	rendering::menu_storm::Clock stormClock;
@@ -1189,7 +1190,10 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		options.bakeThreads = 2;
 		const unsigned long long shippedKey = options.shippedKey;
 		impl->bakedController.Configure(std::move(options));
-		impl->bakedController.Update(loadedScene.objetos);   // starts the worker thread; never blocks
+		// The shader's occluders (zeroBlock) and lamp uniforms are written once, here, so the grid must describe exactly this
+		// scene for the whole load; gameplay mutates scene_ later and must never reach the grid. The build itself starts at the
+		// first shared-shader draw, so a session that never uses that shader pays neither the CPU nor the 12 MB.
+		impl->bakedLoadObjects = loadedScene.objetos;
 		__android_log_print(ANDROID_LOG_INFO, kTag, "Baked lighting: shipped key %016llx, disk cache %s",
 			shippedKey, bundleParent.filename() == "quest-content" ? "on" : "off");
 	} else {
@@ -1223,12 +1227,6 @@ void QuestSceneRenderer::UpdateMenuStorm(bool titleVisible, double deltaSeconds)
 
 void QuestSceneRenderer::Update(float deltaSeconds)
 {
-	// Two checks per second are enough: lamps and static occluders are fixed after Load; this only reacts to edits
-	// (and picks up a finished background build). Non-GL work, so it is safe off the render thread.
-	if (impl_ && impl_->bakedVariant && std::isfinite(deltaSeconds) && deltaSeconds > 0.0f) {
-		impl_->bakedPollSeconds += deltaSeconds;
-		if (impl_->bakedPollSeconds >= 0.5f) { impl_->bakedPollSeconds = 0.0f; impl_->bakedController.Update(scene_.objetos); }
-	}
 	if (impl_ && std::isfinite(deltaSeconds) && deltaSeconds > 0.0f) {
 		impl_->accentSeconds += std::min(deltaSeconds,0.1f);
 		impl_->boardIntensity = vr::accent::BoardIntensity(impl_->accentSeconds);
@@ -1524,6 +1522,11 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	const glm::mat4 viewGame = view * gameToXr_;
 	glUseProgram(ph.program);
 	if (impl_->bakedVariant) {
+		if (!impl_->bakedStarted) {
+			impl_->bakedStarted = true;
+			impl_->bakedController.Update(impl_->bakedLoadObjects);   // starts the worker thread; never blocks
+			impl_->bakedLoadObjects = {};
+		}
 		impl_->bakedGl.Step(impl_->bakedController, impl_->bakedSlotLamps);   // at most one 3D texture upload per call
 		impl_->bakedGl.Bind();
 	}

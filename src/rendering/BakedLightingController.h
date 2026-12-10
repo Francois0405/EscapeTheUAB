@@ -120,7 +120,8 @@ namespace rendering
 		void Disable() { disabled_ = true; DropGrid(); job_.reset(); }
 		[[nodiscard]] bool Disabled() const { return disabled_; }
 
-		// Render thread, cheap enough for a couple of calls per second. Never blocks. `objects` are the scene objects.
+		// Same thread as the renderer that reads Grid() (the Quest render loop): the grid pointer is swapped only here and in
+		// PollJob(). Cheap enough for a couple of calls per second. Never blocks. `objects` are the scene objects.
 		void Update(const std::vector<SceneObject>& objects)
 		{
 			if (disabled_) return;
@@ -130,6 +131,7 @@ namespace rendering
 			std::vector<std::uint64_t> lampKeys;
 			for (std::size_t k = 0; k < declared.size() && k < static_cast<std::size_t>(kBakedLampChannels); ++k) lampKeys.push_back(LampGeometryKey(declared[k]));
 			if (!haveInitial_) { haveInitial_ = true; initialOccKey_ = occKey; initialLampKeys_ = lampKeys; }
+			lastOccKey_ = occKey;
 
 			Poll(occKey);
 			if (grid_ && gridOccKey_ != occKey) DropGrid();   // geometry changed: nothing baked can be trusted
@@ -142,6 +144,10 @@ namespace rendering
 			if (!job_ && missingLamp && (!attempted_ || attemptedKey_ != attempt))
 				Launch(occluders, declared, occKey, lampKeys, attempt);
 		}
+
+		// Only collects a finished build (no scene walk). For callers whose scene is frozen after the first Update(), e.g. Quest,
+		// where the uploaded lamps and occluders are fixed at Load and the grid must describe exactly those.
+		void PollJob() { if (!disabled_ && haveInitial_) Poll(lastOccKey_); }
 
 		[[nodiscard]] bool GridValid() const { return grid_ && grid_->valid; }
 		[[nodiscard]] bool Baking() const { return job_ != nullptr; }
@@ -258,7 +264,7 @@ namespace rendering
 		double lastMs_ = 0.0;
 		std::shared_ptr<Job> job_;
 		bool haveInitial_ = false, attempted_ = false;
-		std::uint64_t initialOccKey_ = 0, attemptedKey_ = 0;
+		std::uint64_t initialOccKey_ = 0, attemptedKey_ = 0, lastOccKey_ = 0;
 		std::vector<std::uint64_t> initialLampKeys_;
 	};
 }

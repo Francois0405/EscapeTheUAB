@@ -90,6 +90,7 @@ bool QuestBakedLightingGl::UploadPlane(std::size_t index, const rendering::Light
 void QuestBakedLightingGl::Step(rendering::BakedLightingController& controller, const std::vector<rendering::SceneLight>& slotLamps)
 {
 	if (!usable_) return;
+	controller.PollJob();   // publish a finished background build on this (render) thread
 	const std::uint64_t generation = controller.Generation();
 	const rendering::LightVisibilityGrid* grid = controller.Grid();
 	if (generation != uploadGeneration_) {
@@ -105,9 +106,10 @@ void QuestBakedLightingGl::Step(rendering::BakedLightingController& controller, 
 		__android_log_print(ANDROID_LOG_WARN, kTag, "Baked lighting: grid %dx%dx%d exceeds GL_MAX_3D_TEXTURE_SIZE %d; grid disabled",
 			grid->dim.x, grid->dim.y, grid->dim.z, max3dSize_);
 		usable_ = false;
+		controller.Disable();   // frees the CPU copy (about 12 MB) of a grid that can never be used
 		return;
 	}
-	if (!UploadPlane(nextPlane_, *grid)) { usable_ = false; SetEnabled(false); return; }
+	if (!UploadPlane(nextPlane_, *grid)) { usable_ = false; SetEnabled(false); controller.Disable(); return; }
 	if (++nextPlane_ < textures_.size()) return;
 	// All eight resident: publish the grid frame and the slot -> channel table together.
 	const glm::vec3 invSize = 1.0f / grid->size();
