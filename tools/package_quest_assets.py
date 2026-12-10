@@ -142,8 +142,15 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
     return PurePosixPath(*scene_rel.parts).as_posix(), sorted(seen, key=lambda path: path.relative_to(root).as_posix().casefold())
 
 
-def package(root: Path, scene: Path, output: Path) -> dict:
+_OVERLAY_EXTS = {".png", ".jpg", ".jpeg"}
+
+
+def package(root: Path, scene: Path, output: Path, texture_overlay: Path | None = None) -> dict:
+    """Empaqueta el bundle. `texture_overlay` (opcional, solo imagenes) sustituye los bytes de las texturas
+    que existan con la misma ruta relativa (salida de tools/texture_optimize.py). Sin overlay el
+    resultado es identico al historico."""
     root = root.resolve(strict=True)
+    overlay_root = texture_overlay.resolve(strict=True) if texture_overlay is not None else None
     scene_path, assets = collect_assets(root, scene)
     entries = []
     bundle_hash = hashlib.sha256()
@@ -154,6 +161,10 @@ def package(root: Path, scene: Path, output: Path) -> dict:
     files_root.mkdir(parents=True, exist_ok=True)
     for source in assets:
         relative = source.relative_to(root).as_posix()
+        if overlay_root is not None and source.suffix.lower() in _OVERLAY_EXTS:
+            replacement = overlay_root.joinpath(*PurePosixPath(relative).parts)
+            if replacement.is_file():
+                source = replacement  # el indice y el hash del bundle usan los bytes sustituidos
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
         size = source.stat().st_size
         entries.append({"path": relative, "size": size, "sha256": digest})
@@ -180,9 +191,11 @@ def main() -> int:
     parser.add_argument("--asset-root", type=Path, default=Path("assets"))
     parser.add_argument("--scene", type=Path, default=Path("assets/scenes/aula_informatica_calibrada.json"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--texture-overlay", type=Path, default=None,
+                        help="carpeta opcional con texturas optimizadas (tools/texture_optimize.py); por defecto no se usa")
     args = parser.parse_args()
     try:
-        result = package(args.asset_root, args.scene, args.output)
+        result = package(args.asset_root, args.scene, args.output, args.texture_overlay)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"Quest asset packaging failed: {exc}", file=sys.stderr)
         return 1
