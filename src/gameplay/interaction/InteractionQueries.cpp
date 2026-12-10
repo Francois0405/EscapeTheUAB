@@ -22,9 +22,13 @@ namespace game::interaction
 			return { WorldTargetKind::SceneObject, sceneObjectIndex, nullptr, distance };
 
 		const int animatedIndex = physicsScene.AnimatedObjectOfBody(body);
-		if (animatedIndex < 0 || animatedIndex >= static_cast<int>(animatedObjects.objetos.size())) return {};
-		glb::AnimatedObject* target = glb::FindInteractableObject(animatedObjects, origin, direction);
-		if (target != &animatedObjects.objetos[animatedIndex]) return {};
-		return { WorldTargetKind::AnimatedObject, -1, target, distance };
+		if (animatedIndex < 0 || animatedIndex >= static_cast<int>(animatedObjects.objetos.size()) ||
+			distance > glb::RADIO_INTERACCION) return {};
+
+		// The nearest visible hit already identifies the door. Its model centre is
+		// stationary and can be far off the ray when aiming near the edge or at the open leaf.
+		auto& target = animatedObjects.objetos[animatedIndex];
+		if (!glb::ActiveAnimation(target)) return {};
+		return { WorldTargetKind::AnimatedObject, -1, &target, distance };
 	}
 }

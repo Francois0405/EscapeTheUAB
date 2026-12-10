@@ -1,10 +1,10 @@
 // Real-scene door audit (VR-DOORS-01): loads aula_informatica_calibrada.json exactly like the Quest and
 // desktop clients do, builds the Bullet scene, and checks for EVERY animated door that
-//   * an aimed ray finds it through the shared FindWorldTarget (same call InteractionRuntime uses),
-//   * ToggleDoor + animation reaches the Open state, and
-//   * the kinematic collider follows the leaf: the aimed ray no longer hits the door body afterwards.
+//   * aiming at the edge allows the shared gameplay input to open and close it, and
+//   * the kinematic collider follows the leaf: the original ray clears while the door is open.
 // A door that fails here is a technical defect, not a mission-locked door.
 #include "src/gameplay/interaction/InteractionQueries.h"
+#include "src/gameplay/interaction/InteractionRuntime.h"
 
 #include <filesystem>
 #include <iostream>
@@ -34,21 +34,60 @@ int main()
 	if (failures) return failures;
 
 	glb::AnimatedScene animated;
-	for (const SceneAnimatedObject& object : scene.animados) {
-		const auto modelPath = (scenePath.parent_path() / object.modelo).lexically_normal();
-		check(glb::AddAnimatedObject(animated, object.id, modelPath.string(), object.position, object.yawDegrees, error),
-			"load animated object " + object.id + ": " + error);
-		if (!object.animation.empty()) {
-			auto* instance = glb::FindAnimatedObject(animated, object.id);
-			check(instance && glb::SelectAnimation(*instance, object.animation, error), "select animation of " + object.id);
-		}
-	}
+	check(physics::LoadSceneAnimatedObjects(scene.animados, scenePath.parent_path(), animated, error),
+		"load the animated scene: " + error);
 	if (failures) return failures;
 
 	physics::PhysicsWorld world;
-	physics::PhysicsScene physicsScene(world);
-	check(physicsScene.Create(scene.objetos, animated, scene.animados, error), "create the physics scene: " + error);
+	auto physicsScene = std::make_unique<physics::PhysicsScene>(world);
+	check(physicsScene->Create(scene.objetos, animated, scene.animados, error), "create the physics scene: " + error);
 	if (failures) return failures;
+
+	using namespace game::interaction;
+	netgame::NetworkGame network;
+	std::unique_ptr<netgame::GlbDoors> networkDoors;
+	InteractionTarget interactionTarget;
+	bool charging = false;
+	float chargeSeconds = 0.0f;
+	const bool debugPanels = false;
+	glm::vec3 leafOrigin(0.0f), leafDirection(0.0f);
+	const InteractionContext context{
+		scene.objetos, nullptr, nullptr, physicsScene, world, network, animated, networkDoors,
+		interactionTarget, charging, chargeSeconds, debugPanels,
+		[] { return true; }, [] { return false; }, [] { return false; },
+		[&](glm::vec3& origin, glm::vec3& direction) { origin = leafOrigin; direction = leafDirection; },
+		[] { return 0.0; }, {}, {}, {}, {}
+	};
+	auto runAnimation = [&] {
+		for (int step = 0; step < 600; ++step) {
+			glb::UpdateAnimatedObjects(animated, 1.0f / 60.0f);
+			physicsScene->SyncKinematics(animated);
+			world.Update(1.0f / 60.0f);
+		}
+	};
+
+	auto aimAtLeaf = [&](glb::AnimatedObject& door, glm::vec3& origin, glm::vec3& direction) {
+		for (const auto& data : scene.animados) {
+			if (data.id != door.id) continue;
+			for (const auto& collider : data.colisionadores) {
+				if (collider.tipo != physics::BodyType::Kinematic) continue;
+				const int node = glb::FindNodeByName(*door.modelo, collider.nodo);
+				if (node < 0) continue;
+				const glm::mat4 transform = glb::ObjectBaseMatrix(door) * glb::YUpToZUpMatrix() *
+					glb::NodeWorldMatrix(*door.modelo, door.pose, node);
+				// Aim at the leaf near an edge, not at the stationary centre of the model.
+				for (float side : {1.0f, -1.0f}) {
+					const glm::vec3 point = glm::vec3(transform * glm::vec4(collider.desplazamiento +
+						glm::vec3(-0.65f * collider.halfExtents.x, 0.6f * collider.halfExtents.y, 0.0f), 1.0f));
+					direction = -side * glm::normalize(glm::vec3(transform[2]));
+					origin = point - 0.35f * direction;
+					const auto body = world.BodyAtRayEnd(origin, direction, glb::RADIO_INTERACCION);
+					if (physicsScene->AnimatedObjectOfBody(body) == &door - animated.objetos.data()) return true;
+				}
+			}
+		}
+		return false;
+	};
 
 	std::cout << "doors in scene: " << animated.objetos.size() << '\n';
 	for (std::size_t index = 0; index < animated.objetos.size(); ++index) {
@@ -61,7 +100,7 @@ int main()
 		for (const glm::vec3& offset : offsets) {
 			const glm::vec3 origin = point + offset;
 			const glm::vec3 direction = glm::normalize(point - origin);
-			const auto target = game::interaction::FindWorldTarget(scene.objetos, physicsScene, world, animated, origin, direction);
+			const auto target = game::interaction::FindWorldTarget(scene.objetos, *physicsScene, world, animated, origin, direction);
 			if (target.kind == game::interaction::WorldTargetKind::AnimatedObject && target.animatedObject == &door) {
 				found = true; workingOrigin = origin; workingDirection = direction; break;
 			}
@@ -70,17 +109,32 @@ int main()
 		if (!found) continue;
 
 		check(door.estado == glb::DoorState::Closed, "door '" + door.id + "' starts closed");
-		glb::ToggleDoor(door);
-		for (int step = 0; step < 600; ++step) {   // 10 s at 60 Hz
-			glb::UpdateAnimatedObjects(animated, 1.0f / 60.0f);
-			physicsScene.SyncKinematics(animated);
-			world.Update(1.0f / 60.0f);
-		}
-		check(door.estado == glb::DoorState::Open, "door '" + door.id + "' reaches Open after interaction");
-		const auto after = game::interaction::FindWorldTarget(scene.objetos, physicsScene, world, animated, workingOrigin, workingDirection);
-		check(!(after.kind == game::interaction::WorldTargetKind::AnimatedObject && after.animatedObject == &door),
-			"door '" + door.id + "' no longer blocks the aimed ray once open (kinematic collider follows the leaf)");
-		std::cout << "  door '" << door.id << "': detected, opened, collider moved\n";
+		const bool closedLeafHit = aimAtLeaf(door, leafOrigin, leafDirection);
+		check(closedLeafHit, "the closed leaf of '" + door.id + "' is within reach");
+		if (!closedLeafHit) continue;
+		UpdateInteractionTarget(context, true);
+		check(interactionTarget.objetoAnimado == &door && interactionTarget.accion == InteractionAction::Open,
+			"aiming near the edge of '" + door.id + "' offers Open");
+		HandleInteractInput(context);
+		runAnimation();
+		check(door.estado == glb::DoorState::Open, "door '" + door.id + "' reaches Open after gameplay input");
+		const auto after = world.BodyAtRayEnd(workingOrigin, workingDirection, glb::RADIO_INTERACCION);
+		check(physicsScene->AnimatedObjectOfBody(after) != static_cast<int>(index),
+			"door '" + door.id + "' clears the original ray when opened");
+
+		const bool openLeafHit = aimAtLeaf(door, leafOrigin, leafDirection);
+		check(openLeafHit, "the open leaf of '" + door.id + "' is within reach");
+		if (!openLeafHit) continue;
+		UpdateInteractionTarget(context, true);
+		check(interactionTarget.objetoAnimado == &door && interactionTarget.accion == InteractionAction::Close,
+			"aiming at the moved leaf of '" + door.id + "' offers Close");
+		HandleInteractInput(context);
+		runAnimation();
+		check(door.estado == glb::DoorState::Closed, "door '" + door.id + "' reaches Closed after gameplay input");
+		const auto restored = world.BodyAtRayEnd(workingOrigin, workingDirection, glb::RADIO_INTERACCION);
+		check(physicsScene->AnimatedObjectOfBody(restored) == static_cast<int>(index),
+			"door '" + door.id + "' blocks the original ray again when closed");
+		std::cout << "  door '" << door.id << "': opened, collider moved, closed\n";
 	}
 
 	if (failures == 0) std::cout << "SceneDoorsTests: PASS\n";
