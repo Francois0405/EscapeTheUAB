@@ -49,6 +49,25 @@ namespace entornvgi::platform::android {
 namespace {
 
 constexpr char kTag[] = "EntornVGI_quest";
+
+// EscapeUAB camera culling v1: opt-in until stereo validation on the headset.
+// Read once per process; change with adb setprop and restart the app.
+bool QuestCameraCullEnabled() {
+    static const bool enabled = [] {
+        char value[PROP_VALUE_MAX]{};
+        return __system_property_get("debug.escapetheuab.cull", value) > 0 && std::atoi(value) == 1;
+    }();
+    return enabled;
+}
+void LogCameraCullSample(const char* path, unsigned candidates, unsigned rejected) {
+    // One sampled eye approximately every two seconds at 72 Hz stereo.
+    static unsigned calls = 0;
+    if (++calls % 288 != 0) return;
+    __android_log_print(ANDROID_LOG_INFO, kTag,
+        "Quest camera cull: path=%s enabled=%d candidates=%u rejected=%u submitted=%u (one eye, OBJ sections)",
+        path, QuestCameraCullEnabled() ? 1 : 0, candidates, rejected, candidates - rejected);
+}
+
 constexpr int kMaxLights = 17;
 static_assert(vr::headlamp::NativeSlot == 0 && vr::headlamp::SharedSlot == 3);
 static_assert(vr::headlamp::Range == 9.0f);
@@ -1530,6 +1549,9 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	glUniform1i(impl_->normalTexture, 1);
 	GLuint boundTexture = ~0u;
 	std::vector<WindowGlassDraw> windowGlass;
+	const bool cameraCull = QuestCameraCullEnabled();
+	const glm::mat4 cameraCullVP = viewProjection;
+	unsigned cameraCandidates = 0, cameraRejected = 0;
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
@@ -1556,6 +1578,11 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		const std::size_t instances = item.sectionMatrices.empty() ? 1 : item.sectionMatrices.size();
 		for (std::size_t instance = 0; instance < instances; ++instance) {
 			const glm::mat4 worldModel = gameToXr_ * (item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance]);
+			++cameraCandidates;
+			if (cameraCull && drawModel->bounds.Outside(cameraCullVP, worldModel)) {
+				++cameraRejected;
+				continue;
+			}
 			glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(worldModel));
 			for (const Batch& batch : drawModel->batches) {
 				if (batch.materialName == "escape_window_glass") {
@@ -1638,6 +1665,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		}
 		glUniform3f(impl_->materialEmission, 0.0f, 0.0f, 0.0f);
 	}
+	LogCameraCullSample("native", cameraCandidates, cameraRejected);
 	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);
 }
 
@@ -1728,6 +1756,9 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	glUniform1i(ph.normalMap, 1);
 	GLuint boundTexture = ~0u;
 	std::vector<WindowGlassDraw> windowGlass;
+	const bool cameraCull = QuestCameraCullEnabled();
+	const glm::mat4 cameraCullVP = projection * viewGame;
+	unsigned cameraCandidates = 0, cameraRejected = 0;
 	glVertexAttrib4f(3, 1.0f, 1.0f, 1.0f, 1.0f);   // in_Color (constant; sw_material uses the MTL colours)
 	glUniform1i(ph.materialEmissionFlag, GL_TRUE);
 	for (const auto& item : impl_->drawItems) {
@@ -1755,6 +1786,11 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		const std::size_t instances = item.sectionMatrices.empty() ? 1 : item.sectionMatrices.size();
 		for (std::size_t instance = 0; instance < instances; ++instance) {
 			const glm::mat4& model = item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance];
+			++cameraCandidates;
+			if (cameraCull && drawModel->bounds.Outside(cameraCullVP, model)) {
+				++cameraRejected;
+				continue;
+			}
 			glUniformMatrix4fv(ph.model, 1, GL_FALSE, glm::value_ptr(model));
 			for (const Batch& batch : drawModel->batches) {
 				if (batch.materialName == "escape_window_glass") {
@@ -1846,6 +1882,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		}
 		glUniform1f(ph.textureEmission, 0.0f);
 	}
+	LogCameraCullSample("shared", cameraCandidates, cameraRejected);
 	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);
 }
 
