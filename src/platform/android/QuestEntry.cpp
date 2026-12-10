@@ -353,9 +353,11 @@ public:
 			return false;
 		}
 		InitializeSlidingPuzzle();
+		InitializeChemicalPuzzle(true);
 		glm::vec3 feet, groundNormal;
 		if (!physicsWorld_.ValidatePlayerSpawn(scene.spawn.pies, feet, groundNormal, error)) {
 			slidingPuzzle_.reset();
+			chemicalPuzzle_.reset();
 			physicsScene_->ClearBodies();
 			return false;
 		}
@@ -363,6 +365,7 @@ public:
 		if (!physicsWorld_.CreatePlayerBody(feet)) {
 			error = "Bullet could not create the Quest player capsule.";
 			slidingPuzzle_.reset();
+			chemicalPuzzle_.reset();
 			physicsScene_->ClearBodies();
 			return false;
 		}
@@ -753,8 +756,10 @@ private:
 			sceneRenderer_.AnimatedSceneForGameplay(), sceneRenderer_.SceneForGameplay().animados,
 			error, physicsAuthority)) return false;
 		slidingPuzzle_.reset();
+		chemicalPuzzle_.reset();
 		physicsScene_ = std::move(replacement);
 		InitializeSlidingPuzzle();
+		InitializeChemicalPuzzle(physicsAuthority);
 		return true;
 	}
 
@@ -809,6 +814,23 @@ private:
 		if (!slidingPuzzle_->iniciar()) {
 			Log(ANDROID_LOG_WARN, "Quest sliding puzzle initialization failed; puzzle pieces remain non-interactive");
 			slidingPuzzle_.reset();
+		}
+	}
+
+	void InitializeChemicalPuzzle(bool physicsAuthority)
+	{
+		chemicalPuzzle_.reset();
+		if (!physicsAuthority || !physicsScene_) return;
+		auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+		const bool hasGlassware = std::any_of(objects.begin(), objects.end(),
+			[](const SceneObject& object) {
+				return object.id == "obj_Glassware" && object.puzzle.tipo == physics::PuzzleType::chem;
+			});
+		if (!hasGlassware) return;
+		chemicalPuzzle_ = std::make_unique<ChemicalPuzzleObj>(objects, *physicsScene_);
+		if (!chemicalPuzzle_->iniciar()) {
+			Log(ANDROID_LOG_WARN, "Quest chemical puzzle initialization failed; puzzle remains non-interactive");
+			chemicalPuzzle_.reset();
 		}
 	}
 
@@ -1215,7 +1237,7 @@ private:
 	game::interaction::InteractionContext MakeInteractionContext()
 	{
 		return game::interaction::InteractionContext{
-			sceneRenderer_.SceneForGameplay().objetos, slidingPuzzle_.get(), nullptr, physicsScene_, physicsWorld_,
+			sceneRenderer_.SceneForGameplay().objetos, slidingPuzzle_.get(), chemicalPuzzle_.get(), physicsScene_, physicsWorld_,
 			networkGame_, sceneRenderer_.AnimatedSceneForGameplay(), networkDoors_, interactionTarget_,
 			throwChargeActive_, throwChargeSeconds_, interactionDebugPanels_,
 			[] { return true; },
