@@ -1,0 +1,14 @@
+# Blender 5.2.2 LTS MTL File: 'safe.blend'
+# www.blender.org
+
+newmtl Safe
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+illum 2
+map_Kd textures/Safe_BaseColor.png
+map_Ns textures/Safe_Roughness.png
+map_refl textures/Safe_Metallic.png
+map_d textures/Safe_Alpha.png
+map_Bump -bm 1.000000 textures/Safe_Normal.png
