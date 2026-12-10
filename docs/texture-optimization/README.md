@@ -1,7 +1,45 @@
 # Optimización automática de texturas
 
-Rama `feat/texture-optimization`. Todo es **opt-in**: sin ejecutar las herramientas, el juego carga exactamente
-las mismas texturas que antes. Los originales de `assets/` no se modifican nunca.
+Rama `feat/texture-pipeline-integration`. Los originales de `assets/` no se modifican nunca.
+
+**Cambio respecto a la fase anterior:** la compilación de escritorio ejecuta ahora, por defecto, el paso
+`optimize_textures` (CMake), que deja las texturas del perfil `conservative` en la copia de ejecución `bin/assets`.
+Se desactiva con `-DENTORNVGI_OPTIMIZE_TEXTURES=OFF` o `-DENTORNVGI_TEXTURE_PROFILE=off`. Sin Python/Pillow/numpy
+solo avisa y se usan los originales. Quest sigue siendo opt-in (`--texture-overlay`); ver abajo.
+
+## Perfiles
+
+`conservative` (defecto, aprobado por el propietario: 4096 a 2048), `ps1` (opcional, 1024 donde es seguro; **sin
+aprobación visual**, ver [PS1_EVALUATION.md](PS1_EVALUATION.md)) y `off`. Se elige con
+`-DENTORNVGI_TEXTURE_PROFILE=<perfil>` (caché de CMake) o `--profile` en la CLI.
+
+## Integración en la compilación (escritorio)
+
+`cmake/TextureOptimization.cmake` (incluido desde `src/CMakeLists.txt`) define la opción `ENTORNVGI_OPTIMIZE_TEXTURES`
+(ON), la variable `ENTORNVGI_TEXTURE_PROFILE` y el destino `optimize_textures` (ALL; el ejecutable depende de él).
+Tras copiar `assets/` a `bin/assets`, ejecuta `tools/texture_optimize.py ... --runtime-dir bin/assets --soft`:
+genera en `<build>/textures-optimized` (incremental por hash, determinista) y deja en `bin/assets` la textura reducida
+o el original según el perfil (cambiar de perfil restaura los originales). `--soft` convierte cualquier error en aviso.
+
+## CLI estable para el empaquetado Android (worker Q1)
+
+```
+python tools/texture_optimize.py --assets <dir> --out <dir> --profile <conservative|ps1|off> --manifest <fichero>
+```
+
+Escribe en `--out` solo las texturas reducidas (superposición, mismas rutas relativas a `assets/`) más
+`<out>/manifest.json`, y copia el manifiesto a `--manifest`. Código de salida 0 si va bien; sin `--soft` falla con
+traza si falta `--assets`. `--out` alimenta `package_quest_assets.py --texture-overlay <out>`. El manifiesto
+registra `tool_version`, `profile`, `inputs_sha256` (resumen de los hashes de entrada), `policy_sha256` y, por
+fichero, `original_sha256`/`output_sha256`. Añadir `--copy-unchanged` si hace falta una carpeta completa.
+
+## Regenerar todo desde los originales (un comando)
+
+```
+python -I tools/texture_optimize.py --profile conservative --out build/textures-optimized
+```
+
+(borre antes `build/textures-optimized` para forzar el recálculo completo; la salida es idéntica byte a byte).
 
 Estado (ver [VALIDATION.md](VALIDATION.md)): implementado y probado automáticamente (7 pruebas Python); **no validado
 visualmente**, no compilado en C++ (no se tocó C++), no medido en visor ni en el juego.
@@ -15,7 +53,9 @@ visualmente**, no compilado en C++ (no se tocó C++), no medido en visor ni en e
 | `tools/texture_optimize.py` | Generador reproducible. Escribe copias en `build/textures-optimized` (ignorada por Git) y un manifiesto. |
 | `tools/texture_overlay.py` | Aplica/revierte las copias sobre la copia de ejecución de escritorio (`bin/assets`). |
 | `tools/package_quest_assets.py` | Nueva opción `--texture-overlay` (por defecto desactivada, el bundle por defecto es idéntico). |
-| `tests/test_texture_optimize.py` | Pruebas: manifiesto determinista, protegidas intactas, normales unitarias, overlay. |
+| `tools/texture_compare.py` | Métricas (PSNR/SSIM, alta frecuencia, densidad de texel) y paneles de comparación en `build/texture-compare/`. |
+| `cmake/TextureOptimization.cmake` | Paso de compilación `optimize_textures` (opción y perfil). |
+| `tests/test_texture_optimize.py` | Pruebas: manifiesto determinista, perfiles, protegidas intactas, normales unitarias, sincronización, MTL, CLI. |
 | [manifest.json](manifest.json) | Manifiesto real generado sobre `assets/` (copia de evidencia). |
 
 ## Comandos
@@ -98,8 +138,13 @@ Lectura honesta de la tabla:
 - **70 ficheros (34,2 MB) no se cargan nunca:** 64 sin referencias y 6 solo referenciados por directivas MTL que ningún
   cargador lee (`map_Bump`, etc.). En el bundle Quest de la escena principal solo hay 1 así
   (`models/imatges/Material.005_normal.png`, 3,2 MB).
-- **WebP:** 6 ficheros `.webp` en `models/Marc/textures`, ninguno referenciado; SOIL2/stb no los decodifican.
-- **Referencias rotas:** `models/Marc/cajaFuerteAbierta.mtl` apunta a `C:/Safe_*.png` (4 rutas absolutas inexistentes).
+- **WebP:** 6 ficheros `.webp` en `models/Marc/textures`, ninguno referenciado (cada uno tiene su `.png` hermano, que es el que usa el MTL); SOIL2/stb no los decodifican.
+  No se han borrado: `Low_Poly_Plant_PottedPlants_BaseColor.webp`, `..._Normal.webp`, `..._Normal_png_001.webp`,
+  `..._Roughness.webp`, `peashooter_D.webp`, `tomato_albedo2.webp`.
+- **Referencias rotas (corregido):** `models/Marc/cajaFuerteAbierta.mtl` apuntaba a `C:/Safe_*.png`. Los cinco mapas
+  (BaseColor, Roughness, Metallic, Alpha, Normal) existen en `models/Marc/textures/Safe_*.png` y `cajaFuerteCerrada.mtl`
+  ya usa esas rutas relativas; ahora `cajaFuerteAbierta.mtl` también. Ninguna escena instancia ese modelo.
+  `Safe_Emission.png` no tiene directiva MTL y sigue sin referencia.
 - **Casi duplicados:** 8 grupos por hash perceptual 8×8; poco fiable en imágenes lisas (normales), tratarlos como
   pistas, no como hechos. Pares claros: `Metal050C_1K`/`_512`, `wood_table_worn_diff_1k`/`_512`,
   `skybox/*.png` frente a `skybox/skybox_dark/*.png`.

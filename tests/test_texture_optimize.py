@@ -308,6 +308,19 @@ class TextureOptimizeTests(unittest.TestCase):
         self.assertNotIn("--out \"${TX_ASSETS_DIR}", cmake)  # nunca escribe sobre assets/
 
 
+class CompareMetricsTests(unittest.TestCase):
+    def test_identical_images_and_screen_density(self):
+        from tools import texture_compare as tc
+        img = noise_rgb((64, 64), 11)
+        q = tc.compare_pair(img, img)
+        self.assertEqual(q["psnr_db"], float("inf"))
+        self.assertAlmostEqual(q["ssim"], 1.0, places=6)
+        down = tc.compare_pair(img, img.resize((32, 32), Image.LANCZOS))
+        self.assertLess(down["ssim"], 1.0)
+        self.assertLess(down["hf_ratio"], 1.0)
+        self.assertAlmostEqual(tc.screen_px_per_m(360, 1.0), 311.77, places=1)
+
+
 class RepoAssetsTests(unittest.TestCase):
     def test_mtl_have_no_absolute_paths_and_no_missing_maps(self):
         import importlib.util
