@@ -7,6 +7,10 @@
 #include "src/scene/ObjTextureOrientation.h"
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/GlesPhongPatch.h"
+#include "src/rendering/BakedLightingController.h"
+#include "QuestBakedLighting.h"
+#include "QuestShaderSources.h"
 #include "src/rendering/MenuStorm.h"
 #include "src/rendering/HirityGaze.h"
 #include "src/vr/QuestAtmosphere.h"
@@ -185,157 +189,7 @@ void main() {
     gl_Position = uViewProjection * world;
 })";
 
-constexpr char kFragmentShader[] = R"(
-#version 300 es
-precision highp float;
-const int MAX_LIGHTS = 17;
-in vec4 vFlashlightClip;
-in vec3 vWorldPosition;
-in vec3 vWorldNormal;
-in vec2 vUv;
-uniform vec4 uBaseColor;
-uniform sampler2D uTexture;
-uniform bool uHasTexture;
-uniform sampler2D uNormalMap;
-uniform bool uHasNormalMap;
-uniform float uNormalMapStrength;
-uniform bool uWorldTiling;
-uniform vec2 uTileSize;
-uniform mat4 uXrToGame;  // world tiling must use game coordinates (Z up), as phong_shdrML.vert does
-uniform int uLightCount;
-uniform vec4 uLightPosition[MAX_LIGHTS];
-uniform vec4 uLightColor[MAX_LIGHTS];
-uniform vec4 uLightSpot[MAX_LIGHTS]; // direction in XR world, outer cone cosine
-uniform vec4 uLightAttenuation[MAX_LIGHTS]; // quadratic, linear, constant, inner cone cosine
-uniform vec3 uCameraPosition;
-uniform float uFogDensity;
-uniform float uDirectScale;
-uniform float uAmbientBase;
-uniform float uExposure;
-uniform float uIndirectIntensity;
-uniform vec3 uIndirectFloorColor;
-uniform vec3 uIndirectSkyColor;
-uniform vec3 uMaterialEmission;
-uniform vec2 uQuestClueLight; // gamma floor, optional ceiling
-// Hardware depth comparison; GL_LINEAR filters the neighbouring depth comparisons.
-uniform highp sampler2DShadow uFlashlightShadowMap;
-float headlampVisibility(vec4 clip, float normalFacing) {
-    if (clip.w <= 0.04) return 1.0;
-    vec3 ndc = clip.xyz / clip.w;
-    if (any(greaterThan(abs(ndc.xy),vec2(1.0))) || ndc.z >= 1.0 || ndc.z <= -1.0)
-        return 1.0;
-    const float nearPlane = 0.04, farPlane = 9.0;
-    float bias = max(0.003, clip.w * 0.0015) + 0.012 * (1.0 - clamp(normalFacing,0.0,1.0));
-    float receiver = max(nearPlane, clip.w - bias);
-    float reference = farPlane * (receiver - nearPlane) / ((farPlane - nearPlane) * receiver);
-    return textureProj(uFlashlightShadowMap, vec4(ndc.xy * 0.5 + 0.5, reference, 1.0));
-}
-uniform vec4 uQuestAccentTop;    // position (game space), strength
-uniform vec4 uQuestAccentAxis;    // outward normal, two-sided door flag
-uniform vec2 uQuestAccentSize;    // half-width, height
-float questAccent(vec3 position, vec3 normal) {
-    if (uQuestAccentTop.w <= 0.0) return 0.0;
-    vec3 d = position - uQuestAccentTop.xyz;
-    vec3 axis = uQuestAccentAxis.xyz;
-    vec3 right = cross(vec3(0,0,1), axis);
-    float h = -d.z;
-    float width = uQuestAccentSize.x, height = uQuestAccentSize.y;
-    float spread = 1.0 - smoothstep(width * 0.78, width + 0.25, abs(dot(d,right)));
-    float vertical = smoothstep(-0.25,-0.01,h) * (1.0 - 0.55 * smoothstep(0.10,height,h));
-    vertical *= 1.0 - smoothstep(height,height+0.20,h);
-    float depth = 1.0 - smoothstep(0.14, uQuestAccentAxis.w > 0.5 ? 1.05 : 0.55, abs(dot(d,axis)));
-    float facing = dot(normal,axis);
-    facing = uQuestAccentAxis.w > 0.5 ? max(0.42,abs(facing)) : max(0.0,facing);
-    return uQuestAccentTop.w * spread * vertical * depth * facing;
-}
-out vec4 outColor;
-void main() {
-    vec3 normal = normalize(vWorldNormal);
-    vec2 uv = vUv;
-    if (uWorldTiling) {
-        vec3 p = (uXrToGame * vec4(vWorldPosition, 1.0)).xyz;
-        vec3 n = abs(mat3(uXrToGame) * normal);
-        vec2 tile = max(uTileSize, vec2(0.1));
-        if (n.z >= n.x && n.z >= n.y) uv = p.xy / tile;
-        else if (n.x >= n.y) uv = p.yz / tile;
-        else uv = p.xz / tile;
-    }
-    if (uHasNormalMap) {
-        vec3 dp1 = dFdx(vWorldPosition);
-        vec3 dp2 = dFdy(vWorldPosition);
-        vec2 duv1 = dFdx(uv);
-        vec2 duv2 = dFdy(uv);
-        float determinant = duv1.x * duv2.y - duv1.y * duv2.x;
-        if (abs(determinant) > 1.0e-8) {
-            vec3 tangent = (dp1 * duv2.y - dp2 * duv1.y) / determinant;
-            vec3 bitangent = (-dp1 * duv2.x + dp2 * duv1.x) / determinant;
-            tangent = normalize(tangent - normal * dot(normal, tangent));
-            bitangent = normalize(bitangent - normal * dot(normal, bitangent) - tangent * dot(tangent, bitangent));
-            if (dot(cross(tangent, bitangent), normal) < 0.0) bitangent = -bitangent;
-            vec3 mapped = texture(uNormalMap, uv).rgb * 2.0 - 1.0;
-            mapped.xy *= clamp(uNormalMapStrength, 0.0, 1.0);
-            normal = normalize(mat3(tangent, bitangent, normal) * normalize(mapped));
-        }
-    }
-    vec4 base = uBaseColor;
-    if (uHasTexture) base *= texture(uTexture, uv);
-    // Quest atmosphere: cheap, full-resolution approximation of desktop Phong.
-    // XR has Y-up. Clue readability is handled separately, not by global fill.
-    float hemi = clamp(normal.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 indirectColor = mix(uIndirectFloorColor, uIndirectSkyColor, hemi);
-    vec3 illumination = vec3(0.075 + 0.075 * hemi) + indirectColor * uAmbientBase;
-    float nearbyLamp = 0.0;
-    for (int i = 0; i < MAX_LIGHTS; ++i) {
-        if (i >= uLightCount) break;
-        if (i == 0 && uLightPosition[0].w < 0.5) continue;
-        vec3 delta = uLightPosition[i].xyz - vWorldPosition;
-        float d = max(length(delta), 0.02);
-        // Keep lamps local. This is not a shadow-map or portal occlusion pass.
-        if (d >= 11.0) continue;
-        vec3 L = delta / d;
-        vec4 spot = uLightSpot[i];
-        vec4 coeff = uLightAttenuation[i];
-        float cone = smoothstep(spot.w, coeff.w, dot(-L, spot.xyz));
-        float rangeFade = 1.0 - smoothstep(7.0, 11.0, d);
-        float attenuation = rangeFade / max(coeff.z + coeff.y * d + coeff.x * d * d, 0.01);
-        float diffuse = max(dot(normal, L), 0.0);
-        if (i == 0) {
-            // Light the surface, not a screen-space disc or the whole room.
-            if (cone > 0.001 && diffuse > 0.001 && d < 9.0) {
-                float visibility = headlampVisibility(vFlashlightClip, diffuse);
-                float falloff = smoothstep(0.08,0.28,d) * (1.0-smoothstep(6.0,9.0,d));
-                illumination += visibility * min(uLightColor[i].rgb*diffuse*cone*attenuation*falloff,vec3(1.05));
-            }
-            continue;
-        }
-        illumination += clamp(uLightColor[i].rgb * diffuse * cone * attenuation, 0.0, 1.0) * uDirectScale;
-        nearbyLamp = max(nearbyLamp, (1.0 - smoothstep(2.0, 7.0, d)) * clamp(attenuation, 0.0, 1.0));
-    }
-    illumination += indirectColor * uIndirectIntensity * nearbyLamp * (0.45 + 0.55 * hemi);
-    // Match the gamma-space lighting of desktop while retaining sRGB textures.
-    // Soft compression only for bright overlaps; leave normal lamp highlights visible.
-    illumination = illumination / (vec3(1.0) + 0.28 * illumination);
-    vec3 linearColor = base.rgb * pow(max(illumination, vec3(0.0)), vec3(2.2));
-    // An authored image is not a light bulb: a texture-proportional floor preserves
-    // dark ink, colours and contrast, unlike adding a constant white MTL emission.
-    if ((!uHasTexture || uQuestClueLight.x <= 0.0) && uQuestAccentTop.w <= 0.0)
-        linearColor += pow(clamp(uMaterialEmission, 0.0, 1.0), vec3(2.2));
-    linearColor *= uExposure;
-    if (uHasTexture && uQuestClueLight.x > 0.0)
-        linearColor = max(linearColor, base.rgb * pow(vec3(uQuestClueLight.x), vec3(2.2)));
-    if (uHasTexture && uQuestClueLight.y > 0.0)
-        linearColor = min(linearColor, base.rgb * pow(vec3(uQuestClueLight.y), vec3(2.2)));
-    if (uQuestAccentTop.w > 0.0) {
-        float a = questAccent((uXrToGame * vec4(vWorldPosition,1.0)).xyz,
-            normalize(mat3(uXrToGame) * normal));
-        vec3 tint = uQuestAccentAxis.w > 0.5 ? vec3(1.0,0.93,0.80) : vec3(0.92,0.98,1.0);
-        linearColor = max(linearColor, base.rgb * pow(tint * a, vec3(2.2)));
-    }
-    // Same scene fog as PC: first three metres clear; distance from each real eye.
-    float clear = exp(-uFogDensity * max(length(vWorldPosition - uCameraPosition) - 3.0, 0.0));
-    vec3 fogLinear = vec3(0.00109, 0.00170, 0.00386); // PC gamma fog (0.045, 0.055, 0.080)
-    outColor = vec4(mix(fogLinear * uExposure, linearColor, clear), base.a);
-})";
+// kQuestFragmentShader (the original Quest scene shader) lives in QuestShaderSources.h.
 
 // Visible light housings/diffusers: ordinary world geometry, same fog/depth in both eyes.
 constexpr char kFixtureVertexShader[] = R"(
@@ -572,6 +426,13 @@ struct QuestSceneRenderer::Impl {
 		PhongLightLocations lights[kMaxLights]{};
 	AccentLocations accent{};
 	} phong;
+	// Baked light visibility (docs/lighting-hybrid-v2/QUEST.md). The controller decides, the GL object uploads.
+	rendering::BakedLightingController bakedController;
+	QuestBakedLightingGl bakedGl;
+	std::vector<rendering::SceneLight> bakedSlotLamps;   // lamps uploaded to slots 4.., in slot order
+	bool bakedVariant{};                                // the linked program was built with ENTORN_BAKED_LIGHTING
+	std::vector<SceneObject> bakedLoadObjects;          // Load-time scene: what the shader's occluders and lamps describe
+	bool bakedStarted{};
 	rendering::SceneLighting lighting;
 	std::vector<rendering::SceneLight> sceneLights;
 	rendering::menu_storm::Clock stormClock;
@@ -942,7 +803,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	std::string shaderError;
 	const GLuint vertex = Compile(GL_VERTEX_SHADER, kVertexShader, shaderError);
 	if (!vertex) { error = "Quest scene vertex shader: " + shaderError; return false; }
-	const GLuint fragment = Compile(GL_FRAGMENT_SHADER, kFragmentShader, shaderError);
+	const GLuint fragment = Compile(GL_FRAGMENT_SHADER, kQuestFragmentShader, shaderError);
 	if (!fragment) { glDeleteShader(vertex); error = "Quest scene fragment shader: " + shaderError; return false; }
 	impl->program = glCreateProgram();
 	glAttachShader(impl->program, vertex); glAttachShader(impl->program, fragment); glLinkProgram(impl->program);
@@ -996,85 +857,30 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 			std::ifstream file(scenePath.parent_path().parent_path() / "shaders" / name, std::ios::binary);
 			std::ostringstream text; text << file.rdbuf(); return text.str();
 		};
-		const auto replaceOnce = [](std::string& text, const std::string& from, const std::string& to) {
-			const auto at = text.find(from);
-			if (at != std::string::npos) text.replace(at, from.size(), to);
-			return at != std::string::npos;
-		};
-		const auto toGles = [&](std::string source, bool fragment) {
-			// GLES requires #version first: drop the header comments and keep the body after the real directive.
-			std::size_t version = source.find("\n#version");
-			version = version != std::string::npos ? version + 1 : (source.rfind("#version", 0) == 0 ? 0 : std::string::npos);
-			if (version == std::string::npos) return std::string();
-			const std::size_t eol = source.find('\n', version);
-			std::string body = eol == std::string::npos ? std::string() : source.substr(eol + 1);
-			std::string preamble = "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n";
-			if (fragment) {
-				// Desktop works in gamma space on raw texels; Quest textures are sRGB (decoded on sampling) and the
-				// swapchain re-encodes, so convert at the two boundaries and leave the shader maths untouched.
-				preamble += "uniform mat4 uInverseView;\nuniform vec2 uQuestClueLight;\n";
-				// Reuse the exact local-light math from the native shader in the GLES adapter.
-				const std::string nativeFragment(kFragmentShader);
-				const auto first = nativeFragment.find("uniform vec4 uQuestAccentTop;");
-				const auto last = nativeFragment.find("out vec4 outColor;", first);
-				if (first == std::string::npos || last == std::string::npos) return std::string();
-				preamble += nativeFragment.substr(first, last-first);
-				// Keep the desktop format/slots but replace nine manual samples and
-				// the collision-box fallback with one GLES comparison lookup.
-				if (!replaceOnce(body, "uniform sampler2D uFlashlightShadowMap;",
-					"uniform highp sampler2DShadow uFlashlightShadowMap;")) return std::string();
-				const auto shadowFirst = nativeFragment.find("float headlampVisibility(");
-				const auto shadowLast = nativeFragment.find("uniform vec4 uQuestAccentTop;", shadowFirst);
-				const auto pcFirst = body.find("float flashlightDepthVisibility(");
-				const auto pcLast = body.find("bool segmentoBloqueadoParaRebote(", pcFirst);
-				if (shadowFirst == std::string::npos || shadowLast == std::string::npos ||
-					pcFirst == std::string::npos || pcLast == std::string::npos) return std::string();
-				body.replace(pcFirst, pcLast - pcFirst, nativeFragment.substr(shadowFirst, shadowLast-shadowFirst) +
-					"float flashlightDepthVisibility(vec3 position, float facing) { "
-					"return headlampVisibility(uFlashlightShadowVP * vec4(position,1.0), facing); }\n");
-				if (!replaceOnce(body, R"(if (portalBlocks(samplePositionWorld, vertexWorldPosition))
-                        sampleFatt = 0.0;
-                    else if (uFlashlightShadowEnabled)
-                        sampleFatt *= flashlightDepthVisibility(vertexWorldPosition, dot(N,L));
-                    else sampleFatt *= flashlightVisibility(samplePositionWorld, vertexWorldPosition);)",
-					"if (uFlashlightShadowEnabled) sampleFatt *= flashlightDepthVisibility(vertexWorldPosition, dot(N,L)); "
-					"else sampleFatt = 0.0;")) return std::string();
-				if (!replaceOnce(body, "smoothstep(10.0, 13.5, distanceToLight)",
-					"smoothstep(6.0, 9.0, distanceToLight)")) return std::string();
-				// Apply the same gamma-space floor to the optional desktop shader, ONLY in its GLES copy.
-				// If the upstream shader changes this insertion point, fall back to the native profile.
-				if (!replaceOnce(body, "FragColor.rgb += vec3(clamp(uTextureEmission, 0.0, 0.35));",
-					"FragColor.rgb += vec3(clamp(uTextureEmission, 0.0, 0.35));\n"
-					"if (uQuestClueLight.x > 0.0) FragColor.rgb = max(FragColor.rgb, colorT.rgb * uQuestClueLight.x);\n"
-					"if (uQuestClueLight.y > 0.0) FragColor.rgb = min(FragColor.rgb, colorT.rgb * uQuestClueLight.y);"))
-					return std::string();
-				if (!replaceOnce(body, "fragmentColor.rgb = phongModel(numMaterials, aValor);",
-					"fragmentColor.rgb = phongModel(numMaterials, aValor);\n"
-					"if (uQuestAccentTop.w > 0.0) { float a = questAccent(vertexWorldPosition, normalize(mat3(uInverseView)*vertexNormalPV)); "
-					"vec3 tint = uQuestAccentAxis.w > 0.5 ? vec3(1.0,0.93,0.80) : vec3(0.92,0.98,1.0); "
-					"fragmentColor.rgb = max(fragmentColor.rgb, material.diffuse.rgb * tint * a); }"))
-					return std::string();
-				preamble += "vec4 gammaTexture(sampler2D s, vec2 uv) { vec4 c = texture(s, uv); return vec4(pow(c.rgb, vec3(0.4545)), c.a); }\n#define texture(s, uv) gammaTexture(s, uv)\n";
-				replaceOnce(body, "void main ()", "void mainPhong ()");
-				while (replaceOnce(body, "inverse(viewMatrix)", "uInverseView")) {}   // computed once per frame on the CPU
-				// Hardware profile: soft shadows of area lamps are sampled 4x on desktop; Quest can use fewer samples.
-				char samples[PROP_VALUE_MAX] = {};
-				const int areaSamples = __system_property_get("debug.escapetheuab.areasamples", samples) > 0 ? std::clamp(std::atoi(samples), 1, 4) : kDefaultAreaSamples;
-				replaceOnce(body, "LightSource[i].areaSource ? 4 : 1", "LightSource[i].areaSource ? " + std::to_string(areaSamples) + " : 1");
-				__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader profile: %d area-light sample(s) per lamp", areaSamples);
-				body += "\nvoid main() { mainPhong(); FragColor.rgb = pow(max(FragColor.rgb, vec3(0.0)), vec3(2.2)); }\n";
-			} else {
-				// Quest vertex layout: 0 position, 1 normal, 2 uv; colour is a constant generic attribute (3).
-				replaceOnce(body, "layout (location = 1) in vec4 in_Color;", "layout (location = 3) in vec4 in_Color;");
-				replaceOnce(body, "layout (location = 2) in vec3 in_Normal;", "layout (location = 1) in vec3 in_Normal;");
-				replaceOnce(body, "layout (location = 3) in vec2 in_TexCoord;", "layout (location = 2) in vec2 in_TexCoord;");
-			}
-			return preamble + body;
-		};
-		const std::string vertexSource = toGles(readShader("phong_shdrML.vert"), false), fragmentSource = toGles(readShader("phong_shdrML.frag"), true);
-		if (vertexSource.empty() || fragmentSource.empty()) {
-			__android_log_print(ANDROID_LOG_WARN, kTag, "Shared shader: phong_shdrML sources are not in the bundle; using the Quest shader");
-		} else {
+		// Area-lamp soft-shadow samples: desktop uses 4, Quest defaults to fewer (see kDefaultAreaSamples).
+		char samples[PROP_VALUE_MAX] = {};
+		const int areaSamples = __system_property_get("debug.escapetheuab.areasamples", samples) > 0 ? std::clamp(std::atoi(samples), 1, 4) : kDefaultAreaSamples;
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader profile: %d area-light sample(s) per lamp", areaSamples);
+		// A/B switch for the headset parity check: adb shell setprop debug.escapetheuab.bakedlighting 0 (default: on).
+		char bakedProp[PROP_VALUE_MAX] = {};
+		const bool wantBaked = !(__system_property_get("debug.escapetheuab.bakedlighting", bakedProp) > 0 && bakedProp[0] == '0');
+		const std::string vertexText = readShader("phong_shdrML.vert"), fragmentText = readShader("phong_shdrML.frag");
+		// First try the baked-lighting variant; if it does not compile/link on this driver, fall back to the exact text
+		// (identical to the pre-grid shader) instead of losing the shared shader altogether.
+		for (int attempt = 0; attempt < (wantBaked ? 2 : 1) && !impl->phong.program; ++attempt) {
+		const bool baked = wantBaked && attempt == 0;
+		const auto patchedVertex = rendering::gles::PatchPhongVertex(vertexText);
+		const auto patchedFragment = rendering::gles::PatchPhongFragment(fragmentText, kQuestFragmentShader, {areaSamples, baked});
+		if (!patchedVertex.ok() || !patchedFragment.ok()) {
+			// Empty sources (not packaged) or an anchor that stopped matching after a shader edit: say which one.
+			for (const auto& anchor : patchedVertex.failedAnchors) __android_log_print(ANDROID_LOG_WARN, kTag, "Shared shader: anchor not found: %s", anchor.c_str());
+			for (const auto& anchor : patchedFragment.failedAnchors) __android_log_print(ANDROID_LOG_WARN, kTag, "Shared shader: anchor not found: %s", anchor.c_str());
+			__android_log_print(ANDROID_LOG_WARN, kTag, "Shared shader: phong_shdrML sources are not in the bundle or do not match the GLES patch; using the Quest shader");
+			break;
+		}
+		const std::string& vertexSource = patchedVertex.text;
+		const std::string& fragmentSource = patchedFragment.text;
+		{
 			std::string vertexError, fragmentError;
 			const GLuint v = Compile(GL_VERTEX_SHADER, vertexSource.c_str(), vertexError);
 			const GLuint f = Compile(GL_FRAGMENT_SHADER, fragmentSource.c_str(), fragmentError);
@@ -1127,9 +933,12 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 						glBindBuffer(GL_UNIFORM_BUFFER, 0);
 					}
 					ph.ready = glGetError() == GL_NO_ERROR;
-					__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader: phong_shdrML %s on GLES", ph.ready ? "READY" : "linked with GL errors");
+					__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader: phong_shdrML %s on GLES (%s)", ph.ready ? "READY" : "linked with GL errors", baked ? "baked-lighting variant" : "exact lighting");
+					impl->bakedVariant = baked;
+					if (baked && ph.ready) impl->bakedGl.Initialize(ph.program);   // sampler units + uBakedLighting = false
 				}
 			}
+		}
 		}
 	}
 
@@ -1395,6 +1204,34 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		}
 		glUseProgram(0);
 		__android_log_print(ANDROID_LOG_INFO, kTag, "Shared shader: %zu scene lamps + fill light uploaded (indirect %.2f, fog %.3f)", impl->sceneLights.size(), g.indirectIntensity, g.fogDensity);
+	}
+	// Baked light visibility: shipped grid -> local cache -> background bake; the exact path runs until one is resident.
+	if (impl->phong.ready && impl->bakedVariant && impl->bakedGl.Usable()) {
+		impl->bakedSlotLamps = impl->sceneLights;   // exactly what was uploaded to slots 4.. (slot -> channel is derived from it)
+		rendering::BakedLightingController::Options options;
+		const std::filesystem::path assetRoot = scenePath.parent_path().parent_path();
+		options.shippedDirectory = assetRoot / rendering::kShippedGridDirectory;
+		{
+			std::ifstream sceneFile(scenePath, std::ios::binary);
+			std::ostringstream sceneBytes; sceneBytes << sceneFile.rdbuf();
+			const std::string bytes = sceneBytes.str();
+			options.shippedKey = bytes.empty() ? 0 : rendering::ShippedGridKey(rendering::gles::NormalizeNewlines(bytes));
+		}
+		// Writable cache: <app files>/lightvis-cache, a sibling of quest-content. Never inside the hash-verified bundle
+		// directory. Any other layout (tests, side-loaded assets) simply runs without a disk cache.
+		const std::filesystem::path bundleParent = assetRoot.parent_path().parent_path();
+		if (bundleParent.filename() == "quest-content") options.cacheDirectory = bundleParent.parent_path() / "lightvis-cache";
+		options.bakeThreads = 2;
+		const unsigned long long shippedKey = options.shippedKey;
+		impl->bakedController.Configure(std::move(options));
+		// The shader's occluders (zeroBlock) and lamp uniforms are written once, here, so the grid must describe exactly this
+		// scene for the whole load; gameplay mutates scene_ later and must never reach the grid. The build itself starts at the
+		// first shared-shader draw, so a session that never uses that shader pays neither the CPU nor the 12 MB.
+		impl->bakedLoadObjects = loadedScene.objetos;
+		__android_log_print(ANDROID_LOG_INFO, kTag, "Baked lighting: shipped key %016llx, disk cache %s",
+			shippedKey, bundleParent.filename() == "quest-content" ? "on" : "off");
+	} else {
+		impl->bakedController.Disable();
 	}
 
 	// One 512x512 comparison depth map, irrespective of the selected scene shader.
@@ -1718,6 +1555,15 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	// The shader sees GAME space (Z up): lights, tiling, occluders and fog are the desktop maths unchanged.
 	const glm::mat4 viewGame = view * gameToXr_;
 	glUseProgram(ph.program);
+	if (impl_->bakedVariant) {
+		if (!impl_->bakedStarted) {
+			impl_->bakedStarted = true;
+			impl_->bakedController.Update(impl_->bakedLoadObjects);   // starts the worker thread; never blocks
+			impl_->bakedLoadObjects = {};
+		}
+		impl_->bakedGl.Step(impl_->bakedController, impl_->bakedSlotLamps);   // at most one 3D texture upload per call
+		impl_->bakedGl.Bind();
+	}
 	impl_->BindAccent(ph.accent);
 	// The same existing slots and occlusion shader as desktop.
 	const auto uploadLight = [&](int slot, const rendering::SceneLight& light, bool enabled) {
@@ -1888,6 +1734,7 @@ void QuestSceneRenderer::Release()
 	if (impl_) {
 		if (impl_->phong.program) glDeleteProgram(impl_->phong.program);
 		if (impl_->phong.zeroBlock) glDeleteBuffers(1, &impl_->phong.zeroBlock);
+		impl_->bakedGl.Release();
 		impl_->DestroyGpu();
 		impl_.reset();
 	}
