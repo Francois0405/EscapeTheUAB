@@ -237,6 +237,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		// The ambience starts during the wake-up; walking remains blocked by the intro.
 		const bool environmentActive = currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
 			!retroCaptureFreezesWorld() && !stereoTestMode && !openXrManager.IsSessionRunning() && physicsWorld.HasPlayerBody();
+		glm::vec3 lampListener(0.0f);
+		bool lampListenerValid = false;
 		if (environmentActive) {
 			glm::vec3 listener, direction;
 			gazeOriginAndDirection(listener, direction);
@@ -244,12 +246,16 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			if (std::isfinite(length) && length > 1e-5f) {
 				direction /= length;
 				audioManager.updateListener(listener.x, listener.y, listener.z, direction.x, direction.y, direction.z);
+				lampListener = listener;
+				lampListenerValid = true;
 			}
 		}
 		environmentAudio.Update(audioManager, animatedObjects, delta, environmentActive,
 			physicsWorld.HasPlayerBody() && physicsWorld.IsPlayerGrounded(),
 			desktopIntroActive() ? fps::StepState::Idle : stepState,
 			physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f));
+		audioManager.updateLampHum(environmentActive && lampListenerValid ? audio::CeilingLampSources(sceneObjects) : std::vector<CeilingLampSource>{},
+			lampListener, delta, environmentActive && lampListenerValid);
 
 		updateCurrentInteractionTarget(currentGameState == GAME_STATE_PLAYING && !desktopIntroActive());
 		updateGameplayTutorial(!desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && fpsInputActive() && !sceneEditor.IsEnabled());
