@@ -1,0 +1,17 @@
+label,phase,pose,mask,gpu_scene_p50_ms,gpu_scene_p95_ms,cpu_p50_ms,cpu_p95_ms,draw_calls,gl_error,internal,renderer,repeats,gpu_p50_spread_ms
+breakdown,original,lab_center_east,full,5.0453600000000005,7.775875,5.5108,8.690100000000001,132.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.47707999999999995
+breakdown,original,lab_center_east,no_scene_lamps,0.230272,0.564304,0.78595,1.2386,132.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.0
+breakdown,original,lab_center_east,no_bounce_probe,3.98467,6.457135,4.48385,7.24525,132.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.1871999999999998
+breakdown,original,lab_center_east,no_direct_occluders,4.46861,7.57979,4.94755,8.396799999999999,125.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.27455999999999925
+breakdown,original,lab_center_east,single_area_sample,4.67131,6.82139,4.928750000000001,7.6659500000000005,132.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.14896000000000065
+breakdown,original,lab_center_east,no_normal_map,4.735485000000001,7.406065,4.93985,8.0152,132.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.07698999999999945
+breakdown,original,lab_center_east,no_specular,4.14928,6.3490400000000005,4.37285,7.0897,132.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.08704
+breakdown,original,lab_center_east,no_portal_occluders,2.58562,4.724975,2.65495,4.9109,132.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.04495999999999967
+breakdown,original,lab_west_east,full,5.01267,8.214929999999999,5.1178,8.30405,219.5,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.7213399999999996
+breakdown,original,lab_west_east,no_scene_lamps,0.321424,1.00133,1.1934,1.42305,290.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.0043199999999999905
+breakdown,original,lab_west_east,no_bounce_probe,4.326639999999999,6.84976,4.37325,7.01215,290.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.022499999999999964
+breakdown,original,lab_west_east,no_direct_occluders,5.188734999999999,7.745505,5.3568999999999996,7.9823,290.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.22904999999999998
+breakdown,original,lab_west_east,single_area_sample,6.24254,9.336369999999999,6.2954,9.46385,290.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.010719999999999175
+breakdown,original,lab_west_east,no_normal_map,5.46851,8.613485,5.5398499999999995,8.8665,290.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.01529999999999987
+breakdown,original,lab_west_east,no_specular,4.512465000000001,7.372859999999999,4.6431000000000004,7.553699999999999,290.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.02780999999999967
+breakdown,original,lab_west_east,no_portal_occluders,3.218225,5.736784999999999,3.2218999999999998,5.8521,290.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,2,0.10850999999999988
