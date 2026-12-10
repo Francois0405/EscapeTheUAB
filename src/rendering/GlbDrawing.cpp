@@ -9,6 +9,7 @@
 #include "src/rendering/FrustumCulling.h"
 #include "src/rendering/RenderMetrics.h"
 #include "src/rendering/TextureFallback.h"
+#include "src/rendering/GpuTextureCache.h"
 #include <vector>
 #include <limits>
 
@@ -74,8 +75,7 @@ namespace glb
 			if (primitiva.baseColorImageIndex >= 0 && primitiva.baseColorImageIndex < static_cast<int>(modelo.imagenes.size())) {
 				const GlbImage& image = modelo.imagenes[static_cast<std::size_t>(primitiva.baseColorImageIndex)];
 				if (!image.bytes.empty() && image.bytes.size() <= static_cast<std::size_t>(std::numeric_limits<int>::max()))
-					primitiva.texture = SOIL_load_OGL_texture_from_memory(image.bytes.data(), static_cast<int>(image.bytes.size()),
-						SOIL_LOAD_AUTO, SOIL_CREATE_NEW_ID, SOIL_FLAG_MIPMAPS | SOIL_FLAG_TEXTURE_REPEATS);
+					primitiva.texture = gputexcache::AcquireGlbImage(image.bytes.data(), image.bytes.size()).id;
 			}
 
 			glBindVertexArray(0);
@@ -113,7 +113,7 @@ namespace glb
 				glDeleteVertexArrays(1, &primitiva.vao);
 				glDeleteBuffers(1, &primitiva.vbo);
 				glDeleteBuffers(1, &primitiva.ebo);
-				if (primitiva.texture) glDeleteTextures(1, &primitiva.texture);
+				if (primitiva.texture) gputexcache::Release(primitiva.texture);
 				primitiva.vao = primitiva.vbo = primitiva.ebo = 0;
 				primitiva.texture = 0;
 			}
