@@ -12,6 +12,7 @@ namespace scene::objtextures
 		std::uint64_t hits = 0;
 		std::uint64_t misses = 0;
 		std::uint64_t loadFailures = 0;
+		std::uint64_t sharedByContent = 0;   // aciertos de una ruta distinta con contenido identico
 		std::size_t uniqueLoaded = 0;
 		std::size_t activeReferences = 0;
 		std::uint64_t estimatedBytes = 0;

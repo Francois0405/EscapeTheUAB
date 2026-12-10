@@ -1,6 +1,7 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/render/MaterialTextures.h"
+#include "src/rendering/GpuTextureCache.h"
 
 GLuint materialTexture(const SceneMaterial& material)
 {
@@ -10,8 +11,8 @@ GLuint materialTexture(const SceneMaterial& material)
 	if (ec) return 0;
 	const std::string clave = absoluta.string();
 	if (const auto it = sceneMaterialTextures.find(clave); it != sceneMaterialTextures.end()) return it->second;
-	const GLint id = loadIMA_SOIL(clave.c_str());
-	if (id <= 0) return 0;
+	const GLuint id = gputexcache::AcquireMaterialFile(clave, loadIMA_SOIL).id;
+	if (id == 0) return 0;
 	sceneMaterialTextures.emplace(clave, static_cast<GLuint>(id));
 	return static_cast<GLuint>(id);
 }
@@ -24,8 +25,8 @@ GLuint materialNormalTexture(const SceneMaterial& material)
 	if (ec) return 0;
 	const std::string clave = absoluta.string();
 	if (const auto it = sceneMaterialTextures.find(clave); it != sceneMaterialTextures.end()) return it->second;
-	const GLint id = loadIMA_SOIL(clave.c_str());
-	if (id <= 0) return 0;
+	const GLuint id = gputexcache::AcquireMaterialFile(clave, loadIMA_SOIL).id;
+	if (id == 0) return 0;
 	sceneMaterialTextures.emplace(clave, static_cast<GLuint>(id));
 	return static_cast<GLuint>(id);
 }
@@ -37,8 +38,8 @@ unsigned int editorTexture(const std::filesystem::path& ruta)
 	if (ec || !std::filesystem::is_regular_file(absoluta, ec)) return 0;
 	const std::string clave = absoluta.string();
 	if (const auto it = sceneMaterialTextures.find(clave); it != sceneMaterialTextures.end()) return it->second;
-	const GLint id = loadIMA_SOIL(clave.c_str());
-	if (id <= 0) return 0;
+	const GLuint id = gputexcache::AcquireMaterialFile(clave, loadIMA_SOIL).id;
+	if (id == 0) return 0;
 	sceneMaterialTextures.emplace(clave, static_cast<GLuint>(id));
 	return static_cast<unsigned int>(id);
 }

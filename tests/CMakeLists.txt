@@ -272,6 +272,7 @@ add_executable(ObjLoaderTests
 	${PROJECT_SOURCE_DIR}/src/scene/HirityFaceModelLoader.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/ObjMeshOptimization.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/GlbDrawing.cpp
+	${PROJECT_SOURCE_DIR}/src/rendering/GpuTextureCache.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/glut_geometry.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/material.cpp
 )
@@ -550,3 +551,14 @@ target_include_directories(StudioTests PRIVATE ${PROJECT_SOURCE_DIR} ${PROJECT_S
 target_compile_features(StudioTests PRIVATE cxx_std_20)
 target_link_libraries(StudioTests PRIVATE EntornVGI_animated_glb)
 add_test(NAME StudioTests COMMAND StudioTests)
+
+# Cache compartida de texturas de GPU: logica pura (sin GL) + duplicados del arbol real de assets.
+add_executable(TextureCacheTests TextureCacheTests.cpp)
+target_include_directories(TextureCacheTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(TextureCacheTests PRIVATE
+	GLM_ENABLE_EXPERIMENTAL
+	ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}"
+)
+target_link_libraries(TextureCacheTests PRIVATE EntornVGI_animated_glb)
+target_compile_features(TextureCacheTests PRIVATE cxx_std_20)
+add_test(NAME TextureCacheTests COMMAND TextureCacheTests)

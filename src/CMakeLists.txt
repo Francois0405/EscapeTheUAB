@@ -64,6 +64,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/audio/SubtitleManager.cpp
 	${REPO_ROOT}/src/physics/ColliderDrawing.cpp
 	${REPO_ROOT}/src/rendering/GlbDrawing.cpp
+	${REPO_ROOT}/src/rendering/GpuTextureCache.cpp
 	${REPO_ROOT}/src/editor/SceneEditor.cpp
 	${REPO_ROOT}/src/editor/SceneSerializer.cpp
 	${REPO_ROOT}/src/gameplay/hirity/HiritiRuntime.cpp
