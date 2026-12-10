@@ -212,6 +212,11 @@ namespace game::interaction
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
 				return;
 			}
+			// if (id == "obj_pieza6_copy" || id == "obj_pieza14_copy") {
+			// 	if (!networkGame.IsActive() && context.slidingPuzzle)
+			// 		context.slidingPuzzle->recogerPiezaEscondida(objetivo.indiceDinamico);
+			// 	return;
+			// }
 			if (id.rfind("obj_pieza", 0) == 0) {
 				if (context.slidingPuzzle && context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico, !networkGame.IsActive()) && context.onConfirmedTutorialEvent)
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleMove);
