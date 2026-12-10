@@ -442,6 +442,14 @@ vec3 phongModel(inout int numMat, inout float aValue)
             bakedVis[1] = texture(uLightVis1, gridUvw);
             bakedVis[2] = texture(uLightVis2, gridUvw);
             bakedVis[3] = texture(uLightVis3, gridUvw);
+            // Second tap close to the surface; every channel keeps the darker of both taps so a shadow edge
+            // (or a bounce leak through a wall) is never pushed outwards by the one-voxel offset.
+            vec3 nearUvw = (vertexWorldPosition + geometricNormalWorld * (0.25 * uLightVisVoxel) - uLightVisOrigin) * uLightVisInvSize;
+            nearUvw = clamp(nearUvw, vec3(0.0), vec3(1.0));
+            bakedVis[0] = min(bakedVis[0], texture(uLightVis0, nearUvw));
+            bakedVis[1] = min(bakedVis[1], texture(uLightVis1, nearUvw));
+            bakedVis[2] = min(bakedVis[2], texture(uLightVis2, nearUvw));
+            bakedVis[3] = min(bakedVis[3], texture(uLightVis3, nearUvw));
         }
     }
 #endif
@@ -565,11 +573,13 @@ vec3 phongModel(inout int numMat, inout float aValue)
                 else if (sampleCanContribute)
                 {
 #ifdef ENTORN_BAKED_LIGHTING
-                    if (bakedLamp)
+                    // Fully visible in the grid: trust it. A fractional value means the voxel footprint straddles a
+                    // shadow edge, where trilinear blending would blur or shift the shadow: use the exact ray cast.
+                    if (bakedLamp && bakedLampVis >= 0.999)
                     {
                         // Doors move: one runtime test per lamp (from the lamp centre), only when it still lights this voxel.
                         if (bakedDoorVis < 0.0) bakedDoorVis = animatedBlocks(basePositionWorld, vertexWorldPosition) ? 0.0 : 1.0;
-                        sampleFatt *= bakedLampVis * bakedDoorVis;
+                        sampleFatt *= bakedDoorVis;
                     }
                     else
 #endif
@@ -614,7 +624,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
     vec3 ambientBase = baseDiffuse * ambientHemisphereColor * clamp(uIndirectAmbientBase, 0.0, 0.15);
 #ifdef ENTORN_BAKED_LIGHTING
     // Baked bounce: the grid stores clamp(2*sum, 0, 1); the formula below multiplies by 2 and clamps again.
-    if (bakedActive) indirectLampAvailability = bakedVis[3].y * 0.5 * uBakedBounceScale;
+    if (bakedActive) indirectLampAvailability = (uLightingFeatureMask & 2) != 0 ? 0.0 : bakedVis[3].y * 0.5 * uBakedBounceScale;
 #endif
     vec3 indirect = baseDiffuse * uIndirectFloorColor * clamp(uIndirectIntensity, 0.0, 0.5) *
         clamp(indirectLampAvailability * 2.0, 0.0, 1.0) * hemisphere;

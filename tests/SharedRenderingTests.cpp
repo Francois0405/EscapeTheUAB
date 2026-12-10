@@ -1,6 +1,7 @@
 // Lighting and occluder data shared by desktop and Quest, checked against the REAL scene.
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/LightVisibilityBake.h"
+#include "src/rendering/LightVisibilityCache.h"
 #include "src/rendering/SceneLightUniforms.h"
 #include "src/rendering/MenuStorm.h"
 #include "src/vr/QuestHeadlamp.h"
@@ -10,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -338,6 +340,53 @@ int main()
 			const std::size_t at = ((static_cast<std::size_t>(i.z) * real.dim.y + i.y) * real.dim.x + i.x) * 4 + k % 4;
 			check(real.texels[k / 4][at] > 0, "a lamp is visible 1.2 m below itself in the real scene");
 		}
+	}
+	{	// Persistent cache of the baked grid: key stability, round trip and rejection of damaged files.
+		using namespace rendering;
+		const auto lights = BuildSceneLights(scene.objetos, true);
+		const OccluderSet occluders = BuildOccluders(scene.objetos);
+		const std::uint64_t key = LightVisibilityKey(occluders, lights);
+		check(key == LightVisibilityKey(BuildOccluders(scene.objetos), BuildSceneLights(scene.objetos, true)), "cache key is deterministic");
+		auto brighter = lights;
+		brighter[0].diffuse.r += 0.001f;
+		check(key == LightVisibilityKey(occluders, brighter), "cache key ignores sub-1/100 luminance changes (flicker does not rebake)");
+		brighter = lights; brighter[0].diffuse *= 0.05f;   // luminance is clamped to 1 in the bake, so halving a bright lamp would not change it
+		check(key != LightVisibilityKey(occluders, brighter), "cache key changes with a real luminance change (bounce is baked)");
+		auto moved = lights; moved[1].position.x += 0.5f;
+		check(key != LightVisibilityKey(occluders, moved), "cache key changes when a lamp moves");
+		auto fewer = lights; fewer.pop_back();
+		check(key != LightVisibilityKey(occluders, fewer), "cache key changes when a lamp is removed");
+		OccluderSet shifted = occluders; shifted.block.direct[0].half[0] += 0.1f;
+		check(key != LightVisibilityKey(shifted, lights), "cache key changes with the geometry");
+
+		const LightVisibilityGrid grid = BakeLightVisibility(occluders, lights);
+		const std::filesystem::path dir = std::filesystem::temp_directory_path() / "escapetheuab_lightvis_test";
+		std::filesystem::remove_all(dir);
+		check(SaveLightVisibility(dir, key, grid), "cache file is written");
+		LightVisibilityGrid loaded;
+		check(LoadLightVisibility(dir, key, loaded) && loaded.dim == grid.dim && loaded.voxel == grid.voxel &&
+			loaded.origin == grid.origin && loaded.lampCount == grid.lampCount && loaded.texels == grid.texels,
+			"cache round trip is bit-exact");
+		LightVisibilityGrid other;
+		check(!LoadLightVisibility(dir, key + 1, other) && !other.valid, "a different key never loads");
+		const std::filesystem::path file = dir / LightVisibilityFileName(key);
+		const auto size = std::filesystem::file_size(file);
+		{	// flip one data byte
+			std::fstream f(file, std::ios::in | std::ios::out | std::ios::binary);
+			f.seekp(static_cast<std::streamoff>(size / 2)); char c = 0; f.read(&c, 1); f.seekp(static_cast<std::streamoff>(size / 2)); c = static_cast<char>(c ^ 0x5A); f.write(&c, 1);
+		}
+		LightVisibilityGrid damaged;
+		check(!LoadLightVisibility(dir, key, damaged) && !damaged.valid, "a corrupted cache file is rejected");
+		check(SaveLightVisibility(dir, key, grid), "cache file is rewritten after corruption");
+		std::filesystem::resize_file(file, size - 7);
+		check(!LoadLightVisibility(dir, key, damaged), "a truncated cache file is rejected");
+		{	// absurd dimensions must be refused before any allocation
+			SaveLightVisibility(dir, key, grid);
+			std::fstream f(file, std::ios::in | std::ios::out | std::ios::binary);
+			const std::int32_t huge = 2000000000; f.seekp(24); f.write(reinterpret_cast<const char*>(&huge), sizeof(huge));
+		}
+		check(!LoadLightVisibility(dir, key, damaged), "a header with absurd dimensions is rejected");
+		std::filesystem::remove_all(dir);
 	}
 	if (failures == 0) std::cout << "SharedRenderingTests: PASS\n";
 	return failures;

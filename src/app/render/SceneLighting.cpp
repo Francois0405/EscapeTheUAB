@@ -5,9 +5,13 @@
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/AmbientDust.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/LightVisibilityCache.h"
 #include "src/rendering/LightVisibilityBake.h"
 #include "src/rendering/MenuStorm.h"
 #include <cstddef>
+#include <cstdlib>
+#include <filesystem>
+#include <future>
 
 namespace
 {
@@ -176,21 +180,38 @@ void updateSceneLights()
 }
 
 // ---- Baked lamp visibility (desktop). Texture units 4..7 hold the four RGBA8 3D textures of the grid.
+// The grid is produced off the render thread: a content-keyed disk cache first, the baker otherwise. While no valid
+// grid is installed (first frames, or after any change of geometry or lamps) the shader uses the exact ray casts,
+// so a change never shows a stale grid and never blocks a frame.
 namespace
 {
 	constexpr GLint kBakedFirstUnit = 4;
 	std::array<GLuint, 4> bakedTextures{};
-	rendering::LightVisibilityGrid bakedGrid;
-	std::size_t bakedSignature = 0;
-	bool bakedSignatureKnown = false;
+	rendering::LightVisibilityGrid bakedGrid;          // what the GPU holds; valid == the shader uses it
+	std::size_t currentSignature = 0, attemptedSignature = 0;
+	bool signatureKnown = false;
 
+	struct BakeResult { rendering::LightVisibilityGrid grid; std::size_t signature = 0; bool fromCache = false; double ms = 0.0; };
+	std::future<BakeResult> pendingBake;
+
+	// ENTORNVGI_LIGHT_CACHE_DIR overrides the folder; "off" disables the disk cache. Default: next to retro_settings.ini.
+	std::filesystem::path lightCacheDirectory()
+	{
+		const char* value = std::getenv("ENTORNVGI_LIGHT_CACHE_DIR");
+		if (value && std::string(value) == "off") return {};
+		return value && *value ? std::filesystem::path(value) : std::filesystem::path("cache") / "lightvis";
+	}
+
+	// Cheap per-frame change detector; the authoritative content key is computed by the worker.
 	std::size_t lightingSignature(const std::vector<rendering::SceneLight>& lights, std::size_t staticOccluders)
 	{
 		std::size_t sig = staticOccluders ^ 0x9e3779b97f4a7c15ull;
 		const auto mix = [&sig](float v) { sig ^= std::hash<float>{}(v) + 0x9e3779b97f4a7c15ull + (sig << 6) + (sig >> 2); };
 		for (const auto& light : lights)
 		{
-			for (int i = 0; i < 4; ++i) { mix(light.position[i]); mix(light.diffuse[i]); }
+			for (int i = 0; i < 4; ++i) mix(light.position[i]);
+			// Luminance rounded to 1/100, as in the cache key: a smooth flicker must not rebake every frame.
+			mix(std::round(100.0f * glm::dot(glm::max(glm::vec3(light.diffuse), glm::vec3(0.0f)), glm::vec3(0.2126f, 0.7152f, 0.0722f))));
 			for (int i = 0; i < 3; ++i) { mix(light.spotDirection[i]); mix(light.areaAxisU[i]); mix(light.areaAxisV[i]); }
 			mix(light.areaHalfSize.x); mix(light.areaHalfSize.y); mix(light.spotCosCutoff);
 			mix(light.restricted ? 1.0f : 0.0f); mix(light.areaSource ? 1.0f : 0.0f);
@@ -216,9 +237,33 @@ namespace
 		}
 		glBindTexture(GL_TEXTURE_3D, 0);
 	}
+
+	void startBake(std::size_t signature, std::vector<rendering::SceneLight> lights)
+	{
+		attemptedSignature = signature;
+		// Occluders are built here (once per change); the worker only reads its own copies.
+		rendering::OccluderSet occluders = rendering::BuildOccluders(sceneObjects);
+		const std::filesystem::path directory = lightCacheDirectory();
+		pendingBake = std::async(std::launch::async, [signature, lights = std::move(lights), occluders = std::move(occluders), directory]
+		{
+			const auto start = std::chrono::steady_clock::now();
+			BakeResult result;
+			result.signature = signature;
+			if (lights.empty()) return result;
+			const std::uint64_t key = rendering::LightVisibilityKey(occluders, lights);
+			if (!directory.empty() && rendering::LoadLightVisibility(directory, key, result.grid)) result.fromCache = true;
+			else
+			{
+				result.grid = rendering::BakeLightVisibility(occluders, lights);
+				if (result.grid.valid && !directory.empty()) rendering::SaveLightVisibility(directory, key, result.grid);
+			}
+			result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+			return result;
+		});
+	}
 }
 
-// Re-bakes when the static occluders or the lamps change, then publishes the grid to the current Phong program.
+// Publishes the grid to the current Phong program and keeps it in sync with the scene.
 void updateBakedLightVisibility(std::size_t staticOccluderSignature)
 {
 	if (shader_programID == 0) return;
@@ -227,19 +272,25 @@ void updateBakedLightVisibility(std::size_t staticOccluderSignature)
 
 	const auto lights = labLampsEnabled ? rendering::BuildSceneLights(sceneObjects, true) : std::vector<rendering::SceneLight>{};
 	const std::size_t signature = lightingSignature(lights, staticOccluderSignature);
-	if (!bakedSignatureKnown || signature != bakedSignature)
+	if (!signatureKnown || signature != currentSignature)
 	{
-		bakedSignature = signature;
-		bakedSignatureKnown = true;
-		const auto start = std::chrono::steady_clock::now();
-		bakedGrid = lights.empty() ? rendering::LightVisibilityGrid{} :
-			rendering::BakeLightVisibility(rendering::BuildOccluders(sceneObjects), lights);
-		uploadBakedGrid();
-		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-		if (bakedGrid.valid)
-			std::cerr << "Iluminacion horneada: rejilla " << bakedGrid.dim.x << 'x' << bakedGrid.dim.y << 'x' << bakedGrid.dim.z
-				<< " (voxel " << bakedGrid.voxel << " m), " << bakedGrid.lampCount << " lamparas, " << ms << " ms\n";
+		currentSignature = signature;
+		signatureKnown = true;
+		bakedGrid.valid = false;   // stale until the new grid arrives: the shader falls back to the exact path
 	}
+	if (pendingBake.valid() && pendingBake.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+	{
+		BakeResult result = pendingBake.get();
+		if (result.signature == currentSignature && result.grid.valid)
+		{
+			bakedGrid = std::move(result.grid);
+			uploadBakedGrid();
+			std::cerr << "Iluminacion horneada: rejilla " << bakedGrid.dim.x << 'x' << bakedGrid.dim.y << 'x' << bakedGrid.dim.z
+				<< " (voxel " << bakedGrid.voxel << " m), " << bakedGrid.lampCount << " lamparas, "
+				<< (result.fromCache ? "cargada de cache" : "calculada") << " en " << result.ms << " ms\n";
+		}
+	}
+	if (!pendingBake.valid() && currentSignature != attemptedSignature) startBake(currentSignature, lights);
 
 	GLint previousProgram = 0, previousActive = GL_TEXTURE0;
 	glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);

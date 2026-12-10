@@ -20,9 +20,21 @@ POSES = {
     "lab_center_east": "-2,0,-2.15,1,0,0",
     "lab_center_south": "-2,0,-2.15,0,-1,0",
     "lab_west_east": "-8.5,0,-2.15,1,0,0",
+    # Extra poses for leak hunting (rooms, doors, wall boundaries).
+    "door_main": "5,0,-2.15,1,0,0",
+    "door_main_back": "9,0,-2.15,-1,0,0",
+    "botany_door": "-5,-3.9,-2.15,-1,0,0",
+    "storage_door": "-5,3.9,-2.15,-1,0,0",
+    "south_hall": "-2,-9,-2.15,0,1,0",
+    "south_wall": "-2,-6,-2.15,0,-1,0",
+    "north_room": "-2,8,-2.15,0,-1,0",
+    "east_room": "10,-10,-2.15,0,1,0",
+    "puzzle_room": "5.3,-1,-2.15,0,-1,0",
 }
+DEFAULT_POSES = ["spawn", "lab_center_east", "lab_center_south", "lab_west_east"]
 MASKS = {
     "full": 0,
+    "no_baked_grid": 256,
     "no_scene_lamps": 1,
     "no_bounce_probe": 2,
     "no_direct_occluders": 4,
@@ -59,7 +71,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--label", required=True)
     ap.add_argument("--phase", default="original", help="original = 1280x720 native, no PSX post; official = PSX Classic")
-    ap.add_argument("--poses", default=",".join(POSES))
+    ap.add_argument("--poses", default=",".join(DEFAULT_POSES))
     ap.add_argument("--masks", default="full")
     ap.add_argument("--repeats", type=int, default=3)
     ap.add_argument("--timeout", type=int, default=180)

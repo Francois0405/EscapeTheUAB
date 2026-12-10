@@ -10,6 +10,7 @@
 #include "src/app/render/RetroCapture.h"
 #include <cstdlib>
 #include <cstdio>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <algorithm>
@@ -132,6 +133,21 @@ namespace
 		return "unknown";
 	}
 
+	// Lighting benchmark: ENTORNVGI_BENCH_POSE="ex,ey,ez,dx,dy,dz" (eye and look direction, world metres).
+	// Re-applied every frame: the player otherwise settles differently from run to run, which breaks A/B image diffs.
+	void applyBenchPose()
+	{
+		const char* pose = std::getenv("ENTORNVGI_BENCH_POSE");
+		if (!pose) return;
+		float v[6]{};
+		if (std::sscanf(pose, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) != 6) return;
+		if (!std::isfinite(v[0] + v[1] + v[2] + v[3] + v[4] + v[5]) || (v[3] == 0.0f && v[4] == 0.0f && v[5] == 0.0f)) return;
+		opvN.x = v[0]; opvN.y = v[1]; opvN.z = v[2];
+		n[0] = v[0] + v[3]; n[1] = v[1] + v[4]; n[2] = v[2] + v[5];
+		physicsWorld.TeleportPlayer(glm::vec3(v[0], v[1], v[2] - physicsWorld.PlayerEyeHeight()));
+		physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
+	}
+
 	// Coloca un objeto dinamico (no Hiriti) en la mano y lo agarra.
 	void grabSomething()
 	{
@@ -178,18 +194,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 			physicsWorld.TeleportPlayer(activeSceneSpawn.pies);
 			physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
 		}
-		// Lighting benchmark: ENTORNVGI_BENCH_POSE="ex,ey,ez,dx,dy,dz" (eye and look direction, world metres).
-		// Same pose for every A/B run; physics stays paused, so the pose is not disturbed.
-		if (const char* pose = std::getenv("ENTORNVGI_BENCH_POSE"))
-		{
-			float v[6]{};
-			if (std::sscanf(pose, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) == 6)
-			{
-				opvN.x = v[0]; opvN.y = v[1]; opvN.z = v[2];
-				n[0] = v[0] + v[3]; n[1] = v[1] + v[4]; n[2] = v[2] + v[5];
-				physicsWorld.TeleportPlayer(glm::vec3(v[0], v[1], v[2] - physicsWorld.PlayerEyeHeight()));
-			}
-		}
+		applyBenchPose();
 		if (captureCeilingAim)
 		{
 			// Inclina la mirada hacia una zona alta del techo manteniendo un vector vertical estable.
@@ -250,6 +255,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 		if (actual.charge >= 0.0f) grabSomething();
 		else if (physicsScene->HasGrab()) physicsScene->ReleaseGrab();
 	}
+	if (frame > 0) applyBenchPose();
 	if (std::getenv("ENTORNVGI_HIRITY_CAPTURE_VARIANT"))
 	{
 		// Evita que la ayuda contextual tape la boca en las comparativas faciales.
