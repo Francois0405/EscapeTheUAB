@@ -245,6 +245,23 @@ target_compile_features(SharedRenderingTests PRIVATE cxx_std_20)
 target_link_libraries(SharedRenderingTests PRIVATE EntornVGI_physics)
 add_test(NAME SharedRenderingTests COMMAND SharedRenderingTests)
 
+# Quest baked lighting: GLES shader patcher against the real shader files, shipped-grid key, grid life cycle. CPU only.
+add_executable(QuestBakedLightingTests QuestBakedLightingTests.cpp)
+target_include_directories(QuestBakedLightingTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(QuestBakedLightingTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(QuestBakedLightingTests PRIVATE cxx_std_20)
+target_link_libraries(QuestBakedLightingTests PRIVATE EntornVGI_physics)
+add_test(NAME QuestBakedLightingTests COMMAND QuestBakedLightingTests)
+
+# Headless generator of the grid shipped in the Quest APK (no window, no GL). See docs/lighting-hybrid-v2/QUEST.md.
+# The target name contains "Test" on purpose: tools/generate_vs_project.py skips such targets, and this tool has its own main().
+add_executable(LightVisBakeTestTool ${PROJECT_SOURCE_DIR}/tools/lightvis_bake.cpp)
+set_target_properties(LightVisBakeTestTool PROPERTIES OUTPUT_NAME LightVisBake)
+target_include_directories(LightVisBakeTestTool PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(LightVisBakeTestTool PRIVATE GLM_ENABLE_EXPERIMENTAL)
+target_compile_features(LightVisBakeTestTool PRIVATE cxx_std_20)
+target_link_libraries(LightVisBakeTestTool PRIVATE EntornVGI_physics)
+
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 find_package(GLEW REQUIRED)
@@ -266,12 +283,18 @@ target_include_directories(QuestObjParsingTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(QuestObjParsingTests PRIVATE cxx_std_20)
 add_test(NAME QuestObjParsingTests COMMAND QuestObjParsingTests)
 
+add_executable(Ktx2ParserTests Ktx2ParserTests.cpp)
+target_include_directories(Ktx2ParserTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(Ktx2ParserTests PRIVATE cxx_std_20)
+add_test(NAME Ktx2ParserTests COMMAND Ktx2ParserTests)
+
 add_executable(ObjLoaderTests
 	ObjLoaderTests.cpp
 	${PROJECT_SOURCE_DIR}/src/scene/objLoader.cpp
 	${PROJECT_SOURCE_DIR}/src/scene/HirityFaceModelLoader.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/ObjMeshOptimization.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/GlbDrawing.cpp
+	${PROJECT_SOURCE_DIR}/src/rendering/GpuTextureCache.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/glut_geometry.cpp
 	${PROJECT_SOURCE_DIR}/src/rendering/material.cpp
 )
@@ -550,3 +573,14 @@ target_include_directories(StudioTests PRIVATE ${PROJECT_SOURCE_DIR} ${PROJECT_S
 target_compile_features(StudioTests PRIVATE cxx_std_20)
 target_link_libraries(StudioTests PRIVATE EntornVGI_animated_glb)
 add_test(NAME StudioTests COMMAND StudioTests)
+
+# Cache compartida de texturas de GPU: logica pura (sin GL) + duplicados del arbol real de assets.
+add_executable(TextureCacheTests TextureCacheTests.cpp)
+target_include_directories(TextureCacheTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(TextureCacheTests PRIVATE
+	GLM_ENABLE_EXPERIMENTAL
+	ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}"
+)
+target_link_libraries(TextureCacheTests PRIVATE EntornVGI_animated_glb)
+target_compile_features(TextureCacheTests PRIVATE cxx_std_20)
+add_test(NAME TextureCacheTests COMMAND TextureCacheTests)

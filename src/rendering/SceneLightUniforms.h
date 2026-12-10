@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <string>
 #include <vector>
 
 namespace rendering
@@ -33,6 +34,7 @@ namespace rendering
 		glm::vec3 areaAxisU{1.0f, 0.0f, 0.0f}, areaAxisV{0.0f, 0.0f, 1.0f};
 		glm::vec2 areaHalfSize{0.0f};
 		bool on = false;
+		std::string id;   // scene object that owns the lamp: stable identity for baked data and the editor
 	};
 
 	// Global parameters sent once per frame.
@@ -65,42 +67,79 @@ namespace rendering
 		return light;
 	}
 
+	// The lamp of one scene object, regardless of its on/off state (geometry and colour only).
+	inline SceneLight MakeSceneLight(const SceneObject& object)
+	{
+		const glm::mat4 model = physics::ObjectMatrix(object);
+		const glm::vec3 axisU = glm::normalize(glm::vec3(model[0]));
+		const glm::vec3 axisV = glm::normalize(glm::vec3(model[2]));
+		const glm::vec3 direction = glm::normalize(glm::mat3(model) * glm::vec3(0.0f, -1.0f, 0.0f));
+		const glm::vec3 position(model * glm::vec4(object.luz.desplazamiento, 1.0f));
+		const bool dimmedCorridorLamp = object.id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
+		const glm::vec3 tint = object.luz.color;
+		const float intensity = object.luz.intensidad * (dimmedCorridorLamp ? 0.42f : 1.0f);
+		SceneLight light;
+		light.position = {position.x, position.y, position.z, 1.0f};
+		light.diffuse = {tint.r * intensity, tint.g * intensity, tint.b * intensity, 1.0f};
+		light.specular = {0.14f, 0.16f, 0.16f, 1.0f};
+		light.attenuation = {0.018f, 0.08f, 1.0f};
+		light.restricted = true;
+		light.spotDirection = direction;
+		light.spotCosCutoff = std::cos(glm::radians(68.0f));
+		light.spotInnerCosCutoff = std::cos(glm::radians(48.0f));
+		light.spotExponent = 1.0f;
+		light.areaSource = object.luz.areaSize.x > 0.0f && object.luz.areaSize.y > 0.0f;
+		light.areaAxisU = axisU;
+		light.areaAxisV = axisV;
+		light.areaHalfSize = {object.luz.areaSize.x * glm::length(glm::vec3(model[0])) * 0.5f,
+			object.luz.areaSize.y * glm::length(glm::vec3(model[2])) * 0.5f};
+		light.on = object.luz.encendida;
+		light.id = object.id;
+		return light;
+	}
+
+	// Every lamp declared in the scene, lit or not, in scene order. Baked data is keyed on this list so that
+	// switching a lamp off (or flickering it) never changes which channel belongs to which lamp.
+	inline std::vector<SceneLight> BuildDeclaredLamps(const std::vector<SceneObject>& objects)
+	{
+		std::vector<SceneLight> lamps;
+		for (const SceneObject& object : objects)
+			if (object.luz.presente) lamps.push_back(MakeSceneLight(object));
+		return lamps;
+	}
+
+	// Which lit lamps receive the shader slots when there are more than the shader holds.
+	// DeclarationOrder keeps the approved look; NearestToViewer keeps the lamps closest to `viewer`.
+	enum class LampSlotPolicy { DeclarationOrder, NearestToViewer };
+
 	// Slots 4+: the lamps declared in the scene. Exactly the rules desktop used in updateSceneLights():
 	// one dimmed lamp in the corridor (same white tint as its neighbours), 68/48 degree cone, 0.018/0.08/1 attenuation, area lamps sampled
 	// over their rectangle. `unslotted` counts lamps that did not fit.
-	inline std::vector<SceneLight> BuildSceneLights(const std::vector<SceneObject>& objects, bool lampsEnabled, std::size_t* unslotted = nullptr)
+	inline std::vector<SceneLight> BuildSceneLights(const std::vector<SceneObject>& objects, bool lampsEnabled, std::size_t* unslotted = nullptr,
+		LampSlotPolicy policy = LampSlotPolicy::DeclarationOrder, const glm::vec3& viewer = glm::vec3(0.0f))
 	{
 		std::vector<SceneLight> lights;
 		if (unslotted) *unslotted = 0;
 		if (!lampsEnabled) return lights;
 		for (const SceneObject& object : objects) {
 			if (!object.luz.presente || !object.luz.encendida) continue;
-			if (static_cast<int>(lights.size()) >= kMaxLights - kFirstSceneLightSlot) { if (unslotted) ++*unslotted; continue; }
-			const glm::mat4 model = physics::ObjectMatrix(object);
-			const glm::vec3 axisU = glm::normalize(glm::vec3(model[0]));
-			const glm::vec3 axisV = glm::normalize(glm::vec3(model[2]));
-			const glm::vec3 direction = glm::normalize(glm::mat3(model) * glm::vec3(0.0f, -1.0f, 0.0f));
-			const glm::vec3 position(model * glm::vec4(object.luz.desplazamiento, 1.0f));
-			const bool dimmedCorridorLamp = object.id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
-			const glm::vec3 tint = object.luz.color;
-			const float intensity = object.luz.intensidad * (dimmedCorridorLamp ? 0.42f : 1.0f);
-			SceneLight light;
-			light.position = {position.x, position.y, position.z, 1.0f};
-			light.diffuse = {tint.r * intensity, tint.g * intensity, tint.b * intensity, 1.0f};
-			light.specular = {0.14f, 0.16f, 0.16f, 1.0f};
-			light.attenuation = {0.018f, 0.08f, 1.0f};
-			light.restricted = true;
-			light.spotDirection = direction;
-			light.spotCosCutoff = std::cos(glm::radians(68.0f));
-			light.spotInnerCosCutoff = std::cos(glm::radians(48.0f));
-			light.spotExponent = 1.0f;
-			light.areaSource = object.luz.areaSize.x > 0.0f && object.luz.areaSize.y > 0.0f;
-			light.areaAxisU = axisU;
-			light.areaAxisV = axisV;
-			light.areaHalfSize = {object.luz.areaSize.x * glm::length(glm::vec3(model[0])) * 0.5f,
-				object.luz.areaSize.y * glm::length(glm::vec3(model[2])) * 0.5f};
-			light.on = true;
-			lights.push_back(light);
+			lights.push_back(MakeSceneLight(object));
+		}
+		const std::size_t capacity = static_cast<std::size_t>(kMaxLights - kFirstSceneLightSlot);
+		if (lights.size() > capacity) {
+			if (unslotted) *unslotted = lights.size() - capacity;
+			if (policy == LampSlotPolicy::NearestToViewer) {
+				// stable: equal distances keep scene order; the survivors keep scene order too (slot = scene order)
+				std::vector<std::size_t> order(lights.size());
+				for (std::size_t i = 0; i < order.size(); ++i) order[i] = i;
+				std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+					return glm::distance(glm::vec3(lights[a].position), viewer) < glm::distance(glm::vec3(lights[b].position), viewer); });
+				order.resize(capacity);
+				std::sort(order.begin(), order.end());
+				std::vector<SceneLight> kept;
+				for (const std::size_t i : order) kept.push_back(lights[i]);
+				lights = std::move(kept);
+			} else lights.resize(capacity);
 		}
 		return lights;
 	}

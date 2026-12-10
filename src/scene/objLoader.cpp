@@ -18,6 +18,7 @@
 #include "src/rendering/RenderMetrics.h"
 #include "src/rendering/ObjMeshOptimization.h"
 #include "src/rendering/TextureFallback.h"
+#include "src/rendering/GpuTextureCache.h"
 #include <utility>
 #include <algorithm>
 #include <cerrno>
@@ -29,6 +30,7 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 // Local callback used by qsort when loading faces.
 static int CompareFaceByMaterial(const void* Arg1, const void* Arg2);
@@ -40,17 +42,18 @@ static int CompareFaceByMaterial(const void* Arg1, const void* Arg2);
 namespace {
 namespace fs = std::filesystem;
 
+// El objeto GL y su recuento de referencias viven en gputexcache (clave = contenido + formato + muestreo):
+// dos rutas con ficheros identicos comparten objeto. Aqui solo se anota, por objeto, lo que hace falta
+// para las estadisticas de diagnostico.
 struct CachedObjTexture
 {
-	GLuint id = 0;
-	std::size_t references = 0;
 	std::uint64_t estimatedBytes = 0;
+	std::unordered_set<std::string> paths;   // rutas normalizadas que lo han pedido
 };
 
 struct ObjTextureCacheState
 {
-	std::unordered_map<std::string, CachedObjTexture> texturesByPath;
-	std::unordered_map<GLuint, std::string> keysByTextureId;
+	std::unordered_map<GLuint, CachedObjTexture> texturesById;
 	scene::objtextures::CacheStats stats;
 };
 
@@ -148,31 +151,12 @@ GLuint AcquireObjTexture(const char* filename)
 		return 0;
 	}
 
-	const auto cached = cache.texturesByPath.find(key);
-	if (cached != cache.texturesByPath.end())
-	{
-#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
-		++cache.stats.hits;
-#endif
-		++cached->second.references;
-#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
-		++cache.stats.activeReferences;
-#endif
-		glBindTexture(GL_TEXTURE_2D, cached->second.id);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
-		return cached->second.id;
-	}
-
-#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
-	++cache.stats.misses;
-#endif
 	const std::string uploadPath = normalizedPath.string();
 	FILE* file = nullptr;
 	if (fopen_s(&file, uploadPath.c_str(), "rb") != 0)
 	{
 #ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+		++cache.stats.misses;
 		++cache.stats.loadFailures;
 #endif
 		std::cerr << "No se pudo abrir la textura OBJ: " << uploadPath << '\n';
@@ -181,38 +165,59 @@ GLuint AcquireObjTexture(const char* filename)
 	}
 	fclose(file);
 
-	const GLuint textureId = SOIL_load_OGL_texture(
-		uploadPath.c_str(),
-		SOIL_LOAD_AUTO,
-		SOIL_CREATE_NEW_ID,
-		SOIL_FLAG_MIPMAPS | SOIL_FLAG_DDS_LOAD_DIRECT | SOIL_FLAG_INVERT_Y);
-	if (textureId == 0)
+	// Mismo contenido + mismas banderas SOIL => mismo objeto GL, venga de la ruta que venga.
+	const gputexcache::Acquired acquired = gputexcache::AcquireObjFile(uploadPath);
+	if (acquired.id == 0)
 	{
 #ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+		++cache.stats.misses;
 		++cache.stats.loadFailures;
 #endif
 		std::cerr << "SOIL no pudo cargar la textura OBJ: " << uploadPath << '\n';
 		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
 		return 0;
 	}
+	const GLuint textureId = acquired.id;
 
+	// Mismo estado que antes en acierto y en fallo: filtros por defecto de las texturas de OBJ.
 	glBindTexture(GL_TEXTURE_2D, textureId);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
+	auto entry = cache.texturesById.find(textureId);
+	// Una entrada con el mismo nombre GL pero recien creado es de un contexto anterior (DeleteAll): se descarta.
+	if (acquired.created && entry != cache.texturesById.end())
+	{
+		cache.texturesById.erase(entry);
+		entry = cache.texturesById.end();
+	}
+	if (entry == cache.texturesById.end())
+	{
 #ifdef ENTORNVGI_LOAD_DIAGNOSTICS
-	const std::uint64_t estimatedBytes = EstimateObjTextureBytes(textureId);
+		const std::uint64_t estimatedBytes = EstimateObjTextureBytes(textureId);
 #else
-	const std::uint64_t estimatedBytes = 0;
+		const std::uint64_t estimatedBytes = 0;
 #endif
-	cache.texturesByPath.emplace(key, CachedObjTexture{ textureId, 1, estimatedBytes });
-	cache.keysByTextureId.emplace(textureId, key);
+		entry = cache.texturesById.emplace(textureId, CachedObjTexture{ estimatedBytes, {} }).first;
 #ifdef ENTORNVGI_LOAD_DIAGNOSTICS
-	++cache.stats.actualLoads;
-	++cache.stats.activeReferences;
-	++cache.stats.uniqueLoaded;
-	cache.stats.estimatedBytes += estimatedBytes;
+		++cache.stats.uniqueLoaded;
+		cache.stats.estimatedBytes += estimatedBytes;
 #endif
+	}
+#ifdef ENTORNVGI_LOAD_DIAGNOSTICS
+	if (acquired.created)
+	{
+		++cache.stats.misses;
+		++cache.stats.actualLoads;
+	}
+	else
+	{
+		++cache.stats.hits;
+		if (entry->second.paths.count(key) == 0) ++cache.stats.sharedByContent;
+	}
+	++cache.stats.activeReferences;
+#endif
+	entry->second.paths.insert(key);
 	glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
 	return textureId;
 }
@@ -221,32 +226,22 @@ void ReleaseObjTexture(GLuint textureId)
 {
 	if (textureId == 0) return;
 	auto& cache = GetObjTextureCache();
-	const auto key = cache.keysByTextureId.find(textureId);
-	if (key == cache.keysByTextureId.end())
+	const auto entry = cache.texturesById.find(textureId);
+	if (entry == cache.texturesById.end() || !gputexcache::Contains(textureId))
 	{
 		std::cerr << "No se encontro la textura OBJ " << textureId << " en la cache al liberarla.\n";
 		return;
 	}
-	const auto cached = cache.texturesByPath.find(key->second);
-	if (cached == cache.texturesByPath.end() || cached->second.references == 0)
-	{
-		std::cerr << "Referencia invalida para la textura OBJ " << textureId << ".\n";
-		return;
-	}
-
-	--cached->second.references;
 #ifdef ENTORNVGI_LOAD_DIAGNOSTICS
 	--cache.stats.activeReferences;
 #endif
-	if (cached->second.references != 0) return;
-
-	glDeleteTextures(1, &cached->second.id);
+	// Solo se borra el objeto GL cuando ya no lo usa nadie (otra ruta puede compartirlo).
+	if (!gputexcache::Release(textureId)) return;
 #ifdef ENTORNVGI_LOAD_DIAGNOSTICS
-	cache.stats.estimatedBytes -= cached->second.estimatedBytes;
+	cache.stats.estimatedBytes -= entry->second.estimatedBytes;
 	--cache.stats.uniqueLoaded;
 #endif
-	cache.texturesByPath.erase(cached);
-	cache.keysByTextureId.erase(key);
+	cache.texturesById.erase(entry);
 }
 
 // Busca "name" dentro de "dir" ignorando mayusculas/minusculas.

@@ -1415,6 +1415,39 @@ namespace editor
 					}
 				}
 				ImGui::Separator();
+				ImGui::TextUnformatted("Light");
+				bool emiteLuz = objeto.luz.presente;
+				if (ImGui::Checkbox("Emits light", &emiteLuz))
+				{
+					OpenTransactionIfNeeded();
+					objeto.luz.presente = emiteLuz;
+					if (emiteLuz && !(objeto.luz.intensidad > 0.0f)) objeto.luz.intensidad = 1.0f;
+					MarkModified();
+				}
+				if (objeto.luz.presente)
+				{
+					bool luzEncendida = objeto.luz.encendida;
+					if (ImGui::Checkbox("Lamp on", &luzEncendida))
+					{ OpenTransactionIfNeeded(); objeto.luz.encendida = luzEncendida; MarkModified(); }
+					if (ImGui::ColorEdit3("Colour", &objeto.luz.color.x))
+					{
+						objeto.luz.color = glm::clamp(objeto.luz.color, glm::vec3(0.0f), glm::vec3(1.0f));
+						OpenTransactionIfNeeded(); MarkModified();
+					}
+					if (ImGui::SliderFloat("Intensity", &objeto.luz.intensidad, 0.05f, 16.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+					{ OpenTransactionIfNeeded(); MarkModified(); }
+					if (ImGui::InputFloat3("Light offset", &objeto.luz.desplazamiento.x, "%.3f"))
+					{ OpenTransactionIfNeeded(); MarkModified(); }
+					if (ImGui::InputFloat2("Area size (m, 0 = point)", &objeto.luz.areaSize.x, "%.2f"))
+					{
+						// The scene file accepts 0..10 m per side and rejects a rectangle with exactly one zero side.
+						objeto.luz.areaSize = glm::clamp(objeto.luz.areaSize, glm::vec2(0.0f), glm::vec2(10.0f));
+						if (objeto.luz.areaSize.x <= 0.0f || objeto.luz.areaSize.y <= 0.0f) objeto.luz.areaSize = glm::vec2(0.0f);
+						OpenTransactionIfNeeded(); MarkModified();
+					}
+					ImGui::TextDisabled("Baked lighting follows edits in the background; a new or moved lamp is exact meanwhile.");
+				}
+				ImGui::Separator();
 				ImGui::TextUnformatted("Physics");
 				int tipo = !objeto.fisica.presente ? 0 :
 					(objeto.fisica.tipo == physics::BodyType::Bouncer ? 3 :

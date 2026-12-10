@@ -10,6 +10,7 @@
 #include "src/editor/SceneEditor.h"
 #include "src/rendering/GlbDrawing.h"
 #include "src/rendering/UniformCache.h"
+#include "src/rendering/GpuTextureCache.h"
 
 #include <iostream>
 #include <algorithm>
@@ -26,7 +27,7 @@ namespace scene::runtime
 		void ReleaseMaterialTextures(const SceneRuntimeContext& context)
 		{
 			for (const auto& textura : context.materialTextures)
-				if (textura.second != 0) glDeleteTextures(1, &textura.second);
+				if (textura.second != 0) gputexcache::Release(textura.second);
 			context.materialTextures.clear();
 		}
 	}

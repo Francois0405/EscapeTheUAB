@@ -1,0 +1,5 @@
+label,phase,pose,mask,gpu_scene_p50_ms,gpu_scene_p95_ms,cpu_p50_ms,cpu_p95_ms,draw_calls,gl_error,internal,renderer,repeats,gpu_p50_spread_ms
+perfshader,original,spawn,full,0.524576,1.15661,0.5988,1.4013,7.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,3,0.0009280000000000399
+perfshader,original,lab_center_east,full,1.00877,1.93178,1.1668,2.1501,132.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,3,0.10377400000000003
+perfshader,original,lab_center_south,full,1.47162,2.38051,1.498,2.6152,177.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,3,0.02214000000000005
+perfshader,original,lab_west_east,full,0.892704,2.06275,1.2421,1.7178,290.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,3,0.006655999999999995

@@ -35,18 +35,28 @@ layout(std140) uniform PhongOccludersBlock
 	PhongOccluderData animatedOccluders[MaxAnimatedOccluders];
 };
 uniform float uLampEmissionScale;
+// Benchmark kill switches (see src/rendering/LightingFeatureMask.h). 0 = original behaviour; an unset uniform reads 0.
+uniform int uLightingFeatureMask;
 #ifdef ENTORN_BAKED_LIGHTING
-// Desktop only (the loader injects the define). Static lamp visibility and the bounce probe are baked into a 3D
-// grid at scene load: channels 0..12 = lamp slot 4+k, channel 13 = bounce availability (see LightVisibilityBake.h).
+// Desktop only (the loader injects the define). Geometry-only data baked on a worker thread (see LightVisibilityBake.h):
+//  - uLightVis0..3: visibility of lamp channel c (4 per texture) from each voxel, fine grid.
+//  - uLightBounce0..3: bounce probe availability per lamp channel at unit luminance, half-resolution grid. It is
+//    multiplied by the lamp's CURRENT luminance, so dimming, colour, blackouts and flicker never need a new bake.
+//  - uLightVisChannel[slot]: bake channel of the lamp in each shader slot, or -1 when that lamp is new, moved or
+//    edited since the bake: it then uses the exact per-fragment ray casts.
 uniform bool uBakedLighting;
 uniform sampler3D uLightVis0;
 uniform sampler3D uLightVis1;
 uniform sampler3D uLightVis2;
 uniform sampler3D uLightVis3;
+uniform sampler3D uLightBounce0;
+uniform sampler3D uLightBounce1;
+uniform sampler3D uLightBounce2;
+uniform sampler3D uLightBounce3;
+uniform int uLightVisChannel[MaxLights];
 uniform vec3 uLightVisOrigin;
 uniform vec3 uLightVisInvSize;
 uniform float uLightVisVoxel;
-uniform float uBakedBounceScale;
 #endif
 // Optional desktop depth atlas. Defaults to false on Quest and standalone tests.
 uniform bool uFlashlightShadowEnabled;
@@ -156,6 +166,7 @@ bool portalBlocks(vec3 origin, vec3 target)
     float distance = length(target-origin);
     if (distance < 1.0e-4) return false;
     float margin = 0.005 / distance;
+    if ((uLightingFeatureMask & 128) != 0) return false;
     for (int i = 0; i < MaxAnimatedOccluders; ++i)
     {
         if (animatedOccluders[i].halfSize.w < 0.5) break;
@@ -193,7 +204,7 @@ bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 	float margenT = 0.01 / longitudSegmento;
  for (int indice = 0; indice < MaxOccluders; ++indice)
 	{
-		if (indice >= uOccluderCount) break;
+		if (indice >= uOccluderCount || (uLightingFeatureMask & 4) != 0) break;
 		vec3 origen = (directOccluders[indice].worldToLocal * vec4(origenMundo, 1.0)).xyz;
 		vec3 destino = (directOccluders[indice].worldToLocal * vec4(destinoMundo, 1.0)).xyz;
 		vec3 direccion = destino - origen;
@@ -347,7 +358,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
 // ---- L68- Calcul variables previes
     //mat4 NormalMatrix = transpose(inverse(viewMatrix * modelMatrix));
     vec3 N = normalize(vertexNormalPV);
-    if (uHasNormalMap)
+    if (uHasNormalMap && (uLightingFeatureMask & 32) == 0)
     {
         vec3 dp1 = dFdx(vertexPV);
         vec3 dp2 = dFdy(vertexPV);
@@ -426,8 +437,9 @@ vec3 phongModel(inout int numMat, inout float aValue)
     // wall face reads the room it faces, not the voxels inside the wall.
     bool bakedActive = false;
     vec4 bakedVis[4] = vec4[4](vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0));
+    vec4 bakedBounce[4] = vec4[4](vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0));
 #ifdef ENTORN_BAKED_LIGHTING
-    if (uBakedLighting)
+    if (uBakedLighting && (uLightingFeatureMask & 256) == 0)
     {
         vec3 geometricNormalWorld = normalize(inverseView3 * normalize(vertexNormalPV));
         vec3 gridUvw = (vertexWorldPosition + geometricNormalWorld * uLightVisVoxel - uLightVisOrigin) * uLightVisInvSize;
@@ -438,25 +450,58 @@ vec3 phongModel(inout int numMat, inout float aValue)
             bakedVis[1] = texture(uLightVis1, gridUvw);
             bakedVis[2] = texture(uLightVis2, gridUvw);
             bakedVis[3] = texture(uLightVis3, gridUvw);
+            // Second tap close to the surface; every visibility channel keeps the darker of both taps so a shadow
+            // edge is never pushed outwards by the one-voxel offset.
+            vec3 nearUvw = (vertexWorldPosition + geometricNormalWorld * (0.25 * uLightVisVoxel) - uLightVisOrigin) * uLightVisInvSize;
+            nearUvw = clamp(nearUvw, vec3(0.0), vec3(1.0));
+            bakedVis[0] = min(bakedVis[0], texture(uLightVis0, nearUvw));
+            bakedVis[1] = min(bakedVis[1], texture(uLightVis1, nearUvw));
+            bakedVis[2] = min(bakedVis[2], texture(uLightVis2, nearUvw));
+            bakedVis[3] = min(bakedVis[3], texture(uLightVis3, nearUvw));
+            bakedBounce[0] = texture(uLightBounce0, gridUvw);
+            bakedBounce[1] = texture(uLightBounce1, gridUvw);
+            bakedBounce[2] = texture(uLightBounce2, gridUvw);
+            bakedBounce[3] = texture(uLightBounce3, gridUvw);
         }
     }
 #endif
     for (int i = 0; i < MaxLights; ++i)
     {
         if (!LightSource[i].sw_light) continue;
-        // Baked lamps (scene lamps in slots 4..16): skip the whole lamp when the voxel cannot see it.
+        if (i >= 4 && (uLightingFeatureMask & 1) != 0) continue;
+        // Baked lamps (scene lamps in slots 4..16): a lamp whose slot maps to a bake channel reads its visibility
+        // and bounce from the grid; any other lamp (new, moved, edited) takes the exact per-fragment path.
+        int sampleCount = LightSource[i].areaSource ? 4 : 1;
+        float sampleWeight = 1.0 / float(sampleCount);
         float bakedLampVis = 1.0;
         float bakedDoorVis = -1.0;
         bool bakedLamp = false;
-        if (bakedActive && i >= 4 && LightSource[i].position.w == 1.0)
+        int bakedChannel = -1;
+#ifdef ENTORN_BAKED_LIGHTING
+        if (bakedActive && i >= 4 && LightSource[i].position.w == 1.0) bakedChannel = uLightVisChannel[i];
+#endif
+        if (bakedChannel >= 0)
         {
             bakedLamp = true;
-            int lampIndex = i - 4;
-            bakedLampVis = bakedVis[lampIndex >> 2][lampIndex & 3];
-            if (bakedLampVis <= 0.0) continue;
+            if (indirectLampAvailability < 0.5 && uIndirectIntensity > 0.0 && (uLightingFeatureMask & 2) == 0)
+            {
+                float lamp_lum = dot(max(LightSource[i].diffuse.rgb, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
+                indirectLampAvailability += clamp(lamp_lum, 0.0, 1.0) * bakedBounce[bakedChannel >> 2][bakedChannel & 3];
+            }
+            bakedLampVis = bakedVis[bakedChannel >> 2][bakedChannel & 3];
+            if (bakedLampVis <= 0.0)
+            {
+                // Fully occluded in the grid: no light, but the transparency average (aValue / numMat) must stay identical
+                // to the exact path, which adds the material alpha once per sample and per enabled term even when the
+                // shadow test zeroes the light. Skipping it would shift the alpha of translucent materials.
+                if (sw_material)
+                {
+                    if (sw_intensity[2]) { numMat += sampleCount; aValue += float(sampleCount) * material.diffuse.a; }
+                    if (sw_intensity[3] && (uLightingFeatureMask & 64) == 0) { numMat += sampleCount; aValue += float(sampleCount) * material.specular.a; }
+                }
+                continue;
+            }
         }
-        int sampleCount = LightSource[i].areaSource ? 4 : 1;
-        float sampleWeight = 1.0 / float(sampleCount);
         vec4 basePositionPV = fixedLight ? viewMatrix * LightSource[i].position : LightSource[i].position;
         vec3 basePositionWorld = fixedLight ? LightSource[i].position.xyz :
             inverseView3 * LightSource[i].position.xyz + inverseViewOrigin;
@@ -467,28 +512,34 @@ vec3 phongModel(inout int numMat, inout float aValue)
         // Aproximacion de rebote por una sonda bajo cada luminaria. Su visibilidad
         // no depende del cono ni del rayo directo; la arquitectura y el radio limitan
         // la luz a la habitacion cercana.
-        if (i >= 4 && LightSource[i].position.w == 1.0 && !bakedActive)
+        // Exact early-outs: the final term is clamp(availability * 2, 0, 1), so once availability reaches 0.5 further
+        // probes cannot change it; a zero indirect intensity or a zero contribution makes the occlusion test moot.
+        // With the baked grid the probe availability comes from the grid instead.
+        if (i >= 4 && LightSource[i].position.w == 1.0 && !bakedLamp && indirectLampAvailability < 0.5 &&
+            uIndirectIntensity > 0.0 && (uLightingFeatureMask & 2) == 0)
         {
             const float probeDrop = 0.75;
             const float probeRadius = 6.0;
             vec3 probePositionWorld = basePositionWorld - vec3(0.0, 0.0, probeDrop);
             vec3 probeToFragment = vertexWorldPosition - probePositionWorld;
             float probeDistance = length(probeToFragment);
-            if (probeDistance < probeRadius && !segmentoBloqueadoParaRebote(probePositionWorld, vertexWorldPosition))
+            if (probeDistance < probeRadius)
             {
                 float distanceSquared = probeDistance * probeDistance;
                 float attenuation = 1.0 / (1.0 + LightSource[i].attenuation.y * probeDistance +
                     LightSource[i].attenuation.x * distanceSquared);
                 float roomFade = 1.0 - smoothstep(probeRadius * 0.68, probeRadius, probeDistance);
                 float lampLuminance = dot(max(LightSource[i].diffuse.rgb, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
-                indirectLampAvailability += attenuation * roomFade * clamp(lampLuminance, 0.0, 1.0);
+                float probeContribution = attenuation * roomFade * clamp(lampLuminance, 0.0, 1.0);
+                if (probeContribution > 0.0 && !segmentoBloqueadoParaRebote(probePositionWorld, vertexWorldPosition))
+                    indirectLampAvailability += probeContribution;
             }
         }
 
         for (int sampleIndex = 0; sampleIndex < 4; ++sampleIndex)
         {
             if (sampleIndex >= sampleCount) break;
-            vec2 pattern = LightSource[i].areaSource ? areaPattern[sampleIndex] : vec2(0.0);
+            vec2 pattern = (LightSource[i].areaSource && (uLightingFeatureMask & 8) == 0) ? areaPattern[sampleIndex] : vec2(0.0);
             vec3 offsetWorld = LightSource[i].areaSource ?
                 LightSource[i].areaAxisU * pattern.x * LightSource[i].areaHalfSize.x +
                 LightSource[i].areaAxisV * pattern.y * LightSource[i].areaHalfSize.y : vec3(0.0);
@@ -532,7 +583,16 @@ vec3 phongModel(inout int numMat, inout float aValue)
                 }
                 else sampleFatt = 0.0;
             }
-            if (sampleFatt > 0.0 && LightSource[i].position.w == 1.0)
+            // Exact early-out: when neither the diffuse nor the specular term can be non-zero, the shadow test only
+            // multiplies a zero. Back-facing fragments (about half of those inside a room) skip it entirely.
+            bool sampleCanContribute = true;
+            if (sampleFatt > 0.0 && LightSource[i].position.w == 1.0 && i != 3)
+            {
+                sampleCanContribute = (sw_intensity[2] && dot(L, N) > 0.0) ||
+                    (sw_intensity[3] && (uLightingFeatureMask & 64) == 0 &&
+                     (material.shininess <= 0.0 || dot(normalize(-reflect(L, N)), V) > 0.0));
+            }
+            if (sampleFatt > 0.0 && LightSource[i].position.w == 1.0 && !(i == 3 && (uLightingFeatureMask & 16) != 0))
             {
                 if (i == 3)
                 {
@@ -542,26 +602,20 @@ vec3 phongModel(inout int numMat, inout float aValue)
                         sampleFatt *= flashlightDepthVisibility(vertexWorldPosition, dot(N,L));
                     else sampleFatt *= flashlightVisibility(samplePositionWorld, vertexWorldPosition);
                 }
-                else
+                else if (sampleCanContribute)
                 {
-                    // Skip the ray when this sample contributes nothing (face turned away from the lamp and no
-                    // specular lobe): the occlusion factor would be multiplied by zero anyway.
-                    bool contributes = dot(L, N) > 0.0;
-                    if (!contributes && sw_intensity[3])
-                        contributes = dot(normalize(-reflect(L, N)), V) > 0.0;
-                    if (contributes)
-                    {
 #ifdef ENTORN_BAKED_LIGHTING
-                        if (bakedLamp)
-                        {
-                            // Doors move: one runtime test per lamp (from the lamp centre), only when it still lights this voxel.
-                            if (bakedDoorVis < 0.0) bakedDoorVis = animatedBlocks(basePositionWorld, vertexWorldPosition) ? 0.0 : 1.0;
-                            sampleFatt *= bakedLampVis * bakedDoorVis;
-                        }
-                        else
-#endif
-                        if (segmentoBloqueadoPorArquitectura(samplePositionWorld, vertexWorldPosition)) sampleFatt = 0.0;
+                    // Fully visible in the grid: trust it. A fractional value means the voxel footprint straddles a
+                    // shadow edge, where trilinear blending would blur or shift the shadow: use the exact ray cast.
+                    if (bakedLamp && bakedLampVis >= 0.999)
+                    {
+                        // Doors move: one runtime test per lamp (from the lamp centre), only when it still lights this voxel.
+                        if (bakedDoorVis < 0.0) bakedDoorVis = animatedBlocks(basePositionWorld, vertexWorldPosition) ? 0.0 : 1.0;
+                        sampleFatt *= bakedDoorVis;
                     }
+                    else
+#endif
+                    if (segmentoBloqueadoPorArquitectura(samplePositionWorld, vertexWorldPosition)) sampleFatt = 0.0;
                 }
             }
 
@@ -580,7 +634,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
             }
 
             Ispecular = vec3(0.0);
-            if (sw_intensity[3])
+            if (sw_intensity[3] && (uLightingFeatureMask & 64) == 0)
             {
                 R = normalize(-reflect(L, N));
                 specularLight = pow(max(dot(R, V), 0.0), material.shininess);
@@ -602,7 +656,6 @@ vec3 phongModel(inout int numMat, inout float aValue)
     vec3 ambientBase = baseDiffuse * ambientHemisphereColor * clamp(uIndirectAmbientBase, 0.0, 0.15);
 #ifdef ENTORN_BAKED_LIGHTING
     // Baked bounce: the grid stores clamp(2*sum, 0, 1); the formula below multiplies by 2 and clamps again.
-    if (bakedActive) indirectLampAvailability = bakedVis[3].y * 0.5 * uBakedBounceScale;
 #endif
     vec3 indirect = baseDiffuse * uIndirectFloorColor * clamp(uIndirectIntensity, 0.0, 0.5) *
         clamp(indirectLampAvailability * 2.0, 0.0, 1.0) * hemisphere;

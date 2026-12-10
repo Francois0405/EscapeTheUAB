@@ -246,6 +246,9 @@
     <ClCompile Include="..\src\rendering\GlbModel.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\rendering\GpuTextureCache.cpp">
+      <Filter>src\rendering</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\rendering\glut_geometry.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
@@ -750,6 +753,9 @@
     <ClInclude Include="..\src\rendering\GlbDrawing.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\GpuTextureCache.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\GlbModel.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
@@ -811,6 +817,9 @@
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\shader.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\TextureCacheKey.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\TextureFallback.h">

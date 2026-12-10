@@ -1,6 +1,7 @@
 // Lighting and occluder data shared by desktop and Quest, checked against the REAL scene.
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/LightVisibilityBake.h"
+#include "src/rendering/LightVisibilityCache.h"
 #include "src/rendering/SceneLightUniforms.h"
 #include "src/rendering/MenuStorm.h"
 #include "src/vr/QuestHeadlamp.h"
@@ -10,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -303,6 +305,7 @@ int main()
 		lamp.spotCosCutoff = std::cos(glm::radians(68.0f));
 		lamp.spotInnerCosCutoff = std::cos(glm::radians(48.0f));
 		lamp.on = true;
+		lamp.id = "test_lamp";
 		OccluderSet set;
 		set.block.direct[0] = MakePortalOccluder(glm::translate(glm::mat4(1.0f), glm::vec3(1.2f, 0.0f, 1.5f)), glm::vec3(0.1f, 5.0f, 2.0f));
 		set.direct = 1;
@@ -318,13 +321,23 @@ int main()
 		};
 		check(texel({-1.0f, 0.0f, 0.5f}, 0) > 0.99f, "baked: open floor under the cone sees the lamp");
 		check(texel({2.0f, 0.0f, 0.5f}, 0) < 0.01f, "baked: a point behind a wall box is shadowed");
-		check(texel({-1.0f, 0.0f, 0.5f}, kBakedBounceChannel) > 0.0f, "baked: bounce reaches the open floor near the lamp");
-		check(texel({2.0f, 0.0f, 0.5f}, kBakedBounceChannel) == 0.0f || texel({2.0f, 0.0f, 0.5f}, kBakedBounceChannel) <
-			texel({-1.0f, 0.0f, 0.5f}, kBakedBounceChannel), "baked: bounce is not stronger behind the wall");
+		const auto bounceAt = [&](const glm::vec3& p) {
+			const glm::ivec3 c = grid.bounceDim();
+			const glm::ivec3 i = glm::ivec3(glm::floor((p - grid.origin) / (2.0f * grid.voxel)));
+			if (glm::any(glm::lessThan(i, glm::ivec3(0))) || glm::any(glm::greaterThanEqual(i, c))) return -1.0f;
+			return grid.bounce[0][((static_cast<std::size_t>(i.z) * c.y + i.y) * c.x + i.x) * 4] / 255.0f;
+		};
+		check(grid.dim.x % 2 == 0 && grid.dim.y % 2 == 0 && grid.dim.z % 2 == 0, "fine grid dimensions are even (bounce grid spans the same box)");
+		check(bounceAt({-1.0f, 0.0f, 0.5f}) > 0.0f, "baked: unit-luminance bounce reaches the open floor near the lamp");
+		check(bounceAt({2.0f, 0.0f, 0.5f}) < bounceAt({-1.0f, 0.0f, 0.5f}), "baked: bounce is weaker behind the wall");
+		check(grid.ChannelOf(LampGeometryKey(lamp)) == 0, "the lamp is found by id + geometry");
+		{ rendering::SceneLight moved = lamp; moved.position.x += 0.01f; check(grid.ChannelOf(LampGeometryKey(moved)) == -1, "a moved lamp has no baked channel (exact path)"); }
+		{ rendering::SceneLight renamed = lamp; renamed.id = "other"; check(grid.ChannelOf(LampGeometryKey(renamed)) == -1, "a lamp with another id has no baked channel"); }
+		{ rendering::SceneLight dimmed = lamp; dimmed.diffuse *= 0.1f; dimmed.on = false; check(grid.ChannelOf(LampGeometryKey(dimmed)) == 0, "colour, intensity and on/off do not change the lamp identity"); }
 		check(BakeLightVisibility(set, {}).valid == false, "no lamps, no grid");
 
 		// Real scene: the grid must cover the lamps and respect the voxel budget.
-		const auto realLights = BuildSceneLights(scene.objetos, true);
+		const auto realLights = BuildDeclaredLamps(scene.objetos);
 		const auto begin = std::chrono::steady_clock::now();
 		const LightVisibilityGrid real = BakeLightVisibility(BuildOccluders(scene.objetos), realLights);
 		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begin).count();
@@ -338,6 +351,62 @@ int main()
 			const std::size_t at = ((static_cast<std::size_t>(i.z) * real.dim.y + i.y) * real.dim.x + i.x) * 4 + k % 4;
 			check(real.texels[k / 4][at] > 0, "a lamp is visible 1.2 m below itself in the real scene");
 		}
+	}
+	{	// Persistent cache of the baked grid: key stability, round trip and rejection of damaged files.
+		using namespace rendering;
+		const auto lights = BuildDeclaredLamps(scene.objetos);
+		const OccluderSet occluders = BuildOccluders(scene.objetos);
+		const std::uint64_t key = LightVisibilityKey(occluders, lights);
+		check(key == LightVisibilityKey(BuildOccluders(scene.objetos), BuildDeclaredLamps(scene.objetos)), "cache key is deterministic");
+		auto varied = lights;
+		varied[0].diffuse *= 0.05f; varied[1].on = !varied[1].on; varied[2].diffuse.r = 0.0f;
+		check(key == LightVisibilityKey(occluders, varied), "cache key ignores colour, intensity and on/off (blackouts and flicker never rebake)");
+		auto moved = lights; moved[1].position.x += 0.5f;
+		check(key != LightVisibilityKey(occluders, moved), "cache key changes when a lamp moves");
+		auto renamed = lights; renamed[1].id += "_x";
+		check(key != LightVisibilityKey(occluders, renamed), "cache key changes when a lamp is renamed");
+		auto fewer = lights; fewer.pop_back();
+		check(key != LightVisibilityKey(occluders, fewer), "cache key changes when a lamp is removed");
+		OccluderSet shifted = occluders; shifted.block.direct[0].half[0] += 0.1f;
+		check(key != LightVisibilityKey(shifted, lights), "cache key changes with the geometry");
+		// Channels follow lamp identity: deleting lamp 0 leaves every other lamp's key valid for the OLD grid.
+		const LightVisibilityGrid baseGrid = BakeLightVisibility(occluders, lights);
+		bool identity = baseGrid.valid;
+		for (std::size_t k = 0; k < lights.size() && k < static_cast<std::size_t>(kBakedLampChannels); ++k)
+			identity = identity && baseGrid.ChannelOf(LampGeometryKey(lights[k])) == static_cast<int>(k);
+		check(identity, "every declared lamp finds its own channel");
+		check(baseGrid.ChannelOf(LampGeometryKey(lights[1])) == 1 && baseGrid.ChannelOf(LampGeometryKey(moved[1])) == -1,
+			"after deleting lamp 0 the others keep their channels; a moved lamp loses its channel");
+
+		const LightVisibilityGrid& grid = baseGrid;
+		const std::filesystem::path dir = std::filesystem::temp_directory_path() / "escapetheuab_lightvis_test";
+		std::filesystem::remove_all(dir);
+		check(SaveLightVisibility(dir, key, grid), "cache file is written");
+		LightVisibilityGrid loaded;
+		check(LoadLightVisibility(dir, key, loaded) && loaded.dim == grid.dim && loaded.voxel == grid.voxel &&
+			loaded.origin == grid.origin && loaded.lampCount == grid.lampCount && loaded.texels == grid.texels &&
+			loaded.bounce == grid.bounce && loaded.lampKeys == grid.lampKeys,
+			"cache round trip is bit-exact");
+		LightVisibilityGrid other;
+		check(!LoadLightVisibility(dir, key + 1, other) && !other.valid, "a different key never loads");
+		const std::filesystem::path file = dir / LightVisibilityFileName(key);
+		const auto size = std::filesystem::file_size(file);
+		{	// flip one data byte
+			std::fstream f(file, std::ios::in | std::ios::out | std::ios::binary);
+			f.seekp(static_cast<std::streamoff>(size / 2)); char c = 0; f.read(&c, 1); f.seekp(static_cast<std::streamoff>(size / 2)); c = static_cast<char>(c ^ 0x5A); f.write(&c, 1);
+		}
+		LightVisibilityGrid damaged;
+		check(!LoadLightVisibility(dir, key, damaged) && !damaged.valid, "a corrupted cache file is rejected");
+		check(SaveLightVisibility(dir, key, grid), "cache file is rewritten after corruption");
+		std::filesystem::resize_file(file, size - 7);
+		check(!LoadLightVisibility(dir, key, damaged), "a truncated cache file is rejected");
+		{	// absurd dimensions must be refused before any allocation
+			SaveLightVisibility(dir, key, grid);
+			std::fstream f(file, std::ios::in | std::ios::out | std::ios::binary);
+			const std::int32_t huge = 2000000000; f.seekp(24); f.write(reinterpret_cast<const char*>(&huge), sizeof(huge));
+		}
+		check(!LoadLightVisibility(dir, key, damaged), "a header with absurd dimensions is rejected");
+		std::filesystem::remove_all(dir);
 	}
 	if (failures == 0) std::cout << "SharedRenderingTests: PASS\n";
 	return failures;

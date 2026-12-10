@@ -11,6 +11,7 @@
 #include "src/app/adapters/SceneAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/rendering/Ps1Framebuffer.h"
+#include "src/rendering/GpuTextureCache.h"
 
 void ShutdownApplication(Ps1Framebuffer& ps1)
 {
@@ -82,6 +83,11 @@ void ShutdownApplication(Ps1Framebuffer& ps1)
 		glDeleteTextures(1, &cubemapTexture);
 		cubemapTexture = 0;
 	}
+
+	// Texturas compartidas por contenido (materiales, OBJ, GLB): se borran aqui, con el contexto aun vigente.
+	// Las referencias que queden en sceneMaterialTextures apuntan a objetos ya borrados.
+	gputexcache::DeleteAll();
+	sceneMaterialTextures.clear();
 
 	// Delete GPU programs while the OpenGL context that created them is current.
 	glcache::InvalidateAll(); phongOccludersDirty = true;

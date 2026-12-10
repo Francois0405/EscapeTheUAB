@@ -9,6 +9,8 @@
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/render/RetroCapture.h"
 #include <cstdlib>
+#include <cstdio>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <algorithm>
@@ -131,6 +133,46 @@ namespace
 		return "unknown";
 	}
 
+	// Lighting benchmark: ENTORNVGI_BENCH_POSE="ex,ey,ez,dx,dy,dz" (eye and look direction, world metres).
+	// Re-applied every frame: the player otherwise settles differently from run to run, which breaks A/B image diffs.
+	void applyBenchPose()
+	{
+		const char* pose = std::getenv("ENTORNVGI_BENCH_POSE");
+		if (!pose) return;
+		float v[6]{};
+		if (std::sscanf(pose, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) != 6) return;
+		if (!std::isfinite(v[0] + v[1] + v[2] + v[3] + v[4] + v[5]) || (v[3] == 0.0f && v[4] == 0.0f && v[5] == 0.0f)) return;
+		opvN.x = v[0]; opvN.y = v[1]; opvN.z = v[2];
+		n[0] = v[0] + v[3]; n[1] = v[1] + v[4]; n[2] = v[2] + v[5];
+		physicsWorld.TeleportPlayer(glm::vec3(v[0], v[1], v[2] - physicsWorld.PlayerEyeHeight()));
+		physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
+	}
+
+	// Lighting benchmark: edit a lamp just before the capture, while the asynchronous re-bake cannot have landed yet.
+	// ENTORNVGI_BENCH_LAMP_MOVE="object_id,dx,dy,dz" moves the lamp object; ENTORNVGI_BENCH_LAMP_OFF="object_id" switches it off;
+	// ENTORNVGI_BENCH_LAMPS_DIM="factor" scales every lamp intensity (blackout / flicker). Applied once.
+	void applyBenchLampEdit()
+	{
+		static bool done = false;
+		if (done) return;
+		done = true;
+		const char* move = std::getenv("ENTORNVGI_BENCH_LAMP_MOVE");
+		const char* off = std::getenv("ENTORNVGI_BENCH_LAMP_OFF");
+		const char* dim = std::getenv("ENTORNVGI_BENCH_LAMPS_DIM");
+		for (SceneObject& object : sceneObjects)
+		{
+			if (!object.luz.presente) continue;
+			if (dim) object.luz.intensidad = std::max(0.05f, object.luz.intensidad * static_cast<float>(std::atof(dim)));
+			if (off && object.id == off) object.luz.encendida = false;
+			if (move)
+			{
+				char id[256]{}; float d[3]{};
+				if (std::sscanf(move, "%255[^,],%f,%f,%f", id, &d[0], &d[1], &d[2]) == 4 && object.id == id)
+					object.position += glm::vec3(d[0], d[1], d[2]);
+			}
+		}
+	}
+
 	// Coloca un objeto dinamico (no Hiriti) en la mano y lo agarra.
 	void grabSomething()
 	{
@@ -160,7 +202,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 	const Phase& actual = kPhases[phase];
 	if (frame == 0)
 	{
-		if (phase == 0)
+		if (phase == 0 || !csv.is_open())   // single-phase runs (ENTORNVGI_RETRO_CAPTURE_PHASE) start at phase > 0
 		{
 			std::error_code error;
 			std::filesystem::create_directories(captureDirectory(), error);
@@ -177,6 +219,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 			physicsWorld.TeleportPlayer(activeSceneSpawn.pies);
 			physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
 		}
+		applyBenchPose();
 		if (captureCeilingAim)
 		{
 			// Inclina la mirada hacia una zona alta del techo manteniendo un vector vertical estable.
@@ -237,6 +280,8 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 		if (actual.charge >= 0.0f) grabSomething();
 		else if (physicsScene->HasGrab()) physicsScene->ReleaseGrab();
 	}
+	if (frame > 0) applyBenchPose();
+	if (frame == kWarmup + kMeasured - 2) applyBenchLampEdit();
 	if (std::getenv("ENTORNVGI_HIRITY_CAPTURE_VARIANT"))
 	{
 		// Evita que la ayuda contextual tape la boca en las comparativas faciales.

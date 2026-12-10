@@ -1,0 +1,5 @@
+label,phase,pose,mask,gpu_scene_p50_ms,gpu_scene_p95_ms,cpu_p50_ms,cpu_p95_ms,draw_calls,gl_error,internal,renderer,repeats,gpu_p50_spread_ms
+after,original,spawn,full,2.89382,5.31955,3.2367,5.5064,7.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,3,0.022520000000000095
+after,original,lab_center_east,full,5.00275,8.00682,5.4906,8.5082,132.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,3,0.1391599999999995
+after,original,lab_center_south,full,4.39222,6.89126,4.8328,7.4569,177.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,3,0.06128
+after,original,lab_west_east,full,5.6304,8.7288,5.6843,8.8088,290.0,0,960x540,NVIDIA GeForce RTX 5070 Ti/PCIe/SSE2,3,0.1533799999999994

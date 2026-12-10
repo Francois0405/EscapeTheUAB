@@ -1,5 +1,6 @@
 #include "src/rendering/HirityGaze.h"
 #include "LegacyVgiSceneRenderer.h"
+#include "src/rendering/LightingFeatureMask.h"
 #include "NightApparition.h"
 
 #include "GlbDrawing.h"
@@ -202,6 +203,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uIndirectAmbientBase"), ctx.sceneBaseAmbientIntensity);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uSceneDirectScale"), ctx.sceneDirectLightScale);
 	glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uLightingDebugMode"), ctx.lightingDiagnosticMode);
+	glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uLightingFeatureMask"), rendering::BenchLightingFeatureMask());
 	glUniform3f(glcache::UniformLocation(ctx.shader_programID, "uIndirectFloorColor"),
 		ctx.sceneGroundBounceColor.r, ctx.sceneGroundBounceColor.g, ctx.sceneGroundBounceColor.b);
 	glUniform3f(glcache::UniformLocation(ctx.shader_programID, "uIndirectSkyColor"),

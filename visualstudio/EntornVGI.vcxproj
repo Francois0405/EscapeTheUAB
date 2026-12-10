@@ -137,6 +137,7 @@
     <ClCompile Include="..\src\platform\SystemUsageMetrics.cpp" />
     <ClCompile Include="..\src\rendering\GlbDrawing.cpp" />
     <ClCompile Include="..\src\rendering\GlbModel.cpp" />
+    <ClCompile Include="..\src\rendering\GpuTextureCache.cpp" />
     <ClCompile Include="..\src\rendering\glut_geometry.cpp" />
     <ClCompile Include="..\src\rendering\LegacyVgiGeometryControls.cpp" />
     <ClCompile Include="..\src\rendering\LegacyVgiGraphicsBootstrap.cpp" />
@@ -307,6 +308,7 @@
     <ClInclude Include="..\src\rendering\FlashlightShadow.h" />
     <ClInclude Include="..\src\rendering\FrustumCulling.h" />
     <ClInclude Include="..\src\rendering\GlbDrawing.h" />
+    <ClInclude Include="..\src\rendering\GpuTextureCache.h" />
     <ClInclude Include="..\src\rendering\GlbModel.h" />
     <ClInclude Include="..\src\rendering\glut_geometry.h" />
     <ClInclude Include="..\src\rendering\HeldViewModel.h" />
@@ -328,6 +330,7 @@
     <ClInclude Include="..\src\rendering\RuntimeRenderer.h" />
     <ClInclude Include="..\src\rendering\SceneLightUniforms.h" />
     <ClInclude Include="..\src\rendering\shader.h" />
+    <ClInclude Include="..\src\rendering\TextureCacheKey.h" />
     <ClInclude Include="..\src\rendering\TextureFallback.h" />
     <ClInclude Include="..\src\rendering\UniformCache.h" />
     <ClInclude Include="..\src\rendering\visualitzacio.h" />
