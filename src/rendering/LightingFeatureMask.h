@@ -19,6 +19,7 @@ namespace rendering
 		kDisableNormalMap       = 1 << 5,
 		kDisableSpecular        = 1 << 6,
 		kDisablePortalOccluders = 1 << 7,   // wall sections with apertures + animated doors
+		kDisableBakedGrid       = 1 << 8,   // desktop: ignore the baked visibility grid (live ray casts, as master)
 	};
 
 	inline int BenchLightingFeatureMask()
