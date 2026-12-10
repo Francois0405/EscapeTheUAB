@@ -2,7 +2,7 @@
 
 // Puzzle 3: coger la escoba (E) y pasarla sobre la mancha de sangre: mientras las cerdas la tocan, la
 // mancha se vuelve transparente poco a poco y deja ver el codigo que hay debajo (obj_puzzle3_codigo).
-// Al terminar aparece la llave (obj_llave_puzle3), igual que la del sliding puzzle.
+// Si la escena tiene una llave (obj_llave_puzle3) aparece al terminar; ahora mismo la escena no la incluye.
 // El estado vive en src/app; aqui solo se prestan la escena y la fisica.
 
 #include "src/physics/PhysicsScene.h"
@@ -19,7 +19,7 @@ public:
 
     BroomPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica);
 
-    // Devuelve false (y no hay puzzle) si la escena no tiene escoba, mancha y llave.
+    // Devuelve false (y no hay puzzle) si la escena no tiene escoba y mancha. Llave y codigo son opcionales.
     bool iniciar();
 
     bool esEscoba(int indiceObjeto) const { return m_broomIndex >= 0 && indiceObjeto == m_broomIndex; }

@@ -30,7 +30,8 @@ bool BroomPuzzleObj::iniciar()
         else if (id == kCodeId) m_codeIndex = i;
         else if (game::puzzle::IsBroomKey(id)) m_keyIndex = i;
     }
-    if (m_broomIndex < 0 || m_stainIndex < 0 || m_keyIndex < 0) return false;
+    // La llave es opcional (de momento la escena solo revela el codigo bajo la mancha).
+    if (m_broomIndex < 0 || m_stainIndex < 0) return false;
 
     const SceneObject& broom = m_objetosEscena[static_cast<std::size_t>(m_broomIndex)];
     if (!broom.fisica.presente) {
@@ -45,9 +46,11 @@ bool BroomPuzzleObj::iniciar()
     m_escenaFisica.ConfigureUprightGrab(m_broomIndex, centerHeight);
 
     // La llave nace oculta (cuerpo y malla) en el lugar donde esta colocada en la escena.
-    const SceneObject& key = m_objetosEscena[static_cast<std::size_t>(m_keyIndex)];
-    if (!m_escenaFisica.SetDynamicObjectEnabled(m_keyIndex, false)) return false;
-    if (!m_escenaFisica.SetRewardPose(m_keyIndex, key.position)) return false;
+    if (m_keyIndex >= 0) {
+        const SceneObject& key = m_objetosEscena[static_cast<std::size_t>(m_keyIndex)];
+        if (!m_escenaFisica.SetDynamicObjectEnabled(m_keyIndex, false)) return false;
+        if (!m_escenaFisica.SetRewardPose(m_keyIndex, key.position)) return false;
+    }
 
     aplicarOpacidad();
     return true;

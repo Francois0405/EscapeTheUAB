@@ -57,7 +57,7 @@ void resetBroomPuzzle(bool physicsAuthority)
 		return std::any_of(sceneObjects.begin(), sceneObjects.end(),
 			[id](const SceneObject& obj) { return obj.id == id; });
 	};
-	if (!has("obj_escoba") || !has("obj_mancha_sangre") || !has(game::puzzle::kBroomKeyId)) return;
+	if (!has("obj_escoba") || !has("obj_mancha_sangre")) return;
 	broomPuzzle = std::make_unique<BroomPuzzleObj>(sceneObjects, *physicsScene);
 	if (!broomPuzzle->iniciar()) {
 		std::cerr << "Error al iniciar el puzle de la escoba\n";
