@@ -281,6 +281,11 @@ message(STATUS "OBJ meshoptimizer target: ${ENTORNVGI_MESHOPT_TARGET}")
 
 add_subdirectory(src)
 
+option(ENTORNVGI_BUILD_DS4_DIAGNOSTIC "Build the standalone Windows USB DualShock 4 diagnostic" ON)
+if(WIN32 AND NOT ANDROID AND ENTORNVGI_BUILD_DS4_DIAGNOSTIC)
+	add_subdirectory(tools/dualshock4-diagnostic)
+endif()
+
 if(BUILD_TESTING)
 	add_subdirectory(tests)
 endif()

@@ -17,6 +17,12 @@
     }
   ],
   "features": {
+    "dualshock4-diagnostic": {
+      "description": "Standalone Windows USB diagnostic for DualShock 4 controllers",
+      "dependencies": [
+        { "name": "hidapi", "platform": "windows" }
+      ]
+    },
     "openxr": {
       "description": "Compila el soporte OpenXR tambien en plataformas donde no es el valor por defecto (p. ej. macOS, solo para probar la inicializacion)",
       "dependencies": [

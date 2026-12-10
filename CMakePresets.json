@@ -47,6 +47,7 @@
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
         "CMAKE_MAKE_PROGRAM": "$env{NINJA}",
+        "VCPKG_MANIFEST_FEATURES": "dualshock4-diagnostic",
         "ENTORNVGI_REQUIRE_ENET": "ON"
       }
     },
@@ -64,6 +65,7 @@
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
         "CMAKE_MAKE_PROGRAM": "$env{NINJA}",
+        "VCPKG_MANIFEST_FEATURES": "dualshock4-diagnostic",
         "ENTORNVGI_REQUIRE_ENET": "ON"
       }
     },
