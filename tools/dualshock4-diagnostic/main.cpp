@@ -7,6 +7,7 @@
 #undef STB_VORBIS_HEADER_ONLY
 
 #include "protocol.h"
+#include "audio_math.h"
 #include <hidapi.h>
 #include <conio.h>
 #include <windows.h>
@@ -98,18 +99,28 @@ public:
 		{ std::lock_guard lock(outputMutex_); smallMotor_ = small; largeMotor_ = large; }
 		return sendOutput();
 	}
+	bool setSpeakerVolumePercent(int percent) {
+		const auto reg = ds4::speakerVolumePercentToRegister(percent);
+		{ std::lock_guard lock(outputMutex_); speakerVolumeRegister_ = reg; }
+		const bool sent = sendOutput();
+		std::cout << "Physical speaker volume " << ds4::speakerVolumeRegisterToPercent(reg)
+			<< "% (report 0x05 byte 22 = 0x" << std::hex << int(reg) << std::dec << ").\n";
+		return sent;
+	}
 	bool enableSpeakerRouting() {
 		const unsigned char feature[]{0xE0, 0x00, 0x03};
 		std::lock_guard lock(ioMutex_);
 		if (!handle_ || !usbProtocolReady_) return false;
 		const int result = hid_send_feature_report(handle_, feature, sizeof(feature));
 		if (result < 0) std::wcerr << L"HID feature E0 failed: " << hid_error(handle_) << L'\n';
-		return result == static_cast<int>(sizeof(feature));
+		const bool sent = result == static_cast<int>(sizeof(feature));
+		if (sent) speakerRoutingEnabled_ = true;
+		return sent;
 	}
 	bool sendOutput() {
-		std::array<std::uint8_t, 5> output{};
-		{ std::lock_guard lock(outputMutex_); output = {red_, green_, blue_, smallMotor_, largeMotor_}; }
-		const auto report = ds4::makeOutputReport(output[0], output[1], output[2], output[3], output[4]);
+		std::array<std::uint8_t, 6> output{};
+		{ std::lock_guard lock(outputMutex_); output = {red_, green_, blue_, smallMotor_, largeMotor_, speakerVolumeRegister_}; }
+		const auto report = ds4::makeOutputReport(output[0], output[1], output[2], output[3], output[4], output[5]);
 		std::lock_guard lock(ioMutex_);
 		if (!handle_ || !usbProtocolReady_) return false;
 		const int result = hid_write(handle_, report.data(), report.size());
@@ -158,6 +169,12 @@ private:
 					if (!usbProtocolReady_.exchange(true)) {
 						{ std::lock_guard outputLock(outputMutex_); red_ = green_ = blue_ = smallMotor_ = largeMotor_ = 0; }
 						sendOutput(); // Safe initial state after attach/reconnect.
+						if (speakerRoutingEnabled_) {
+							const unsigned char feature[]{0xE0, 0x00, 0x03};
+							std::lock_guard ioLock(ioMutex_);
+							if (handle_ && hid_send_feature_report(handle_, feature, sizeof(feature)) == static_cast<int>(sizeof(feature)))
+								std::cout << "Restored DS4 speaker route and physical volume after USB reconnect.\n";
+						}
 						std::cout << "USB report 0x01 / 64 bytes confirmed; report 0x05 output is enabled.\n";
 					}
 					std::lock_guard lock(stateMutex_);
@@ -173,6 +190,7 @@ private:
 	std::atomic<bool> stopping_{false};
 	std::atomic<bool> connected_{false};
 	std::atomic<bool> usbProtocolReady_{false};
+	std::atomic<bool> speakerRoutingEnabled_{false};
 	bool initialized_ = false;
 	mutable std::mutex stateMutex_;
 	std::mutex ioMutex_;
@@ -180,6 +198,7 @@ private:
 	ds4::InputState state_{};
 	std::uint8_t red_ = 0, green_ = 0, blue_ = 0;
 	std::uint8_t smallMotor_ = 0, largeMotor_ = 0;
+	std::uint8_t speakerVolumeRegister_ = 0x4F;
 };
 
 struct Playback {
@@ -237,7 +256,12 @@ public:
 		std::cout << "Selected for DS4 speaker playback: " << playbackInfos_[index].name << '\n';
 		return true;
 	}
-	bool playVoiceOnController(const std::filesystem::path& path) {
+	void setDigitalGainPercent(int percent) {
+		digitalGainPercent_ = std::clamp(percent, 0, 300);
+		std::cout << "Miniaudio digital gain set to " << digitalGainPercent_ << "% (controller voice only).\n";
+	}
+	int digitalGainPercent() const { return digitalGainPercent_; }
+	bool playVoiceOnController(const std::filesystem::path& path, bool normalize) {
 		if (controllerDevice_ == nullptr) { std::cout << "Select the DS4 audio playback endpoint first (menu 6).\n"; return false; }
 		stopControllerVoice();
 		controllerVoicePlaybackStorage_.pcm.clear();
@@ -256,25 +280,39 @@ public:
 		}
 		const std::size_t sourceFrames = static_cast<std::size_t>(frames);
 		auto& playback = controllerVoicePlaybackStorage_;
-		playback.pcm.resize(sourceFrames * 2);
+		std::vector<float> mono(sourceFrames);
+		float peak = 0.0f;
 		for (std::size_t i = 0; i < sourceFrames; ++i) {
-			const float left = decoded[i * channels] / 32768.0f;
-			const float right = channels > 1 ? decoded[i * channels + 1] / 32768.0f : left;
-			playback.pcm[2 * i] = left; playback.pcm[2 * i + 1] = right;
+			mono[i] = ds4::audio::downmixFrameToMono(decoded + i * static_cast<std::size_t>(channels), static_cast<std::size_t>(channels));
+			peak = std::max(peak, std::abs(mono[i]));
 		}
 		std::free(decoded);
+		if (normalize && peak > 0.0f) {
+			const float scale = 0.85f / peak;
+			for (auto& sample : mono) sample *= scale;
+		}
 		const unsigned targetRate = 32000;
 		if (sampleRate != static_cast<int>(targetRate)) {
-			std::vector<float> resampled(static_cast<std::size_t>(std::ceil(sourceFrames * targetRate / static_cast<double>(sampleRate))) * 2);
-			for (std::size_t i = 0; i < resampled.size() / 2; ++i) {
+			std::vector<float> resampled(static_cast<std::size_t>(std::ceil(sourceFrames * targetRate / static_cast<double>(sampleRate))));
+			for (std::size_t i = 0; i < resampled.size(); ++i) {
 				const double pos = i * static_cast<double>(sampleRate) / targetRate;
 				const std::size_t a = std::min(static_cast<std::size_t>(pos), sourceFrames - 1);
 				const std::size_t b = std::min(a + 1, sourceFrames - 1);
 				const float t = static_cast<float>(pos - a);
-				for (int c = 0; c < 2; ++c) resampled[2 * i + c] = playback.pcm[2 * a + c] * (1 - t) + playback.pcm[2 * b + c] * t;
+				resampled[i] = mono[a] * (1 - t) + mono[b] * t;
 			}
-			playback.pcm = std::move(resampled);
+			mono = std::move(resampled);
 		}
+		const float gain = static_cast<float>(digitalGainPercent_) / 100.0f;
+		playback.pcm.resize(mono.size() * 2);
+		for (std::size_t i = 0; i < mono.size(); ++i) {
+			const float sample = ds4::audio::applyGainWithSoftLimit(mono[i], gain);
+			playback.pcm[2 * i] = sample;
+			playback.pcm[2 * i + 1] = sample;
+		}
+		std::cout << "Playing " << (normalize ? "normalized" : "original-level")
+			<< " Hirity voice; mono duplicated to L/R; digital gain=" << digitalGainPercent_
+			<< "%; peak limiter ceiling=0.95.\n";
 		controllerVoicePlayback_ = &playback;
 		return startDevice(playback, controllerDevice_, targetRate, controllerVoice_);
 	}
@@ -324,6 +362,7 @@ private:
 	Playback controllerVoicePlaybackStorage_{};
 	Playback mainTonePlayback_{};
 	Playback* controllerVoicePlayback_ = nullptr;
+	int digitalGainPercent_ = 100;
 };
 
 void printInput(const ds4::InputState& state) {
@@ -348,7 +387,7 @@ void monitorInput(Controller& controller, AudioProbe& audio) {
 
 bool runAudioStress(Controller& controller, AudioProbe& audio, const std::filesystem::path& voicePath) {
 	if (!controller.connected()) { std::cout << "Connect the controller first.\n"; return false; }
-	if (!audio.playVoiceOnController(voicePath)) return false;
+	if (!audio.playVoiceOnController(voicePath, true)) return false;
 	// Retain the playback state pointer for completion queries; AudioProbe owns device timing.
 	if (!audio.startMainTone()) { audio.stopControllerVoice(); return false; }
 	const auto started = std::chrono::steady_clock::now();
@@ -413,7 +452,7 @@ int main(int argc, char** argv) {
 	bool running = true;
 	while (running) {
 		audio.serviceDisconnect(controller.connected());
-		std::cout << "\nMenu: 1 input monitor | 2 RGB | 3 stop light | 4 small motor | 5 large motor | 6 enumerate/select audio | 7 enable DS4 speaker | 8 Hirity on DS4 | 9 simultaneous/stress RGB+rumble | 0 quit\n> ";
+		std::cout << "\nMenu: 1 input monitor | 2 RGB | 3 stop light | 4 small motor | 5 large motor | 6 enumerate/select audio | 7 enable DS4 speaker | 8 original Hirity voice | 9 normalized Hirity voice | 10 simultaneous/stress RGB+rumble | 11 physical speaker volume 0-100% | 12 digital gain 0-300% | 0 quit\n> ";
 		std::string choice;
 		if (!std::getline(std::cin, choice)) break;
 		if (choice == "1") monitorInput(controller, audio);
@@ -433,8 +472,9 @@ int main(int argc, char** argv) {
 			try { const auto index = std::stoul(value); if (!audio.selectControllerDevice(static_cast<unsigned>(index))) std::cout << "Invalid device index.\n"; } catch (...) {}
 		}
 		else if (choice == "7") std::cout << (controller.enableSpeakerRouting() ? "Sent feature report E0 00 03.\n" : "Could not send E0 00 03; check USB connection and retry.\n");
-		else if (choice == "8") {
-			if (controller.connected() && audio.playVoiceOnController(voice)) {
+		else if (choice == "8" || choice == "9") {
+			const bool normalize = choice == "9";
+			if (controller.connected() && audio.playVoiceOnController(voice, normalize)) {
 				std::cout << "Playing actual Hirity voice on selected DS4 audio output. Press any key to stop.\n";
 				while (!audio.voiceEnded() && controller.connected() && !_kbhit()) {
 					audio.serviceDisconnect(controller.connected());
@@ -445,7 +485,17 @@ int main(int argc, char** argv) {
 				std::cout << "Controller voice playback stopped.\n";
 			} else std::cout << "Voice playback did not start. Enable E0 and select the DS4 audio endpoint.\n";
 		}
-		else if (choice == "9") runAudioStress(controller, audio, voice);
+		else if (choice == "10") runAudioStress(controller, audio, voice);
+		else if (choice == "11" || choice == "12") {
+			std::cout << (choice == "11" ? "Physical speaker volume 0-100%: " : "Miniaudio digital gain 0-300%: ");
+			std::string value; std::getline(std::cin, value);
+			try {
+				const int percent = std::stoi(value);
+				if (choice == "11") {
+					if (!controller.setSpeakerVolumePercent(percent)) std::cout << "Volume stored locally but HID output could not be sent; it will be applied when USB reconnects.\n";
+				} else audio.setDigitalGainPercent(percent);
+			} catch (...) { std::cout << "Enter a whole-number percentage.\n"; }
+		}
 		else if (choice == "0") running = false;
 		else std::cout << "Unknown option.\n";
 	}

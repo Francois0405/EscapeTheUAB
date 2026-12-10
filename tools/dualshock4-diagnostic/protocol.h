@@ -21,9 +21,11 @@ struct InputState {
 };
 
 bool parseInputReport(const std::uint8_t* bytes, std::size_t size, InputState& out);
+std::uint8_t speakerVolumePercentToRegister(int percent);
+int speakerVolumeRegisterToPercent(std::uint8_t value);
 std::array<std::uint8_t, UsbOutputReportSize> makeOutputReport(
 	std::uint8_t red, std::uint8_t green, std::uint8_t blue,
-	std::uint8_t smallMotor, std::uint8_t largeMotor);
+	std::uint8_t smallMotor, std::uint8_t largeMotor, std::uint8_t speakerVolumeRegister);
 bool runSelfTests();
 
 } // namespace ds4
