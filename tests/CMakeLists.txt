@@ -196,11 +196,16 @@ add_test(NAME RunResultScreenTests COMMAND RunResultScreenTests)
 add_executable(SceneDoorsTests
 	SceneDoorsTests.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzleObj.cpp
 )
 target_include_directories(SceneDoorsTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_definitions(SceneDoorsTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
 target_compile_features(SceneDoorsTests PRIVATE cxx_std_20)
-target_link_libraries(SceneDoorsTests PRIVATE EntornVGI_physics)
+target_link_libraries(SceneDoorsTests PRIVATE EntornVGI_physics EntornVGI_network_game)
 add_test(NAME SceneDoorsTests COMMAND SceneDoorsTests)
 
 add_executable(TeleportTests
