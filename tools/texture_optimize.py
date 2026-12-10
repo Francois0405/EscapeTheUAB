@@ -6,8 +6,12 @@ mismas rutas relativas a assets/ y un manifiesto JSON determinista. Solo se escr
 que la politica decide reducir; el resto se queda en el original (la carpeta es una superposicion).
 
   python -I tools/texture_optimize.py --dry-run
-  python -I tools/texture_optimize.py [--assets assets] [--out build/textures-optimized]
+  python -I tools/texture_optimize.py [--assets assets] [--out build/textures-optimized] [--profile conservative|ps1|off]
                                       [--policy tools/texture_policy.json] [--copy-unchanged]
+                                      [--manifest <fichero>] [--runtime-dir <bin/assets>] [--soft]
+
+CLI estable para el empaquetado Android:
+  python tools/texture_optimize.py --assets <dir> --out <dir> --profile <nombre> --manifest <fichero>
 
 Ver docs/texture-optimization/POLICY.md. No hay validacion visual: la compara una persona.
 """
@@ -20,6 +24,7 @@ import hashlib
 import importlib.util
 import json
 import re
+import shutil
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -27,7 +32,9 @@ import numpy as np
 import PIL
 from PIL import Image
 
-GENERATOR_VERSION = "1"
+GENERATOR_VERSION = "2"
+TOOL_VERSION = "2.0.0"
+DEFAULT_PROFILE = "conservative"
 QUEST_CAP = 2048  # kMaxTextureSize en QuestSceneRenderer.cpp (decodifica y reduce con filtro de caja)
 
 
@@ -72,7 +79,7 @@ def decide(path: str, e: dict, policy: dict) -> dict:
         if m:
             out["reason"] = f"nombre '{m.group(0)}': {rule['reason']}"
             return out
-    if e["runtime_loaded"] != "si":
+    if e["runtime_loaded"] not in policy.get("accept_runtime_loaded", ["si"]):
         out.update(decision="skipped", reason=f"carga no confirmada en runtime ({e['runtime_loaded']})")
         return out
     if e["mode"] not in policy["allowed_modes"]:
@@ -115,6 +122,26 @@ def decide(path: str, e: dict, policy: dict) -> dict:
     out.update(decision="reduce", target=target,
                reason=f"peor caso {m:g} m por unidad UV a {density} px/m pide ~{required} px; objetivo {target}{note}")
     return out
+
+
+def effective_policy(policy: dict, profile: str) -> dict:
+    """Politica base (= perfil conservative) con las claves del perfil encima. Perfil desconocido: ValueError."""
+    profiles = policy.get("profiles", {})
+    if profile not in profiles:
+        raise ValueError(f"perfil desconocido '{profile}' (disponibles: {', '.join(sorted(profiles))})")
+    eff = {k: v for k, v in policy.items() if k != "profiles"}
+    for k, v in profiles[profile].items():
+        if not k.startswith("_"):
+            eff[k] = v
+    eff["profile"] = profile
+    return eff
+
+
+def inputs_digest(items) -> str:
+    h = hashlib.sha256()
+    for it in items:
+        h.update(f"{it['path']}\0{it['original_sha256']}\n".encode())
+    return h.hexdigest()
 
 
 # ------------------------------------------------------------------ remuestreo
@@ -196,10 +223,12 @@ def quest_dims(w, h):
     return w, h
 
 
-def run(assets: Path, out: Path, policy_path: Path, dry: bool, copy_unchanged: bool):
+def run(assets: Path, out: Path, policy_path: Path, dry: bool, copy_unchanged: bool, profile: str = DEFAULT_PROFILE):
+    if not assets.is_dir():
+        raise FileNotFoundError(f"no existe la carpeta de assets: {assets}")
     audit = _load_audit()
     policy_bytes = policy_path.read_bytes()
-    policy = json.loads(policy_bytes)
+    policy = effective_policy(json.loads(policy_bytes), profile)
     policy_hash = hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest()
     entries, _missing = audit.build_inventory(assets)
 
@@ -215,7 +244,10 @@ def run(assets: Path, out: Path, policy_path: Path, dry: bool, copy_unchanged: b
     stats = {"processed": 0, "skipped_unchanged": 0}
     for path in sorted(entries, key=str.casefold):
         e = entries[path]
-        d = decide(path, e, policy)
+        if policy.get("enabled", True):
+            d = decide(path, e, policy)
+        else:
+            d = {"decision": "keep", "reason": "perfil off: no se reduce nada", "target": None, "required_px": None, "risk": None}
         item = {
             "path": path, "decision": d["decision"], "reason": d["reason"],
             "original_sha256": e["sha256"], "original_bytes": e["bytes"],
@@ -298,8 +330,12 @@ def run(assets: Path, out: Path, policy_path: Path, dry: bool, copy_unchanged: b
         counts[it["decision"]] = counts.get(it["decision"], 0) + 1
     manifest = {
         "generator_version": GENERATOR_VERSION,
+        "tool_version": TOOL_VERSION,
+        "profile": profile,
+        "inputs_sha256": inputs_digest(items),
+        "input_count": len(items),
         "policy_file": policy_path.as_posix() if not policy_path.is_absolute() else policy_path.name,
-        "policy_sha256": hashlib.sha256(json.dumps(policy, sort_keys=True).encode()).hexdigest(),
+        "policy_sha256": policy_hash,
         "pillow": PIL.__version__, "numpy": np.__version__,
         "encoder": {"jpeg": "quality=95,subsampling=4:4:4,optimize", "png": "compress_level=9,optimize=false",
                     "resample": "LANCZOS en coma flotante; albedo en luz lineal con alfa premultiplicado; normales renormalizadas"},
@@ -327,21 +363,66 @@ def report(manifest, stats, dry):
     return "\n".join(lines)
 
 
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def sync_runtime(assets: Path, out: Path, runtime: Path, manifest: dict) -> dict:
+    """Deja la copia de ejecucion (bin/assets) con las texturas del manifiesto: la reducida donde corresponde y el
+    original donde la copia difiera (p. ej. tras cambiar de perfil). Nunca escribe en assets/. Idempotente."""
+    assets, runtime = assets.resolve(), runtime.resolve()
+    if runtime == assets or assets in runtime.parents:
+        raise ValueError("el destino no puede ser el arbol fuente assets/")
+    n = {"applied": 0, "restored": 0, "unchanged": 0, "missing": 0}
+    for it in manifest["entries"]:
+        if "#" in it["path"]:
+            continue
+        dest = runtime / it["path"]
+        if not dest.is_file():
+            n["missing"] += 1   # lo crea el paso de copia normal; la proxima ejecucion lo ajusta
+            continue
+        if it["decision"] == "reduce" and it["output_sha256"]:
+            want_src, want_sha, want_bytes, kind = out / it["path"], it["output_sha256"], it["output_bytes"], "applied"
+        else:
+            want_src, want_sha, want_bytes, kind = assets / it["path"], it["original_sha256"], it["original_bytes"], "restored"
+        if dest.stat().st_size == want_bytes and _sha(dest) == want_sha:
+            n["unchanged"] += 1
+            continue
+        shutil.copyfile(want_src, dest)
+        n[kind] += 1
+    return n
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--assets", default="assets")
     ap.add_argument("--out", default="build/textures-optimized")
-    ap.add_argument("--policy", default="tools/texture_policy.json")
+    ap.add_argument("--policy", default=str(Path(__file__).resolve().with_name("texture_policy.json")))
+    ap.add_argument("--profile", default=DEFAULT_PROFILE, help="conservative (por defecto), ps1 u off")
     ap.add_argument("--dry-run", action="store_true", help="calcula decisiones y estimaciones sin escribir nada")
     ap.add_argument("--copy-unchanged", action="store_true",
                     help="copia tambien las texturas sin cambios (carpeta autosuficiente en lugar de superposicion)")
-    ap.add_argument("--manifest-copy", help="escribe ademas una copia del manifiesto en esta ruta")
+    ap.add_argument("--manifest", "--manifest-copy", dest="manifest",
+                    help="escribe ademas una copia del manifiesto en esta ruta")
+    ap.add_argument("--runtime-dir", help="ademas, sincroniza esta copia de ejecucion (bin/assets) con el resultado")
+    ap.add_argument("--soft", action="store_true",
+                    help="paso de compilacion: ante cualquier error avisa y sale con 0 dejando los originales")
     args = ap.parse_args(argv)
-    manifest, text, stats = run(Path(args.assets).resolve(), Path(args.out), Path(args.policy), args.dry_run, args.copy_unchanged)
-    if args.manifest_copy:
-        Path(args.manifest_copy).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.manifest_copy).write_text(text, encoding="utf-8", newline="\n")
-    print(report(manifest, stats, args.dry_run))
+    try:
+        manifest, text, stats = run(Path(args.assets).resolve(), Path(args.out), Path(args.policy), args.dry_run,
+                                    args.copy_unchanged, args.profile)
+        if args.manifest:
+            Path(args.manifest).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.manifest).write_text(text, encoding="utf-8", newline="\n")
+        print(f"texture_optimize: perfil {args.profile}")
+        print(report(manifest, stats, args.dry_run))
+        if args.runtime_dir and not args.dry_run:
+            res = sync_runtime(Path(args.assets), Path(args.out), Path(args.runtime_dir), manifest)
+            print(f"texture_optimize: runtime {args.runtime_dir}: {res}")
+    except Exception as exc:  # noqa: BLE001 - el paso de compilacion nunca debe romper la compilacion
+        if not args.soft:
+            raise
+        print(f"texture_optimize: AVISO: {type(exc).__name__}: {exc}; se usan las texturas originales", file=sys.stderr)
     return 0
 
 

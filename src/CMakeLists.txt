@@ -450,3 +450,16 @@ add_custom_target(EntornVGI_runtime_resources ALL
 	DEPENDS ${ENTORNVGI_RUNTIME_RESOURCE_OUTPUTS}
 )
 add_dependencies(EntornVGI EntornVGI_runtime_resources)
+
+# Texture optimization of the runtime copy (never touches assets/). Falls back to the
+# original textures, with a warning, when Python/Pillow are missing.
+include("${REPO_ROOT}/cmake/TextureOptimization.cmake")
+entornvgi_setup_texture_optimization(
+	ASSETS_DIR "${ENTORNVGI_SOURCE_ASSETS_DIR}"
+	RUNTIME_DIR "${CMAKE_BINARY_DIR}/bin/assets"
+	AFTER_TARGET EntornVGI_runtime_resources
+	REPO_ROOT "${REPO_ROOT}"
+)
+if(TARGET optimize_textures)
+	add_dependencies(EntornVGI optimize_textures)
+endif()

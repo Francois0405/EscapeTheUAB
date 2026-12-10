@@ -22,10 +22,4 @@ Por rol (solo cargadas en runtime):
 
 Duplicados exactos: 25 grupos, 120 ficheros; VRAM duplicada subida dos veces por cache por ruta (solo grupos donde todos se cargan): 1.0 MB.
 Casi duplicados (dHash 8x8 <= 3 bits, mismo aspecto; candidatos, no confirmados): 8 grupos.
-Referencias a ficheros inexistentes: 4.
-
-Referencias rotas:
-- models/Marc/cajaFuerteAbierta.mtl: C:/Safe_Alpha.png
-- models/Marc/cajaFuerteAbierta.mtl: C:/Safe_BaseColor.png
-- models/Marc/cajaFuerteAbierta.mtl: C:/Safe_Normal.png
-- models/Marc/cajaFuerteAbierta.mtl: C:/Safe_Roughness.png
+Referencias a ficheros inexistentes: 0.

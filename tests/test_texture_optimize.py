@@ -195,6 +195,144 @@ class TextureOptimizeTests(unittest.TestCase):
         self.assertEqual(overlay_main(["apply", "--runtime", str(self.assets), "--overlay", str(out),
                                        "--assets", str(self.assets)]), 2)
 
+    # ------------------------------------------------------------ perfiles y paso de compilacion
+    def generate_profile(self, name, profile):
+        out = self.base / name
+        manifest, text, _ = run(self.assets, out, POLICY, False, False, profile)
+        return out, manifest, text
+
+    def test_default_profile_is_conservative(self):
+        _, default, _ = self.generate("out_default")
+        _, explicit, _ = self.generate_profile("out_explicit", "conservative")
+        self.assertEqual(default["profile"], "conservative")
+        self.assertEqual(default["policy_sha256"], explicit["policy_sha256"])
+
+    def test_profiles_differ_and_off_reduces_nothing(self):
+        rel = "textures/materials/rock_diff.jpg"
+        sizes = {}
+        for profile in ("conservative", "ps1", "off"):
+            out, manifest, _ = self.generate_profile(f"out_{profile}", profile)
+            by_path = {e["path"]: e for e in manifest["entries"]}
+            sizes[profile] = by_path[rel]["new_size"]
+            self.assertEqual(manifest["profile"], profile)
+        self.assertEqual(sizes["conservative"], [512, 512])
+        self.assertEqual(sizes["ps1"], [256, 256])
+        self.assertIsNone(sizes["off"])
+        files = [p for p in (self.base / "out_off").rglob("*") if p.is_file() and p.suffix in (".jpg", ".png")]
+        self.assertEqual(files, [])
+
+    def test_protected_textures_stay_protected_in_every_profile(self):
+        protected = ("models/imatges/photo.png", "models/hirity/image_01.png", "ui/hand.png",
+                     "textures/materials/sign_text_diff.png")
+        for profile in ("conservative", "ps1", "off"):
+            out, manifest, _ = self.generate_profile(f"out_p_{profile}", profile)
+            by_path = {e["path"]: e for e in manifest["entries"]}
+            for rel in protected:
+                self.assertIsNone(by_path[rel]["new_size"], (profile, rel))
+                self.assertFalse((out / rel).exists(), (profile, rel))
+
+    def test_unknown_profile_is_rejected(self):
+        with self.assertRaises(ValueError):
+            run(self.assets, self.base / "out_bad", POLICY, False, False, "nope")
+
+    def test_every_profile_is_deterministic(self):
+        for profile in ("conservative", "ps1"):
+            a, _, ta = self.generate_profile(f"da_{profile}", profile)
+            b, _, tb = self.generate_profile(f"db_{profile}", profile)
+            self.assertEqual(ta, tb)
+            for p in sorted(a.rglob("*")):
+                if p.is_file():
+                    self.assertEqual(p.read_bytes(), (b / p.relative_to(a)).read_bytes(), (profile, p.name))
+
+    def test_manifest_records_inputs_profile_and_tool_version(self):
+        out, manifest, text = self.generate_profile("out_meta", "ps1")
+        self.assertEqual(manifest["profile"], "ps1")
+        self.assertRegex(manifest["tool_version"], r"^\d+\.\d+\.\d+$")
+        self.assertEqual(len(manifest["inputs_sha256"]), 64)
+        self.assertEqual(manifest["input_count"], len(manifest["entries"]))
+        for e in manifest["entries"]:
+            self.assertEqual(len(e["original_sha256"]), 64)
+        self.assertNotIn(str(ROOT), text)  # sin rutas absolutas personales
+        # cambiar un original cambia el resumen de entradas
+        extra = self.assets / "textures/materials/rock_diff.jpg"
+        noise_rgb((1024, 1024), 99).save(extra, quality=92)
+        _, changed, _ = self.generate_profile("out_meta2", "ps1")
+        self.assertNotEqual(manifest["inputs_sha256"], changed["inputs_sha256"])
+
+    def test_sync_runtime_applies_restores_and_never_touches_sources(self):
+        from tools.texture_optimize import sync_runtime
+        runtime = self.base / "runtime_assets"
+        shutil.copytree(self.assets, runtime)
+        rel = "textures/materials/rock_diff.jpg"
+        original = (self.assets / rel).read_bytes()
+        out, manifest, _ = self.generate_profile("out_sync", "conservative")
+        res = sync_runtime(self.assets, out, runtime, manifest)
+        self.assertGreater(res["applied"], 0)
+        self.assertEqual(load_image(runtime / rel).size, (512, 512))
+        self.assertEqual(sync_runtime(self.assets, out, runtime, manifest)["applied"], 0)  # idempotente
+        out, manifest, _ = self.generate_profile("out_sync", "ps1")
+        sync_runtime(self.assets, out, runtime, manifest)
+        self.assertEqual(load_image(runtime / rel).size, (256, 256))
+        out, manifest, _ = self.generate_profile("out_sync", "off")
+        res = sync_runtime(self.assets, out, runtime, manifest)
+        self.assertGreater(res["restored"], 0)
+        self.assertEqual((runtime / rel).read_bytes(), original)
+        self.assertEqual((self.assets / rel).read_bytes(), original)
+        with self.assertRaises(ValueError):
+            sync_runtime(self.assets, out, self.assets, manifest)
+
+    def test_cli_for_android_packager_and_soft_fallback(self):
+        from tools.texture_optimize import main as cli
+        out, mf = self.base / "cli_out", self.base / "cli_manifest.json"
+        self.assertEqual(cli(["--assets", str(self.assets), "--out", str(out), "--profile", "ps1",
+                              "--manifest", str(mf)]), 0)
+        data = json.loads(mf.read_text(encoding="utf-8"))
+        self.assertEqual(data["profile"], "ps1")
+        self.assertEqual(mf.read_bytes(), (out / "manifest.json").read_bytes())
+        self.assertTrue((out / "textures/materials/rock_diff.jpg").is_file())
+        missing = self.base / "no_such_assets"
+        self.assertEqual(cli(["--assets", str(missing), "--out", str(self.base / "x"), "--soft"]), 0)
+        with self.assertRaises(Exception):
+            cli(["--assets", str(missing), "--out", str(self.base / "y")])
+
+    def test_cmake_step_is_optional_and_never_fails_the_build(self):
+        cmake = (ROOT / "cmake" / "TextureOptimization.cmake").read_text(encoding="utf-8")
+        self.assertIn("option(ENTORNVGI_OPTIMIZE_TEXTURES", cmake)
+        self.assertIn('ENTORNVGI_TEXTURE_PROFILE "conservative"', cmake)
+        self.assertIn("--soft", cmake)
+        self.assertNotIn("FATAL_ERROR", cmake)
+        self.assertEqual(cmake.count("message(WARNING"), 4)
+        src = (ROOT / "src" / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertIn("entornvgi_setup_texture_optimization", src)
+        self.assertIn("--out", cmake)
+        self.assertNotIn("--out \"${TX_ASSETS_DIR}", cmake)  # nunca escribe sobre assets/
+
+
+class RepoAssetsTests(unittest.TestCase):
+    def test_mtl_have_no_absolute_paths_and_no_missing_maps(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("texture_audit", ROOT / "tools" / "texture_audit.py")
+        audit = importlib.util.module_from_spec(spec)
+        import sys
+        sys.modules["texture_audit"] = audit
+        spec.loader.exec_module(audit)
+        problems = []
+        for mtl in sorted((ROOT / "assets").rglob("*.mtl")):
+            for _mat, maps in audit.parse_mtl(mtl).items():
+                for directive, name in maps:
+                    if (len(name) > 1 and name[1] == ":") or name.startswith(("/", "\\")) or "\\" in name:
+                        problems.append(f"{mtl.name}: ruta absoluta o con barra invertida: {name}")
+                    elif not (mtl.parent / name).is_file():
+                        problems.append(f"{mtl.name}: {directive} apunta a un fichero inexistente: {name}")
+        self.assertEqual(problems, [])
+
+    def test_safe_box_mtl_points_to_existing_textures(self):
+        text = (ROOT / "assets/models/Marc/cajaFuerteAbierta.mtl").read_text(encoding="utf-8")
+        self.assertNotIn("C:/", text)
+        for name in ("BaseColor", "Roughness", "Metallic", "Alpha", "Normal"):
+            self.assertTrue((ROOT / f"assets/models/Marc/textures/Safe_{name}.png").is_file(), name)
+            self.assertIn(f"textures/Safe_{name}.png", text)
+
 
 if __name__ == "__main__":
     unittest.main()
