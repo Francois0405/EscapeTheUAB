@@ -8,6 +8,7 @@ import hashlib
 import json
 import shutil
 import shlex
+import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -143,37 +144,79 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
 
 
 _OVERLAY_EXTS = {".png", ".jpg", ".jpeg"}
+MANIFEST_NAME = "packaging-manifest.json"
 
 
-def package(root: Path, scene: Path, output: Path, texture_overlay: Path | None = None) -> dict:
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _load_astc_manifest(astc_dir: Path | None) -> dict[str, dict]:
+    if astc_dir is None:
+        return {}
+    manifest = astc_dir / "astc-manifest.json"
+    if not manifest.is_file():
+        return {}
+    return {e["path"]: e for e in json.loads(manifest.read_text(encoding="utf-8")).get("entries", [])}
+
+
+def package(root: Path, scene: Path, output: Path, texture_overlay: Path | None = None,
+            astc_dir: Path | None = None, manifest_out: Path | None = None, warn=None) -> dict:
     """Empaqueta el bundle. `texture_overlay` (opcional, solo imagenes) sustituye los bytes de las texturas
-    que existan con la misma ruta relativa (salida de tools/texture_optimize.py). Sin overlay el
-    resultado es identico al historico."""
+    que existan con la misma ruta relativa (salida de tools/texture_optimize.py). `astc_dir` (opcional) aporta
+    sidecars `<imagen>.ktx2` generados por tools/quest_astc.py; solo se incluyen si el hash de su fuente coincide
+    con la textura empaquetada (un sidecar obsoleto se descarta con aviso). Sin ambos, el resultado es el historico.
+    `manifest_out` recibe el manifiesto de empaquetado (kind por fichero) que usa tools/quest.py verify_apk."""
+    warn = warn or (lambda message: print(f"warning: {message}", file=sys.stderr))
     root = root.resolve(strict=True)
     overlay_root = texture_overlay.resolve(strict=True) if texture_overlay is not None else None
+    astc_root = astc_dir.resolve() if astc_dir is not None and astc_dir.is_dir() else None
+    astc_entries = _load_astc_manifest(astc_root)
     scene_path, assets = collect_assets(root, scene)
     entries = []
-    bundle_hash = hashlib.sha256()
     quest_root = output / "quest"
     files_root = quest_root / "assets"
     if files_root.exists():
         shutil.rmtree(files_root)
     files_root.mkdir(parents=True, exist_ok=True)
-    for source in assets:
-        relative = source.relative_to(root).as_posix()
-        if overlay_root is not None and source.suffix.lower() in _OVERLAY_EXTS:
-            replacement = overlay_root.joinpath(*PurePosixPath(relative).parts)
-            if replacement.is_file():
-                source = replacement  # el indice y el hash del bundle usan los bytes sustituidos
-        digest = hashlib.sha256(source.read_bytes()).hexdigest()
-        size = source.stat().st_size
-        entries.append({"path": relative, "size": size, "sha256": digest})
-        bundle_hash.update(relative.encode("utf-8"))
-        bundle_hash.update(b"\0")
-        bundle_hash.update(digest.encode("ascii"))
+
+    def add(relative: str, source: Path, kind: str, source_sha: str | None = None) -> str:
+        digest = _sha256(source)
+        entry = {"path": relative, "size": source.stat().st_size, "sha256": digest, "kind": kind}
+        if source_sha is not None:
+            entry["sourceSha256"] = source_sha
+        entries.append(entry)
         destination = files_root.joinpath(*PurePosixPath(relative).parts)
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, destination)
+        return digest
+
+    sidecars: list[tuple[str, Path, str]] = []
+    for source in assets:
+        relative = source.relative_to(root).as_posix()
+        kind, source_sha = "original", None
+        if overlay_root is not None and source.suffix.lower() in _OVERLAY_EXTS:
+            replacement = overlay_root.joinpath(*PurePosixPath(relative).parts)
+            if replacement.is_file():
+                source_sha = _sha256(source)  # hash del original, para detectar un optimizado obsoleto
+                source, kind = replacement, "optimized"  # el indice y el hash del bundle usan los bytes sustituidos
+        digest = add(relative, source, kind, source_sha)
+        if astc_root is not None and source.suffix.lower() in _OVERLAY_EXTS:
+            sidecar = astc_root.joinpath(*PurePosixPath(relative + ".ktx2").parts)
+            record = astc_entries.get(relative)
+            if sidecar.is_file():
+                if record and record.get("sourceSha256") == digest and record.get("sha256") == _sha256(sidecar):
+                    sidecars.append((relative + ".ktx2", sidecar, digest))
+                else:
+                    warn(f"ASTC sidecar ignored (stale or not in astc-manifest.json): {relative}.ktx2")
+    for relative, sidecar, companion_sha in sidecars:
+        add(relative, sidecar, "astc-sidecar", companion_sha)
+    entries.sort(key=lambda entry: entry["path"].casefold())
+    bundle_hash = hashlib.sha256()
+    for entry in entries:
+        bundle_hash.update(entry["path"].encode("utf-8"))
+        bundle_hash.update(b"\0")
+        bundle_hash.update(entry["sha256"].encode("ascii"))
     index = {
         "schema": 1,
         "scene": scene_path,
@@ -183,7 +226,32 @@ def package(root: Path, scene: Path, output: Path, texture_overlay: Path | None 
     index_path = output / "quest" / "asset-index.json"
     index_path.parent.mkdir(parents=True, exist_ok=True)
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if manifest_out is not None:
+        manifest_out.parent.mkdir(parents=True, exist_ok=True)
+        mode = "originals" if all(e["kind"] == "original" for e in entries) else "derived"
+        manifest_out.write_text(json.dumps({"schema": 1, "mode": mode, "scene": scene_path,
+                                            "bundleSha256": index["bundleSha256"], "assets": entries},
+                                           ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"count": len(entries), "bytes": sum(entry["size"] for entry in entries), "bundleSha256": index["bundleSha256"], "scene": scene_path}
+
+
+def build_optimized_overlay(root: Path, work_dir: Path, optimizer: Path | None = None, runner=None, warn=None) -> Path | None:
+    """Ejecuta tools/texture_optimize.py (otra rama/worker) si existe y devuelve la carpeta superpuesta,
+    o None (con aviso) para empaquetar los originales."""
+    warn = warn or (lambda message: print(f"warning: {message}", file=sys.stderr))
+    runner = runner or subprocess.run
+    optimizer = optimizer or Path(__file__).resolve().parent / "texture_optimize.py"
+    if not optimizer.is_file():
+        warn(f"{optimizer.name} not found: packaging ORIGINAL textures (no optimized overlay)")
+        return None
+    out = work_dir / "textures-optimized"
+    result = runner([sys.executable, "-I", str(optimizer), "--assets", str(root), "--out", str(out)],
+                    capture_output=True, text=True)
+    if result.returncode != 0 or not out.is_dir():
+        detail = ((result.stderr or result.stdout or "").strip().splitlines() or ["no output"])[-1]
+        warn(f"texture optimizer failed ({detail}): packaging ORIGINAL textures")
+        return None
+    return out
 
 
 def main() -> int:
@@ -191,11 +259,30 @@ def main() -> int:
     parser.add_argument("--asset-root", type=Path, default=Path("assets"))
     parser.add_argument("--scene", type=Path, default=Path("assets/scenes/aula_informatica_calibrada.json"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--originals-only", action="store_true",
+                        help="empaqueta solo los originales (sin texturas optimizadas ni sidecars ASTC)")
     parser.add_argument("--texture-overlay", type=Path, default=None,
-                        help="carpeta opcional con texturas optimizadas (tools/texture_optimize.py); por defecto no se usa")
+                        help="carpeta con texturas optimizadas; por defecto se genera con tools/texture_optimize.py")
+    parser.add_argument("--astc-sidecars", type=Path, default=None,
+                        help="carpeta de tools/quest_astc.py (por defecto <repo>/build/textures-astc si existe)")
+    parser.add_argument("--no-astc-sidecars", action="store_true", help="no incluir sidecars .ktx2")
+    parser.add_argument("--work-dir", type=Path, default=None,
+                        help="carpeta de trabajo fuera de los assets del APK (por defecto <output>/../questPackaging)")
+    parser.add_argument("--manifest-out", type=Path, default=None,
+                        help="manifiesto de empaquetado para verify_apk (por defecto <work-dir>/packaging-manifest.json)")
     args = parser.parse_args()
     try:
-        result = package(args.asset_root, args.scene, args.output, args.texture_overlay)
+        work_dir = args.work_dir or args.output.parent / "questPackaging"
+        manifest_out = args.manifest_out or work_dir / MANIFEST_NAME
+        overlay = None
+        astc_dir = None
+        if args.originals_only:
+            print("Packaging ORIGINAL textures only (--originals-only)")
+        else:
+            overlay = args.texture_overlay or build_optimized_overlay(args.asset_root, work_dir)
+            if not args.no_astc_sidecars:
+                astc_dir = args.astc_sidecars or Path(__file__).resolve().parents[1] / "build" / "textures-astc"
+        result = package(args.asset_root, args.scene, args.output, overlay, astc_dir, manifest_out)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"Quest asset packaging failed: {exc}", file=sys.stderr)
         return 1

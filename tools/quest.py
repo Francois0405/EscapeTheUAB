@@ -99,27 +99,69 @@ def select_device(adb: str, serial: str | None, execute=run) -> str | None:
     return online[0]
 
 
-def verify_apk(apk: Path) -> None:
-    """Check every packaged asset against the index and its current source."""
-    sys.path.insert(0, str(ROOT / "tools"))
+DEFAULT_PACKAGING_MANIFEST = ANDROID_DIR / "app" / "build" / "generated" / "questPackaging" / "packaging-manifest.json"
+
+
+def verify_apk(apk: Path, manifest_path: Path | None = None, root: Path | None = None) -> None:
+    """Check every packaged asset against the index, the packaging manifest and the current sources.
+
+    Original files must equal their source in assets/. Derived files (optimised textures, ASTC sidecars) are
+    verified by the hashes recorded in the packaging manifest written by tools/package_quest_assets.py: an
+    optimised texture must still derive from the current source, and a sidecar from the texture packaged next
+    to it. Without a manifest only unmodified originals are accepted."""
+    root = root or ROOT
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     from package_quest_assets import collect_assets
-    _, sources = collect_assets(ROOT / "assets", ROOT / "assets/scenes/aula_informatica_calibrada.json")
-    expected = {p.relative_to((ROOT / "assets").resolve()).as_posix() for p in sources}
+    from quest_ktx2 import Ktx2Error, parse_ktx2
+    manifest_path = manifest_path or DEFAULT_PACKAGING_MANIFEST
+    manifest = None
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    _, sources = collect_assets(root / "assets", root / "assets/scenes/aula_informatica_calibrada.json")
+    expected = {p.relative_to((root / "assets").resolve()).as_posix() for p in sources}
+    manifest_entries = {e["path"]: e for e in manifest["assets"]} if manifest else {}
+    derived_extra = {path for path, e in manifest_entries.items() if e.get("kind") == "astc-sidecar"}
     with zipfile.ZipFile(apk) as archive:
         index = json.loads(archive.read("assets/quest/asset-index.json"))
         present = {entry["path"] for entry in index["assets"]}
-        if expected != present:
-            raise QuestError(f"APK asset set differs from current sources: missing={sorted(expected - present)}, extra={sorted(present - expected)}")
+        if expected | derived_extra != present:
+            raise QuestError(f"APK asset set differs from current sources: missing={sorted((expected | derived_extra) - present)}, extra={sorted(present - (expected | derived_extra))}")
+        if manifest is not None:
+            if set(manifest_entries) != present or manifest.get("bundleSha256") != index.get("bundleSha256"):
+                raise QuestError("APK asset index does not match the packaging manifest (stale manifest or APK)")
+        index_by_path = {entry["path"]: entry for entry in index["assets"]}
+        names = set(archive.namelist())
         indexed = set()
         for entry in index["assets"]:
             name = "assets/quest/assets/" + entry["path"]
             indexed.add(name)
+            if name not in names:
+                raise QuestError(f"APK is missing packaged asset: {entry['path']}")
             data = archive.read(name)
-            if len(data) != entry["size"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            digest = hashlib.sha256(data).hexdigest()
+            if len(data) != entry["size"] or digest != entry["sha256"]:
                 raise QuestError(f"APK asset hash mismatch: {entry['path']}")
-            source = ROOT / "assets" / entry["path"]
-            if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != entry["sha256"]:
-                raise QuestError(f"APK asset differs from source: {entry['path']}")
+            record = manifest_entries.get(entry["path"])
+            kind = record.get("kind", "original") if record else "original"
+            if record and (record["sha256"] != digest or record["size"] != len(data)):
+                raise QuestError(f"APK asset differs from the packaging manifest: {entry['path']}")
+            source = root / "assets" / entry["path"]
+            if kind == "original":
+                if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != entry["sha256"]:
+                    raise QuestError(f"APK asset differs from source: {entry['path']}")
+            elif kind == "optimized":
+                if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != record.get("sourceSha256"):
+                    raise QuestError(f"optimised texture is stale (source changed since packaging): {entry['path']}")
+            elif kind == "astc-sidecar":
+                companion = index_by_path.get(entry["path"][:-len(".ktx2")]) if entry["path"].endswith(".ktx2") else None
+                if companion is None or companion["sha256"] != record.get("sourceSha256"):
+                    raise QuestError(f"ASTC sidecar does not match the packaged texture: {entry['path']}")
+                try:
+                    parse_ktx2(data)
+                except Ktx2Error as error:
+                    raise QuestError(f"ASTC sidecar is not a valid KTX2 file ({error}): {entry['path']}") from error
+            else:
+                raise QuestError(f"unknown asset kind {kind!r}: {entry['path']}")
         actual = {name for name in archive.namelist() if name.startswith("assets/quest/assets/") and not name.endswith("/")}
         if actual != indexed:
             raise QuestError("APK asset index does not match packaged files")
@@ -187,6 +229,8 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--clean", action="store_true", help="Clean Gradle outputs before building.")
     result.add_argument("--logcat", action="store_true", help="Follow EntornVGI_quest Android log output after launch.")
     result.add_argument("--apk", help="APK path (default: android/app/build/outputs/apk/local/debug/app-local-debug.apk).")
+    result.add_argument("--packaging-manifest", help="packaging manifest written by tools/package_quest_assets.py "
+                        "(default: android/app/build/generated/questPackaging/packaging-manifest.json).")
     result.add_argument("--self-test", action="store_true", help=argparse.SUPPRESS)
     return result
 
