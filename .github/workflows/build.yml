@@ -1,4 +1,4 @@
-# Compile/test Windows, macOS ARM64 and Android ARM64 on every supported ref.
+# Push: fast checks. PR, nightly and manual: full Windows/macOS/Quest validation.
 # Runner families are explicit: see docs/BUILD.md when an image is retired.
 # Packages are only uploaded after the asset rights review; publishing also
 # requires an explicit dispatch and the protected release environment.
@@ -8,6 +8,8 @@ on:
   push:
     branches: [master, "experimental/**"]
   pull_request:
+  schedule:
+    - cron: '17 2 * * *' # UTC; nightly validation of master
   workflow_dispatch:
     inputs:
       channel:
@@ -49,6 +51,11 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Install pinned Python dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-ci.txt
       - name: Validate manifest and toolchain pins
         id: v
         run: python tools/ci_config.py
@@ -69,7 +76,8 @@ jobs:
           "$(go env GOPATH)/bin/actionlint" -color -shellcheck=
 
   windows:
-    needs: version
+    if: ${{ github.event_name != 'push' }}
+    needs: [version, lint]
     # This is the Windows runner that passed 40/40 tests on the previous master.
     runs-on: windows-2025-vs2026
     timeout-minutes: 90
@@ -80,6 +88,11 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Install pinned Python dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-ci.txt
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: microsoft/vcpkg
@@ -103,7 +116,7 @@ jobs:
         shell: pwsh
         run: python tools/build.py windows --release --test
       - name: Package
-        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name == 'workflow_dispatch' }}
         shell: pwsh
         env:
           PACKAGE_NAME: EscapeTheUAB-windows-${{ needs.version.outputs.name }}-${{ needs.version.outputs.commit }}.zip
@@ -111,14 +124,15 @@ jobs:
           New-Item -ItemType Directory -Force build/dist | Out-Null
           Compress-Archive -Path build/windows-release/bin/* -DestinationPath "build/dist/$env:PACKAGE_NAME"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name == 'workflow_dispatch' }}
         with:
           name: windows-x64
           path: build/dist/*.zip
           if-no-files-found: error
 
   macos:
-    needs: version
+    if: ${{ github.event_name != 'push' }}
+    needs: [version, lint]
     runs-on: macos-15 # Standard Apple silicon, not the retired macos-14.
     timeout-minutes: 90
     steps:
@@ -128,6 +142,11 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Install pinned Python dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-ci.txt
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: microsoft/vcpkg
@@ -151,21 +170,22 @@ jobs:
       - name: Build Release and run CTest
         run: python tools/build.py macos --release --test
       - name: Package
-        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name == 'workflow_dispatch' }}
         env:
           PACKAGE_NAME: EscapeTheUAB-macos-${{ needs.version.outputs.name }}-${{ needs.version.outputs.commit }}.zip
         run: |
           mkdir -p build/dist
           ditto -c -k --keepParent build/macos-release/bin "build/dist/$PACKAGE_NAME"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name == 'workflow_dispatch' }}
         with:
           name: macos-arm64
           path: build/dist/*.zip
           if-no-files-found: error
 
   quest:
-    needs: version
+    if: ${{ github.event_name != 'push' }}
+    needs: [version, lint]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -175,6 +195,11 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Install pinned Python dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-ci.txt
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -220,14 +245,14 @@ jobs:
       - name: Build Quest APK and verify assets and native library
         run: python tools/build.py quest --test
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
+        if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name == 'workflow_dispatch' }}
         with:
           name: quest-arm64-apk
           path: build/dist/*.apk
           if-no-files-found: error
 
   manifest:
-    if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name != 'pull_request' }}
+    if: ${{ vars.ESCAPETHEUAB_ASSETS_CLEARED == 'true' && github.event_name == 'workflow_dispatch' }}
     needs: [version, lint, windows, macos, quest]
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -1,0 +1,3 @@
+# Python 3.12 CI: versions documented in docs/texture-optimization/VALIDATION.md
+numpy==2.5.5
+Pillow==13.0.0
