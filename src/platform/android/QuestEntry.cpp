@@ -1185,14 +1185,76 @@ private:
 			pointerInteractable_ = hintTarget_.accion != gi::InteractionAction::None;
 			pointerValid_ = true;
 		}
+		if (chemicalInteractionDiagnosticSeconds_ > 0.0f) {
+			chemicalInteractionDiagnosticSeconds_ = std::max(0.0f,
+				chemicalInteractionDiagnosticSeconds_ - std::max(0.0f, deltaSeconds));
+			if (chemicalInteractionDiagnosticSeconds_ == 0.0f) chemicalInteractionDiagnostic_.clear();
+		}
 		const bool gripPressed = input_.rightGrip.pressed;
 		const bool gripReleased = input_.rightGrip.released;
 		const bool triggerPressed = input_.rightTrigger.pressed;
 		bool chemicalGripActionHandled = false;
+		const auto logChemicalGripAttempt = [this, &origin, &direction](const char* event, bool handled) {
+			const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+			const auto objectId = [&objects](int index) -> const char* {
+				return index >= 0 && index < static_cast<int>(objects.size())
+					? objects[static_cast<std::size_t>(index)].id.c_str() : "none";
+			};
+			const int heldIndex = physicsScene_->GrabbedObject();
+			const char* heldId = objectId(heldIndex);
+			const bool chemicalHeld = std::strncmp(heldId, "obj_bot2.", 9) == 0 ||
+				std::strcmp(heldId, "obj_Glassware") == 0;
+			const bool chemicalTarget = hintTarget_.accion == gi::InteractionAction::PourChemical ||
+				hintTarget_.accion == gi::InteractionAction::ValidateChemical;
+			if (!chemicalHeld && !chemicalTarget) return;
+
+			const char* action = "none";
+			switch (hintTarget_.accion) {
+			case gi::InteractionAction::PourChemical: action = "pour"; break;
+			case gi::InteractionAction::ValidateChemical: action = "validate"; break;
+			default: break;
+			}
+			const float reach = std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION);
+			const physics::IdCuerpo rayBody = physicsWorld_.BodyAtRayEnd(
+				origin, direction, reach, nullptr, physicsWorld_.HeldBody());
+			const int rayIndex = physicsScene_->IndexObjectOfBody(rayBody);
+			const int heldChemical = chemicalPuzzle_ && heldIndex >= 0
+				? chemicalPuzzle_->indiceQuimicoDeObjeto(heldIndex) : -1;
+			const bool heldGlassware = chemicalPuzzle_ && heldIndex >= 0 &&
+				chemicalPuzzle_->esVasoPrincipal(heldIndex);
+			const auto* doses = chemicalPuzzle_ ? &chemicalPuzzle_->puzzle().getActuales() : nullptr;
+			const int dose0 = doses ? (*doses)[0] : -1;
+			const int dose1 = doses ? (*doses)[1] : -1;
+			const int dose2 = doses ? (*doses)[2] : -1;
+			const int dose3 = doses ? (*doses)[3] : -1;
+			const int dose4 = doses ? (*doses)[4] : -1;
+			const int dose5 = doses ? (*doses)[5] : -1;
+			const int validation = chemicalPuzzle_ ? static_cast<int>(chemicalPuzzle_->resultadoValidacion()) : -1;
+			char line[640];
+			std::snprintf(line, sizeof(line),
+				"Chemical XR grip: event=%s handled=%s puzzle=%s tvFlow=%s network=%s held=%s(%d) chemical=%d glassware=%s action=%s target=%s(%d) ray=%s(%d) validation=%d solved=%s keycardCollected=%s doses=%d,%d,%d,%d,%d,%d origin=(%.2f,%.2f,%.2f) dir=(%.2f,%.2f,%.2f)",
+				event, handled ? "yes" : "no", chemicalPuzzle_ ? "ready" : "missing",
+				chemicalPuzzle_ && chemicalPuzzle_->usaValidacionEnTelevision() ? "yes" : "no",
+				networkGame_.IsActive() ? "active" : "offline", heldId, heldIndex, heldChemical,
+				heldGlassware ? "yes" : "no", action,
+				objectId(hintTarget_.indiceDinamico), hintTarget_.indiceDinamico, objectId(rayIndex), rayIndex,
+				validation, chemicalPuzzle_ && chemicalPuzzle_->estaResuelto() ? "yes" : "no",
+				chemicalPuzzle_ && chemicalPuzzle_->tarjetaVerdeRecogida() ? "yes" : "no",
+				dose0, dose1, dose2, dose3, dose4, dose5,
+				origin.x, origin.y, origin.z, direction.x, direction.y, direction.z);
+			Log(ANDROID_LOG_INFO, line);
+			char hudLine[192];
+			std::snprintf(hudLine, sizeof(hudLine), "Q held=%s hit=%s action=%s puzzle=%s TV=%s",
+				heldId, objectId(rayIndex), action, chemicalPuzzle_ ? "ok" : "missing",
+				chemicalPuzzle_ && chemicalPuzzle_->usaValidacionEnTelevision() ? "yes" : "no");
+			chemicalInteractionDiagnostic_ = hudLine;
+			chemicalInteractionDiagnosticSeconds_ = 8.0f;
+		};
 		if (gripReleased) {
 			if (gi::PlayerHasGrab(ctx) && !rightGripChemicalActionFired_) {
 				interactionTarget_ = hintTarget_;
 				chemicalGripActionHandled = gi::HandleChemicalInteractInput(ctx);
+				logChemicalGripAttempt("release", chemicalGripActionHandled);
 				if (chemicalGripActionHandled) PulseHaptic();
 				interactionTarget_ = {};
 			}
@@ -1204,6 +1266,7 @@ private:
 				if (gripPressed) {
 					rightGripChemicalActionFired_ = gi::HandleChemicalInteractInput(ctx);
 					chemicalGripActionHandled = rightGripChemicalActionFired_;
+					logChemicalGripAttempt("press", chemicalGripActionHandled);
 					if (chemicalGripActionHandled) PulseHaptic();
 				}
 				if (triggerPressed && !chemicalGripActionHandled)
@@ -1566,6 +1629,9 @@ private:
 				else lines.push_back({watchTracked ? "Mira la muñeca izquierda: reloj" : "Mira la muñeca derecha: misiones", dim});
 			}
 		}
+		if (!menuBlocking_ && chemicalInteractionDiagnosticSeconds_ > 0.0f &&
+			!chemicalInteractionDiagnostic_.empty())
+			lines.push_back({chemicalInteractionDiagnostic_, glm::vec4(1.0f, 0.55f, 0.4f, 1.0f)});
 		hud_.SetLines(std::move(lines));
 	}
 
@@ -2945,6 +3011,8 @@ private:
 	vr::quest_comfort::SnapFade snapFade_{};
 	bool leftTriggerDown_{}, rightTriggerDown_{}, leftGripDown_{}, rightGripDown_{};
 	bool rightGripChemicalActionFired_{};
+	std::string chemicalInteractionDiagnostic_;
+	float chemicalInteractionDiagnosticSeconds_{};
 	bool throwChargeActive_{};
 	vr::input::ComfortSettings comfort_{vr::quest_comfort::Defaults()};
 	vr::input::StickStepper menuStickX_, menuStickY_;
