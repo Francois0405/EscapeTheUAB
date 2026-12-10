@@ -1,6 +1,7 @@
 #include "src/scene/SceneLoader.h"
 #include "src/physics/PhysicsWorld.h"
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -412,10 +413,18 @@ int main()
     comprobar(lucesEscena > 0, "la escena integrada declara luminarias");
     comprobar(luminariasEncendidas == lucesEscena,
         "todas las luminarias declaradas quedan encendidas y disponibles para el renderer");
+    std::vector<float> intensidadesLuminarias;
     for (const auto& objeto : laboratorio.objetos)
-        if (objeto.luz.presente)
-            comprobar(std::abs(objeto.luz.intensidad - 6.0f) < 1e-6f,
-                "el ajuste de escala directa no altera la configuración de intensidad por luminaria");
+        if (objeto.luz.presente) intensidadesLuminarias.push_back(objeto.luz.intensidad);
+    std::sort(intensidadesLuminarias.begin(), intensidadesLuminarias.end());
+    const std::vector<float> intensidadesEsperadas = {
+        1.6f, 1.6f, 1.6f, 3.7f, 5.2f, 5.5f, 5.5f, 5.5f,
+        6.0f, 6.0f, 6.0f, 6.0f, 6.0f, 6.0f, 6.0f
+    };
+    comprobar(intensidadesLuminarias.size() == intensidadesEsperadas.size() &&
+        std::equal(intensidadesLuminarias.begin(), intensidadesLuminarias.end(), intensidadesEsperadas.begin(),
+            [](float actual, float esperado) { return std::abs(actual - esperado) < 1e-6f; }),
+        "la escala directa no altera las intensidades individuales declaradas en la escena");
 
     std::error_code cleanupError;
     fs::remove_all(temp, cleanupError);
