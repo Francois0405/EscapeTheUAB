@@ -36,6 +36,8 @@ layout(std140) uniform PhongOccludersBlock
 	PhongOccluderData animatedOccluders[MaxAnimatedOccluders];
 };
 uniform float uLampEmissionScale;
+// Benchmark kill switches (see src/rendering/LightingFeatureMask.h). 0 = original behaviour; an unset uniform reads 0.
+uniform int uLightingFeatureMask;
 // Optional desktop depth atlas. Defaults to false on Quest and standalone tests.
 uniform bool uFlashlightShadowEnabled;
 uniform mat4 uFlashlightShadowVP;
@@ -144,6 +146,7 @@ bool portalBlocks(vec3 origin, vec3 target)
     float distance = length(target-origin);
     if (distance < 1.0e-4) return false;
     float margin = 0.005 / distance;
+    if ((uLightingFeatureMask & 128) != 0) return false;
     for (int i = 0; i < MaxAnimatedOccluders; ++i)
     {
         if (animatedOccluders[i].halfSize.w < 0.5) break;
@@ -165,7 +168,7 @@ bool segmentoBloqueadoPorArquitectura(vec3 origenMundo, vec3 destinoMundo)
 	float margenT = 0.01 / longitudSegmento;
  for (int indice = 0; indice < MaxOccluders; ++indice)
 	{
-		if (indice >= uOccluderCount) break;
+		if (indice >= uOccluderCount || (uLightingFeatureMask & 4) != 0) break;
 		vec3 origen = (directOccluders[indice].worldToLocal * vec4(origenMundo, 1.0)).xyz;
 		vec3 destino = (directOccluders[indice].worldToLocal * vec4(destinoMundo, 1.0)).xyz;
 		vec3 direccion = destino - origen;
@@ -319,7 +322,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
 // ---- L68- Calcul variables previes
     //mat4 NormalMatrix = transpose(inverse(viewMatrix * modelMatrix));
     vec3 N = normalize(vertexNormalPV);
-    if (uHasNormalMap)
+    if (uHasNormalMap && (uLightingFeatureMask & 32) == 0)
     {
         vec3 dp1 = dFdx(vertexPV);
         vec3 dp2 = dFdy(vertexPV);
@@ -394,6 +397,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
     for (int i = 0; i < MaxLights; ++i)
     {
         if (!LightSource[i].sw_light) continue;
+        if (i >= 4 && (uLightingFeatureMask & 1) != 0) continue;
         int sampleCount = LightSource[i].areaSource ? 4 : 1;
         float sampleWeight = 1.0 / float(sampleCount);
         vec4 basePositionPV = fixedLight ? viewMatrix * LightSource[i].position : LightSource[i].position;
@@ -406,28 +410,33 @@ vec3 phongModel(inout int numMat, inout float aValue)
         // Aproximacion de rebote por una sonda bajo cada luminaria. Su visibilidad
         // no depende del cono ni del rayo directo; la arquitectura y el radio limitan
         // la luz a la habitacion cercana.
-        if (i >= 4 && LightSource[i].position.w == 1.0)
+        // Exact early-outs: the final term is clamp(availability * 2, 0, 1), so once availability reaches 0.5 further
+        // probes cannot change it; a zero indirect intensity or a zero contribution makes the occlusion test moot.
+        if (i >= 4 && LightSource[i].position.w == 1.0 && indirectLampAvailability < 0.5 &&
+            uIndirectIntensity > 0.0 && (uLightingFeatureMask & 2) == 0)
         {
             const float probeDrop = 0.75;
             const float probeRadius = 6.0;
             vec3 probePositionWorld = basePositionWorld - vec3(0.0, 0.0, probeDrop);
             vec3 probeToFragment = vertexWorldPosition - probePositionWorld;
             float probeDistance = length(probeToFragment);
-            if (probeDistance < probeRadius && !segmentoBloqueadoParaRebote(probePositionWorld, vertexWorldPosition))
+            if (probeDistance < probeRadius)
             {
                 float distanceSquared = probeDistance * probeDistance;
                 float attenuation = 1.0 / (1.0 + LightSource[i].attenuation.y * probeDistance +
                     LightSource[i].attenuation.x * distanceSquared);
                 float roomFade = 1.0 - smoothstep(probeRadius * 0.68, probeRadius, probeDistance);
                 float lampLuminance = dot(max(LightSource[i].diffuse.rgb, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
-                indirectLampAvailability += attenuation * roomFade * clamp(lampLuminance, 0.0, 1.0);
+                float probeContribution = attenuation * roomFade * clamp(lampLuminance, 0.0, 1.0);
+                if (probeContribution > 0.0 && !segmentoBloqueadoParaRebote(probePositionWorld, vertexWorldPosition))
+                    indirectLampAvailability += probeContribution;
             }
         }
 
         for (int sampleIndex = 0; sampleIndex < 4; ++sampleIndex)
         {
             if (sampleIndex >= sampleCount) break;
-            vec2 pattern = LightSource[i].areaSource ? areaPattern[sampleIndex] : vec2(0.0);
+            vec2 pattern = (LightSource[i].areaSource && (uLightingFeatureMask & 8) == 0) ? areaPattern[sampleIndex] : vec2(0.0);
             vec3 offsetWorld = LightSource[i].areaSource ?
                 LightSource[i].areaAxisU * pattern.x * LightSource[i].areaHalfSize.x +
                 LightSource[i].areaAxisV * pattern.y * LightSource[i].areaHalfSize.y : vec3(0.0);
@@ -471,7 +480,16 @@ vec3 phongModel(inout int numMat, inout float aValue)
                 }
                 else sampleFatt = 0.0;
             }
-            if (sampleFatt > 0.0 && LightSource[i].position.w == 1.0)
+            // Exact early-out: when neither the diffuse nor the specular term can be non-zero, the shadow test only
+            // multiplies a zero. Back-facing fragments (about half of those inside a room) skip it entirely.
+            bool sampleCanContribute = true;
+            if (sampleFatt > 0.0 && LightSource[i].position.w == 1.0 && i != 3)
+            {
+                sampleCanContribute = (sw_intensity[2] && dot(L, N) > 0.0) ||
+                    (sw_intensity[3] && (uLightingFeatureMask & 64) == 0 &&
+                     (material.shininess <= 0.0 || dot(normalize(-reflect(L, N)), V) > 0.0));
+            }
+            if (sampleFatt > 0.0 && LightSource[i].position.w == 1.0 && !(i == 3 && (uLightingFeatureMask & 16) != 0))
             {
                 if (i == 3)
                 {
@@ -481,7 +499,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
                         sampleFatt *= flashlightDepthVisibility(vertexWorldPosition, dot(N,L));
                     else sampleFatt *= flashlightVisibility(samplePositionWorld, vertexWorldPosition);
                 }
-                else if (segmentoBloqueadoPorArquitectura(samplePositionWorld, vertexWorldPosition)) sampleFatt = 0.0;
+                else if (sampleCanContribute && segmentoBloqueadoPorArquitectura(samplePositionWorld, vertexWorldPosition)) sampleFatt = 0.0;
             }
 
             Idiffuse = vec3(0.0);
@@ -499,7 +517,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
             }
 
             Ispecular = vec3(0.0);
-            if (sw_intensity[3])
+            if (sw_intensity[3] && (uLightingFeatureMask & 64) == 0)
             {
                 R = normalize(-reflect(L, N));
                 specularLight = pow(max(dot(R, V), 0.0), material.shininess);

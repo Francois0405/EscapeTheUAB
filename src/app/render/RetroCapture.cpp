@@ -9,6 +9,7 @@
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/render/RetroCapture.h"
 #include <cstdlib>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <algorithm>
@@ -160,7 +161,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 	const Phase& actual = kPhases[phase];
 	if (frame == 0)
 	{
-		if (phase == 0)
+		if (phase == 0 || !csv.is_open())   // single-phase runs (ENTORNVGI_RETRO_CAPTURE_PHASE) start at phase > 0
 		{
 			std::error_code error;
 			std::filesystem::create_directories(captureDirectory(), error);
@@ -176,6 +177,18 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 			placeCameraAtSpawn(activeSceneSpawn);
 			physicsWorld.TeleportPlayer(activeSceneSpawn.pies);
 			physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
+		}
+		// Lighting benchmark: ENTORNVGI_BENCH_POSE="ex,ey,ez,dx,dy,dz" (eye and look direction, world metres).
+		// Same pose for every A/B run; physics stays paused, so the pose is not disturbed.
+		if (const char* pose = std::getenv("ENTORNVGI_BENCH_POSE"))
+		{
+			float v[6]{};
+			if (std::sscanf(pose, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) == 6)
+			{
+				opvN.x = v[0]; opvN.y = v[1]; opvN.z = v[2];
+				n[0] = v[0] + v[3]; n[1] = v[1] + v[4]; n[2] = v[2] + v[5];
+				physicsWorld.TeleportPlayer(glm::vec3(v[0], v[1], v[2] - physicsWorld.PlayerEyeHeight()));
+			}
 		}
 		if (captureCeilingAim)
 		{
