@@ -149,6 +149,21 @@ class TextureOptimizeTests(unittest.TestCase):
         self.assertEqual(plain["count"], with_overlay["count"])
         self.assertLess(with_overlay["bytes"], plain["bytes"])
 
+    def test_runtime_overlay_applies_and_restores_but_refuses_source_tree(self):
+        from tools.texture_overlay import main as overlay_main
+        out, _, _ = self.generate("out_ov")
+        runtime = self.base / "runtime_assets"
+        shutil.copytree(self.assets, runtime)
+        rel = "textures/materials/rock_diff.jpg"
+        original = (runtime / rel).read_bytes()
+        args = ["--runtime", str(runtime), "--overlay", str(out), "--assets", str(self.assets)]
+        self.assertEqual(overlay_main(["apply", *args]), 0)
+        self.assertEqual(load_image(runtime / rel).size, (512, 512))
+        self.assertEqual(overlay_main(["restore", *args]), 0)
+        self.assertEqual((runtime / rel).read_bytes(), original)
+        self.assertEqual(overlay_main(["apply", "--runtime", str(self.assets), "--overlay", str(out),
+                                       "--assets", str(self.assets)]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
