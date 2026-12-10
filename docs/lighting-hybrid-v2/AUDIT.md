@@ -99,6 +99,13 @@ Los lightmaps de superficie (xatlas) quedan para el rebote difuso/AO si la visib
 - **No medido:** gráfica integrada, 8 GB de RAM, macOS, Quest 3, memoria (RAM/VRAM) y el postprocesado PSX aislado. Las ms de GPU de una RTX 5070 Ti no se extrapolan a 60 FPS en PC básico.
 - No comprobados a mano: linterna, apagones, puertas, Hirity, multijugador, VR.
 
+## 6b. Auditoría independiente (Codex, solo lectura)
+
+- Confirmado por lectura: anclas de Quest intactas, sin código propio en el tramo reemplazado, sintaxis válida en GLSL ES 3.00, máscara a 0 por defecto.
+- Matiz aceptado: los early-outs son exactos para parámetros finitos y no negativos (atenuaciones constantes positivas y luminancia acotada, que es lo que produce la escena); con valores negativos o NaN no se garantiza.
+- Corregido tras la auditoría: `lighting_bench.py` ya no acepta un CSV antiguo, comprueba el código de salida y rechaza medianas GPU sin muestras; `image_diff.py` compara también alfa.
+- Pendiente (hipótesis): validar que `ENTORNVGI_BENCH_POSE` sea finito y no nulo.
+
 ## 7. Siguiente paso propuesto
 
 1. Revisar con el equipo `perf-shader`: corregir el `#version`, localizar la fuga visible y decidir si es la vía de la fase 5/6.

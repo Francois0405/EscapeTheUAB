@@ -42,10 +42,16 @@ def run_one(exe, out_dir, phase, pose, mask, timeout):
     if pose: env["ENTORNVGI_BENCH_POSE"] = pose
     else: env.pop("ENTORNVGI_BENCH_POSE", None)
     out_dir.mkdir(parents=True, exist_ok=True)
-    subprocess.run([str(exe)], cwd=exe.parent, env=env, timeout=timeout,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    (out_dir / "metricas.csv").unlink(missing_ok=True)   # never accept a CSV left by an earlier run
+    result = subprocess.run([str(exe)], cwd=exe.parent, env=env, timeout=timeout,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    if result.returncode != 0 or not (out_dir / "metricas.csv").exists():
+        sys.exit(f"run failed (exit {result.returncode}, pose={pose}, mask={mask}): no fresh metricas.csv in {out_dir}")
     with open(out_dir / "metricas.csv", newline="", encoding="utf-8") as f:
-        return next(csv.DictReader(f))
+        row = next(csv.DictReader(f))
+    if int(row["gpu_escena_muestras"]) == 0 or float(row["gpu_escena_mediana_ms"]) <= 0.0:
+        sys.exit(f"no GPU timer samples in {out_dir}; refusing to report a zero")
+    return row
 
 def main():
     ap = argparse.ArgumentParser()
