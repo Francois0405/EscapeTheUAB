@@ -39,17 +39,25 @@ uniform float uLampEmissionScale;
 // Benchmark kill switches (see src/rendering/LightingFeatureMask.h). 0 = original behaviour; an unset uniform reads 0.
 uniform int uLightingFeatureMask;
 #ifdef ENTORN_BAKED_LIGHTING
-// Desktop only (the loader injects the define). Static lamp visibility and the bounce probe are baked into a 3D
-// grid at scene load: channels 0..12 = lamp slot 4+k, channel 13 = bounce availability (see LightVisibilityBake.h).
+// Desktop only (the loader injects the define). Geometry-only data baked on a worker thread (see LightVisibilityBake.h):
+//  - uLightVis0..3: visibility of lamp channel c (4 per texture) from each voxel, fine grid.
+//  - uLightBounce0..3: bounce probe availability per lamp channel at unit luminance, half-resolution grid. It is
+//    multiplied by the lamp's CURRENT luminance, so dimming, colour, blackouts and flicker never need a new bake.
+//  - uLightVisChannel[slot]: bake channel of the lamp in each shader slot, or -1 when that lamp is new, moved or
+//    edited since the bake: it then uses the exact per-fragment ray casts.
 uniform bool uBakedLighting;
 uniform sampler3D uLightVis0;
 uniform sampler3D uLightVis1;
 uniform sampler3D uLightVis2;
 uniform sampler3D uLightVis3;
+uniform sampler3D uLightBounce0;
+uniform sampler3D uLightBounce1;
+uniform sampler3D uLightBounce2;
+uniform sampler3D uLightBounce3;
+uniform int uLightVisChannel[MaxLights];
 uniform vec3 uLightVisOrigin;
 uniform vec3 uLightVisInvSize;
 uniform float uLightVisVoxel;
-uniform float uBakedBounceScale;
 #endif
 // Optional desktop depth atlas. Defaults to false on Quest and standalone tests.
 uniform bool uFlashlightShadowEnabled;
@@ -430,6 +438,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
     // wall face reads the room it faces, not the voxels inside the wall.
     bool bakedActive = false;
     vec4 bakedVis[4] = vec4[4](vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0));
+    vec4 bakedBounce[4] = vec4[4](vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0));
 #ifdef ENTORN_BAKED_LIGHTING
     if (uBakedLighting && (uLightingFeatureMask & 256) == 0)
     {
@@ -442,14 +451,18 @@ vec3 phongModel(inout int numMat, inout float aValue)
             bakedVis[1] = texture(uLightVis1, gridUvw);
             bakedVis[2] = texture(uLightVis2, gridUvw);
             bakedVis[3] = texture(uLightVis3, gridUvw);
-            // Second tap close to the surface; every channel keeps the darker of both taps so a shadow edge
-            // (or a bounce leak through a wall) is never pushed outwards by the one-voxel offset.
+            // Second tap close to the surface; every visibility channel keeps the darker of both taps so a shadow
+            // edge is never pushed outwards by the one-voxel offset.
             vec3 nearUvw = (vertexWorldPosition + geometricNormalWorld * (0.25 * uLightVisVoxel) - uLightVisOrigin) * uLightVisInvSize;
             nearUvw = clamp(nearUvw, vec3(0.0), vec3(1.0));
             bakedVis[0] = min(bakedVis[0], texture(uLightVis0, nearUvw));
             bakedVis[1] = min(bakedVis[1], texture(uLightVis1, nearUvw));
             bakedVis[2] = min(bakedVis[2], texture(uLightVis2, nearUvw));
             bakedVis[3] = min(bakedVis[3], texture(uLightVis3, nearUvw));
+            bakedBounce[0] = texture(uLightBounce0, gridUvw);
+            bakedBounce[1] = texture(uLightBounce1, gridUvw);
+            bakedBounce[2] = texture(uLightBounce2, gridUvw);
+            bakedBounce[3] = texture(uLightBounce3, gridUvw);
         }
     }
 #endif
@@ -457,15 +470,24 @@ vec3 phongModel(inout int numMat, inout float aValue)
     {
         if (!LightSource[i].sw_light) continue;
         if (i >= 4 && (uLightingFeatureMask & 1) != 0) continue;
-        // Baked lamps (scene lamps in slots 4..16): skip the whole lamp when the voxel cannot see it.
+        // Baked lamps (scene lamps in slots 4..16): a lamp whose slot maps to a bake channel reads its visibility
+        // and bounce from the grid; any other lamp (new, moved, edited) takes the exact per-fragment path.
         float bakedLampVis = 1.0;
         float bakedDoorVis = -1.0;
         bool bakedLamp = false;
-        if (bakedActive && i >= 4 && LightSource[i].position.w == 1.0)
+        int bakedChannel = -1;
+#ifdef ENTORN_BAKED_LIGHTING
+        if (bakedActive && i >= 4 && LightSource[i].position.w == 1.0) bakedChannel = uLightVisChannel[i];
+#endif
+        if (bakedChannel >= 0)
         {
             bakedLamp = true;
-            int lampIndex = i - 4;
-            bakedLampVis = bakedVis[lampIndex >> 2][lampIndex & 3];
+            if (indirectLampAvailability < 0.5 && uIndirectIntensity > 0.0 && (uLightingFeatureMask & 2) == 0)
+            {
+                float lamp_lum = dot(max(LightSource[i].diffuse.rgb, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722));
+                indirectLampAvailability += clamp(lamp_lum, 0.0, 1.0) * bakedBounce[bakedChannel >> 2][bakedChannel & 3];
+            }
+            bakedLampVis = bakedVis[bakedChannel >> 2][bakedChannel & 3];
             if (bakedLampVis <= 0.0) continue;
         }
         int sampleCount = LightSource[i].areaSource ? 4 : 1;
@@ -483,7 +505,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
         // Exact early-outs: the final term is clamp(availability * 2, 0, 1), so once availability reaches 0.5 further
         // probes cannot change it; a zero indirect intensity or a zero contribution makes the occlusion test moot.
         // With the baked grid the probe availability comes from the grid instead.
-        if (i >= 4 && LightSource[i].position.w == 1.0 && !bakedActive && indirectLampAvailability < 0.5 &&
+        if (i >= 4 && LightSource[i].position.w == 1.0 && !bakedLamp && indirectLampAvailability < 0.5 &&
             uIndirectIntensity > 0.0 && (uLightingFeatureMask & 2) == 0)
         {
             const float probeDrop = 0.75;
@@ -624,7 +646,6 @@ vec3 phongModel(inout int numMat, inout float aValue)
     vec3 ambientBase = baseDiffuse * ambientHemisphereColor * clamp(uIndirectAmbientBase, 0.0, 0.15);
 #ifdef ENTORN_BAKED_LIGHTING
     // Baked bounce: the grid stores clamp(2*sum, 0, 1); the formula below multiplies by 2 and clamps again.
-    if (bakedActive) indirectLampAvailability = (uLightingFeatureMask & 2) != 0 ? 0.0 : bakedVis[3].y * 0.5 * uBakedBounceScale;
 #endif
     vec3 indirect = baseDiffuse * uIndirectFloorColor * clamp(uIndirectIntensity, 0.0, 0.5) *
         clamp(indirectLampAvailability * 2.0, 0.0, 1.0) * hemisphere;

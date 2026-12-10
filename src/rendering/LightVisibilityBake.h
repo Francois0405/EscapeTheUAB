@@ -1,15 +1,18 @@
 #pragma once
 
-// Baked light visibility for phong_shdrML. Pure CPU, no GL: desktop uploads the result as four RGBA8 3D textures.
+// Baked light visibility for phong_shdrML. Pure CPU, no GL: desktop uploads the result as 3D textures.
 //
-// What it replaces: the per-fragment ray casts of phong_shdrML.frag against the static occluder boxes.
-//  - channels 0..12: visibility (0..1) of scene lamp k (shader slot 4+k) from each voxel centre, averaged over the
-//    same 4 area samples the shader used. Static blockers only: the 12 direct boxes + wall panels of OccluderBlock.
+// Everything baked here is GEOMETRY ONLY. Lamp state (on/off, colour, intensity, flicker) stays a runtime uniform, so
+// switching, dimming or flickering a lamp never needs a new bake.
+//  - visibility (fine grid, 4 RGBA8 textures, 16 channels): visibility (0..1) of lamp k from each voxel centre,
+//    averaged over the same 4 area samples the shader uses. Static blockers only (12 direct boxes + wall panels).
 //    Animated doors stay a runtime test in the shader.
-//  - channel 13: the bounce "probe" availability (the old per-lamp probe under each luminaire), summed over lamps
-//    and stored as clamp(2*sum, 0, 1) - exactly the value the shader feeds into its indirect term.
+//  - bounce (coarse grid, half resolution, 4 RGBA8 textures, 16 channels): attenuation * room fade of the old
+//    per-lamp bounce probe for lamp k at UNIT luminance; the shader multiplies by the lamp's current luminance.
+// Channel k belongs to a lamp identified by id + geometry (LampKey). A moved, renamed or new lamp has no matching
+// channel and uses the exact per-fragment path until the next bake; deleting a lamp never shifts the others.
 // The segment tests are line-by-line ports of segmentoBloqueadoPorArquitectura / segmentoBloqueadoParaRebote /
-// portalBoxBlocks, so the bake sees the same boxes (and the same caps) as the live shader did.
+// portalBoxBlocks, so the bake sees the same boxes (and the same caps) as the live shader.
 
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/SceneLightUniforms.h"
@@ -22,25 +25,54 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <thread>
 #include <vector>
 
 namespace rendering
 {
-	constexpr int kBakedLampChannels = kMaxLights - kFirstSceneLightSlot; // 13
-	constexpr int kBakedBounceChannel = kBakedLampChannels;               // channel 13 (texture 3, .g)
+	constexpr int kBakedLampChannels = 16;   // 4 RGBA8 textures; lamps beyond this use the exact path
 
 	struct LightVisibilityGrid
 	{
 		bool valid = false;
 		glm::vec3 origin{0.0f};
 		float voxel = 0.2f;
-		glm::ivec3 dim{0};
+		glm::ivec3 dim{0};                 // fine grid; always even so the bounce grid covers exactly the same extent
 		int lampCount = 0;
-		std::array<std::vector<std::uint8_t>, 4> texels; // RGBA8, x fastest, then y, then z
+		std::array<std::uint64_t, kBakedLampChannels> lampKeys{};   // 0 = channel unused
+		std::array<std::vector<std::uint8_t>, 4> texels;   // visibility, RGBA8, x fastest, then y, then z
+		std::array<std::vector<std::uint8_t>, 4> bounce;   // coarse (dim / 2) bounce at unit luminance
+		glm::ivec3 bounceDim() const { return dim / 2; }
 		glm::vec3 size() const { return glm::vec3(dim) * voxel; }
 		glm::vec3 voxelCentre(int x, int y, int z) const { return origin + (glm::vec3(x, y, z) + 0.5f) * voxel; }
+		glm::vec3 bounceCentre(int x, int y, int z) const { return origin + (glm::vec3(x, y, z) + 0.5f) * (2.0f * voxel); }
+		// Channel of the lamp with this key, or -1 (not baked, moved or edited).
+		int ChannelOf(std::uint64_t key) const
+		{
+			if (!valid || key == 0) return -1;
+			for (int k = 0; k < lampCount && k < kBakedLampChannels; ++k) if (lampKeys[static_cast<std::size_t>(k)] == key) return k;
+			return -1;
+		}
 	};
+
+	// Identity + geometry of a lamp, everything the bake reads and nothing that is runtime state. Never 0.
+	inline std::uint64_t LampGeometryKey(const SceneLight& l)
+	{
+		std::uint64_t h = 1469598103934665603ull;
+		const auto bytes = [&h](const void* data, std::size_t size) {
+			const auto* p = static_cast<const unsigned char*>(data);
+			for (std::size_t i = 0; i < size; ++i) { h ^= p[i]; h *= 1099511628211ull; }
+		};
+		bytes(l.id.data(), l.id.size());
+		const float values[] = {l.position.x, l.position.y, l.position.z, l.spotDirection.x, l.spotDirection.y, l.spotDirection.z,
+			l.spotCosCutoff, l.areaAxisU.x, l.areaAxisU.y, l.areaAxisU.z, l.areaAxisV.x, l.areaAxisV.y, l.areaAxisV.z,
+			l.areaHalfSize.x, l.areaHalfSize.y, l.attenuation.x, l.attenuation.y};
+		bytes(values, sizeof(values));
+		const unsigned char flags[2] = {static_cast<unsigned char>(l.restricted), static_cast<unsigned char>(l.areaSource)};
+		bytes(flags, sizeof(flags));
+		return h ? h : 1ull;
+	}
 
 	namespace bake_detail
 	{
@@ -170,7 +202,6 @@ namespace rendering
 			glm::vec3 direction{0.0f, 0.0f, -1.0f};
 			float cosCull = -2.0f;
 			glm::vec2 attenuationQL{0.0f}; // x quadratic, y linear
-			float luminance = 0.0f;
 		};
 
 		inline Lamp MakeLamp(const SceneLight& light)
@@ -183,8 +214,6 @@ namespace rendering
 			if (light.restricted)
 				lamp.cosCull = std::cos(std::min(std::acos(std::clamp(light.spotCosCutoff, -1.0f, 1.0f)) + glm::radians(12.0f), glm::pi<float>()));
 			lamp.attenuationQL = {light.attenuation.x, light.attenuation.y};
-			const glm::vec3 diffuse = glm::max(glm::vec3(light.diffuse), glm::vec3(0.0f));
-			lamp.luminance = std::clamp(glm::dot(diffuse, glm::vec3(0.2126f, 0.7152f, 0.0722f)), 0.0f, 1.0f);
 			// Same pattern the shader uses: (+-0.5, +-0.5) times the lamp half size along its axes.
 			static constexpr glm::vec2 pattern[4] = {{-0.5f, -0.5f}, {0.5f, -0.5f}, {-0.5f, 0.5f}, {0.5f, 0.5f}};
 			lamp.sampleCount = light.areaSource ? 4 : 1;
@@ -201,20 +230,20 @@ namespace rendering
 		inline std::uint8_t ToByte(float v) { return static_cast<std::uint8_t>(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); }
 	}
 
-	// `lights` must be the exact list uploaded to slots 4.. (BuildSceneLights), in the same order.
-	inline LightVisibilityGrid BakeLightVisibility(const OccluderSet& occluders, const std::vector<SceneLight>& lights,
+	// `lamps` = BuildDeclaredLamps (every declared lamp, scene order); only the first kBakedLampChannels are baked.
+	inline LightVisibilityGrid BakeLightVisibility(const OccluderSet& occluders, const std::vector<SceneLight>& lamps_,
 		float voxel = 0.2f, std::size_t maxVoxels = 1500000)
 	{
 		using namespace bake_detail;
 		LightVisibilityGrid grid;
-		if (lights.empty() || voxel <= 0.0f) return grid;
-		const std::size_t lampCount = std::min<std::size_t>(lights.size(), kBakedLampChannels);
+		if (lamps_.empty() || voxel <= 0.0f) return grid;
+		const std::size_t lampCount = std::min<std::size_t>(lamps_.size(), kBakedLampChannels);
 
 		glm::vec3 lo(1.0e9f), hi(-1.0e9f);
 		for (std::size_t k = 0; k < lampCount; ++k)
 		{
-			lo = glm::min(lo, glm::vec3(lights[k].position));
-			hi = glm::max(hi, glm::vec3(lights[k].position));
+			lo = glm::min(lo, glm::vec3(lamps_[k].position));
+			hi = glm::max(hi, glm::vec3(lamps_[k].position));
 		}
 		// Coverage: rooms around the lamps, the floor below them (probe radius is 6 m) and a little above.
 		lo -= glm::vec3(2.75f, 2.75f, 4.0f);
@@ -224,6 +253,7 @@ namespace rendering
 		for (;;)
 		{
 			dim = glm::max(glm::ivec3(glm::ceil(extent / voxel)), glm::ivec3(1));
+			dim = (dim + glm::ivec3(1)) / 2 * 2;   // even: the half-resolution bounce grid spans exactly the same box
 			if (static_cast<std::size_t>(dim.x) * static_cast<std::size_t>(dim.y) * static_cast<std::size_t>(dim.z) <= maxVoxels) break;
 			voxel *= 1.1f;
 		}
@@ -231,10 +261,17 @@ namespace rendering
 
 		const StaticOccluders blockers = Gather(occluders);
 		std::vector<Lamp> lamps;
-		for (std::size_t k = 0; k < lampCount; ++k) lamps.push_back(MakeLamp(lights[k]));
+		for (std::size_t k = 0; k < lampCount; ++k)
+		{
+			lamps.push_back(MakeLamp(lamps_[k]));
+			grid.lampKeys[k] = LampGeometryKey(lamps_[k]);
+		}
 
 		const std::size_t voxelCount = static_cast<std::size_t>(dim.x) * dim.y * dim.z;
 		for (auto& plane : grid.texels) plane.assign(voxelCount * 4, 0);
+		const glm::ivec3 cdim = grid.bounceDim();
+		const std::size_t coarseCount = static_cast<std::size_t>(cdim.x) * cdim.y * cdim.z;
+		for (auto& plane : grid.bounce) plane.assign(coarseCount * 4, 0);
 
 		constexpr float probeDrop = 0.75f, probeRadius = 6.0f;
 		const auto bakeSlice = [&](int z)
@@ -244,7 +281,6 @@ namespace rendering
 				{
 					const glm::vec3 p = grid.voxelCentre(x, y, z);
 					std::array<float, 16> channel{};
-					float bounce = 0.0f;
 					for (std::size_t k = 0; k < lamps.size(); ++k)
 					{
 						const Lamp& lamp = lamps[k];
@@ -258,27 +294,40 @@ namespace rendering
 								if (!DirectBlocked(blockers, lamp.samples[static_cast<std::size_t>(s)], p)) ++visible;
 							channel[k] = static_cast<float>(visible) / static_cast<float>(lamp.sampleCount);
 						}
-						const glm::vec3 probe = lamp.position - glm::vec3(0.0f, 0.0f, probeDrop);
-						const float probeDistance = glm::length(p - probe);
-						if (probeDistance < probeRadius && !BounceBlocked(blockers, probe, p))
-						{
-							const float attenuation = 1.0f / (1.0f + lamp.attenuationQL.y * probeDistance +
-								lamp.attenuationQL.x * probeDistance * probeDistance);
-							const float roomFade = 1.0f - Smoothstep(probeRadius * 0.68f, probeRadius, probeDistance);
-							bounce += attenuation * roomFade * lamp.luminance;
-						}
 					}
-					channel[kBakedBounceChannel] = std::clamp(bounce * 2.0f, 0.0f, 1.0f);
 					const std::size_t texel = ((static_cast<std::size_t>(z) * dim.y + y) * dim.x + x) * 4;
 					for (int c = 0; c < 16; ++c)
 						grid.texels[static_cast<std::size_t>(c / 4)][texel + static_cast<std::size_t>(c % 4)] = ToByte(channel[static_cast<std::size_t>(c)]);
+				}
+		};
+		const auto bakeBounceSlice = [&](int z)
+		{
+			for (int y = 0; y < cdim.y; ++y)
+				for (int x = 0; x < cdim.x; ++x)
+				{
+					const glm::vec3 p = grid.bounceCentre(x, y, z);
+					const std::size_t texel = ((static_cast<std::size_t>(z) * cdim.y + y) * cdim.x + x) * 4;
+					for (std::size_t k = 0; k < lamps.size(); ++k)
+					{
+						const glm::vec3 probe = lamps[k].position - glm::vec3(0.0f, 0.0f, probeDrop);
+						const float probeDistance = glm::length(p - probe);
+						if (probeDistance >= probeRadius || BounceBlocked(blockers, probe, p)) continue;
+						const float attenuation = 1.0f / (1.0f + lamps[k].attenuationQL.y * probeDistance +
+							lamps[k].attenuationQL.x * probeDistance * probeDistance);
+						const float roomFade = 1.0f - Smoothstep(probeRadius * 0.68f, probeRadius, probeDistance);
+						grid.bounce[k / 4][texel + k % 4] = ToByte(attenuation * roomFade);   // unit luminance
+					}
 				}
 		};
 
 		const unsigned workers = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
 		std::vector<std::thread> threads;
 		for (unsigned w = 0; w < workers; ++w)
-			threads.emplace_back([&, w] { for (int z = static_cast<int>(w); z < dim.z; z += static_cast<int>(workers)) bakeSlice(z); });
+			threads.emplace_back([&, w]
+			{
+				for (int z = static_cast<int>(w); z < dim.z; z += static_cast<int>(workers)) bakeSlice(z);
+				for (int z = static_cast<int>(w); z < cdim.z; z += static_cast<int>(workers)) bakeBounceSlice(z);
+			});
 		for (auto& t : threads) t.join();
 		grid.valid = true;
 		return grid;

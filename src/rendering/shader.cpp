@@ -208,12 +208,13 @@ GLuint Shader::loadFileShaders(std::string file_Vert, std::string file_Frag)
 // Activaci� del Programa
 	glUseProgram(programID);
 
-	// Baked-lighting samplers of phong_shdrML live on texture units 4..7. An unset sampler3D defaults to unit 0, which
+	// Baked-lighting samplers of phong_shdrML live on texture units 4..11. An unset sampler3D defaults to unit 0, which
 	// also holds a sampler2D; that mismatch would make every draw fail, so bind them as soon as the program is linked.
 	if (file_Frag.find("phong_shdrML.frag") != std::string::npos)
 	{
-		static const char* const bakedSamplers[4] = { "uLightVis0", "uLightVis1", "uLightVis2", "uLightVis3" };
-		for (int unit = 0; unit < 4; ++unit)
+		static const char* const bakedSamplers[8] = { "uLightVis0", "uLightVis1", "uLightVis2", "uLightVis3",
+			"uLightBounce0", "uLightBounce1", "uLightBounce2", "uLightBounce3" };
+		for (int unit = 0; unit < 8; ++unit)
 		{
 			const GLint location = glGetUniformLocation(programID, bakedSamplers[unit]);
 			if (location >= 0) glUniform1i(location, 4 + unit);

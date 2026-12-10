@@ -148,6 +148,31 @@ namespace
 		physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
 	}
 
+	// Lighting benchmark: edit a lamp just before the capture, while the asynchronous re-bake cannot have landed yet.
+	// ENTORNVGI_BENCH_LAMP_MOVE="object_id,dx,dy,dz" moves the lamp object; ENTORNVGI_BENCH_LAMP_OFF="object_id" switches it off;
+	// ENTORNVGI_BENCH_LAMPS_DIM="factor" scales every lamp intensity (blackout / flicker). Applied once.
+	void applyBenchLampEdit()
+	{
+		static bool done = false;
+		if (done) return;
+		done = true;
+		const char* move = std::getenv("ENTORNVGI_BENCH_LAMP_MOVE");
+		const char* off = std::getenv("ENTORNVGI_BENCH_LAMP_OFF");
+		const char* dim = std::getenv("ENTORNVGI_BENCH_LAMPS_DIM");
+		for (SceneObject& object : sceneObjects)
+		{
+			if (!object.luz.presente) continue;
+			if (dim) object.luz.intensidad = std::max(0.05f, object.luz.intensidad * static_cast<float>(std::atof(dim)));
+			if (off && object.id == off) object.luz.encendida = false;
+			if (move)
+			{
+				char id[256]{}; float d[3]{};
+				if (std::sscanf(move, "%255[^,],%f,%f,%f", id, &d[0], &d[1], &d[2]) == 4 && object.id == id)
+					object.position += glm::vec3(d[0], d[1], d[2]);
+			}
+		}
+	}
+
 	// Coloca un objeto dinamico (no Hiriti) en la mano y lo agarra.
 	void grabSomething()
 	{
@@ -256,6 +281,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 		else if (physicsScene->HasGrab()) physicsScene->ReleaseGrab();
 	}
 	if (frame > 0) applyBenchPose();
+	if (frame == kWarmup + kMeasured - 2) applyBenchLampEdit();
 	if (std::getenv("ENTORNVGI_HIRITY_CAPTURE_VARIANT"))
 	{
 		// Evita que la ayuda contextual tape la boca en las comparativas faciales.

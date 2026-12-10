@@ -127,6 +127,16 @@ void updateMenuStorm(bool active, double deltaSeconds)
 
 float menuStormStrength() { return stormStrength; }
 
+// Lit scene lamps in shader-slot order. With more lamps than slots the approved look keeps scene order; set
+// ENTORNVGI_LAMP_SLOTS=nearest to keep the lamps nearest to the camera instead (opt-in: lamps can pop in and out).
+static std::vector<rendering::SceneLight> currentSceneLights(std::size_t* unslotted)
+{
+	static const bool nearest = [] { const char* v = std::getenv("ENTORNVGI_LAMP_SLOTS"); return v && std::string(v) == "nearest"; }();
+	const glm::vec3 viewer = nearest ? glm::vec3(glm::inverse(ViewMatrix)[3]) : glm::vec3(0.0f);
+	return rendering::BuildSceneLights(sceneObjects, labLampsEnabled, unslotted,
+		nearest ? rendering::LampSlotPolicy::NearestToViewer : rendering::LampSlotPolicy::DeclarationOrder, viewer);
+}
+
 // Slots 4-16 pertenecen a las luces declaradas en JSON. Los slots 0-3 siguen
 // reservados para las fuentes generales y la linterna móvil.
 void updateSceneLights()
@@ -146,7 +156,7 @@ void updateSceneLights()
 
 	// The parameters of every scene lamp come from src/rendering/SceneLightUniforms.h, shared with Quest.
 	std::size_t lucesSinSlot = 0;
-	const auto compartidas = rendering::BuildSceneLights(sceneObjects, true, &lucesSinSlot);
+	const auto compartidas = currentSceneLights(&lucesSinSlot);
 	int slot = primerSlot;
 	for (const rendering::SceneLight& origen : compartidas)
 	{
@@ -179,19 +189,21 @@ void updateSceneLights()
 	}
 }
 
-// ---- Baked lamp visibility (desktop). Texture units 4..7 hold the four RGBA8 3D textures of the grid.
-// The grid is produced off the render thread: a content-keyed disk cache first, the baker otherwise. While no valid
-// grid is installed (first frames, or after any change of geometry or lamps) the shader uses the exact ray casts,
-// so a change never shows a stale grid and never blocks a frame.
+// ---- Baked lamp visibility (desktop). Texture units 4..7 hold visibility, 8..11 the half-resolution bounce.
+// Only geometry is baked, on a worker thread, through a content-keyed disk cache. Lamp state (on/off, colour,
+// intensity, flicker) never touches it. A lamp whose id+geometry no longer matches a baked channel (new, moved,
+// edited in the editor) takes the exact per-fragment path until the next bake lands; a change of the static
+// occluders drops the whole grid the same way. The scene can therefore change at any time without a stale grid.
 namespace
 {
 	constexpr GLint kBakedFirstUnit = 4;
-	std::array<GLuint, 4> bakedTextures{};
-	rendering::LightVisibilityGrid bakedGrid;          // what the GPU holds; valid == the shader uses it
+	std::array<GLuint, 8> bakedTextures{};
+	rendering::LightVisibilityGrid bakedGrid;          // what the GPU holds; valid == the shader may use it
+	std::size_t bakedStaticSignature = 0;              // static occluder signature the grid was baked for
 	std::size_t currentSignature = 0, attemptedSignature = 0;
 	bool signatureKnown = false;
 
-	struct BakeResult { rendering::LightVisibilityGrid grid; std::size_t signature = 0; bool fromCache = false; double ms = 0.0; };
+	struct BakeResult { rendering::LightVisibilityGrid grid; std::size_t signature = 0, staticSignature = 0; bool fromCache = false; double ms = 0.0; };
 	std::future<BakeResult> pendingBake;
 
 	// ENTORNVGI_LIGHT_CACHE_DIR overrides the folder; "off" disables the disk cache. Default: next to retro_settings.ini.
@@ -202,59 +214,58 @@ namespace
 		return value && *value ? std::filesystem::path(value) : std::filesystem::path("cache") / "lightvis";
 	}
 
-	// Cheap per-frame change detector; the authoritative content key is computed by the worker.
-	std::size_t lightingSignature(const std::vector<rendering::SceneLight>& lights, std::size_t staticOccluders)
+	// Cheap per-frame change detector over geometry only (the authoritative content key is computed by the worker).
+	std::size_t bakeSignature(const std::vector<rendering::SceneLight>& declared, std::size_t staticOccluders)
 	{
 		std::size_t sig = staticOccluders ^ 0x9e3779b97f4a7c15ull;
-		const auto mix = [&sig](float v) { sig ^= std::hash<float>{}(v) + 0x9e3779b97f4a7c15ull + (sig << 6) + (sig >> 2); };
-		for (const auto& light : lights)
-		{
-			for (int i = 0; i < 4; ++i) mix(light.position[i]);
-			// Luminance rounded to 1/100, as in the cache key: a smooth flicker must not rebake every frame.
-			mix(std::round(100.0f * glm::dot(glm::max(glm::vec3(light.diffuse), glm::vec3(0.0f)), glm::vec3(0.2126f, 0.7152f, 0.0722f))));
-			for (int i = 0; i < 3; ++i) { mix(light.spotDirection[i]); mix(light.areaAxisU[i]); mix(light.areaAxisV[i]); }
-			mix(light.areaHalfSize.x); mix(light.areaHalfSize.y); mix(light.spotCosCutoff);
-			mix(light.restricted ? 1.0f : 0.0f); mix(light.areaSource ? 1.0f : 0.0f);
-		}
+		const std::size_t count = std::min<std::size_t>(declared.size(), rendering::kBakedLampChannels);
+		sig ^= count + 0x9e3779b97f4a7c15ull + (sig << 6) + (sig >> 2);
+		for (std::size_t k = 0; k < count; ++k)
+			sig ^= static_cast<std::size_t>(rendering::LampGeometryKey(declared[k])) + 0x9e3779b97f4a7c15ull + (sig << 6) + (sig >> 2);
 		return sig;
+	}
+
+	void uploadPlane(GLuint& texture, const glm::ivec3& dim, const std::vector<std::uint8_t>& texels)
+	{
+		if (texture == 0) glGenTextures(1, &texture);
+		glBindTexture(GL_TEXTURE_3D, texture);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA8, dim.x, dim.y, dim.z, 0, GL_RGBA, GL_UNSIGNED_BYTE, texels.data());
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 	}
 
 	void uploadBakedGrid()
 	{
 		if (!bakedGrid.valid) return;
-		for (std::size_t i = 0; i < bakedTextures.size(); ++i)
+		for (std::size_t i = 0; i < 4; ++i)
 		{
-			if (bakedTextures[i] == 0) glGenTextures(1, &bakedTextures[i]);
-			glBindTexture(GL_TEXTURE_3D, bakedTextures[i]);
-			glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-			glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA8, bakedGrid.dim.x, bakedGrid.dim.y, bakedGrid.dim.z, 0,
-				GL_RGBA, GL_UNSIGNED_BYTE, bakedGrid.texels[i].data());
-			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-			glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+			uploadPlane(bakedTextures[i], bakedGrid.dim, bakedGrid.texels[i]);
+			uploadPlane(bakedTextures[4 + i], bakedGrid.bounceDim(), bakedGrid.bounce[i]);
 		}
 		glBindTexture(GL_TEXTURE_3D, 0);
 	}
 
-	void startBake(std::size_t signature, std::vector<rendering::SceneLight> lights)
+	void startBake(std::size_t signature, std::size_t staticSignature, std::vector<rendering::SceneLight> declared)
 	{
 		attemptedSignature = signature;
 		// Occluders are built here (once per change); the worker only reads its own copies.
 		rendering::OccluderSet occluders = rendering::BuildOccluders(sceneObjects);
 		const std::filesystem::path directory = lightCacheDirectory();
-		pendingBake = std::async(std::launch::async, [signature, lights = std::move(lights), occluders = std::move(occluders), directory]
+		pendingBake = std::async(std::launch::async, [signature, staticSignature, declared = std::move(declared), occluders = std::move(occluders), directory]
 		{
 			const auto start = std::chrono::steady_clock::now();
 			BakeResult result;
-			result.signature = signature;
-			if (lights.empty()) return result;
-			const std::uint64_t key = rendering::LightVisibilityKey(occluders, lights);
+			result.signature = signature; result.staticSignature = staticSignature;
+			if (declared.empty()) return result;
+			const std::uint64_t key = rendering::LightVisibilityKey(occluders, declared);
 			if (!directory.empty() && rendering::LoadLightVisibility(directory, key, result.grid)) result.fromCache = true;
 			else
 			{
-				result.grid = rendering::BakeLightVisibility(occluders, lights);
+				result.grid = rendering::BakeLightVisibility(occluders, declared);
 				if (result.grid.valid && !directory.empty()) rendering::SaveLightVisibility(directory, key, result.grid);
 			}
 			result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -263,34 +274,42 @@ namespace
 	}
 }
 
-// Publishes the grid to the current Phong program and keeps it in sync with the scene.
+// Publishes the grid and the slot->channel map to the current Phong program and keeps the bake in sync with the scene.
 void updateBakedLightVisibility(std::size_t staticOccluderSignature)
 {
 	if (shader_programID == 0) return;
 	const GLint enabledLocation = glcache::UniformLocation(shader_programID, "uBakedLighting");
 	if (enabledLocation < 0) return; // shader built without the baked path (or the uniform was optimised away)
 
-	const auto lights = labLampsEnabled ? rendering::BuildSceneLights(sceneObjects, true) : std::vector<rendering::SceneLight>{};
-	const std::size_t signature = lightingSignature(lights, staticOccluderSignature);
-	if (!signatureKnown || signature != currentSignature)
-	{
-		currentSignature = signature;
-		signatureKnown = true;
-		bakedGrid.valid = false;   // stale until the new grid arrives: the shader falls back to the exact path
-	}
+	const auto declared = rendering::BuildDeclaredLamps(sceneObjects);
+	const std::size_t signature = bakeSignature(declared, staticOccluderSignature);
+	if (!signatureKnown || signature != currentSignature) { currentSignature = signature; signatureKnown = true; }
+	if (bakedGrid.valid && bakedStaticSignature != staticOccluderSignature) bakedGrid.valid = false;   // geometry changed
+
 	if (pendingBake.valid() && pendingBake.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
 	{
 		BakeResult result = pendingBake.get();
 		if (result.signature == currentSignature && result.grid.valid)
 		{
 			bakedGrid = std::move(result.grid);
+			bakedStaticSignature = result.staticSignature;
 			uploadBakedGrid();
 			std::cerr << "Iluminacion horneada: rejilla " << bakedGrid.dim.x << 'x' << bakedGrid.dim.y << 'x' << bakedGrid.dim.z
 				<< " (voxel " << bakedGrid.voxel << " m), " << bakedGrid.lampCount << " lamparas, "
 				<< (result.fromCache ? "cargada de cache" : "calculada") << " en " << result.ms << " ms\n";
 		}
 	}
-	if (!pendingBake.valid() && currentSignature != attemptedSignature) startBake(currentSignature, lights);
+	if (!pendingBake.valid() && currentSignature != attemptedSignature) startBake(currentSignature, staticOccluderSignature, declared);
+
+	// Slot -> bake channel (-1 = dynamic). Slot order is exactly the one updateSceneLights uploaded.
+	std::array<GLint, rendering::kMaxLights> channels{};
+	channels.fill(-1);
+	if (bakedGrid.valid)
+	{
+		const auto slotted = currentSceneLights(nullptr);
+		for (std::size_t j = 0; j < slotted.size() && rendering::kFirstSceneLightSlot + j < channels.size(); ++j)
+			channels[rendering::kFirstSceneLightSlot + j] = bakedGrid.ChannelOf(rendering::LampGeometryKey(slotted[j]));
+	}
 
 	GLint previousProgram = 0, previousActive = GL_TEXTURE0;
 	glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
@@ -303,8 +322,8 @@ void updateBakedLightVisibility(std::size_t staticOccluderSignature)
 		glUniform3f(glcache::UniformLocation(shader_programID, "uLightVisOrigin"), bakedGrid.origin.x, bakedGrid.origin.y, bakedGrid.origin.z);
 		glUniform3f(glcache::UniformLocation(shader_programID, "uLightVisInvSize"), invSize.x, invSize.y, invSize.z);
 		glUniform1f(glcache::UniformLocation(shader_programID, "uLightVisVoxel"), bakedGrid.voxel);
-		glUniform1f(glcache::UniformLocation(shader_programID, "uBakedBounceScale"), labLampsEnabled ? 1.0f : 0.0f);
-		for (int i = 0; i < 4; ++i)
+		glUniform1iv(glcache::UniformLocation(shader_programID, "uLightVisChannel"), static_cast<GLsizei>(channels.size()), channels.data());
+		for (int i = 0; i < 8; ++i)
 		{
 			glActiveTexture(GL_TEXTURE0 + kBakedFirstUnit + i);
 			glBindTexture(GL_TEXTURE_3D, bakedTextures[static_cast<std::size_t>(i)]);
