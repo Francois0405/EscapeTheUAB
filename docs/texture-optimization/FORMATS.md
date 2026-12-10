@@ -61,6 +61,9 @@ de banda y tiempo de carga críticos) sí.
    transcodificador (C++, ~varios cientos de KB de fuente) a escritorio y a Android, y trabajo en cada CMake. Es la
    alternativa de segundo paso si se quiere un único activo; no es necesaria para el primer objetivo (Quest).
 
+Coste en disco: un ASTC en KTX2 sin supercompresión pesa más que el JPEG que sustituye (p. ej. 2048² en ASTC 6×6
+son ~2 MB con mips frente a ~1 MB de un JPEG), así que **el APK crece** aunque la VRAM y el tiempo de carga bajen.
+
 Reglas de seguridad para cualquier formato comprimido: nunca para fotos/pistas/texto/UI/rostros sin revisión;
 albedo en variante sRGB (como hoy en Quest) y normales en variante lineal; ficheros hermanos
 `<nombre>.<ext>.ktx2` junto al original para no cambiar rutas de JSON/MTL, con **caída al original** si falta la

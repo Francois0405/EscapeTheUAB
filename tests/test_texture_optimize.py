@@ -149,6 +149,37 @@ class TextureOptimizeTests(unittest.TestCase):
         self.assertEqual(plain["count"], with_overlay["count"])
         self.assertLess(with_overlay["bytes"], plain["bytes"])
 
+    def test_policy_change_removes_stale_outputs_and_rollback_is_clean(self):
+        out, manifest, _ = self.generate("out_stale")
+        self.assertTrue((out / "textures/materials/rock_diff.jpg").is_file())
+        none = self.base / "policy_none.json"
+        policy = json.loads(POLICY.read_text(encoding="utf-8"))
+        policy["eligible_globs"] = []
+        none.write_text(json.dumps(policy), encoding="utf-8")
+        run(self.assets, out, none, False, False)
+        images = [p for p in out.rglob("*") if p.is_file() and p.suffix.lower() in (".jpg", ".png")]
+        self.assertEqual(images, [])
+        scene = self.assets / "scenes" / "aula_informatica_calibrada.json"
+        plain = package(self.assets, scene, self.base / "pkg_p")
+        rolled = package(self.assets, scene, self.base / "pkg_r", out)
+        self.assertEqual(plain["bundleSha256"], rolled["bundleSha256"])
+
+    def test_runtime_overlay_restore_works_after_policy_change(self):
+        from tools.texture_overlay import main as overlay_main
+        out, _, _ = self.generate("out_rb")
+        runtime = self.base / "runtime_assets"
+        shutil.copytree(self.assets, runtime)
+        args = ["--runtime", str(runtime), "--overlay", str(out), "--assets", str(self.assets)]
+        overlay_main(["apply", *args])
+        none = self.base / "policy_none.json"
+        policy = json.loads(POLICY.read_text(encoding="utf-8"))
+        policy["eligible_globs"] = []
+        none.write_text(json.dumps(policy), encoding="utf-8")
+        run(self.assets, out, none, False, False)  # el manifiesto ya no lista reducciones
+        overlay_main(["restore", *args])
+        rel = "textures/materials/rock_diff.jpg"
+        self.assertEqual((runtime / rel).read_bytes(), (self.assets / rel).read_bytes())
+
     def test_runtime_overlay_applies_and_restores_but_refuses_source_tree(self):
         from tools.texture_overlay import main as overlay_main
         out, _, _ = self.generate("out_ov")

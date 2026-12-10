@@ -14,15 +14,20 @@ vuelva a ejecutar `apply` despues de compilar. Sin esta orden el comportamiento 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import sys
 from pathlib import Path
 
 
-def _entries(overlay: Path):
+def _entries(overlay: Path, action: str):
     manifest = json.loads((overlay / "manifest.json").read_text(encoding="utf-8"))
-    return [e for e in manifest["entries"] if e["decision"] == "reduce" and e["output_sha256"]]
+    if action == "apply":
+        return [e for e in manifest["entries"] if e["decision"] == "reduce" and e["output_sha256"]]
+    # restore: todo fichero real del manifiesto (aunque una politica posterior ya no lo reduzca);
+    # solo se reescribe lo que difiere del original.
+    return [e for e in manifest["entries"] if "#" not in e["path"] and e["original_sha256"]]
 
 
 def main(argv=None) -> int:
@@ -40,9 +45,12 @@ def main(argv=None) -> int:
         print(f"texture_overlay: no existe {runtime} (compile primero)", file=sys.stderr)
         return 2
     n = 0
-    for e in _entries(args.overlay):
+    for e in _entries(args.overlay, args.action):
         dest = runtime / e["path"]
         src = (args.overlay if args.action == "apply" else source) / e["path"]
+        if args.action == "restore":
+            if not dest.is_file() or hashlib.sha256(dest.read_bytes()).hexdigest() == e["original_sha256"]:
+                continue
         if not src.is_file():
             print(f"texture_overlay: falta {src}", file=sys.stderr)
             return 1

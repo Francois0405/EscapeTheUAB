@@ -246,6 +246,45 @@ def hamming(a: int, b: int) -> int:
     return bin(a ^ b).count("1")
 
 
+
+_POLICY_FILE = Path(__file__).resolve().with_name("texture_policy.json")
+
+
+def _name_regex():
+    import re
+    try:
+        pats = json.loads(_POLICY_FILE.read_text(encoding="utf-8"))["protected_name_patterns"]
+        return re.compile(r"(?<![a-z])(?:" + "|".join(p["pattern"] for p in pats) + r")s?(?![a-z])", re.I)
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+_NAME_RE = _name_regex()
+
+
+def semantic_class(path: str, e: dict) -> str:
+    """Clase semantica orientativa para el inventario (la politica manda; esto solo describe)."""
+    if e["virtual"]:
+        return "imagen-embebida-GLB"
+    if path.startswith("models/hirity/"):
+        return "rostro-hirity"
+    if path.startswith("models/imatges/"):
+        return "foto-pista-puzzle"
+    if path.startswith("ui/") or path == "textures/fonde-menu.png" or path == "fonde-menu.png":
+        return "ui-menu"
+    if path.startswith("textures/skybox/"):
+        return "skybox"
+    stem = PurePosixPath(path)
+    probe = f"{stem.parent.name}/{stem.stem}"
+    if _NAME_RE is not None and _NAME_RE.search(probe):
+        return "posible-texto-rotulo-foto"
+    if path.startswith("textures/materials/"):
+        return "material-pbr-normal" if "normal" in e["roles"] else "material-pbr-albedo"
+    if path.startswith("models/escape_pack/"):
+        return "escape_pack-normal" if "normal" in e["roles"] else "escape_pack-albedo"
+    return "otra-sin-clasificar"
+
+
 # ---------------------------------------------------------------- inventario
 def build_inventory(root: Path):
     root = root.resolve()
@@ -480,10 +519,17 @@ def build_inventory(root: Path):
         e["in_main_scene"] = MAIN_SCENE in e["scenes"] or any(
             u.startswith(MAIN_SCENE) for u in e["users"]) or k in HARDCODED
         decod = e["ext"] in RUNTIME_DECODABLE or e["virtual"]
-        runtime_loaded = any(not s.startswith("no:") for s in e["loaded"])
-        e["runtime_loaded"] = "si" if (runtime_loaded and decod) else (
-            "no (webp: ni SOIL2 ni stb lo decodifican)" if runtime_loaded and not decod else
-            ("no" if e["referenced"] else "no (sin referencias)"))
+        real = [s for s in e["loaded"] if not s.startswith(("no:", "posible"))]
+        maybe = [s for s in e["loaded"] if s.startswith("posible")]
+        if real and decod:
+            e["runtime_loaded"] = "si"
+        elif (real or maybe) and not decod:
+            e["runtime_loaded"] = "no (webp: ni SOIL2 ni stb lo decodifican)"
+        elif maybe:
+            e["runtime_loaded"] = "posible"  # solo OBJ sin instancia en escenas (codigo/editor), sin confirmar
+        else:
+            e["runtime_loaded"] = "no" if e["referenced"] else "no (sin referencias)"
+        e["class"] = semantic_class(k, e)
         e["role"] = "+".join(sorted(e["roles"])) if e["roles"] else "desconocido"
         e["max_m_per_uv"] = None if (e["unknown_extent"] or not e["m_per_uv"]) else round(max(e["m_per_uv"]), 4)
         if e["ok"]:
@@ -495,7 +541,7 @@ def build_inventory(root: Path):
 
 
 CSV_FIELDS = ["path", "bytes_disk", "width", "height", "mode", "alpha_used", "format", "role", "runtime_loaded",
-              "in_main_scene", "num_users", "users_sample", "gpu_rgba8_nomip", "gpu_rgba8_mip", "sha256",
+              "in_main_scene", "class", "num_users", "users_sample", "gpu_rgba8_nomip", "gpu_rgba8_mip", "sha256",
               "dup_group", "near_dup_group", "max_m_per_uv", "extent_status", "notes"]
 
 
@@ -511,7 +557,7 @@ def write_csv(entries, path: Path):
                       else "desconocido")
             w.writerow([k, e["bytes"], e.get("w", ""), e.get("h", ""), e.get("mode", ""),
                         "si" if e.get("alpha_used") else "no", e.get("format", ""), e["role"],
-                        e["runtime_loaded"], "si" if e["in_main_scene"] else "no", len(users),
+                        e["runtime_loaded"], "si" if e["in_main_scene"] else "no", e["class"], len(users),
                         " | ".join(users[:3]), e["gpu_nomip"], e["gpu_mip"], e["sha256"], e["dup"], e["near"],
                         "" if e["max_m_per_uv"] is None else e["max_m_per_uv"], status,
                         "; ".join(sorted(set(e["notes"])))[:200]])
@@ -535,9 +581,10 @@ def summary(entries, missing) -> str:
     row("Todos los ficheros de imagen en assets/ (sin imagenes embebidas en GLB)", disk)
     row("Imagenes embebidas en GLB", [e for e in allk if e["virtual"]])
     loaded = [e for e in allk if e["runtime_loaded"] == "si"]
-    row("Cargadas en runtime por alguna escena o ruta fija", loaded)
-    row("Cargadas en runtime y en la escena principal (aula_informatica_calibrada)", [e for e in loaded if e["in_main_scene"]])
-    row("Sin referencias o que ningun cargador lee", [e for e in allk if e["runtime_loaded"] != "si"])
+    row("Cargadas en runtime (confirmado: escena, GLB o ruta fija)", loaded)
+    row("Posiblemente cargadas (OBJ sin instancia en escenas; sin confirmar)", [e for e in allk if e["runtime_loaded"] == "posible"])
+    row("Confirmadas y en la escena principal (aula_informatica_calibrada)", [e for e in loaded if e["in_main_scene"]])
+    row("Sin referencias o que ningun cargador lee", [e for e in allk if e["runtime_loaded"].startswith("no")])
     L.append("")
     L.append("Nota: la subida GPU en escritorio es RGBA8 con mipmaps (loadIMA_SOIL, objLoader); los tamanos 'con mips' son la")
     L.append("estimacion de VRAM de escritorio. Quest limita a 2048 px el lado mayor al decodificar (no los GLB).")

@@ -56,25 +56,27 @@ Inventario (254 ficheros de imagen en `assets/`, 122,5 MB en disco; +12 imágene
 | Conjunto | Texturas | Disco (MB) | GPU RGBA8 sin mips (MB) | GPU RGBA8 con mips (MB) |
 |---|---:|---:|---:|---:|
 | Todos los ficheros de imagen | 254 | 122,5 | 955,1 | 1273,4 |
-| Cargadas en runtime (alguna escena o ruta fija) | 196 | 89,6 | 602,4 | 803,2 |
-| Cargadas y en la escena principal (`aula_informatica_calibrada`) | 95 | 40,3 | 363,4 | 484,5 |
+| **Confirmadas en runtime** (escena, GLB o ruta fija) | 106 | 49,4 | 439,4 | 585,9 |
+| **Confirmadas y en la escena principal** (`aula_informatica_calibrada`) | 95 | 40,3 | 363,4 | 484,5 |
+| Posiblemente cargadas (OBJ sin instancia en ninguna escena; sin confirmar) | 90 | 40,2 | 163,0 | 217,3 |
 | Sin referencias o que ningún cargador lee | 70 | 34,2 | 366,0 | 487,9 |
 
 La VRAM es una **estimación** (RGBA8 con cadena de mips completa, que es lo que suben `loadIMA_SOIL` y el cargador de
-OBJ); no se midió con una herramienta de GPU.
+OBJ); no se midió con una herramienta de GPU. Las cifras que importan son las de la **escena principal**.
 
-Ahorro de la política actual (`texture_optimize.py`, 6 texturas reducidas, 116 conservadas, 74 protegidas, 70 no cargadas):
+Ahorro de la política actual (`texture_optimize.py`: 5 texturas reducidas, 38 conservadas, 87 protegidas, 136 no
+confirmadas/no cargadas; solo se cuentan las confirmadas):
 
 | Conjunto | Reducidas | VRAM antes (MB) | VRAM después (MB) | Ahorro VRAM (MB) | Disco antes (MB) | Disco después (MB) |
 |---|---:|---:|---:|---:|---:|---:|
-| Escritorio, escena principal | 4 | 484,5 | 348,5 | 136,0 | 40,3 | 27,0 |
-| Escritorio, todo lo cargable | 6 | 803,2 | 539,2 | 264,0 | 89,6 | 60,3 |
-| Quest, escena principal (con tope 2048 ya existente) | 4 | 356,5 | 348,5 | 8,0 | 40,3 | 27,0 |
-| Quest, todo lo cargable (con tope 2048) | 6 | 547,2 | 539,2 | 8,0 | 89,6 | 60,3 |
+| **Escritorio, escena principal** | 4 | 484,5 | 348,5 | **136,0** | 40,3 | 27,0 |
+| Escritorio, todo lo confirmado | 5 | 585,9 | 385,9 | 200,0 | 49,4 | 30,7 |
+| Quest, escena principal (con el tope 2048 ya existente) | 4 | 356,5 | 348,5 | 8,0 | 40,3 | 27,0 |
+| Quest, todo lo confirmado (con tope 2048) | 5 | 393,9 | 385,9 | 8,0 | 49,4 | 30,7 |
 
 Lectura honesta de la tabla:
 
-- Casi todo el ahorro son **cuatro JPEG de 4096² a 2048²** (`pared.jpg`, `suelo.jpg`, `suelo_laboratorio.jpg`, `techo.jpg`)
+- Casi todo el ahorro son **tres JPEG de 4096² a 2048²** (`pared.jpg`, `suelo.jpg`, `techo.jpg`)
   más el par `dark_brick_wall` 1024 a 512. En VRAM de Quest no ahorra casi nada porque el visor ya reduce a 2048 al
   decodificar (`kMaxTextureSize` en `QuestSceneRenderer.cpp`). Sí ahorra **disco/APK** (-13,3 MB en el bundle de la
   escena principal) y **tiempo de decodificación stb** (menos píxeles), pero no se ha medido.
@@ -82,6 +84,8 @@ Lectura honesta de la tabla:
   caso medido pide más de 1024 px, y el tope las deja en 2048 (ver [POLICY.md](POLICY.md)). Hay que mirarlas.
 - La mayoría de las texturas no se puede reducir sin adivinar: su tamaño visible es desconocido (modelos sin instancia
   en escena, imágenes de GLB), son fotos/pistas/rostros/UI, o ya son pequeñas.
+- `suelo_laboratorio.jpg` (4096², 13,9 MB) no se reduce: ninguna escena instancia su OBJ, así que su carga no está
+  confirmada (podría cargarse desde el editor o el código). Reducirlo ahorraría otros ~67 MB de VRAM estimada si se confirma.
 - La cifra de Quest de esta tabla (356 MB en escena principal) no cuadra con los 183 MB medidos en
   `docs/quest/VALIDATION.md`: el inventario cuenta también cosas que Quest no sube (skybox, UI, caras de Hirity).
   No está conciliada; no la use como medida de Quest.

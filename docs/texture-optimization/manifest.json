@@ -1,9 +1,9 @@
 {
  "counts": {
-  "keep": 116,
-  "protected": 74,
-  "reduce": 6,
-  "skipped": 70
+  "keep": 38,
+  "protected": 87,
+  "reduce": 5,
+  "skipped": 136
  },
  "encoder": {
   "jpeg": "quality=95,subsampling=4:4:4,optimize",
@@ -12,6 +12,7 @@
  },
  "entries": [
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "029085cba5105df5a88a1fae765555b9f49be0aacd8edad3c2787b5aea864919",
    "in_main_scene": false,
@@ -33,6 +34,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "c9dc2909ebb2d976691097f27fe19d66672a65ee9141c7c935d43d2e2143267f",
    "in_main_scene": false,
@@ -54,6 +56,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "9ef3f02a335d7a83cf13f232f2bfbffd26ea067aea97fbdfe0a754654f36d81e",
    "in_main_scene": false,
@@ -75,6 +78,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "1351c933218ba25d8b287ae9beef4fc3be37d6da01cc73a93f65e47b21cac70a",
    "in_main_scene": true,
@@ -96,6 +100,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "c3e1ce9ae141cb6bfdc652e6a294f953e36065c83c04f9cd093063e8ae055555",
    "in_main_scene": true,
@@ -117,6 +122,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "de0e8cba7e15946609ad3d13549f7952d0ee9c065d63c196811d5faee987d37c",
    "in_main_scene": true,
@@ -138,6 +144,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "f81aa6ac402cbab88b6f4ecd7ccf3bd7dbcc2592f8927a1b32c48829428cb75e",
    "in_main_scene": true,
@@ -159,6 +166,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "ea218608d57814c4efd0992673352f3a017873e5b41be58ecea0cf47199594b0",
    "in_main_scene": true,
@@ -180,6 +188,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "07dd9e132b4c67023adfa0187f9e448d96ae4d7da9c7a2de33b2d8c45f60d514",
    "in_main_scene": true,
@@ -201,6 +210,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "73dd4eefe5b8e04655ceadfe5241ea55060f4af83ca8b26ae0924d4bcf934fa7",
    "in_main_scene": true,
@@ -222,6 +232,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "e1d0aa5795857ea075c0c8137c4e2bbc83762cca375e5a49d480a4a6f9c939d1",
    "in_main_scene": true,
@@ -243,6 +254,7 @@
    "visual_risk": null
   },
   {
+   "class": "imagen-embebida-GLB",
    "decision": "protected",
    "decision_hash": "cddafee079ad62b29f3cf30896fc94a77629e34000d907771d634ac928772135",
    "in_main_scene": true,
@@ -264,6 +276,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "skipped",
    "decision_hash": "d61cf38a0ebcc6b525625f5ac22e5e1a34f153f0633076b8ee9073849b9cf77c",
    "in_main_scene": false,
@@ -277,7 +290,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/arquitectura/industrial_ceiling.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -285,6 +298,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "skipped",
    "decision_hash": "dbbb16617d1b38a795b0042ce6dfa0030e3cbe136d55a12bd3fbdf5566707cb1",
    "in_main_scene": false,
@@ -298,7 +312,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/arquitectura/industrial_ceiling_technical_v4.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -306,6 +320,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "be503a2899fede82ff3904ce6842b5eb9707d2b176c3c305bfeb99b5c012cbde",
    "in_main_scene": true,
@@ -327,6 +342,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "skipped",
    "decision_hash": "37e23a3d82c0cc0315e2282f35a7c8bebdedf56d41f3394ba872f4fed10abc28",
    "in_main_scene": false,
@@ -340,7 +356,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/arquitectura/industrial_wall.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -348,6 +364,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "skipped",
    "decision_hash": "1844e7a907c2ad74778637fc636fb92a19b1ad3dca129b4f5d0682f3f38f7d2c",
    "in_main_scene": false,
@@ -361,7 +378,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/arquitectura/industrial_wall_lab.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -369,6 +386,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "skipped",
    "decision_hash": "5a242578257c0ed9ef144d6528dd51da947de270e0464112a811c34bd54994ad",
    "in_main_scene": false,
@@ -382,7 +400,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/arquitectura/industrial_wall_lab_v2.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -390,6 +408,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "skipped",
    "decision_hash": "9008ac83ba2f713725cef19c5ba2839a5b70f1d0f36bf088f61f8ff05f9ddb49",
    "in_main_scene": false,
@@ -403,7 +422,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/arquitectura/industrial_wall_maintenance.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -411,6 +430,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "skipped",
    "decision_hash": "920d38525365ef91b4dbba1493031c3a32f7eb03d19bd78e27e07d3a1a524b34",
    "in_main_scene": false,
@@ -424,7 +444,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/arquitectura/industrial_wall_maintenance_v2.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -432,6 +452,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "skipped",
    "decision_hash": "5adb690bf1139e9265cbc93831d35d0480385fc9fdc8d0792687ff2c77ce8005",
    "in_main_scene": false,
@@ -445,7 +466,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/arquitectura/industrial_wall_mid_v2.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -453,8 +474,9 @@
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e2e154c74a1462b83a62b83f233d7ae2e367f81230f409e0ccb2fb8e88a52a82",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "2625257fe9a61a893df28a372f1b84e7b1c3d9a4e8bc2c7f479f9310f88eddd9",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 6168071,
@@ -466,14 +488,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/arquitectura/metal_walkway010_color.png",
-   "reason": "tamano visible desconocido: se conserva",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "reduce",
    "decision_hash": "d82dc66e27080ceeafa1c97ffd7e316b71884319962cd6944997326fcc44f9ae",
    "in_main_scene": true,
@@ -498,6 +521,7 @@
    "visual_risk": "alto: objetivo inferior a la densidad pedida"
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "reduce",
    "decision_hash": "4b759fd380effdffc2706c307132e3c8a408f7f6b97a0ddb4de156972dff71a2",
    "in_main_scene": false,
@@ -522,30 +546,29 @@
    "visual_risk": "alto: objetivo inferior a la densidad pedida"
   },
   {
-   "decision": "reduce",
-   "decision_hash": "6c1965e40d762690c3fe748898a692774449de523851f76cfa0ae066834c207d",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "d9b618b800630cbca78abb80a9c4d182c0bf605c57ee3b642956c53b6c047ebc",
    "in_main_scene": false,
-   "new_size": [
-    2048,
-    2048
-   ],
+   "new_size": null,
    "original_bytes": 13965915,
    "original_sha256": "349cd904a370661570f493f7d6519e8a9b4d3d4b1a9921f9a7b419c75d32ae69",
    "original_size": [
     4096,
     4096
    ],
-   "output_bytes": 2800814,
-   "output_sha256": "bd96c4167ebb24610c2f3c1194fd56c0c7079e346e24b39bf700fb9d2c767c93",
+   "output_bytes": null,
+   "output_sha256": null,
    "path": "models/escape_pack/arquitectura/suelo_laboratorio.jpg",
-   "reason": "tamano visible desconocido; tope de paridad con Quest (2048 px)",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
-   "target_max_side": 2048,
-   "visual_risk": "desconocido: tamano visible no derivable"
+   "runtime_loaded": "posible",
+   "target_max_side": null,
+   "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "reduce",
    "decision_hash": "94d42a9e132062855885852010f575a226d0d985a083b2f813d09f2cdbe532db",
    "in_main_scene": true,
@@ -570,8 +593,9 @@
    "visual_risk": "alto: objetivo inferior a la densidad pedida"
   },
   {
-   "decision": "keep",
-   "decision_hash": "48ace62491ddee32cb0c73844f3c92f5ab6bc27fc9aa76596373b018ac9df23c",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "df34a3101fdfa127e11f0d9be276c42b45bea950d7b3b7b4f627c06235b3f2a0",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 118026,
@@ -583,16 +607,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/backpack/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "66f81ca7317310bc1a5541a15024661f4ce6519db3e334c7aa7faa77cd05dd6a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "b8e77ef4f8b70d3ee2f697ea9bd38ad1064ab4d40590a14a1c4b5b42efd18363",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 126171,
@@ -604,16 +629,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Bed_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "66f81ca7317310bc1a5541a15024661f4ce6519db3e334c7aa7faa77cd05dd6a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "b8e77ef4f8b70d3ee2f697ea9bd38ad1064ab4d40590a14a1c4b5b42efd18363",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 126171,
@@ -625,16 +651,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Bed_02/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "27c8123a17ab14570edf24d31231d37c6a602aceab89b0729fc8c288b4e6b2d4",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "4f1de03f352cfe197e6353b985be242467ea750a704ab291eaedcb3afe59026a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111291,
@@ -646,16 +673,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Bench_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "2f554fd589c9919fb22cff4202ab254597f0cdbb25fd4cda1937408a2edb4703",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "b79b7cef2778a7ef9a421be423085ab19a6672afaf38155d70107471f37cc420",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 78180,
@@ -667,16 +695,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Box003/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "9e6010f3f3c1ac17f3c35521618d0af06d8e2d2628d7663603c6d35526b4ef22",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "6cd3d90bfecdec3e91a525e8a8299321c1c3d73270d02dfb4ab1e152107371c0",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 129083,
@@ -688,16 +717,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Box008/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -709,16 +739,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Cage_door/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -730,16 +761,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/cage_podval/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -751,16 +783,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/cage_wall/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e956eddb09eea7e55d87035300af4755a7f909a84b689d118c51aea1f6b5a5bf",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -772,16 +805,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/column_wood_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "79c1d03ef713913c34466e6ceb937780f09aafcaf4d45bfd65a56d7a19bcd12d",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "b59b827ebcfd1dc9804a5307440beadce1b74452138c96914e227b62e4798726",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 142236,
@@ -793,16 +827,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Comendant_safe_002/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "9e6010f3f3c1ac17f3c35521618d0af06d8e2d2628d7663603c6d35526b4ef22",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "6cd3d90bfecdec3e91a525e8a8299321c1c3d73270d02dfb4ab1e152107371c0",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 129083,
@@ -814,16 +849,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/contrabanda_door/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "9e6010f3f3c1ac17f3c35521618d0af06d8e2d2628d7663603c6d35526b4ef22",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "6cd3d90bfecdec3e91a525e8a8299321c1c3d73270d02dfb4ab1e152107371c0",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 129083,
@@ -835,14 +871,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Contrabanda_safe/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "posible-texto-rotulo-foto",
    "decision": "protected",
    "decision_hash": "7eeea277378fa95c0a37543211a61a19e5cb21fa865b29d8823ad0b1bfc98ce8",
    "in_main_scene": false,
@@ -859,13 +896,14 @@
    "reason": "nombre 'document': posible texto legible, rotulo, foto, pista o rostro; no se reduce sin revision humana",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -877,16 +915,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_002/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -898,16 +937,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_002_0/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -919,16 +959,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_003/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -940,16 +981,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_004/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -961,16 +1003,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -982,16 +1025,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_02_L/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1003,16 +1047,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_02_L002/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1024,16 +1069,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_02_L003/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1045,16 +1091,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_02_L004/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "5c8a3d117431252d732b24813e81194c794f38698a7f07421ed4134c50f11d02",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "36639003930c09c718f5e70cc7783fb2316e02aa3e7e1a4d07142265d9aee820",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 135010,
@@ -1066,16 +1113,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/door_blocker/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -1087,16 +1135,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_L/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -1108,16 +1157,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Door_R/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "27c8123a17ab14570edf24d31231d37c6a602aceab89b0729fc8c288b4e6b2d4",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "4f1de03f352cfe197e6353b985be242467ea750a704ab291eaedcb3afe59026a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111291,
@@ -1129,16 +1179,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Furnace_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "cccb1d34101433846ec9a07acd5562232e0cfbb93cb4adc3b345ed974e931764",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1150,16 +1201,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Garbage_02/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "cccb1d34101433846ec9a07acd5562232e0cfbb93cb4adc3b345ed974e931764",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1171,16 +1223,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Garbage_03/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "cccb1d34101433846ec9a07acd5562232e0cfbb93cb4adc3b345ed974e931764",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1192,16 +1245,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Garbage_04/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "cccb1d34101433846ec9a07acd5562232e0cfbb93cb4adc3b345ed974e931764",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1213,16 +1267,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Garbage_05/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "cccb1d34101433846ec9a07acd5562232e0cfbb93cb4adc3b345ed974e931764",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "2ebcb3041c4b6c7757d537cd913c8e315ef143bd76a6899141a21a399b7bdc44",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111785,
@@ -1234,16 +1289,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Garbage_06/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "98909a59bd091256c0b758e9ce7ef76f2c690eee4da7b0774649cd24dd75d62d",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0fcc65f6512f093258d0bb4d03bb59c9f5f19532ce223c0be3a41302fed4ed1e",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 90389,
@@ -1255,16 +1311,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/item_medkit/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "27c8123a17ab14570edf24d31231d37c6a602aceab89b0729fc8c288b4e6b2d4",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "4f1de03f352cfe197e6353b985be242467ea750a704ab291eaedcb3afe59026a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111291,
@@ -1276,16 +1333,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Kitchen_furniture_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1297,16 +1355,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/korobka/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1318,16 +1377,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/korobka001/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1339,16 +1399,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/korobka002/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -1360,16 +1421,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/korobka007/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -1381,16 +1443,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/korobka09/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -1402,16 +1465,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/korobka_0/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "8c6b7f9a9bc9474ff39cb88ad145b87783c84b9d2facf10d27444d4d2f067628",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "53efdbac72e20bc1ed6832b16fabf9e11f90ee827c11a587ae42e2a7ad7a7c3c",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121396,
@@ -1423,16 +1487,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Lamp_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "8c6b7f9a9bc9474ff39cb88ad145b87783c84b9d2facf10d27444d4d2f067628",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "53efdbac72e20bc1ed6832b16fabf9e11f90ee827c11a587ae42e2a7ad7a7c3c",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121396,
@@ -1444,16 +1509,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Lamp_02/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "53bb7c5d0473d93bd89aa368fb2bbb8b307d28e39d59023934ab96f5f8a5c67a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "9d05901464f7169909d738db2109cf67bf6adc2db1519495ee4d7f9349af9b89",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 115572,
@@ -1465,16 +1531,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/leather_med_box_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "1c98c8b563198d9dcd9b6f5f7a0238d936830ed42347a4cdf50a219a8750bf85",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "48a38f53721757dea3dd687eb99359cd70722d5370635bd8591be13414ec26b4",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 139631,
@@ -1486,14 +1553,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Mechanic_table_02/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "53bb7c5d0473d93bd89aa368fb2bbb8b307d28e39d59023934ab96f5f8a5c67a",
    "in_main_scene": true,
@@ -1515,8 +1583,9 @@
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "53bb7c5d0473d93bd89aa368fb2bbb8b307d28e39d59023934ab96f5f8a5c67a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "9d05901464f7169909d738db2109cf67bf6adc2db1519495ee4d7f9349af9b89",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 115572,
@@ -1528,14 +1597,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Medical_Bed_003/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "53bb7c5d0473d93bd89aa368fb2bbb8b307d28e39d59023934ab96f5f8a5c67a",
    "in_main_scene": true,
@@ -1557,6 +1627,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "621f9782fad77c5e15a5f84883d75406186698111a09bbe2c35150123f5ccedd",
    "in_main_scene": true,
@@ -1578,6 +1649,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "621f9782fad77c5e15a5f84883d75406186698111a09bbe2c35150123f5ccedd",
    "in_main_scene": true,
@@ -1599,8 +1671,9 @@
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "48ace62491ddee32cb0c73844f3c92f5ab6bc27fc9aa76596373b018ac9df23c",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "df34a3101fdfa127e11f0d9be276c42b45bea950d7b3b7b4f627c06235b3f2a0",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 118026,
@@ -1612,14 +1685,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Miners_Lantern002/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "1c98c8b563198d9dcd9b6f5f7a0238d936830ed42347a4cdf50a219a8750bf85",
    "in_main_scene": true,
@@ -1641,8 +1715,9 @@
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "8c6b7f9a9bc9474ff39cb88ad145b87783c84b9d2facf10d27444d4d2f067628",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "53efdbac72e20bc1ed6832b16fabf9e11f90ee827c11a587ae42e2a7ad7a7c3c",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121396,
@@ -1654,16 +1729,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Radio_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "8c6b7f9a9bc9474ff39cb88ad145b87783c84b9d2facf10d27444d4d2f067628",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "53efdbac72e20bc1ed6832b16fabf9e11f90ee827c11a587ae42e2a7ad7a7c3c",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 121396,
@@ -1675,14 +1751,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Radio_handle/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "posible-texto-rotulo-foto",
    "decision": "protected",
    "decision_hash": "9d466dea61edb369d91bcae3909f5e75ea680a64486a6b001dc8267d39c5e9a1",
    "in_main_scene": false,
@@ -1699,11 +1776,12 @@
    "reason": "nombre 'SIGN': posible texto legible, rotulo, foto, pista o rostro; no se reduce sin revision humana",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "604a2cd467b49970f54c24b527518e0a93ec49e635b60e495202f4c9dc889e7e",
    "in_main_scene": true,
@@ -1725,6 +1803,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "604a2cd467b49970f54c24b527518e0a93ec49e635b60e495202f4c9dc889e7e",
    "in_main_scene": true,
@@ -1746,8 +1825,9 @@
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "f29a945b3854ba185742179d8aae5f3f1947a6abfa12cd99a073a0c4929871a8",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "c3a433526685f1e1769808d21cae236104f5789d1bc2390f4341fdcb0b4870fe",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107660,
@@ -1759,16 +1839,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/toilet_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "f29a945b3854ba185742179d8aae5f3f1947a6abfa12cd99a073a0c4929871a8",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "c3a433526685f1e1769808d21cae236104f5789d1bc2390f4341fdcb0b4870fe",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107660,
@@ -1780,16 +1861,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/toilet_door/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e956eddb09eea7e55d87035300af4755a7f909a84b689d118c51aea1f6b5a5bf",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1801,16 +1883,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Wall_01_com/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e956eddb09eea7e55d87035300af4755a7f909a84b689d118c51aea1f6b5a5bf",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1822,16 +1905,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Wall_01_door/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "cdb087ffd41beaa1d7758fc903ebca961be05a272245cbb32a31de5fb88beab8",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "ad48cd6df7623d5772c0f7453e939ca0597f3ca09f35ca2e5c33d5c902cc4048",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 66778,
@@ -1843,16 +1927,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Wall_01_door001/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e956eddb09eea7e55d87035300af4755a7f909a84b689d118c51aea1f6b5a5bf",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1864,16 +1949,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Wall_01_door002/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e956eddb09eea7e55d87035300af4755a7f909a84b689d118c51aea1f6b5a5bf",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1885,16 +1971,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Wall_01_door003/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e956eddb09eea7e55d87035300af4755a7f909a84b689d118c51aea1f6b5a5bf",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1906,16 +1993,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Wall_01_wide_door/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e956eddb09eea7e55d87035300af4755a7f909a84b689d118c51aea1f6b5a5bf",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -1927,16 +2015,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Wall_01_wide_door001/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "8670a3bedfe3c824dc7d821315425dc46665cf9387be656a155963201e184be5",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -1948,16 +2037,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/wall_podval_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "8670a3bedfe3c824dc7d821315425dc46665cf9387be656a155963201e184be5",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -1969,16 +2059,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/wall_podval_02/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "8670a3bedfe3c824dc7d821315425dc46665cf9387be656a155963201e184be5",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -1990,16 +2081,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/wall_podval_03/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "8670a3bedfe3c824dc7d821315425dc46665cf9387be656a155963201e184be5",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -2011,16 +2103,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/wall_podval_04/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "8670a3bedfe3c824dc7d821315425dc46665cf9387be656a155963201e184be5",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "b575d4045582cfd5ec54a230b391750b3fb9054c64c979f16df9f7f278fddc78",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 164948,
@@ -2032,16 +2125,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/wall_podval_05/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "f29a945b3854ba185742179d8aae5f3f1947a6abfa12cd99a073a0c4929871a8",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "c3a433526685f1e1769808d21cae236104f5789d1bc2390f4341fdcb0b4870fe",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107660,
@@ -2053,14 +2147,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/extended/Washer_01/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "621f9782fad77c5e15a5f84883d75406186698111a09bbe2c35150123f5ccedd",
    "in_main_scene": true,
@@ -2082,6 +2177,7 @@
    "visual_risk": null
   },
   {
+   "class": "posible-texto-rotulo-foto",
    "decision": "protected",
    "decision_hash": "c4b41a8c9f0d343c9ebcee75bbcf551a2a4f00674bd6300acf68f6af654846af",
    "in_main_scene": false,
@@ -2098,11 +2194,12 @@
    "reason": "nombre 'plate': posible texto legible, rotulo, foto, pista o rostro; no se reduce sin revision humana",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": false,
@@ -2124,6 +2221,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": true,
@@ -2145,8 +2243,9 @@
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2158,14 +2257,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/lab/bottle_glassware_test_tube_medium/Solid - 25%.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": true,
@@ -2187,6 +2287,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": false,
@@ -2208,6 +2309,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": false,
@@ -2229,6 +2331,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": true,
@@ -2250,6 +2353,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": true,
@@ -2271,6 +2375,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": false,
@@ -2292,6 +2397,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": false,
@@ -2313,6 +2419,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": false,
@@ -2334,6 +2441,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": false,
@@ -2355,6 +2463,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": true,
@@ -2376,6 +2485,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": true,
@@ -2397,6 +2507,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": true,
@@ -2418,6 +2529,7 @@
    "visual_risk": null
   },
   {
+   "class": "posible-texto-rotulo-foto",
    "decision": "protected",
    "decision_hash": "0d8df199e76302cf6b858ba047e68e722835fd29e6e403bef94da11d8c7efd58",
    "in_main_scene": false,
@@ -2434,11 +2546,12 @@
    "reason": "nombre 'plate': posible texto legible, rotulo, foto, pista o rostro; no se reduce sin revision humana",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
    "in_main_scene": true,
@@ -2460,8 +2573,9 @@
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2473,16 +2587,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/lab/misc_magnifying_glass/Solid - 25%.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2494,16 +2609,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/lab/misc_magnifying_glass/Solid.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2515,16 +2631,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/lab/misc_wash_bottle/Solid - 25%.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2536,16 +2653,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/lab/ppe_safety_glasses/Solid - 25%.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2557,16 +2675,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/lab/ppe_safety_glasses/Solid.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2578,16 +2697,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/lab/syringe_syringe/Solid - 25%.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "38cd8cd7d6e54ca30b30900fcb45fa820d5ab6f70145a7a95b16b2b6e664ac3b",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "67f239f05921c532e930141d2e37cf02b73ef1060a60bc72b5b736d22e479969",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 731,
@@ -2599,14 +2719,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/lab/syringe_syringe/Solid.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "a6801cd7884ea16d38dd7cc92521aeeb1e77c4914fd60bd80ee6665ce9c96b7c",
    "in_main_scene": true,
@@ -2628,6 +2749,7 @@
    "visual_risk": null
   },
   {
+   "class": "posible-texto-rotulo-foto",
    "decision": "protected",
    "decision_hash": "94d07458796665b431bdd047d1151db8a2e9c38edcea2231fabe8c6ac52a1085",
    "in_main_scene": true,
@@ -2649,6 +2771,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "75848e293ad50744f0d8e27a95b1145ca6dd41d3ea1b30a3eb6b0662cf79b758",
    "in_main_scene": true,
@@ -2670,6 +2793,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "fc8ab4daa82347f3b85a862fe90024152c01a38f77fb8a42bc1636e02ff0d55b",
    "in_main_scene": true,
@@ -2691,6 +2815,7 @@
    "visual_risk": null
   },
   {
+   "class": "escape_pack-albedo",
    "decision": "keep",
    "decision_hash": "1c0355b887502e88a940919fd074bd4e1ce4a1218037a6818e6111ade04ff8b5",
    "in_main_scene": true,
@@ -2712,8 +2837,9 @@
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e28dbb438e7c5ffb64ce624757bb0094799fa629d6bbb456977ce9d8d2757c17",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "333c9dec9481edde5902f7eb713e5c6aef88b96c236b3020213ab239e6672c20",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 106786,
@@ -2725,16 +2851,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/variants/variante_1/Korobka_1/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "e956eddb09eea7e55d87035300af4755a7f909a84b689d118c51aea1f6b5a5bf",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0edd545d85e1afd119cd643ab6b3cfedae1426ed34818eeecb2d92cf8a06c4a7",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 86335,
@@ -2746,16 +2873,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/variants/variante_1/Stairs_perila/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "27c8123a17ab14570edf24d31231d37c6a602aceab89b0729fc8c288b4e6b2d4",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "4f1de03f352cfe197e6353b985be242467ea750a704ab291eaedcb3afe59026a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 111291,
@@ -2767,16 +2895,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/variants/variante_1/Stove_02/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "f29a945b3854ba185742179d8aae5f3f1947a6abfa12cd99a073a0c4929871a8",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "c3a433526685f1e1769808d21cae236104f5789d1bc2390f4341fdcb0b4870fe",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107660,
@@ -2788,16 +2917,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/variants/variante_1/toilet_002/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -2809,16 +2939,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/variants/variante_2/Korobka_1/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "cdb087ffd41beaa1d7758fc903ebca961be05a272245cbb32a31de5fb88beab8",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "ad48cd6df7623d5772c0f7453e939ca0597f3ca09f35ca2e5c33d5c902cc4048",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 66778,
@@ -2830,16 +2961,17 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/variants/variante_2/Stairs_perila/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "keep",
-   "decision_hash": "c957b6500be4a8421dc4d690e8a1fa7064d319de10d4347b8fb5563856c9b06a",
+   "class": "escape_pack-albedo",
+   "decision": "skipped",
+   "decision_hash": "0707ebfa926a82cfcc913680da9714e15ba72c08e33322c2616b318a2027d60a",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 107533,
@@ -2851,14 +2983,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/escape_pack/variants/variante_3/Stairs_perila/tex_00.png",
-   "reason": "lado mayor 256 < 512: no se considera",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "protected",
    "decision_hash": "45b0adc1ad6a079eed9523564c330efb451dbee8a12546863a07207736f27bb1",
    "in_main_scene": true,
@@ -2880,6 +3013,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "protected",
    "decision_hash": "c2e7643c825868f5c754544993df235e201d2ff6dd2f97cf2d670c9bf1d09be0",
    "in_main_scene": true,
@@ -2901,6 +3035,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "85e4bc9f4e804cd92d2b4405c549bac78177350833fef66bcb568cae6f9a7e35",
    "in_main_scene": true,
@@ -2922,6 +3057,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "ed32cc633ae8949f0753555ccbd6bdb56e57ccd547363bd686341e1515e01e7c",
    "in_main_scene": true,
@@ -2943,6 +3079,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "621799aefdeac4464a72ebcccadca4d79ad0dd70adac3d53c6a6c0198326862b",
    "in_main_scene": true,
@@ -2964,6 +3101,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "278805bc3c3117d11429af9480cc9d11ff08a300d87db3188327748474a91be5",
    "in_main_scene": true,
@@ -2985,6 +3123,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "3d67f3cb659837e02070b4ad7d19646a72e562e2fbe21c84d091fc351d8df3a9",
    "in_main_scene": true,
@@ -3006,6 +3145,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "3ed85b754845d7901684fedc50f34d150144a34b884fd3e95cf384f7392c09c7",
    "in_main_scene": true,
@@ -3027,6 +3167,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "321ddead9678a00e204f2e4a2733867d7c067497b3a8756c07442b4ba216a22d",
    "in_main_scene": true,
@@ -3048,6 +3189,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "5e745fc2472112689b74095dcf22e03292dbda0d3876019c7d7ef82523ccebda",
    "in_main_scene": true,
@@ -3069,6 +3211,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "87f8371dfd6a9cd692027a1e369d4b3860752804d8be31395d9759147e786370",
    "in_main_scene": true,
@@ -3090,6 +3233,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "aa281200d6c31eb098e3da5dab123e11d83795a8bc0329e3c47e9f1a9e32b42d",
    "in_main_scene": true,
@@ -3111,6 +3255,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "fe7ec0873ebd46cfcb3eb598e0fbc65185b6f7a561cae913449a16f29d499e88",
    "in_main_scene": true,
@@ -3132,6 +3277,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "4c997017824d340183789e992d4e780811dd1214def8d002d69aab5e5bbd23e6",
    "in_main_scene": true,
@@ -3153,6 +3299,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "32e3a98916d0b11ca53aed743cfded47a8ea9d77273263645112ba2637ddc095",
    "in_main_scene": true,
@@ -3174,6 +3321,7 @@
    "visual_risk": null
   },
   {
+   "class": "rostro-hirity",
    "decision": "protected",
    "decision_hash": "94318e3386e8d1d18c9b68080935783a1bdb7ff0d8507bde58db6a0d710456c6",
    "in_main_scene": true,
@@ -3195,6 +3343,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "e29bda99b67add6e8500075ac65198c468003b6bbd01ab5e054db8a6322e228f",
    "in_main_scene": true,
@@ -3216,6 +3365,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "75f6d2bae358446c5140f1f8bb669bcdcec0fc36240d919c3e5d956064d563b4",
    "in_main_scene": true,
@@ -3237,8 +3387,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "6c78ba20e778dd8a2d7fd1110ef6aa25e7644a29c04581b3a67c45a7ba98864d",
+   "class": "foto-pista-puzzle",
+   "decision": "protected",
+   "decision_hash": "ccb3d6c52cea4a3787e5d84c08831e6852daebb4c9f0fce40a64660f5b78065c",
    "in_main_scene": true,
    "new_size": null,
    "original_bytes": 3385248,
@@ -3250,7 +3401,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/imatges/Material.005_normal.png",
-   "reason": "no se carga en runtime (no)",
+   "reason": "fotografias, pistas y puzzles (tratadas como pistas en QuestClueLighting)",
    "required_px": null,
    "role": "normal",
    "runtime_loaded": "no",
@@ -3258,8 +3409,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "ed90990167b0e4244dd42caad634c535eb7418518046d0d8094002a12eb0aa9e",
+   "class": "foto-pista-puzzle",
+   "decision": "protected",
+   "decision_hash": "b85ad9d8308e193de0d47e317b0cbe67da65e3ff3743bf72d9ec84fa379095c3",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 455360,
@@ -3271,7 +3423,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/imatges/oak_veneer_03_ao_1k.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "fotografias, pistas y puzzles (tratadas como pistas en QuestClueLighting)",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3279,6 +3431,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "458cdc86087aea57768940ae2645f39021f75713d320b1f6e1fe8b8f50ef9b12",
    "in_main_scene": true,
@@ -3300,8 +3453,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "2aa0aa267328e926b32079c373a2b79600cd298c3052287c4f6a25d9e44bd2ad",
+   "class": "foto-pista-puzzle",
+   "decision": "protected",
+   "decision_hash": "b8a905371b4623640b288495b1c75631bf3c617277bcb3ae9c825ce71f8519ed",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 599699,
@@ -3313,7 +3467,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/imatges/smoke_speckled_veneer_ao_1k.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "fotografias, pistas y puzzles (tratadas como pistas en QuestClueLighting)",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3321,6 +3475,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "0c70f1debb72b41b8129da14298d01f8d07fd0d47fb9ffacded926567c16a2a7",
    "in_main_scene": true,
@@ -3342,6 +3497,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "fb725f7e89841ee08c2255781477112d163f02763b0c13363d82849779e5b719",
    "in_main_scene": true,
@@ -3363,6 +3519,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "9fa2f0b4d7e8c7f05dc59b99e06fe13587f0a419427a0cff2af100cc5211db25",
    "in_main_scene": true,
@@ -3384,6 +3541,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "72d5e86aee8377284dda5b2e9a479dc364b3535e3dd9256a6e5c5dd125d4f89b",
    "in_main_scene": true,
@@ -3405,6 +3563,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "931e2af0f4704db0043bfeeca02383da10459b7ff22124d1d423bf74152579f9",
    "in_main_scene": true,
@@ -3426,6 +3585,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "158034411acd407e29c09ca1a55b4e648f531a1f1d64daabfa2ac3d39218f5ff",
    "in_main_scene": true,
@@ -3447,6 +3607,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "e4518a650bd9e9fbc6702894c39c98ea6de96e322f4d34bd6947d52fc705bc62",
    "in_main_scene": true,
@@ -3468,6 +3629,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "c9ea63f13af6fe761781c2e193dc0757ac81eac2f1210bf09948a46a07f7ae02",
    "in_main_scene": true,
@@ -3489,6 +3651,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "a74a17f808efa3d8614db424e4b21fe5e3402bbddb881fb6a5ae900012d70fb1",
    "in_main_scene": false,
@@ -3505,11 +3668,12 @@
    "reason": "fotografias, pistas y puzzles (tratadas como pistas en QuestClueLighting)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "b9fcf1cdffe1676a72c7f521be3346b636840967b2491bc3aeef390e2d35ed95",
    "in_main_scene": true,
@@ -3531,6 +3695,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "0c6597d44a61db0f5306ab0d490d183584b43702be69bc01eaa2115fe597318b",
    "in_main_scene": true,
@@ -3552,6 +3717,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "ee9489b8fc2b3e9c2bbb799d0e948f49a094ab0fa2acbad9deb0611901f5a264",
    "in_main_scene": true,
@@ -3573,6 +3739,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "ce913b28bfb25aad67b2a91f6987b5dbfe2910fae323b413a356b385e0b1a43e",
    "in_main_scene": true,
@@ -3594,6 +3761,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "a7459a11d40c77d1e44d5d84ad8edcbe1f8cef137601798373a55d49601b4f08",
    "in_main_scene": true,
@@ -3615,6 +3783,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "3ab0b9a462a16e03d3b6193eb68f4a4f7c1ed4a983b56c1c19150f07db1ae44b",
    "in_main_scene": true,
@@ -3636,6 +3805,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "94b36b5dbd8de0952284aca344528b28b0381741ada6325a0d142196b853cb63",
    "in_main_scene": true,
@@ -3657,6 +3827,7 @@
    "visual_risk": null
   },
   {
+   "class": "foto-pista-puzzle",
    "decision": "protected",
    "decision_hash": "29f96cd360fbbf8b6e351c7e7f495a22fa3f7e8feca8be0aa85c95c2e20c05eb",
    "in_main_scene": true,
@@ -3678,8 +3849,9 @@
    "visual_risk": null
   },
   {
-   "decision": "protected",
-   "decision_hash": "8d84a1fd46ff38e6a27bda0283385210e86d4ccd978c7a203870fa7ceebe1e2a",
+   "class": "otra-sin-clasificar",
+   "decision": "skipped",
+   "decision_hash": "dc02650aad33d6785cf5f533c0d61316511a03b91cb63881f08325dad3883e2d",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 90683,
@@ -3691,14 +3863,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/items/3dexter/flashlight.png",
-   "reason": "fuera de las rutas elegibles: clasificacion no segura (denegar por defecto)",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "protected",
    "decision_hash": "5702078b9a5baf5822743ff8a28e26ad52a711bec0fe30d5a5029051979f8017",
    "in_main_scene": true,
@@ -3720,8 +3893,9 @@
    "visual_risk": null
   },
   {
-   "decision": "protected",
-   "decision_hash": "4bb96e1b8cfc1d3fb7a01e1803c9ac0a28a24de3079d94be3c77125718d235f9",
+   "class": "otra-sin-clasificar",
+   "decision": "skipped",
+   "decision_hash": "4cc67d0af9dc686bded9991f5d520a3558151ee106e36a17a95e1fd4a7e4d60d",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 2143012,
@@ -3733,14 +3907,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/evelina_lp_02_DefaultMaterial_BaseColor.png",
-   "reason": "fuera de las rutas elegibles: clasificacion no segura (denegar por defecto)",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "9e53e780a2fa88bd6fbd0139aefa20e512769a854fd046e9a77cb183b527904f",
    "in_main_scene": false,
@@ -3754,7 +3929,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/evelina_lp_02_DefaultMaterial_Normal.png",
-   "reason": "no se carga en runtime (no)",
+   "reason": "carga no confirmada en runtime (no)",
    "required_px": null,
    "role": "normal",
    "runtime_loaded": "no",
@@ -3762,6 +3937,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "fb1c65d400b5bb766b99da711ef2e8828a90185b224022f16c8ccc87bea4549d",
    "in_main_scene": false,
@@ -3775,7 +3951,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/evelina_lp_02_DefaultMaterial_Roughness.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3783,6 +3959,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "protected",
    "decision_hash": "82af73bb615855ff6563a085e61af4916e67ea40556723b6e9ab840a99ba1498",
    "in_main_scene": true,
@@ -3804,6 +3981,7 @@
    "visual_risk": null
   },
   {
+   "class": "posible-texto-rotulo-foto",
    "decision": "protected",
    "decision_hash": "cecb5fd034048dd81d893021390fac4578a9f2f952464f294e027b9955a2d9ff",
    "in_main_scene": true,
@@ -3825,6 +4003,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "902ee1feaf425c7a6f0688d9ee7c156a3ab13af213c2ff8daf084257deed746c",
    "in_main_scene": false,
@@ -3838,7 +4017,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Image_0.001.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3846,6 +4025,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "protected",
    "decision_hash": "fbb4b7f6416360bc38c7e3edabf661f67c3507bfde2ff7f509e797dbda3e4d07",
    "in_main_scene": true,
@@ -3867,6 +4047,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "902ee1feaf425c7a6f0688d9ee7c156a3ab13af213c2ff8daf084257deed746c",
    "in_main_scene": false,
@@ -3880,7 +4061,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Image_0.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3888,6 +4069,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "85c47abc54b0d6f2e9c039fa8abd97ac05d58eb98a5e5fcf9a6eeb58babacbdd",
    "in_main_scene": false,
@@ -3901,7 +4083,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Image_0_005.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3909,6 +4091,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "b6181d8dfdd81e18617703080c1f1d2e3428a35842c10206235d2e7198a301aa",
    "in_main_scene": false,
@@ -3922,7 +4105,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_BaseColor.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3930,6 +4113,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "202bd5a660c5da0450b2bce2de84656b488af1586d8a943c6eee2f3cf6349461",
    "in_main_scene": false,
@@ -3943,7 +4127,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_BaseColor.webp",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3951,6 +4135,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "b6181d8dfdd81e18617703080c1f1d2e3428a35842c10206235d2e7198a301aa",
    "in_main_scene": false,
@@ -3964,7 +4149,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_BaseColor_png_001.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3972,6 +4157,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "1f185c8cfc79e1bc0e8429a5db3856076c378aa9e8b39f366a521d582f0ea8a9",
    "in_main_scene": false,
@@ -3985,7 +4171,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_Normal.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -3993,6 +4179,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "17f1e2783ae3655b8f73b4b92754e81e3e961fc3615dc89c7dfdac821c73da61",
    "in_main_scene": false,
@@ -4006,7 +4193,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_Normal.webp",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4014,6 +4201,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "1f185c8cfc79e1bc0e8429a5db3856076c378aa9e8b39f366a521d582f0ea8a9",
    "in_main_scene": false,
@@ -4027,7 +4215,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_Normal_png_001.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4035,6 +4223,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "17f1e2783ae3655b8f73b4b92754e81e3e961fc3615dc89c7dfdac821c73da61",
    "in_main_scene": false,
@@ -4048,7 +4237,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_Normal_png_001.webp",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4056,6 +4245,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "e274751fb2ee6ccf8f4b681f096397f7ff6c3d97d025b09f407d3c5621f6362c",
    "in_main_scene": false,
@@ -4069,7 +4259,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_Roughness.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4077,6 +4267,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "74f9645cddae20bc3c9c0a103c220f40dc0f0028d854fcb4c654eaac9d38bde7",
    "in_main_scene": false,
@@ -4090,7 +4281,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_Roughness.webp",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4098,6 +4289,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "ea42444137d22d67cc67dd68525f1fe7eaee2efb92045da209891d2dd00a4dcd",
    "in_main_scene": false,
@@ -4111,7 +4303,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Low_Poly_Plant_PottedPlants_Roughness_png_001.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4119,6 +4311,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "protected",
    "decision_hash": "2e125978753848ce72bbfbcb7a8cc80c50817fa617a08ff49975b313bc6cc0de",
    "in_main_scene": true,
@@ -4140,6 +4333,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "a40b5ebd19c65b507b6593e56a4778430cbacba109759720dedbd35f80cae4e1",
    "in_main_scene": false,
@@ -4153,7 +4347,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/peashooter_D.webp",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4161,8 +4355,9 @@
    "visual_risk": null
   },
   {
-   "decision": "protected",
-   "decision_hash": "27477e460b1bb8214f1c45ffe023f6849469dc2221c987dc841a17cb9d95503b",
+   "class": "otra-sin-clasificar",
+   "decision": "skipped",
+   "decision_hash": "e8e324bb63df3e45ff3e21877f706b194b0113fc8d3871a2946a1fd02fa1103c",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 2103430,
@@ -4174,14 +4369,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/pineTree_albedo.tga.png",
-   "reason": "fuera de las rutas elegibles: clasificacion no segura (denegar por defecto)",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "c3a825a185446a889077f41538a39f408885f201ebbe694f30b08e4b97ca69d6",
    "in_main_scene": false,
@@ -4195,7 +4391,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Safe_Alpha.png",
-   "reason": "no se carga en runtime (no)",
+   "reason": "carga no confirmada en runtime (no)",
    "required_px": null,
    "role": "other",
    "runtime_loaded": "no",
@@ -4203,8 +4399,9 @@
    "visual_risk": null
   },
   {
-   "decision": "protected",
-   "decision_hash": "448a9df5875cdf1babcdb0e1ff28ab3faab5e31c3ddee8a5dd5fecffe4bd7cb0",
+   "class": "otra-sin-clasificar",
+   "decision": "skipped",
+   "decision_hash": "26b505c7e58963a0208177decc0b95abdf830726f4619220044af8988907d958",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 5073083,
@@ -4216,14 +4413,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Safe_BaseColor.png",
-   "reason": "fuera de las rutas elegibles: clasificacion no segura (denegar por defecto)",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "4e7ca7d0437360032bf3671efc355aaac855173329af5eacfd129e9162deb135",
    "in_main_scene": false,
@@ -4237,7 +4435,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Safe_Emission.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4245,6 +4443,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "7e4e0ea407ebae3608153d14a2199bab182a0e8d0967a43023b766aca1b8cc82",
    "in_main_scene": false,
@@ -4258,7 +4457,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Safe_Metallic.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4266,6 +4465,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "2f45eb673b5af3a9a02dc2dd127559e79d8fc3a5c8f7159d897c8ab5c32c2cb8",
    "in_main_scene": false,
@@ -4279,7 +4479,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Safe_Normal.png",
-   "reason": "no se carga en runtime (no)",
+   "reason": "carga no confirmada en runtime (no)",
    "required_px": null,
    "role": "normal",
    "runtime_loaded": "no",
@@ -4287,6 +4487,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "4862b4ddb137a56223405477a5dc0a5c0a131472a61b4a99a2d5449d367e9614",
    "in_main_scene": false,
@@ -4300,7 +4501,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Safe_Roughness.png",
-   "reason": "no se carga en runtime (no)",
+   "reason": "carga no confirmada en runtime (no)",
    "required_px": null,
    "role": "other",
    "runtime_loaded": "no",
@@ -4308,6 +4509,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
    "in_main_scene": false,
@@ -4321,7 +4523,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Solid_-_25__png.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4329,6 +4531,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
    "in_main_scene": false,
@@ -4342,7 +4545,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Solid_-_25__png_001.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4350,6 +4553,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
    "in_main_scene": false,
@@ -4363,7 +4567,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Solid_-_25__png_002.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4371,6 +4575,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
    "in_main_scene": false,
@@ -4384,7 +4589,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Solid_png.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4392,6 +4597,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
    "in_main_scene": false,
@@ -4405,7 +4611,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Solid_png_001.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4413,6 +4619,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
    "in_main_scene": false,
@@ -4426,7 +4633,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Solid_png_002.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4434,6 +4641,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "f7dec1195e42599e8c03623f5c9213bfe5f18a96c8e50b5cf492e39a7cdac4fb",
    "in_main_scene": false,
@@ -4447,7 +4655,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/Solid_png_003.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4455,8 +4663,9 @@
    "visual_risk": null
   },
   {
-   "decision": "protected",
-   "decision_hash": "af9cac6a9a2547ce2493e7e3b5f724d6f5f21834976af8e02e26fe5fad9f168b",
+   "class": "otra-sin-clasificar",
+   "decision": "skipped",
+   "decision_hash": "6b57fc076f6738ab313e7986b7a1f8a35270844f86da917ca17d99d11ccb5198",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 1144929,
@@ -4468,14 +4677,15 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/tomato_albedo2.png",
-   "reason": "rol no clasificable de forma segura (albedo+other)",
+   "reason": "carga no confirmada en runtime (posible)",
    "required_px": null,
    "role": "albedo+other",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "skipped",
    "decision_hash": "e5f125c9c2ed3f59275157ccb33270fa35519084460370ba51f0ad059af1b1d2",
    "in_main_scene": false,
@@ -4489,7 +4699,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Marc/textures/tomato_albedo2.webp",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4497,6 +4707,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "protected",
    "decision_hash": "c19c953e905a4ff0a9e3f8699094346a9b3b1efbd661ec1dfd29dd36d426aa42",
    "in_main_scene": true,
@@ -4518,6 +4729,7 @@
    "visual_risk": null
   },
   {
+   "class": "otra-sin-clasificar",
    "decision": "protected",
    "decision_hash": "c974f3e10f5fba877221f80fc4973498b0ffa023f333315467a0238582e59e65",
    "in_main_scene": true,
@@ -4539,8 +4751,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "19a1e684c7a34e9038a17a9ddbb7b6a004136dd861d08f52b028da0839e23821",
+   "class": "posible-texto-rotulo-foto",
+   "decision": "protected",
+   "decision_hash": "823446fed9f4516837fd8b4c144019abbfd04904040c5813ff05c4be31488738",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 4046,
@@ -4552,7 +4765,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Phone_BaseColor.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "nombre 'Phone': posible texto legible, rotulo, foto, pista o rostro; no se reduce sin revision humana",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4560,6 +4773,7 @@
    "visual_risk": null
   },
   {
+   "class": "posible-texto-rotulo-foto",
    "decision": "protected",
    "decision_hash": "b153ddf1332a48020bb0d2a9cd24b9677569cc8fb90a3e920a4c4a74f4c26454",
    "in_main_scene": false,
@@ -4576,13 +4790,14 @@
    "reason": "nombre 'Phone': posible texto legible, rotulo, foto, pista o rostro; no se reduce sin revision humana",
    "required_px": null,
    "role": "albedo",
-   "runtime_loaded": "si",
+   "runtime_loaded": "posible",
    "target_max_side": null,
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "4e1bac7770c11bd274032c84733ac9141fc1fafeff3912c24177d7751779064c",
+   "class": "posible-texto-rotulo-foto",
+   "decision": "protected",
+   "decision_hash": "1f0f0fc023bf8416725ba0e586b7eacd447ebd046b2553441f9bb49cd001f516",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 4062,
@@ -4594,7 +4809,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "models/Phone_Roughness.png",
-   "reason": "no se carga en runtime (no)",
+   "reason": "nombre 'Phone': posible texto legible, rotulo, foto, pista o rostro; no se reduce sin revision humana",
    "required_px": null,
    "role": "other",
    "runtime_loaded": "no",
@@ -4602,6 +4817,7 @@
    "visual_risk": null
   },
   {
+   "class": "posible-texto-rotulo-foto",
    "decision": "protected",
    "decision_hash": "13bb5158ad976642185debe41a0b16275e559623e94154976955255f9cb357f4",
    "in_main_scene": true,
@@ -4623,8 +4839,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "5e4482ff0bea436f7b0c157bc02a9c7d8ca2211b4fd6cb04458357ebb2310bd5",
+   "class": "ui-menu",
+   "decision": "protected",
+   "decision_hash": "f812149c7a6abd9f562837065ee27f3ba36d55f39fa1770687e4aaf8d160ed02",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 137387,
@@ -4636,7 +4853,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/fonde-menu.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "fondo de menu (interfaz)",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4644,6 +4861,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "keep",
    "decision_hash": "cb499ee4a68dc23a97566c65b8d35507eed4a4ccf428deb54dba551888b43f0f",
    "in_main_scene": true,
@@ -4665,6 +4883,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-normal",
    "decision": "keep",
    "decision_hash": "906a74bccc7c45b1b81e9e3ccf2d3b925fe1ed8bd7f32913947a16c285d3c155",
    "in_main_scene": true,
@@ -4686,6 +4905,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "reduce",
    "decision_hash": "e16c8804dcf6a5a846a7a50aa432107a0529dd213076b5963f3283dca29abceb",
    "in_main_scene": true,
@@ -4710,6 +4930,7 @@
    "visual_risk": "bajo"
   },
   {
+   "class": "material-pbr-normal",
    "decision": "reduce",
    "decision_hash": "7b748809c61e7e430e8deb94465d3e9e80b343da26878662612a15edaf0f626a",
    "in_main_scene": true,
@@ -4734,6 +4955,7 @@
    "visual_risk": "bajo"
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "88d2c53e8850b5eece0eaa229eb72aef754600493e845ed59e95645e5aea0c0c",
    "in_main_scene": false,
@@ -4747,7 +4969,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/Metal030_1K-JPG_Color.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4755,6 +4977,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "717c381afaf30b32ee8fd96bc909c253ebf6a570dcf8e40fa3a96144a3e510a5",
    "in_main_scene": false,
@@ -4768,7 +4991,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/Metal030_1K-JPG_NormalGL.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4776,6 +4999,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "4adb2f5597a046a0fae5694c02620ebf767726a61481019f62620995502a2f58",
    "in_main_scene": false,
@@ -4789,7 +5013,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/Metal050A_1K-JPG_Color.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4797,6 +5021,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "ede60499377689ed66c76c111d2448aa2b73d9390fd27198ef0c1a30e8af088b",
    "in_main_scene": false,
@@ -4810,7 +5035,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/Metal050A_1K-JPG_NormalGL.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4818,6 +5043,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "70bb5a4aba3c4cbd36ff18b5fdd7044c0a9cf1ce3c76b72a8b7c876857921802",
    "in_main_scene": false,
@@ -4831,7 +5057,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/Metal050A_512_Color.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4839,6 +5065,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "59e4a1ae75218b6004cb747a88b3799e262d70c79ff9d22748187da0dbac6c0e",
    "in_main_scene": false,
@@ -4852,7 +5079,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/Metal050C_1K-JPG_Color.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4860,6 +5087,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "80686571eb7e1164c2f167b05a174eb5386d54ba778b14a97cbe67618664de47",
    "in_main_scene": false,
@@ -4873,7 +5101,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/Metal050C_1K-JPG_NormalGL.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4881,6 +5109,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "keep",
    "decision_hash": "8f47194b26bb22b82cbf3e70d715eebc742605a050db753d6594bdb973fa476f",
    "in_main_scene": true,
@@ -4902,6 +5131,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "keep",
    "decision_hash": "2947570e4a34a379a59e4aae5ceb0bfb35fee4c1373705592232a3a882ee47a7",
    "in_main_scene": true,
@@ -4923,6 +5153,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-normal",
    "decision": "keep",
    "decision_hash": "b5605ac3a089ea1d10b2f6188a0c83b3cd22dae02701e8de2f7f084c28546590",
    "in_main_scene": true,
@@ -4944,6 +5175,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "d30f067b9098d3ea2c0983f164a4c213743289c8b8ba6247f029872a6face6f9",
    "in_main_scene": false,
@@ -4957,7 +5189,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/PaintedMetal014_1K-JPG_Color.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4965,6 +5197,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "c9bbd1b7ba0da227344945fb1216da46c5303382ca5d690e3d4978f0bbcf14e5",
    "in_main_scene": false,
@@ -4978,7 +5211,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/PaintedMetal014_1K-JPG_NormalGL.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -4986,6 +5219,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "5c23edcd996f90696be444e565b893d934d546571119cd370963e4f639290bb8",
    "in_main_scene": false,
@@ -4999,7 +5233,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/plywood_diff_1k.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5007,6 +5241,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "5cafc7cbb30f5e8885bf4a34ebf594e491283f89883efdf4348e1df71ebd0570",
    "in_main_scene": false,
@@ -5020,7 +5255,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/plywood_diff_512.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5028,6 +5263,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "076fed38f3429277f1790e0648739763663ba2e436e454d8043083e43465f29f",
    "in_main_scene": false,
@@ -5041,7 +5277,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/white_maple_veneer_diff_1k.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5049,6 +5285,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "keep",
    "decision_hash": "ee8e9fe2ffdd9197d208e00cc87949241858af05a5b0e3e54393a2cef5f3e6e8",
    "in_main_scene": true,
@@ -5070,6 +5307,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "9b8b2594eeaf09ceb75435010428aaf15e961309e786a6285445ac28168c2bc8",
    "in_main_scene": false,
@@ -5083,7 +5321,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/white_maple_veneer_nor_gl_1k.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5091,6 +5329,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "keep",
    "decision_hash": "f42464aa02d40890aac5c589d39151ed05bb372d89c7eed7705afe1f3c98bc00",
    "in_main_scene": true,
@@ -5112,6 +5351,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-normal",
    "decision": "keep",
    "decision_hash": "a346fd184c141e9bd6f69895e2b4cde19ec84b4834ac7f3482dfc3cd093e4279",
    "in_main_scene": true,
@@ -5133,6 +5373,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "keep",
    "decision_hash": "41a21d63052402516cda351dd736e9a95fdadf450c1f23d23c04b4886d4482cd",
    "in_main_scene": true,
@@ -5154,6 +5395,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-normal",
    "decision": "keep",
    "decision_hash": "a80fb98ee139e366728422c1bcbd54772b683e323f02b7272081732a60df4c60",
    "in_main_scene": true,
@@ -5175,6 +5417,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "5620e1fb71a37033023b1d23830c2010d97bd05626306931094b545c4716a316",
    "in_main_scene": false,
@@ -5188,7 +5431,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/wood_table_worn_diff_1k.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5196,6 +5439,7 @@
    "visual_risk": null
   },
   {
+   "class": "material-pbr-albedo",
    "decision": "skipped",
    "decision_hash": "f424b353f45bc6427bd39d01a353b555673c21e4e293a2d686b5075e28dc28ca",
    "in_main_scene": false,
@@ -5209,7 +5453,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/materials/wood_table_worn_diff_512.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "carga no confirmada en runtime (no (sin referencias))",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5217,6 +5461,7 @@
    "visual_risk": null
   },
   {
+   "class": "skybox",
    "decision": "protected",
    "decision_hash": "98f163cd9d06043f40beeea3eda5ec8e4dc42fc2328b54d3fc357a42a04e8665",
    "in_main_scene": true,
@@ -5238,6 +5483,7 @@
    "visual_risk": null
   },
   {
+   "class": "skybox",
    "decision": "protected",
    "decision_hash": "4a65f9a97dc6d196be67c612cdf799b70220d187f85eb48425f2a5dac41b1818",
    "in_main_scene": true,
@@ -5259,6 +5505,7 @@
    "visual_risk": null
   },
   {
+   "class": "skybox",
    "decision": "protected",
    "decision_hash": "58110f9f2c629707e73e22df5b42eb607f2fafadec11c45c806e0623464acb4d",
    "in_main_scene": true,
@@ -5280,6 +5527,7 @@
    "visual_risk": null
   },
   {
+   "class": "skybox",
    "decision": "protected",
    "decision_hash": "679d800936aa614686925c16c43034ff356085e1870b44f2ca5c40fcb4e25386",
    "in_main_scene": true,
@@ -5301,6 +5549,7 @@
    "visual_risk": null
   },
   {
+   "class": "skybox",
    "decision": "protected",
    "decision_hash": "9f514dc50fd77e7236bdaf23c8cdd0c40ea3eae5e3d28864ad4a92811423fcd4",
    "in_main_scene": true,
@@ -5322,8 +5571,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "489e615067b2fae9d7eb7c887d67ffc6aea2382cd5e05739a6df5d941bf1a49d",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "0835f56c5c2281676d5e5e91c6af10e0f68537fb175af70dde8471f5161ff095",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 525322,
@@ -5335,7 +5585,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_dark/back.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5343,8 +5593,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "29c510dceb3ca2c3526ecea24dd331394e73e2093cbaf53502c6bed5acc19eb3",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "05c4ce1eef6145d221802359e3a9f9caba5724b288b36e2d63529422223726e4",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 746308,
@@ -5356,7 +5607,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_dark/bottom.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5364,8 +5615,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "9461717027adbc11cb2eccb4b370b48a756d8f738fbb31c5bae4ba6ed55ffec4",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "52546a22c2714cd04ca57cb196f41f8e1d446200489978d9db64ec5b187f23ad",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 406661,
@@ -5377,7 +5629,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_dark/front.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5385,8 +5637,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "a3cfba63a79c0bd935440a9716ef121c2036e1ab9e2562c21f57e00914d276ae",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "77e46df4610aa58bae635e4fcc686aeaff896b700868c7b08b5a7e4e955ddbdb",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 503967,
@@ -5398,7 +5651,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_dark/left.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5406,8 +5659,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "c27f92e6e90e27d2ba3e1511bf5d60dd30a6dde8da5dbe255a1f3aa47de74976",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "3a090d892f8adef83f9664425990d8866dc2fe71577066dd288fea40bc6609a4",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 552778,
@@ -5419,7 +5673,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_dark/right.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5427,8 +5681,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "a297df5b3147589ff651eb2106e305cbb77e9d9ecedca7b4355fa7421c70abcb",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "9260c493d6ae8375d7e1f58edf0322ded3d1f970c9f6c35c7d3bc96cc26f0cc0",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 389824,
@@ -5440,7 +5695,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_dark/top.png",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5448,8 +5703,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "fefedb5a76d472ce59d842ded4cf5aac12147297c0900f174df676506681d829",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "a69f438de8a61992cd7ef05d70ba0f9e213e276d9e03b5d1ef7bf2ba73c35bee",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 740068,
@@ -5461,7 +5717,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_inicial/back.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5469,8 +5725,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "120f7c0e40d9135325e13f035733f6bf6d0f707bd9b63c0f1249c1c3a3ab76a4",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "65f08f8bc1e4d78d8b51e9efa23399aa2c9cfc55da5c9ec4eca811feb9ef3685",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 280589,
@@ -5482,7 +5739,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_inicial/bottom.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5490,8 +5747,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "00e067d55b4dcc3f2663f79045ec40be5c3a0545944b5ecc1bc6eb772d1b6bca",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "dac2a304dfd665f456844e6fe44e5c4aa2df91aec44e0f37fc9b47513fed6e9e",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 473329,
@@ -5503,7 +5761,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_inicial/front.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5511,8 +5769,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "84dff247eb2fb2f59b4d7586dcbae6fad7f00ddf6fd24e925ac223c635a34c9c",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "287316850bacd9caf9389922f9223ff5885e2de7e742a58f0a0c044f4275610f",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 601885,
@@ -5524,7 +5783,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_inicial/left.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5532,8 +5791,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "6c5fc9dcf54b5f04343b14d984211cd933fa9854de6e9a488845e0d861420570",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "fdef878a049b8b029c2dffeaf4924ca3d9a588443f055ef5652c713a0065f5fc",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 538038,
@@ -5545,7 +5805,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_inicial/right.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5553,8 +5813,9 @@
    "visual_risk": null
   },
   {
-   "decision": "skipped",
-   "decision_hash": "23763eadc2a0880e9aaf0d30da0199f6cf929bfc37e12da084e431d65000dd7e",
+   "class": "skybox",
+   "decision": "protected",
+   "decision_hash": "400b22bc95d698392a3173b52021640a85edb8a1787eeae910f7c8f6c63dc054",
    "in_main_scene": false,
    "new_size": null,
    "original_bytes": 346139,
@@ -5566,7 +5827,7 @@
    "output_bytes": null,
    "output_sha256": null,
    "path": "textures/skybox/skybox_inicial/top.jpg",
-   "reason": "no se carga en runtime (no (sin referencias))",
+   "reason": "skybox: las seis caras deben conservarse iguales y cuadradas; sin medida de visibilidad",
    "required_px": null,
    "role": "desconocido",
    "runtime_loaded": "no (sin referencias)",
@@ -5574,6 +5835,7 @@
    "visual_risk": null
   },
   {
+   "class": "skybox",
    "decision": "protected",
    "decision_hash": "7c73c3ae8c483f7750c945879559ccd8ad037aea0a46407d6142c6dfee3366cd",
    "in_main_scene": true,
@@ -5595,6 +5857,7 @@
    "visual_risk": null
   },
   {
+   "class": "ui-menu",
    "decision": "protected",
    "decision_hash": "86741cac018310964dd3f5f0177100d1b2931cefc8fcae863519e4d289cd2bd0",
    "in_main_scene": true,
@@ -5623,11 +5886,11 @@
  "policy_sha256": "4510da818557bc51a572f53fcd077853248ea6fd8391e73cb2150f0bc50e4d85",
  "summary": {
   "desktop_all_loaded": {
-   "disk_after_bytes": 63207475,
-   "disk_before_bytes": 93933243,
-   "textures_reduced": 6,
-   "vram_after_bytes": 565395288,
-   "vram_before_bytes": 842219352
+   "disk_after_bytes": 32234282,
+   "disk_before_bytes": 51794949,
+   "textures_reduced": 5,
+   "vram_after_bytes": 404618280,
+   "vram_before_bytes": 614333480
   },
   "desktop_main_scene": {
    "disk_after_bytes": 28362427,
@@ -5637,11 +5900,11 @@
    "vram_before_bytes": 508063476
   },
   "quest_all_loaded_cap2048": {
-   "disk_after_bytes": 63207475,
-   "disk_before_bytes": 93933243,
-   "textures_reduced": 6,
-   "vram_after_bytes": 565395288,
-   "vram_before_bytes": 573783896
+   "disk_after_bytes": 32234282,
+   "disk_before_bytes": 51794949,
+   "textures_reduced": 5,
+   "vram_after_bytes": 404618280,
+   "vram_before_bytes": 413006888
   },
   "quest_main_scene_cap2048": {
    "disk_after_bytes": 28362427,

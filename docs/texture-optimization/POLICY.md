@@ -37,13 +37,14 @@ WebP no lo decodifica ninguno de los dos.
 ## Reglas, en orden (la primera que se cumple decide)
 
 1. Imagen embebida en GLB: **protegida** (el contenedor no se reescribe en esta fase).
-2. No se carga en runtime: `skipped` (sin referencias, solo `map_Bump`..., o `.webp`).
-3. **Protegida por ruta:** `models/hirity/**` (rostros de Hirity), `models/imatges/**` (fotos, pistas, puzzles),
+2. **Protegida por ruta:** `models/hirity/**` (rostros de Hirity), `models/imatges/**` (fotos, pistas, puzzles),
    `ui/**` y `fonde-menu.png`, `textures/skybox/**` (seis caras iguales; sin medida de visibilidad), `animations/**`.
-4. **Protegida por nombre** (palabra completa en el nombre del fichero o su carpeta): document, paper, note, label,
+3. **Protegida por nombre** (palabra completa en el nombre del fichero o su carpeta): document, paper, note, label,
    sign, cartel, poster, readme, text, logo, screen, monitor, keycard, card, plate, map, clue, pista, puzzle/puzle,
    pieza, cuadro, pizarra, tauler, board, phone, server, decal, hirity, face, uab... Falsos positivos posibles y
    aceptados (más protección, no menos).
+4. Carga no confirmada en runtime: `skipped` (sin referencias, solo `map_Bump`..., `.webp`, u OBJ sin instancia en
+   ninguna escena = "posible"). Se evalúa **después** de la protección, para que lo protegido se vea como protegido.
 5. **Protegida por modo:** solo RGB, RGBA, L y LA (paleta `P`, 16 bits, etc. se dejan).
 6. **Protegida por rol:** solo texturas con un único rol `albedo` o `normal`; roles mixtos o desconocidos se dejan.
 7. **Protegida por ubicación:** solo `textures/materials/**` y `models/escape_pack/**` son elegibles. El resto
@@ -66,17 +67,19 @@ aplicó el tope por paridad con Quest, `bajo` en el resto.
 - Los JPEG se recomprimen: hay una pequeña pérdida de generación. Si se quiere evitarla, reducir solo PNG.
 - No se reescribe nunca nada en `assets/`.
 
-## Qué queda protegido hoy (74 entradas)
+## Qué queda protegido hoy (87 entradas)
 
 | Grupo | Nº | Motivo |
 |---|---:|---|
 | Imágenes embebidas en GLB | 12 | contenedor no reescrito |
 | `models/hirity/**` | 14 | rostros |
-| `models/imatges/**` | 20 | fotos / pistas / puzzles |
-| `textures/skybox/*.png` (6) y `ui/hand.png` | 7 | skybox / interfaz |
-| Por nombre: `document_01`, `SIGN_KOPACKI_DOM`, `botanical_reference_plate`, `machine_hot_plate`, `T_Decals`, `Phone_BaseColor_retro`, `server`, `Green KeyCard` | 8 | posible texto, rótulo, foto |
-| Fuera de rutas elegibles (`models/Marc/**`, `escoba_textures`, `items/3dexter`) | 11 | no clasificable |
-| Rol mixto (`Image_0.006`, `tomato_albedo2`) | 2 | no clasificable |
+| `models/imatges/**` | 23 | fotos / pistas / puzzles |
+| `textures/skybox/**` (18), `ui/**` y `fonde-menu.png` | 20 | skybox / interfaz |
+| Por nombre: `document_01`, `SIGN_KOPACKI_DOM`, `botanical_reference_plate`, `machine_hot_plate`, `T_Decals`, `Phone*` (3), `server`, `Green KeyCard` | 10 | posible texto, rótulo, foto |
+| Fuera de rutas elegibles (`models/Marc/**`, `escoba_textures`, `items/3dexter`) | 7 | no clasificable |
+| Rol mixto (`Image_0.006`) | 1 | no clasificable |
+
+(Incluye texturas de carga solo "posible" o sin referencias que además coinciden con una regla de protección.)
 
 El motivo exacto de cada entrada está en `manifest.json`.
 

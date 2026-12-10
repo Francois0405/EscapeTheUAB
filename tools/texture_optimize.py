@@ -58,9 +58,6 @@ def decide(path: str, e: dict, policy: dict) -> dict:
     if e["virtual"]:
         out["reason"] = "imagen embebida en GLB: el contenedor no se reescribe en esta fase"
         return out
-    if e["runtime_loaded"] != "si":
-        out.update(decision="skipped", reason=f"no se carga en runtime ({e['runtime_loaded']})")
-        return out
     if not e.get("ok"):
         out["reason"] = "imagen no decodificable por Pillow"
         return out
@@ -75,6 +72,9 @@ def decide(path: str, e: dict, policy: dict) -> dict:
         if m:
             out["reason"] = f"nombre '{m.group(0)}': {rule['reason']}"
             return out
+    if e["runtime_loaded"] != "si":
+        out.update(decision="skipped", reason=f"carga no confirmada en runtime ({e['runtime_loaded']})")
+        return out
     if e["mode"] not in policy["allowed_modes"]:
         out["reason"] = f"modo de imagen {e['mode']} no soportado de forma segura"
         return out
@@ -220,7 +220,7 @@ def run(assets: Path, out: Path, policy_path: Path, dry: bool, copy_unchanged: b
             "path": path, "decision": d["decision"], "reason": d["reason"],
             "original_sha256": e["sha256"], "original_bytes": e["bytes"],
             "original_size": [e.get("w"), e.get("h")], "role": e["role"],
-            "runtime_loaded": e["runtime_loaded"], "in_main_scene": e["in_main_scene"],
+            "runtime_loaded": e["runtime_loaded"], "class": e["class"], "in_main_scene": e["in_main_scene"],
             "required_px": d["required_px"], "visual_risk": d["risk"], "target_max_side": d["target"],
             "new_size": None, "output_sha256": None, "output_bytes": None,
             "decision_hash": hashlib.sha256(
@@ -255,6 +255,17 @@ def run(assets: Path, out: Path, policy_path: Path, dry: bool, copy_unchanged: b
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes((assets / path).read_bytes())
         items.append(item)
+
+    # Salidas obsoletas: lo que ya no es "reduce" no debe quedar en la superposicion (el empaquetado Quest
+    # sustituye por ruta). Con --copy-unchanged la carpeta es completa y se conserva.
+    if not dry and not copy_unchanged and out.is_dir():
+        keep = {out / it["path"] for it in items if it["decision"] == "reduce"} | {manifest_path}
+        for f in sorted(out.rglob("*")):
+            if f.is_file() and f not in keep:
+                f.unlink()
+        for d in sorted((x for x in out.rglob("*") if x.is_dir()), reverse=True):
+            if not any(d.iterdir()):
+                d.rmdir()
 
     # ---------------- totales
     def totals(filter_fn, quest=False):
