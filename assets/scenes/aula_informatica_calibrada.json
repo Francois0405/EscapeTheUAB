@@ -3425,7 +3425,7 @@
         "type": "static"
       },
       "position": [
-        5.35,
+        5.4917,
         -6.2,
         -3.05
       ],
@@ -9033,7 +9033,7 @@
         "type": "static"
       },
       "position": [
-        4.5,
+        4.7833,
         -6.2,
         -3.05
       ],
@@ -9065,7 +9065,7 @@
         "type": "static"
       },
       "position": [
-        3.65,
+        4.075,
         -6.2,
         -3.05
       ],
@@ -9097,7 +9097,7 @@
         "type": "static"
       },
       "position": [
-        2.8,
+        3.3667,
         -6.2,
         -3.05
       ],
@@ -9235,6 +9235,38 @@
     },
     {
       "id": "obj_servers_5",
+      "model": "../models/hirity_core/optimizado/rack.obj",
+      "physics": {
+        "halfSize": [
+          0.299415,
+          1.000301,
+          0.532635
+        ],
+        "offset": [
+          0,
+          1.0003,
+          0
+        ],
+        "type": "static"
+      },
+      "position": [
+        2.6583,
+        -6.2,
+        -3.05
+      ],
+      "rotation": [
+        90,
+        0,
+        180
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "obj_servers_6",
       "model": "../models/hirity_core/optimizado/rack.obj",
       "physics": {
         "halfSize": [

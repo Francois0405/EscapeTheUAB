@@ -688,3 +688,10 @@ target_compile_definitions(NavigationTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAP
 target_compile_features(NavigationTests PRIVATE cxx_std_20)
 target_link_libraries(NavigationTests PRIVATE EntornVGI_physics EntornVGI_scene_loader)
 add_test(NAME NavigationTests COMMAND NavigationTests)
+
+add_executable(ServerRoomTests ServerRoomTests.cpp)
+target_include_directories(ServerRoomTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(ServerRoomTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(ServerRoomTests PRIVATE cxx_std_20)
+target_link_libraries(ServerRoomTests PRIVATE EntornVGI_physics EntornVGI_scene_loader)
+add_test(NAME ServerRoomTests COMMAND ServerRoomTests)

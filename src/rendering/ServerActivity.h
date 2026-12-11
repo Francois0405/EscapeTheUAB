@@ -15,8 +15,9 @@ inline void SetTime(double seconds) {
     visualSeconds = std::isfinite(seconds) && seconds >= 0.0 ? seconds : 0.0;
 }
 inline double Time() { return visualSeconds; }
+inline constexpr int RackCount = 7; // obj_servers, obj_servers_1 .. obj_servers_6
 inline bool IsRack(std::string_view id) {
-    return id == "obj_servers" || (id.size() == 13 && id.substr(0,12) == "obj_servers_" && id[12] >= '1' && id[12] <= '5');
+    return id == "obj_servers" || (id.size() == 13 && id.substr(0,12) == "obj_servers_" && id[12] >= '1' && id[12] <= '6');
 }
 inline float Smooth(float x) { x = std::clamp(x,0.0f,1.0f); return x*x*(3.0f-2.0f*x); }
 inline float Dip(double t, double start, double duration, float floor) {

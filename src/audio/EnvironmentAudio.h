@@ -5,6 +5,7 @@
 #include "src/audio/ServerRoomMix.h"
 #include "src/animation/GlbAnimatedObjects.h"
 #include "src/physics/PhysicsScene.h"
+#include "src/rendering/ServerActivity.h"
 #include <algorithm>
 #include <cmath>
 #include <unordered_map>
@@ -41,11 +42,11 @@ namespace audio
             else if (o.id == "tabique_pasillo_laboratorio_s1_copy") east=&o;
             else if (o.id == "pared_sur_s3_copy") south=&o;
             else if (o.id == "hirity_core_front_wall") front=&o;
-            else if (o.id == "obj_servers" || (o.id.size()==13 && o.id.compare(0,12,"obj_servers_")==0 && o.id[12]>='1' && o.id[12]<='5')) {
+            else if (rendering::server_activity::IsRack(o.id)) {
                 source += o.position; ++count;
             }
         }
-        if (!west || !east || !south || !front || count != 6) {
+        if (!west || !east || !south || !front || count != rendering::server_activity::RackCount) {
             manager.updateServerHum(glm::vec3(0.0f),0.0f,delta,false); return;
         }
         const auto door = std::find_if(doors.objetos.begin(),doors.objetos.end(),
