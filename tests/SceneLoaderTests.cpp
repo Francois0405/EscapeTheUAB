@@ -423,12 +423,33 @@ int main()
     std::sort(intensidadesLuminarias.begin(), intensidadesLuminarias.end());
     const std::vector<float> intensidadesEsperadas = {
         1.6f, 1.6f, 1.6f, 2.6f, 3.7f, 5.2f, 5.5f, 5.5f, 5.5f,
-        6.0f, 6.0f, 6.0f, 6.0f, 6.0f, 6.0f, 6.0f
+        6.0f, 6.0f, 6.0f, 6.0f, 6.0f, 7.2f, 7.2f
     };
     comprobar(intensidadesLuminarias.size() == intensidadesEsperadas.size() &&
         std::equal(intensidadesLuminarias.begin(), intensidadesLuminarias.end(), intensidadesEsperadas.begin(),
             [](float actual, float esperado) { return std::abs(actual - esperado) < 1e-6f; }),
-        "la escala directa no altera las intensidades individuales declaradas en la escena");
+        "el ajuste del laberinto solo eleva dos luminarias periféricas y mantiene las restantes");
+    const auto lightIntensity = [&](const char* id) {
+        const auto it = std::find_if(laboratorio.objetos.begin(), laboratorio.objetos.end(),
+            [id](const SceneObject& objeto) { return objeto.id == id; });
+        return it == laboratorio.objetos.end() ? -1.0f : it->luz.intensidad;
+    };
+    comprobar(std::abs(lightIntensity("obj_Prop_Light_Wide_mesa_copy_copy_copy_copy_copy_copy") - 7.2f) < 1e-6f &&
+        std::abs(lightIntensity("obj_Prop_Light_Wide_mesa_copy_copy_copy_copy_copy_copy_copy") - 7.2f) < 1e-6f,
+        "solo las dos luminarias elegidas junto al laberinto reciben el ajuste local");
+
+    const auto poster = std::find_if(laboratorio.objetos.begin(), laboratorio.objetos.end(),
+        [](const SceneObject& objeto) { return objeto.id == "viu_la_uab_cartel"; });
+    comprobar(poster != laboratorio.objetos.end() &&
+        poster->modelo.find("viu_la_uab.obj") != std::string::npos && !poster->fisica.presente,
+        "el cartel Viu la UAB está en la escena como elemento decorativo sin collider");
+    const fs::path sourceRoot = ESCAPETHEUAB_SOURCE_DIR;
+    std::ifstream posterMaterial(sourceRoot / "assets/models/viu_la_uab.mtl", std::ios::binary);
+    std::ostringstream posterMaterialText; posterMaterialText << posterMaterial.rdbuf();
+    comprobar(posterMaterial && posterMaterialText.str().find("map_Kd ../textures/posters/viu_la_uab.png") != std::string::npos &&
+        posterMaterialText.str().find("Ke ") == std::string::npos &&
+        fs::exists(sourceRoot / "assets/textures/posters/viu_la_uab.png"),
+        "el cartel incluye textura relativa en material no emisivo");
 
     std::error_code cleanupError;
     fs::remove_all(temp, cleanupError);

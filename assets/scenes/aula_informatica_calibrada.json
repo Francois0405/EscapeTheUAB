@@ -2035,7 +2035,7 @@
           1.0
         ],
         "enabled": true,
-        "intensity": 6.0,
+        "intensity": 7.2,
         "offset": [
           0.0,
           -0.05400000140070915,
@@ -2085,7 +2085,7 @@
           1.0
         ],
         "enabled": true,
-        "intensity": 6.0,
+        "intensity": 7.2,
         "offset": [
           0.0,
           -0.05400000140070915,
@@ -9372,6 +9372,13 @@
         1.0,
         1.0
       ]
+    },
+    {
+      "id": "viu_la_uab_cartel",
+      "model": "../models/viu_la_uab.obj",
+      "position": [7.635, -16.01, -1.55],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0]
     }
   ],
   "playerSpawn": {
