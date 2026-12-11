@@ -5,6 +5,9 @@
 #include "src/audio/AudioManager.h"
 #include "src/rendering/RetroSettings.h"
 #include "src/app/input/GamepadInput.h"
+#include "src/app/input/GamepadImGui.h"
+#include "src/ui/PlayStationGlyphs.h"
+#include "src/ui/DualShockGuide.h"
 
 #include <algorithm>
 #include <array>
@@ -24,8 +27,11 @@ enum class Page
 	Controls,
 	Accessibility,
 	Credits,
-	Multiplayer
+	Multiplayer,
+	Confirm
 };
+
+enum class ConfirmAction { QuitGame, MainMenu };
 
 constexpr ImU32 kPaper = IM_COL32(230, 227, 216, 255);
 constexpr ImU32 kGold = IM_COL32(233, 193, 110, 255);
@@ -34,8 +40,13 @@ constexpr ImU32 kMuted = IM_COL32(170, 178, 166, 255);
 Page page = Page::Main;
 Page rememberedStatePage = Page::Main;
 GameState rememberedGameState = GAME_STATE_MAIN_MENU;
-std::array<Page, 5> pageStack{};
+std::array<Page, 6> pageStack{};
 int stackSize = 0;
+// The row that had focus on each page, restored when a submenu returns to it.
+std::array<int, 10> lastSelection{};
+int rowCursor = 0;      // widget rows drawn so far this frame (settings pages)
+int rowsLastFrame = 0;  // rows drawn last frame; bounds Up/Down on settings pages
+ConfirmAction confirmAction = ConfirmAction::QuitGame;
 float transitionTime = 0.0f;
 float hoverOffset[6]{};
 float pressTime[6]{};
@@ -50,10 +61,12 @@ void ResetItemAnimations()
 
 void PushPage(Page next)
 {
+	lastSelection[static_cast<int>(page)] = keyboardSelection;
 	if (stackSize < static_cast<int>(pageStack.size())) pageStack[stackSize++] = page;
 	page = next;
 	transitionTime = 0.0f;
 	keyboardSelection = 0;
+	rowsLastFrame = 0;
 	keyboardNavigationMode = true;
 	ResetItemAnimations();
 }
@@ -63,7 +76,8 @@ void PopPage()
 	if (stackSize > 0) page = pageStack[--stackSize];
 	else page = rememberedStatePage;
 	transitionTime = 0.0f;
-	keyboardSelection = 0;
+	keyboardSelection = lastSelection[static_cast<int>(page)];
+	rowsLastFrame = 0;
 	keyboardNavigationMode = true;
 	ResetItemAnimations();
 }
@@ -74,6 +88,8 @@ void ResetNavigation(Page root)
 	rememberedStatePage = root;
 	stackSize = 0;
 	keyboardSelection = 0;
+	lastSelection.fill(0);
+	rowsLastFrame = 0;
 	keyboardNavigationMode = true;
 	ResetItemAnimations();
 	transitionTime = 0.0f;
@@ -128,26 +144,103 @@ bool MenuRow(const char* label, const char* detail, int index, int rowCount,
 	draw->AddText(ImGui::GetFont(), titleSize, ImVec2(x, position.y + (rowHeight - labelSize.y) * 0.5f), titleColor, label);
 	ImGui::PopID();
 	if (!clicked && keyboardNavigationMode && keyboardSelection == index && rowCount > 0 &&
-		(ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_Space)))
+		app::input::MenuConfirmPressed())
 		return true;
 	return clicked;
 }
 
-bool BackLink(const ImVec2& position, float scale)
+bool RowSelected(int index) { return keyboardNavigationMode && keyboardSelection == index; }
+
+// Outline for the widget just drawn when the controller/keyboard focus is on its row.
+void DrawRowMark(bool selected, float scale)
+{
+	if (!selected) return;
+	const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+	ImDrawList* draw = ImGui::GetWindowDrawList();
+	draw->AddRect(ImVec2(a.x - 6.0f * scale, a.y - 2.0f * scale), ImVec2(b.x + 6.0f * scale, b.y + 2.0f * scale),
+		kGold, 0.0f, 0, std::max(1.0f, 1.5f * scale));
+	draw->AddRectFilled(ImVec2(a.x - 14.0f * scale, a.y), ImVec2(a.x - 10.0f * scale, b.y), kGold);
+}
+
+bool BackLink(const ImVec2& position, float scale, int row)
 {
 	ImGui::SetCursorScreenPos(position);
 	const bool back = ImGui::InvisibleButton("<  VOLVER", ImVec2(170.0f * scale, 34.0f * scale));
-	const bool active = ImGui::IsItemHovered() || ImGui::IsItemFocused();
+	const bool selected = RowSelected(row);
+	const bool active = ImGui::IsItemHovered() || selected;
 	ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), 17.0f * scale, position,
 		active ? kGold : kMuted, "<  VOLVER");
-	return back;
+	if (selected) DrawRowMark(true, scale);
+	return back || (selected && app::input::MenuConfirmPressed());
+}
+
+// Settings rows: each interactive widget takes the next row index. Left/Right adjust the focused value (with
+// ImGui's controlled key repeat), Cross toggles/activates. The mouse keeps working through the ImGui widgets.
+bool NavSliderFloat(const char* label, float* value, float low, float high, const char* format, float scale)
+{
+	const int row = rowCursor++;
+	ImGui::SetNextItemWidth(300.0f * scale);
+	bool changed = ImGui::SliderFloat(label, value, low, high, format);
+	if (RowSelected(row)) {
+		const int direction = (app::input::MenuRightPressed() ? 1 : 0) - (app::input::MenuLeftPressed() ? 1 : 0);
+		if (direction != 0) { *value = std::clamp(*value + direction * (high - low) / 40.0f, low, high); changed = true; }
+	}
+	DrawRowMark(RowSelected(row), scale);
+	return changed;
+}
+
+bool NavSliderInt(const char* label, int* value, int low, int high, const char* format, float scale)
+{
+	const int row = rowCursor++;
+	ImGui::SetNextItemWidth(300.0f * scale);
+	bool changed = ImGui::SliderInt(label, value, low, high, format);
+	if (RowSelected(row)) {
+		const int step = std::max(1, (high - low) / 40);
+		const int direction = (app::input::MenuRightPressed() ? 1 : 0) - (app::input::MenuLeftPressed() ? 1 : 0);
+		if (direction != 0) { *value = std::clamp(*value + direction * step, low, high); changed = true; }
+	}
+	DrawRowMark(RowSelected(row), scale);
+	return changed;
+}
+
+bool NavCheckbox(const char* label, bool* value, float scale)
+{
+	const int row = rowCursor++;
+	bool changed = ImGui::Checkbox(label, value);
+	if (RowSelected(row) && app::input::MenuConfirmPressed()) { *value = !*value; changed = true; }
+	DrawRowMark(RowSelected(row), scale);
+	return changed;
+}
+
+bool NavCombo(const char* label, int* value, const char* const* items, int count, float scale)
+{
+	const int row = rowCursor++;
+	ImGui::SetNextItemWidth(300.0f * scale);
+	bool changed = ImGui::Combo(label, value, items, count);
+	if (RowSelected(row)) {
+		const int direction = (app::input::MenuRightPressed() ? 1 : 0) - (app::input::MenuLeftPressed() ? 1 : 0);
+		const int next = direction != 0 ? std::clamp(*value + direction, 0, count - 1)
+			: (app::input::MenuConfirmPressed() ? (*value + 1) % count : *value);
+		if (next != *value) { *value = next; changed = true; }
+	}
+	DrawRowMark(RowSelected(row), scale);
+	return changed;
+}
+
+bool NavButton(const char* label, float scale)
+{
+	const int row = rowCursor++;
+	bool pressed = ImGui::Button(label);
+	if (RowSelected(row) && app::input::MenuConfirmPressed()) pressed = true;
+	DrawRowMark(RowSelected(row), scale);
+	return pressed;
 }
 
 float OptionsPanelHeight(Page activePage)
 {
 	// Give long settings pages room for their final control and keep VOLVER below it.
 	if (activePage == Page::Graphics) return 480.0f;
-	if (activePage == Page::Controls) return 530.0f;
+	if (activePage == Page::Controls) return 600.0f;
 	if (activePage == Page::Accessibility) return 520.0f;
 	return 410.0f;
 }
@@ -220,7 +313,10 @@ void DrawMain(const MenuContext& menu, const MultiplayerContext& multiplayer, Im
 		ImVec2(origin.x, startY + 156.0f * scale), width, scale, dt)) PushPage(Page::Credits);
 	if (MenuRow("SALIR", nullptr, 4, 5,
 		ImVec2(origin.x, startY + 208.0f * scale), width, scale, dt))
-		glfwSetWindowShouldClose(menu.window, true);
+	{
+		confirmAction = ConfirmAction::QuitGame;
+		PushPage(Page::Confirm);
+	}
 }
 
 void DrawPause(const MenuContext& menu, ImVec2 origin, float scale, float dt)
@@ -241,8 +337,28 @@ void DrawPause(const MenuContext& menu, ImVec2 origin, float scale, float dt)
 	if (MenuRow("MENU PRINCIPAL", nullptr, 2, 3,
 		ImVec2(origin.x, startY + 114.0f * scale), width, scale, dt))
 	{
-		menu.state = GAME_STATE_MAIN_MENU;
-		ResetNavigation(Page::Main);
+		confirmAction = ConfirmAction::MainMenu;
+		PushPage(Page::Confirm);
+	}
+}
+
+// Destructive choices ask first; the safe answer (CANCELAR) has the initial focus and Circle also cancels.
+void DrawConfirm(const MenuContext& menu, ImVec2 origin, float scale, float dt)
+{
+	ImDrawList* draw = ImGui::GetWindowDrawList();
+	const float width = std::min(540.0f * scale, ImGui::GetMainViewport()->Size.x * 0.43f);
+	const bool quit = confirmAction == ConfirmAction::QuitGame;
+	draw->AddText(ImGui::GetFont(), 15.0f * scale, ImVec2(origin.x, origin.y), kMuted, "CONFIRMACION");
+	draw->AddText(ImGui::GetFont(), 44.0f * scale, ImVec2(origin.x - 2.0f * scale, origin.y + 29.0f * scale), kPaper,
+		quit ? "SALIR DEL JUEGO?" : "VOLVER AL MENU?");
+	draw->AddText(ImGui::GetFont(), 17.0f * scale, ImVec2(origin.x, origin.y + 86.0f * scale), kMuted,
+		quit ? "Se cerrara EscapeTheUAB." : "Se abandonara la partida en curso.");
+	const float startY = origin.y + 126.0f * scale;
+	if (MenuRow("CANCELAR", nullptr, 0, 2, ImVec2(origin.x, startY), width, scale, dt)) PopPage();
+	if (MenuRow(quit ? "SALIR" : "MENU PRINCIPAL", nullptr, 1, 2, ImVec2(origin.x, startY + 57.0f * scale), width, scale, dt))
+	{
+		if (quit) glfwSetWindowShouldClose(menu.window, true);
+		else { menu.state = GAME_STATE_MAIN_MENU; ResetNavigation(Page::Main); }
 	}
 }
 
@@ -251,11 +367,14 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 	const float x = position.x + 44.0f * scale;
 	const float y = position.y + 140.0f * scale;
 	const float panelHeight = OptionsPanelHeight(activePage);
+	// ImGui's spatial navigation stays off here: the page keeps one row selection (rows above and below).
 	BeginPanel("##cinematic-options", position, ImVec2(400.0f * scale, panelHeight * scale), scale);
 	ImDrawList* draw = ImGui::GetWindowDrawList();
 	const ImVec2 p = ImGui::GetWindowPos();
 	DrawHeader(draw, ImVec2(p.x + 25.0f * scale, p.y + 23.0f * scale), scale,
 		"CONFIGURACION", "OPCIONES", "Ajustes disponibles en esta version");
+	const ImVec4 goldText(0.91f, 0.76f, 0.43f, 1.0f);
+	int backRow = 0;
 
 	if (activePage == Page::Options)
 	{
@@ -267,95 +386,90 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 			if (MenuRow(rows[i].first, rows[i].second, i, static_cast<int>(rows.size()),
 				ImVec2(x, y + i * 52.0f * scale), 305.0f * scale, scale, ImGui::GetIO().DeltaTime))
 				PushPage(static_cast<Page>(static_cast<int>(Page::Audio) + i));
+		backRow = static_cast<int>(rows.size());
 	}
 	else if (activePage == Page::Audio)
 	{
 		ImGui::SetCursorScreenPos(ImVec2(x, y));
-		ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "VOLUMEN MAESTRO");
+		ImGui::TextColored(goldText, "VOLUMEN MAESTRO");
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 35.0f * scale));
-		ImGui::SetNextItemWidth(300.0f * scale);
-		if (ImGui::SliderFloat("##master-volume", &menu.masterVolumePercent, 0.0f, 100.0f, "%.0f%%"))
+		if (NavSliderFloat("##master-volume", &menu.masterVolumePercent, 0.0f, 100.0f, "%.0f%%", scale))
 			menu.audio.setMasterVolume(menu.masterVolumePercent / 100.0f);
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 82.0f * scale));
 		ImGui::TextWrapped("Controla el nivel general del audio del juego.");
+		backRow = rowCursor;
 	}
 	else if (activePage == Page::Graphics)
 	{
 		auto& settings = menu.retroSettings;
 		ImGui::SetCursorScreenPos(ImVec2(x, y));
-		ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "PSX CLASSIC  /  IMAGEN");
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 30.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-		bool changed = ImGui::SliderInt("Altura interna", &settings.internalHeight, retro::kMinHeight, retro::kMaxHeight);
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 74.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-		changed |= ImGui::SliderInt("Bits de color", &settings.bitsPerChannel, 3, 8);
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 118.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-		changed |= ImGui::SliderFloat("Dithering", &settings.ditherStrength, 0.0f, 1.5f, "%.2f");
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 162.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-		changed |= ImGui::SliderFloat("Saturacion", &settings.saturation, 0.5f, 1.5f, "%.2f");
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 206.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-		changed |= ImGui::SliderFloat("Contraste", &settings.contrast, 0.8f, 1.3f, "%.2f");
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 250.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-		changed |= ImGui::SliderFloat("Vineta", &settings.vignette, 0.0f, 0.10f, "%.2f");
+		ImGui::TextColored(goldText, "PSX CLASSIC  /  IMAGEN");
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 30.0f * scale));
+		bool changed = NavSliderInt("Altura interna", &settings.internalHeight, retro::kMinHeight, retro::kMaxHeight, "%d", scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 74.0f * scale));
+		changed |= NavSliderInt("Bits de color", &settings.bitsPerChannel, 3, 8, "%d", scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 118.0f * scale));
+		changed |= NavSliderFloat("Dithering", &settings.ditherStrength, 0.0f, 1.5f, "%.2f", scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 162.0f * scale));
+		changed |= NavSliderFloat("Saturacion", &settings.saturation, 0.5f, 1.5f, "%.2f", scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 206.0f * scale));
+		changed |= NavSliderFloat("Contraste", &settings.contrast, 0.8f, 1.3f, "%.2f", scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 250.0f * scale));
+		changed |= NavSliderFloat("Vineta", &settings.vignette, 0.0f, 0.10f, "%.2f", scale);
 		if (changed) { settings.modified = true; retro::Sanitize(settings); }
+		backRow = rowCursor;
 	}
 	else if (activePage == Page::Controls)
 	{
 		ImGui::SetCursorScreenPos(ImVec2(x, y));
-		ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "TECLADO Y RATON");
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 32.0f * scale));
-		ImGui::SetNextItemWidth(300.0f * scale);
-		ImGui::SliderFloat("Sensibilidad del raton", &menu.retroSettings.mouseSensitivity, 0.1f, 4.0f, "%.2fx");
-		const std::array<std::pair<const char*, const char*>, 5> controls{{
-			{"W  A  S  D", "Moverse"}, {"RATON", "Mirar alrededor"},
-			{"E", "Interactuar / coger"}, {"F", "Linterna"}, {"ESC", "Pausa"}
-		}};
-		for (int i = 0; i < static_cast<int>(controls.size()); ++i)
-		{
-			const float lineY = y + (72.0f + i * 25.0f) * scale;
-			ImGui::SetCursorScreenPos(ImVec2(x, lineY)); ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "%s", controls[i].first);
-			ImGui::SameLine(x + 150.0f * scale); ImGui::TextUnformatted(controls[i].second);
-		}
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 208.0f * scale));
-		ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "DUALSHOCK 4");
+		ImGui::TextColored(goldText, "TECLADO Y RATON");
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 28.0f * scale));
+		NavSliderFloat("Sensibilidad del raton", &menu.retroSettings.mouseSensitivity, 0.1f, 4.0f, "%.2fx", scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 76.0f * scale));
+		ImGui::TextColored(goldText, "DUALSHOCK 4");
 		if (menu.gamepadSettings) {
-			ImGui::SetCursorScreenPos(ImVec2(x, y + 232.0f * scale));
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 98.0f * scale));
 			ImGui::Text("%s | Ultimo usado: %s", menu.gamepadConnected ? "Conectado" : "No detectado", menu.lastInputDevice);
-			ImGui::SetCursorScreenPos(ImVec2(x, y + 258.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-			ImGui::SliderFloat("Zona muerta movimiento", &menu.gamepadSettings->moveDeadzone, 0.0f, 0.8f, "%.2f");
-			ImGui::SetCursorScreenPos(ImVec2(x, y + 288.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-			ImGui::SliderFloat("Zona muerta camara", &menu.gamepadSettings->lookDeadzone, 0.0f, 0.8f, "%.2f");
-			ImGui::SetCursorScreenPos(ImVec2(x, y + 318.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-			ImGui::SliderFloat("Sensibilidad camara DS4", &menu.gamepadSettings->cameraSensitivity, 0.1f, 4.0f, "%.2fx");
-			ImGui::SetCursorScreenPos(ImVec2(x, y + 348.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-			ImGui::SliderInt("Volumen fisico DS4", &menu.gamepadSettings->speakerVolumePercent, 0, 100, "%d%%");
-			ImGui::SetCursorScreenPos(ImVec2(x, y + 378.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-			ImGui::SliderFloat("Ganancia voz DS4", &menu.gamepadSettings->voiceGain, 0.0f, 3.0f, "%.2fx");
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 118.0f * scale));
+			ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
+			ImGui::PushTextWrapPos(x + 340.0f * scale);
+			ImGui::TextWrapped("%s", menu.controllerStatus && menu.controllerStatus[0] ? menu.controllerStatus : "Sin informacion HID");
+			ImGui::PopTextWrapPos();
+			ImGui::PopStyleColor();
+			float row = y + 172.0f * scale;
+			const float step = 30.0f * scale;
+			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderFloat("Zona muerta movimiento", &menu.gamepadSettings->moveDeadzone, 0.0f, 0.8f, "%.2f", scale); row += step;
+			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderFloat("Zona muerta camara", &menu.gamepadSettings->lookDeadzone, 0.0f, 0.8f, "%.2f", scale); row += step;
+			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderFloat("Sensibilidad camara DS4", &menu.gamepadSettings->cameraSensitivity, 0.1f, 4.0f, "%.2fx", scale); row += step;
+			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderInt("Volumen fisico DS4", &menu.gamepadSettings->speakerVolumePercent, 0, 100, "%d%%", scale); row += step;
+			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderFloat("Ganancia voz DS4", &menu.gamepadSettings->voiceGain, 0.0f, 3.0f, "%.2fx", scale); row += step;
 			static const char* voiceModes[] = { "Normal: ordenador", "Inmersivo: mando", "Presentacion: ambos" };
-			ImGui::SetCursorScreenPos(ImVec2(x, y + 408.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-			ImGui::Combo("Voz de Hirity", &menu.gamepadSettings->voiceMode, voiceModes, 3);
-			ImGui::SetCursorScreenPos(ImVec2(x, y + 442.0f * scale));
-			ImGui::TextWrapped("Stick izq.: mover | stick der.: mirar | L3: correr | L2: agacharse | R2: interactuar / mantener / soltar | Triangulo: linterna | Panel tactil: movil | Options: pausa");
+			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavCombo("Voz de Hirity", &menu.gamepadSettings->voiceMode, voiceModes, 3, scale); row += step;
+			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavCheckbox("Luz directa (ignora DS4Windows)", &menu.gamepadSettings->forceDirectEffects, scale);
 		}
+		backRow = rowCursor;
 	}
 	else if (activePage == Page::Accessibility)
 	{
 		auto& settings = menu.retroSettings;
 		ImGui::SetCursorScreenPos(ImVec2(x, y));
-		ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "LECTURA Y AVISOS");
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 34.0f * scale)); ImGui::Checkbox("Subtitulos", &settings.subtitles);
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 72.0f * scale)); ImGui::Checkbox("Describir sonidos", &settings.soundCaptions);
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 110.0f * scale)); ImGui::Checkbox("Mostrar textos sin verificar", &settings.unverifiedSubtitles);
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 148.0f * scale)); ImGui::Checkbox("Aviso al agarrar objetos", &settings.pickupNotice);
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 194.0f * scale)); ImGui::Checkbox("Escala automatica", &settings.automaticUiScale);
+		ImGui::TextColored(goldText, "LECTURA Y AVISOS");
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 34.0f * scale)); NavCheckbox("Subtitulos", &settings.subtitles, scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 72.0f * scale)); NavCheckbox("Describir sonidos", &settings.soundCaptions, scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 110.0f * scale)); NavCheckbox("Mostrar textos sin verificar", &settings.unverifiedSubtitles, scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 148.0f * scale)); NavCheckbox("Aviso al agarrar objetos", &settings.pickupNotice, scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 194.0f * scale)); NavCheckbox("Escala automatica", &settings.automaticUiScale, scale);
 		if (!settings.automaticUiScale) {
-			ImGui::SetCursorScreenPos(ImVec2(x, y + 228.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
-			ImGui::SliderFloat("Escala de interfaz", &settings.manualUiScale, 0.75f, 1.75f, "%.2fx");
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 228.0f * scale));
+			NavSliderFloat("Escala de interfaz", &settings.manualUiScale, 0.75f, 1.75f, "%.2fx", scale);
 		}
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 270.0f * scale));
-		if (ImGui::Button("Restaurar configuracion")) { settings.automaticUiScale = true; settings.manualUiScale = 1.0f; }
+		if (NavButton("Restaurar configuracion", scale)) { settings.automaticUiScale = true; settings.manualUiScale = 1.0f; }
+		backRow = rowCursor;
 	}
 
-	if (BackLink(ImVec2(x, p.y + (panelHeight - 48.0f) * scale), scale)) PopPage();
+	if (BackLink(ImVec2(x, p.y + (panelHeight - 48.0f) * scale), scale, backRow)) PopPage();
+	if (activePage != Page::Options) rowCursor = backRow + 1; // the back link is the last focusable row
 	EndPanel();
 }
 
@@ -374,8 +488,30 @@ void DrawCredits(ImVec2 position, float scale)
 	ImGui::TextUnformatted("C++20  /  OpenGL  /  Dear ImGui");
 	ImGui::SetCursorScreenPos(ImVec2(p.x + 25.0f * scale, p.y + 270.0f * scale));
 	ImGui::TextUnformatted("Universitat Autonoma de Barcelona  /  2026");
-	if (BackLink(ImVec2(p.x + 25.0f * scale, p.y + 354.0f * scale), scale)) PopPage();
+	if (BackLink(ImVec2(p.x + 25.0f * scale, p.y + 354.0f * scale), scale, 0)) PopPage();
 	EndPanel();
+}
+
+// Bottom hint strip: PlayStation glyphs when the last input came from the pad, plain keys otherwise.
+void DrawControlHints(const ImVec2& origin, const ImVec2& size, float scale, bool listPage)
+{
+	ImDrawList* draw = ImGui::GetForegroundDrawList();
+	const float glyph = std::clamp(22.0f * scale, 16.0f, 48.0f);
+	const float margin = std::max(24.0f * scale, size.x * 0.03f);
+	ImVec2 cursor(origin.x + margin, origin.y + size.y - margin - glyph);
+	const ImU32 text = IM_COL32(210, 208, 196, 230);
+	if (app::input::LastInputWasGamepad())
+	{
+		cursor.x += ui::ps::DrawHint(draw, cursor, glyph, ui::ps::Glyph::DpadAll, listPage ? "Elegir" : "Elegir / ajustar", text) + glyph;
+		cursor.x += ui::ps::DrawHint(draw, cursor, glyph, ui::ps::Glyph::Cross, "Confirmar", text) + glyph;
+		ui::ps::DrawHint(draw, cursor, glyph, ui::ps::Glyph::Circle, "Volver", text);
+	}
+	else
+	{
+		const float fontSize = glyph * 0.78f;
+		draw->AddText(ImGui::GetFont(), fontSize, cursor, text,
+			"Flechas: elegir / ajustar     Intro: confirmar     Esc: volver");
+	}
 }
 
 void DrawMultiplayerPage(ImVec2 position, float scale, const MultiplayerContext& multiplayer)
@@ -402,17 +538,38 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 	if (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f || ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 		keyboardNavigationMode = false;
 	transitionTime = std::min(0.24f, transitionTime + dt);
-	const int navCount = page == Page::Main ? 5 : page == Page::Pause ? 3 : page == Page::Options ? 4 : 0;
-	if (navCount > 0 && ImGui::IsKeyPressed(ImGuiKey_DownArrow))
+	const bool settingsPage = page == Page::Audio || page == Page::Graphics || page == Page::Controls ||
+		page == Page::Accessibility;
+	const int navCount = page == Page::Main ? 5 : page == Page::Pause ? 3 : page == Page::Options ? 5 :
+		page == Page::Credits ? 1 : page == Page::Confirm ? 2 : settingsPage ? rowsLastFrame : 0;
+	if (navCount > 0)
+	{
+		// Mouse, keyboard arrows, D-pad and left stick share one row selection; ImGui provides the key repeat.
+		const bool down = app::input::MenuDownPressed(), up = app::input::MenuUpPressed();
+		if (down) { keyboardNavigationMode = true; keyboardSelection = (keyboardSelection + 1) % navCount; }
+		if (up) { keyboardNavigationMode = true; keyboardSelection = (keyboardSelection + navCount - 1) % navCount; }
+		if (app::input::MenuLeftPressed() || app::input::MenuRightPressed() || app::input::MenuConfirmPressed())
+			keyboardNavigationMode = true;
+		keyboardSelection = std::clamp(keyboardSelection, 0, navCount - 1);
+	}
+	// Circle goes back one level (or resumes from the pause root); it never reaches the character.
+	if (app::input::MenuBackPressed())
 	{
 		keyboardNavigationMode = true;
-		keyboardSelection = (keyboardSelection + 1) % navCount;
+		if (IsInsideMenu())
+		{
+			if (page == Page::Multiplayer) multiplayer.panelVisible = false;
+			PopPage();
+		}
+		else if (page == Page::Pause)
+		{
+			menu.state = GAME_STATE_PLAYING;
+			menu.resetMouseLook();
+			ResetNavigation(Page::Main);
+			return;
+		}
 	}
-	if (navCount > 0 && ImGui::IsKeyPressed(ImGuiKey_UpArrow))
-	{
-		keyboardNavigationMode = true;
-		keyboardSelection = (keyboardSelection + navCount - 1) % navCount;
-	}
+	rowCursor = 0;
 	if (page == Page::Main || page == Page::Pause || IsInsideMenu())
 	{
 		ImDrawList* background = ImGui::GetBackgroundDrawList();
@@ -436,10 +593,23 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 	else if (page == Page::Audio || page == Page::Graphics || page == Page::Controls || page == Page::Accessibility)
 		DrawOptions(menu, ImVec2(left,
 			origin.y + (size.y - OptionsPanelHeight(page) * uiScale) * 0.5f), uiScale, page);
+	else if (page == Page::Confirm) DrawConfirm(menu, ImVec2(left, top), uiScale, dt);
 	else if (page == Page::Credits)
 		DrawCredits(ImVec2(left, origin.y + size.y * 0.5f - 205.0f * uiScale), uiScale);
 	else if (page == Page::Multiplayer)
 		DrawMultiplayerPage(ImVec2(left, origin.y + 48.0f * uiScale), uiScale, multiplayer);
+
+	if (settingsPage) rowsLastFrame = rowCursor;
+	if (page == Page::Pause || page == Page::Controls)
+	{
+		// Reference picture of the pad on the right; it stays visible with or without a connected controller.
+		const float margin = std::max(24.0f * uiScale, size.x * 0.03f);
+		const float leftEdge = left + (page == Page::Pause ? 580.0f : 450.0f) * uiScale;
+		ui::DrawDualShockGuide(ImGui::GetForegroundDrawList(),
+			ImVec2(std::min(leftEdge, origin.x + size.x * 0.6f), origin.y + size.y * 0.12f),
+			ImVec2(origin.x + size.x - margin, origin.y + size.y * 0.88f), uiScale, menu.gamepadConnected);
+	}
+	DrawControlHints(origin, size, uiScale, page == Page::Main || page == Page::Pause || page == Page::Confirm);
 
 	const float fade = transitionTime < 0.10f ? transitionTime / 0.10f : 1.0f - (transitionTime - 0.10f) / 0.14f;
 	if (transitionTime < 0.24f)

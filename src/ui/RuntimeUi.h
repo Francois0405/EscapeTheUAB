@@ -62,6 +62,7 @@ namespace runtimeui
 		std::function<game::objectives::Snapshot()> objectives;
 		std::function<game::objectives::PhoneMarker()> phoneMarker;
 		std::function<std::string(const char*)> formatPrompt;
+		std::function<bool()> questPanelOpen;   // missions and sanity overlay (touchpad / Tab)
 	};
 
 	struct MenuContext
@@ -76,6 +77,7 @@ namespace runtimeui
 		app::input::GamepadSettings* gamepadSettings = nullptr;
 		bool gamepadConnected = false;
 		const char* lastInputDevice = "Teclado y raton";
+		const char* controllerStatus = "";
 	};
 
 	struct SubtitleContext

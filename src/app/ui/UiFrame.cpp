@@ -170,11 +170,13 @@ void draw_Menu_ImGui()
 				? nullptr : currentInteractionTarget.texto.c_str(); },
 			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled,
 			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects, &runClock,
-			gameplayObjectives, desktopPhoneMarker, [](const char* text) { return app::input::FormatPrompt(text); } },
+			gameplayObjectives, desktopPhoneMarker, [](const char* text) { return app::input::FormatPrompt(text); },
+			[] { return questPanelOpen; } },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str(),
-			&app::input::MutableSettings(), app::input::CurrentGamepadFrame().connected, app::input::LastInputDeviceName() },
+			&app::input::MutableSettings(), app::input::CurrentGamepadFrame().connected, app::input::LastInputDeviceName(),
+			app::input::ControllerStatus().c_str() },
 		// Multijugador
 		{ networkGame, pendingNetworkConfig, showNetworkPanel,
 			[](const netgame::NetworkConfig& cfg) { startNetwork(cfg); }, [] { stopNetwork(); } },

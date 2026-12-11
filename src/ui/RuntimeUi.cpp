@@ -1,5 +1,8 @@
 #include "src/ui/RuntimeUi.h"
 #include "src/ui/CinematicMenu.h"
+#include "src/app/input/GamepadImGui.h"
+#include "src/app/input/GamepadInput.h"
+#include "src/ui/QuestPanel.h"
 #include "src/ui/RunResultScreen.h"
 
 #include <GL/glew.h>
@@ -17,6 +20,7 @@
 #include "src/audio/AudioManager.h"
 #include "src/gameplay/player/FpsMovement.h"
 #include "src/gameplay/sanity/Sanity.h"
+#include "src/gameplay/sanity/SanityEffects.h"
 #include "src/gameplay/run/RunClock.h"
 #include "src/physics/PhysicsScene.h"
 #include "src/ui/RuntimeUiLogic.h"
@@ -486,7 +490,11 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 
 	// Start the Dear ImGui frame
 	ImGui_ImplOpenGL3_NewFrame();
+	// The backend would read GLFW joystick 1 only; the game selects one pad itself and feeds ImGui's gamepad keys.
+	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
 	ImGui_ImplGlfw_NewFrame();
+	app::input::FeedImGuiGamepad(context.menu.state != GAME_STATE_PLAYING,
+		context.menu.state == GAME_STATE_RESULT || IsMultiplayerPageOpen());
 	ImGui::NewFrame();
 	// Geometry is already scaled once from GLFW logical size/content scale and fitted to the viewport.
 	// ImGui's framebuffer scale remains a raster-density concern handled by its backend.
@@ -513,6 +521,20 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 		DrawSanityBar(context.hud);
 		DrawRunClock(context.hud);
 		DrawInteractionHud(context.hud);
+		if (context.hud.questPanelOpen && context.hud.questPanelOpen() && context.hud.objectives)
+		{
+			game::objectives::QuestPanelInput input;
+			input.rows = game::objectives::Build(context.hud.objectives());
+			input.sanityPercent = context.hud.sanitySystem.Percent();
+			input.interference = !context.hud.sanityEffects.Glitches().empty();
+			if (context.hud.clock)
+			{
+				input.timerRunning = context.hud.clock->Running();
+				input.remainingSeconds = context.hud.clock->Remaining();
+			}
+			DrawQuestPanel(game::objectives::BuildQuestPanelModel(input), app::input::LastInputWasGamepad(), menuScale,
+				context.hud.formatPrompt);
+		}
 	}
 
 	// El audio sigue sonando en pausa y en el menu; el menu principal no muestra subtitulos.
