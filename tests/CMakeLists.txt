@@ -695,3 +695,18 @@ target_compile_definitions(ServerRoomTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAP
 target_compile_features(ServerRoomTests PRIVATE cxx_std_20)
 target_link_libraries(ServerRoomTests PRIVATE EntornVGI_physics EntornVGI_scene_loader)
 add_test(NAME ServerRoomTests COMMAND ServerRoomTests)
+
+add_executable(InfectionTests InfectionTests.cpp)
+target_include_directories(InfectionTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(InfectionTests PRIVATE ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(InfectionTests PRIVATE cxx_std_20)
+target_link_libraries(InfectionTests PRIVATE OpenGL::GL ${TEST_GLFW_TARGET} ${TEST_GLEW_TARGET})
+add_test(NAME InfectionTests COMMAND InfectionTests)
+
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+	add_test(NAME HirityInfectionGeneratorTests
+		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_hirity_infection.py
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+endif()
+
