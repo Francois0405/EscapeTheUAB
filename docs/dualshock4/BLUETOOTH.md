@@ -4,7 +4,7 @@
 
 | Elemento | Resultado |
 | --- | --- |
-| DS4Windows | 3.3.3 (`U:\DS4Windows`), perfil `Default`, proceso activo |
+| DS4Windows | 3.3.3 (instalación portable), perfil `Default`, proceso activo |
 | Mando virtual | **DS4** (`OutputContDevice=DS4`), HID `054C:05C4`, no Xbox. Es hijo del bus `ROOT\SYSTEM` (ViGEm 1.21.442) |
 | Mando físico | DualShock 4 V2 `054C:09CC` por Bluetooth (también hay un DualSense emparejado, no usado) |
 | GLFW | Ve **dos** "Wireless Controller" (GUID `…c405…` virtual y `…cc09…` físico), ambos gamepad |
