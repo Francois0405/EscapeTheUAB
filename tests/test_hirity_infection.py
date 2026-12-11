@@ -2,9 +2,13 @@
 import importlib.util
 import json
 import math
+import os
+import shutil
 import sys
 import tempfile
 import unittest
+import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +21,27 @@ spec.loader.exec_module(gen)
 
 def make():
     return gen.build(gen.load_config(TOOL / "config.json"))
+
+
+@contextmanager
+def generator_output_directory():
+    # CTest can point this at an explicitly accessible isolated temp root. Creating the
+    # child directory with pathlib preserves the inherited Windows ACL for the generator
+    # subprocess (TemporaryDirectory's restrictive ACL can deny that child in sandboxes).
+    configured_root = os.environ.get("ESCAPETHEUAB_TEST_TMPDIR")
+    if not configured_root:
+        with tempfile.TemporaryDirectory() as directory:
+            yield directory
+        return
+
+    root = Path(configured_root).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    directory = root / f"hirity-generator-{uuid.uuid4().hex}"
+    directory.mkdir()
+    try:
+        yield str(directory)
+    finally:
+        shutil.rmtree(directory)
 
 
 class InfectionGeneratorTests(unittest.TestCase):
@@ -116,7 +141,7 @@ class InfectionGeneratorTests(unittest.TestCase):
         self.assertEqual(len(self.a.cfg["racks"]["ids"]), 7)
 
     def test_writers_reproduce_the_committed_files(self):
-        with tempfile.TemporaryDirectory() as d:
+        with generator_output_directory() as d:
             import subprocess
             subprocess.run([sys.executable, "-I", str(TOOL / "generate.py"), "--out-dir", d, "--header", str(Path(d) / "h.h")],
                            check=True, capture_output=True)
