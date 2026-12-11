@@ -68,6 +68,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 	audio::EnvironmentAudio environmentAudio;
 	if (!ds4HidInitialized) {
 		ds4HidInitialized = true;
+		ds4Hid.setForceDirectEffects(app::input::Settings().forceDirectEffects);
 		ds4Hid.initialize();
 		ds4Hid.setSpeakerVolumePercent(app::input::Settings().speakerVolumePercent);
 	}
@@ -91,10 +92,23 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		// Poll for and process events
 		glfwPollEvents();
 		openXrManager.ProcessEvents();
-		if (ds4Hid.update()) app::input::NotifyTouchpadPressed();
-		app::input::PollGamepad(window, static_cast<float>(delta), sceneEditor.IsEnabled());
+		ds4Hid.setForceDirectEffects(app::input::Settings().forceDirectEffects);
+		app::input::SetTouchpadLevel(ds4Hid.update());
+		{
+			// Arbitrate pads: with DS4Windows active the virtual pad feeds the game and the physical one is only observed.
+			const auto ds4Status = ds4Hid.status();
+			ds4::selection::GamepadHint hint;
+			hint.preferVirtual = ds4Status.virtualPresent || ds4Status.ds4WindowsRunning;
+			hint.virtualProduct = ds4Status.virtualProduct;
+			hint.physicalProduct = ds4Status.physicalProduct;
+			app::input::SetDeviceHint(hint);
+			app::input::SetControllerStatus(ds4Status.text);
+		}
+		// While a menu, the pause screen or the missions panel is open, the pad belongs to the UI.
+		const bool padCapturedByUi = currentGameState != GAME_STATE_PLAYING || questPanelOpen || sceneEditor.IsEnabled();
+		app::input::PollGamepad(window, static_cast<float>(delta), sceneEditor.IsEnabled(), padCapturedByUi);
 		ds4Hid.setSpeakerVolumePercent(app::input::Settings().speakerVolumePercent);
-		ds4Hid.setSpeakerRoute(app::input::Settings().voiceMode != 0 && ds4Hid.connected());
+		ds4Hid.setSpeakerRoute(app::input::Settings().voiceMode != 0 && ds4Hid.usbSpeakerRoutable());
 		const bool ds4VoiceOutput = audioManager.configureHirityOutput(
 			app::input::Settings().voiceMode, app::input::Settings().voiceGain, ds4Hid.connected());
 		(void)ds4VoiceOutput;
@@ -106,7 +120,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); },
 			{ true, true }, voiceSubtitle);
 		ds4::effects::Request ds4EffectRequest;
-		ds4EffectRequest.connected = ds4Hid.connected();
+		ds4EffectRequest.connected = ds4Hid.effectsDeliverable();
 		ds4EffectRequest.paused = currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled() || !windowFocused;
 		ds4EffectRequest.hiritySpeaking = voiceVisible && voiceSubtitle.speaker == "Hirity";
 		ds4EffectRequest.warning = runClock.Running() && runClock.Remaining() <= 60.0;
@@ -130,12 +144,16 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				mouseDeltaX = mouseDeltaY = 0.0;
 			}
 		}
+		// The missions panel closes with the touchpad or Circle; it also closes if the game leaves PLAYING.
+		if (questPanelOpen && (gamepad.uiBackPressed || currentGameState != GAME_STATE_PLAYING)) questPanelOpen = false;
 		if (currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !openXrManager.IsSessionRunning()) {
-			if (gamepad.interactPressed && fpsInputActive()) handleInteractInput();
-			if (gamepad.interactReleased && throwChargeActive && fpsInputActive()) throwHeldObject();
+			// Square interacts/picks up/drops; R2 charges and throws a held object.
+			if (gamepad.interactPressed && fpsInputActive()) handleGamepadInteractInput();
+			if (gamepad.throwPressed && fpsInputActive()) startGamepadThrowCharge();
+			if (gamepad.throwReleased && throwChargeActive && fpsInputActive()) throwHeldObject();
 			if (gamepad.flashlightPressed && fpsInputActive() && !desktopIntroPhoneOnDesk())
 				phoneFlashlightEnabled = !phoneFlashlightEnabled;
-			if (gamepad.phonePressed && fpsInputActive()) showPhone = !showPhone;
+			if (gamepad.questsPressed && fpsInputActive()) questPanelOpen = !questPanelOpen;
 			if (gamepad.connected && fpsInputActive() && !desktopIntroCameraControlled()) {
 				const float yaw = ds4::input::StickCameraDelta(gamepad.lookX, app::input::Settings().cameraSensitivity,
 					static_cast<float>(delta)) * 1.8f;
@@ -151,7 +169,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 
 		sceneEditor.Update(window, static_cast<float>(delta));
 		syncFpsCursor(window);
-		updateThrowChargeInput(window, static_cast<float>(delta), gamepad.connected && gamepad.interactHeld &&
+		updateThrowChargeInput(window, static_cast<float>(delta), gamepad.connected && gamepad.throwHeld &&
 			currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && fpsInputActive() &&
 			!openXrManager.IsSessionRunning());
 

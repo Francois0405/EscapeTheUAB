@@ -257,6 +257,18 @@ void handleInteractInput()
 	game::interaction::HandleInteractInput(interactionBindings());
 }
 
+void handleGamepadInteractInput()
+{
+	if (desktopIntroActive()) { interactDesktopIntro(); return; }
+	game::interaction::HandleGamepadInteractInput(interactionBindings());
+}
+
+void startGamepadThrowCharge()
+{
+	if (desktopIntroActive()) return;
+	game::interaction::StartThrowCharge(interactionBindings());
+}
+
 void updateHeldObject(bool puedeJugar)
 {
 	game::interaction::UpdatePlayerGrab(interactionBindings(), puedeJugar);

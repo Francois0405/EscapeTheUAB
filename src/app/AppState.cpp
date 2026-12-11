@@ -155,6 +155,8 @@ GLuint interactionHandTexture = 0;
 
 bool throwChargeActive = false;
 
+bool questPanelOpen = false;
+
 float throwChargeTime = 0.0f;
 
 // ÚNICO sitio que conoce la cámara FPS: convierte "lo que ve el jugador" en una posición y una

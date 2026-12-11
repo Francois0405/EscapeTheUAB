@@ -50,6 +50,11 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 	}
 	// Escape is handled before FPS/camera and ImGui capture gates. A submenu
 	// gets first refusal; the editor keeps its own cancel shortcut.
+	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS && questPanelOpen)
+	{
+		questPanelOpen = false; // Esc closes the missions panel before it can open the pause menu
+		return;
+	}
 	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
 	{
 		if (!app::input::TryDispatchAction(app::input::GameplayAction::Pause)) return;
@@ -120,6 +125,16 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		fpsInputActive() && !io.WantTextInput && !io.WantCaptureKeyboard)
 	{
 		skipDesktopIntroCinematic();
+		return;
+	}
+
+	// Tab: panel de misiones y cordura (equivalente al panel tactil del mando).
+	if (key == GLFW_KEY_TAB && action == GLFW_PRESS && !(mods & GLFW_MOD_ALT) &&
+		currentGameState == GAME_STATE_PLAYING && (fpsInputActive() || questPanelOpen) &&
+		!io.WantTextInput && !io.WantCaptureKeyboard && !sceneEditor.IsEnabled() && !openXrManager.IsSessionRunning())
+	{
+		if (!app::input::TryDispatchAction(app::input::GameplayAction::Quests)) return;
+		questPanelOpen = !questPanelOpen;
 		return;
 	}
 

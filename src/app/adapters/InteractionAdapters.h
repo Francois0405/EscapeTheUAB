@@ -9,6 +9,9 @@ bool playerHoldsObject();
 InteractionTarget findCurrentInteractionTarget();
 void updateCurrentInteractionTarget(bool permitido);
 void handleInteractInput();
+// DualShock 4: Square interacts or drops; R2 charges a throw of the held object.
+void handleGamepadInteractInput();
+void startGamepadThrowCharge();
 void updateHeldObject(bool puedeJugar);
 void cancelThrowChargeInput();
 void throwHeldObject();

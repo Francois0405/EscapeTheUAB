@@ -2,6 +2,7 @@
 #include "src/app/state/SceneState.h"
 #include "src/app/state/PlayerState.h"
 #include "src/app/state/VrState.h"
+#include "src/app/state/GameplayState.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/app/adapters/PlayerAdapters.h"
 
@@ -28,6 +29,6 @@ void syncFpsCursor(GLFWwindow* window)
 // Estado del juego FPS que permite la entrada (no hay pausa, ni foco perdido, ni paneles de depuracion).
 bool fpsInputActive()
 {
-	return fpsModeActive() && !sceneEditor.IsEnabled() && !fpsPaused && !showDebugPanels &&
+	return fpsModeActive() && !sceneEditor.IsEnabled() && !fpsPaused && !showDebugPanels && !questPanelOpen &&
 		(windowFocused || openXrManager.IsSessionRunning());
 }

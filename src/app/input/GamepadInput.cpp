@@ -2,29 +2,44 @@
 
 #include <GLFW/glfw3.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace app::input {
 namespace {
+	// GLFW gamepad buttons are 0..14; the extra slots hold digital triggers and the touchpad click.
+	constexpr int kL2 = GLFW_GAMEPAD_BUTTON_LAST + 1;
+	constexpr int kR2 = kL2 + 1;
+	constexpr int kTouchpad = kR2 + 1;
+	constexpr int kButtonCount = kTouchpad + 1;
+	constexpr int kDs4TouchpadJoystickButton = 13; // DirectInput DS4 layout (also the DS4Windows virtual DS4)
+	constexpr float kMenuStickThreshold = 0.55f;
+
+	using ButtonSet = std::array<bool, kButtonCount>;
+
 	GamepadSettings settings;
 	GamepadFrame frame;
+	UiPadState uiPad;
+	ds4::selection::GamepadHint hint;
+	bool hidTouchpad = false;
+	std::string controllerStatus;
 	bool wasConnected = false;
-	bool previousInteractHeld = false;
-	std::array<bool, GLFW_GAMEPAD_BUTTON_LAST + 1> previousButtons{};
+	int selectedJoystick = -1;
+	ButtonSet previousRaw{};
+	ButtonSet previousMasked{};
+	ButtonSet latched{};
 	bool usedByGamepad = false;
-	std::array<bool, 3> dispatched{};
-	bool touchpadPressed = false;
+	std::array<bool, 4> dispatched{};
 
-	bool Pressed(const GLFWgamepadstate& state, int button) {
-		return button >= 0 && button <= GLFW_GAMEPAD_BUTTON_LAST && state.buttons[button] == GLFW_PRESS;
-	}
-	float NormalizeTrigger(float axis) {
-		return std::clamp((axis + 1.0f) * 0.5f, 0.0f, 1.0f);
-	}
+	float NormalizeTrigger(float axis) { return std::clamp((axis + 1.0f) * 0.5f, 0.0f, 1.0f); }
+	std::size_t ActionIndex(GameplayAction action) { return static_cast<std::size_t>(action); }
+
 	bool HasInput(const GLFWgamepadstate& state, float deadzone) {
 		const auto move = ds4::input::ApplyRadialDeadzone(state.axes[GLFW_GAMEPAD_AXIS_LEFT_X],
 			state.axes[GLFW_GAMEPAD_AXIS_LEFT_Y], deadzone);
@@ -37,7 +52,30 @@ namespace {
 		return NormalizeTrigger(state.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER]) > 0.1f ||
 			NormalizeTrigger(state.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER]) > 0.1f;
 	}
-	std::size_t ActionIndex(GameplayAction action) { return static_cast<std::size_t>(action); }
+
+	int HexNibble(char c) {
+		if (c >= '0' && c <= '9') return c - '0';
+		if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+		if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+		return -1;
+	}
+	// Two little-endian bytes written as four hex characters.
+	unsigned short HexWordLe(std::string_view text, std::size_t offset) {
+		if (text.size() < offset + 4) return 0;
+		int n[4];
+		for (int i = 0; i < 4; ++i) { n[i] = HexNibble(text[offset + i]); if (n[i] < 0) return 0; }
+		return static_cast<unsigned short>(((n[0] << 4) | n[1]) | (((n[2] << 4) | n[3]) << 8));
+	}
+	bool RisingEdge(const ButtonSet& now, const ButtonSet& before, int button) { return now[button] && !before[button]; }
+}
+
+GuidInfo ParseJoystickGuid(std::string_view guid) {
+	GuidInfo info;
+	// XInput pads use a synthetic GUID that spells "xinput"; DirectInput/HID pads carry VID at 8 and PID at 16.
+	if (guid.size() >= 12 && guid.substr(0, 12) == "78696e707574") { info.xinput = true; return info; }
+	info.vendor = HexWordLe(guid, 8);
+	info.product = HexWordLe(guid, 16);
+	return info;
 }
 
 void BeginInputFrame() { dispatched.fill(false); }
@@ -52,84 +90,150 @@ bool TryDispatchAction(GameplayAction action) {
 void MarkKeyboardMouseUsed() { usedByGamepad = false; }
 bool LastInputWasGamepad() { return usedByGamepad; }
 const char* LastInputDeviceName() { return usedByGamepad ? (frame.name.empty() ? "Mando" : frame.name.c_str()) : "Teclado y raton"; }
+
 std::string FormatPrompt(const char* text) {
 	std::string result = text ? text : "";
 	if (!usedByGamepad) return result;
-	const std::array<std::pair<const char*, const char*>, 17> replacements{{
-		{"[E]", "[R2]"}, {"[F]", "[Triangulo]"}, {"[M]", "[Panel tactil]"}, {"[ESC]", "[Options]"},
-		{"[WASD]", "[Stick izq.]"}, {"Mantén E", "Mantén R2"},
-		{"Suelta E", "Suelta R2"}, {"pulsa E", "pulsa R2"}, {"Pulsa E", "Pulsa R2"},
-		{"Manten E", "Manten R2"}, {"sueltala para lanzar", "sueltalo para lanzar"},
-		{"Grip para agarrar", "R2 para agarrar"}, {"manten Grip", "mantén R2"},
-		{"mantén Grip", "mantén R2"}, {"gatillo derecho", "R2"},
-		{"pulsa F", "pulsa Triangulo"}, {"Pulsa F", "Pulsa Triangulo"}
-	}};
+	// Longest/most specific phrases first. PlayStation names are used even when DS4Windows emulates an Xbox pad.
+	static const std::pair<const char*, const char*> replacements[] = {
+		{"Mantén E: cargar | Suelta E: lanzar", "R2: cargar y soltar para lanzar | Cuadrado: soltar"},
+		{"Manten E y sueltala para lanzar", "Manten R2 y sueltalo para lanzar"},
+		{"sueltala para lanzar", "sueltalo para lanzar"},
+		{"[E]", "[Cuadrado]"}, {"[F]", "[Triangulo]"}, {"[M]", "[Panel tactil]"}, {"[TAB]", "[Panel tactil]"},
+		{"[ESC]", "[Options]"}, {"[WASD]", "[Stick izq.]"},
+		{"Mantén E", "Mantén R2"}, {"Suelta E", "Suelta R2"}, {"Manten E", "Manten R2"},
+		{"pulsa E", "pulsa Cuadrado"}, {"Pulsa E", "Pulsa Cuadrado"},
+		{"pulsa F", "pulsa Triangulo"}, {"Pulsa F", "Pulsa Triangulo"},
+		{"Grip para agarrar", "Cuadrado para agarrar"}, {"manten Grip", "pulsa Cuadrado"}, {"mantén Grip", "pulsa Cuadrado"},
+		{"gatillo derecho", "Cuadrado"}, {"tecla E", "Cuadrado"}, {"tecla F", "Triangulo"}
+	};
 	for (const auto& [key, replacement] : replacements) {
 		std::size_t position = 0;
+		const std::size_t keyLength = std::char_traits<char>::length(key);
+		const std::size_t replacementLength = std::char_traits<char>::length(replacement);
 		while ((position = result.find(key, position)) != std::string::npos) {
-			result.replace(position, std::char_traits<char>::length(key), replacement);
-			position += std::char_traits<char>::length(replacement);
+			result.replace(position, keyLength, replacement);
+			position += replacementLength;
 		}
 	}
 	return result;
 }
+
 const GamepadSettings& Settings() { return settings; }
 GamepadSettings& MutableSettings() { return settings; }
 const GamepadFrame& CurrentGamepadFrame() { return frame; }
-void NotifyTouchpadPressed() { touchpadPressed = true; usedByGamepad = true; }
+const UiPadState& CurrentUiPadState() { return uiPad; }
+int SelectedJoystick() { return selectedJoystick; }
+void SetDeviceHint(const ds4::selection::GamepadHint& value) { hint = value; }
+void SetTouchpadLevel(bool down) { hidTouchpad = down; }
+void SetControllerStatus(const std::string& text) { controllerStatus = text; }
+const std::string& ControllerStatus() { return controllerStatus; }
 
-void PollGamepad(GLFWwindow* window, float deltaSeconds, bool editorActive) {
+void PollGamepad(GLFWwindow* window, float deltaSeconds, bool editorActive, bool uiCaptured) {
+	(void)deltaSeconds;
 	GamepadFrame next{};
+	UiPadState nextUi{};
 	GLFWgamepadstate raw{};
 	int selected = -1;
 	if (window != nullptr && !glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
+		std::vector<ds4::selection::JoystickCandidate> candidates;
 		for (int jid = GLFW_JOYSTICK_1; jid <= GLFW_JOYSTICK_LAST; ++jid) {
-			if (glfwJoystickIsGamepad(jid) == GLFW_TRUE && glfwGetGamepadState(jid, &raw) == GLFW_TRUE) {
-				selected = jid;
-				break;
-			}
+			if (glfwJoystickPresent(jid) != GLFW_TRUE) continue;
+			ds4::selection::JoystickCandidate candidate;
+			candidate.id = jid;
+			candidate.gamepad = glfwJoystickIsGamepad(jid) == GLFW_TRUE;
+			const char* guid = glfwGetJoystickGUID(jid);
+			const GuidInfo info = ParseJoystickGuid(guid ? guid : "");
+			candidate.vendor = info.vendor; candidate.product = info.product; candidate.xinput = info.xinput;
+			candidates.push_back(candidate);
 		}
+		selected = ds4::selection::ChooseGamepad(candidates, hint, selectedJoystick);
+		if (selected >= 0 && glfwGetGamepadState(selected, &raw) != GLFW_TRUE) selected = -1;
+	}
+	if (selected != selectedJoystick) {
+		if (selected >= 0) std::cout << "Mando de juego: GLFW jid=" << selected << " '" << glfwGetJoystickName(selected)
+			<< "' guid=" << glfwGetJoystickGUID(selected) << '\n';
+		selectedJoystick = selected;
 	}
 	if (selected < 0) {
-		touchpadPressed = false;
 		next.justDisconnected = wasConnected;
-		next.interactReleased = false; // hot-unplug cancels a charge; it must never launch unexpectedly.
-		previousButtons.fill(false);
-		previousInteractHeld = false;
+		previousRaw.fill(false);
+		previousMasked.fill(false);
+		latched.fill(false);
 		wasConnected = false;
 		frame = std::move(next);
+		uiPad = nextUi;
 		return;
 	}
 
 	next.connected = true;
 	const char* name = glfwGetGamepadName(selected);
 	next.name = name ? name : "Mando compatible GLFW";
+
+	ButtonSet down{};
+	for (int i = 0; i <= GLFW_GAMEPAD_BUTTON_LAST; ++i) down[i] = raw.buttons[i] == GLFW_PRESS;
+	const float leftTrigger = NormalizeTrigger(raw.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER]);
+	const float rightTrigger = NormalizeTrigger(raw.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER]);
+	down[kL2] = ds4::input::TriggerPressed(leftTrigger) > 0.0f;
+	down[kR2] = ds4::input::TriggerPressed(rightTrigger) > 0.0f;
+	// The touchpad click is not in GLFW's gamepad map; combine the raw DirectInput button with the HID reader.
+	int rawButtonCount = 0;
+	const unsigned char* rawButtons = glfwGetJoystickButtons(selected, &rawButtonCount);
+	const GuidInfo guidInfo = ParseJoystickGuid(glfwGetJoystickGUID(selected) ? glfwGetJoystickGUID(selected) : "");
+	const bool sonyLayout = guidInfo.vendor == ds4::VendorId;
+	const bool glfwTouchpad = sonyLayout && rawButtons && rawButtonCount > kDs4TouchpadJoystickButton &&
+		rawButtons[kDs4TouchpadJoystickButton] == GLFW_PRESS;
+	down[kTouchpad] = hidTouchpad || glfwTouchpad;
+
+	// UI view: never masked, so menus react even while a gameplay button is latched.
+	const float lx = raw.axes[GLFW_GAMEPAD_AXIS_LEFT_X], ly = raw.axes[GLFW_GAMEPAD_AXIS_LEFT_Y];
+	nextUi.connected = true;
+	nextUi.dpadUp = down[GLFW_GAMEPAD_BUTTON_DPAD_UP]; nextUi.dpadDown = down[GLFW_GAMEPAD_BUTTON_DPAD_DOWN];
+	nextUi.dpadLeft = down[GLFW_GAMEPAD_BUTTON_DPAD_LEFT]; nextUi.dpadRight = down[GLFW_GAMEPAD_BUTTON_DPAD_RIGHT];
+	nextUi.stickX = std::isfinite(lx) ? lx : 0.0f; nextUi.stickY = std::isfinite(ly) ? ly : 0.0f;
+	nextUi.up = nextUi.dpadUp || nextUi.stickY < -kMenuStickThreshold;
+	nextUi.down = nextUi.dpadDown || nextUi.stickY > kMenuStickThreshold;
+	nextUi.left = nextUi.dpadLeft || nextUi.stickX < -kMenuStickThreshold;
+	nextUi.right = nextUi.dpadRight || nextUi.stickX > kMenuStickThreshold;
+	nextUi.confirm = down[GLFW_GAMEPAD_BUTTON_A];
+	nextUi.back = down[GLFW_GAMEPAD_BUTTON_B];
+
+	// Gameplay view: anything held while a UI owned the pad stays masked until it is released.
+	for (int i = 0; i < kButtonCount; ++i) {
+		if (uiCaptured && down[i]) latched[i] = true;
+		if (!down[i]) latched[i] = false;
+	}
+	ButtonSet masked{};
+	for (int i = 0; i < kButtonCount; ++i) masked[i] = down[i] && !latched[i] && !uiCaptured;
+
 	const auto movement = ds4::input::ApplyRadialDeadzone(raw.axes[GLFW_GAMEPAD_AXIS_LEFT_X],
 		-raw.axes[GLFW_GAMEPAD_AXIS_LEFT_Y], settings.moveDeadzone);
 	const auto look = ds4::input::ApplyRadialDeadzone(raw.axes[GLFW_GAMEPAD_AXIS_RIGHT_X],
 		raw.axes[GLFW_GAMEPAD_AXIS_RIGHT_Y], settings.lookDeadzone);
-	next.moveX = movement.x;
-	next.moveY = movement.y;
-	next.lookX = look.x;
-	next.lookY = look.y;
-	next.crouch = ds4::input::TriggerPressed(NormalizeTrigger(raw.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER]));
-	next.sprint = Pressed(raw, GLFW_GAMEPAD_BUTTON_LEFT_THUMB);
-	next.interactHeld = ds4::input::TriggerPressed(NormalizeTrigger(raw.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER])) > 0.0f;
-	const bool pause = Pressed(raw, GLFW_GAMEPAD_BUTTON_START);
-	const bool flashlight = Pressed(raw, GLFW_GAMEPAD_BUTTON_Y);
-	const bool interactPressed = next.interactHeld && !previousInteractHeld;
-	next.interactReleased = previousInteractHeld && !next.interactHeld;
-	next.pausePressed = pause && !previousButtons[GLFW_GAMEPAD_BUTTON_START] && TryDispatchAction(GameplayAction::Pause);
-	next.flashlightPressed = flashlight && !previousButtons[GLFW_GAMEPAD_BUTTON_Y] && TryDispatchAction(GameplayAction::Flashlight);
-	next.interactPressed = interactPressed && TryDispatchAction(GameplayAction::Interact);
-	next.phonePressed = touchpadPressed;
-	touchpadPressed = false;
-	for (int i = 0; i <= GLFW_GAMEPAD_BUTTON_LAST; ++i) previousButtons[i] = raw.buttons[i] == GLFW_PRESS;
-	previousInteractHeld = next.interactHeld;
+	if (!uiCaptured) {
+		next.moveX = movement.x; next.moveY = movement.y;
+		next.lookX = look.x; next.lookY = look.y;
+	}
+	next.crouch = masked[GLFW_GAMEPAD_BUTTON_B] ? 1.0f : 0.0f;
+	next.sprint = masked[GLFW_GAMEPAD_BUTTON_LEFT_THUMB];
+	next.throwHeld = masked[kR2];
+	next.throwReleased = previousMasked[kR2] && !masked[kR2] && !uiCaptured;
+	next.throwPressed = RisingEdge(masked, previousMasked, kR2);
+	// Square, Triangle and the touchpad are edge actions; the keyboard shares the per-frame dispatch gate.
+	next.interactPressed = RisingEdge(masked, previousMasked, GLFW_GAMEPAD_BUTTON_X) && TryDispatchAction(GameplayAction::Interact);
+	next.flashlightPressed = RisingEdge(masked, previousMasked, GLFW_GAMEPAD_BUTTON_Y) && TryDispatchAction(GameplayAction::Flashlight);
+	// Options and the touchpad also close their own overlays, so they use the raw (unmasked) edges.
+	next.pausePressed = RisingEdge(down, previousRaw, GLFW_GAMEPAD_BUTTON_START) && TryDispatchAction(GameplayAction::Pause);
+	next.questsPressed = RisingEdge(down, previousRaw, kTouchpad) && TryDispatchAction(GameplayAction::Quests);
+	next.uiBackPressed = RisingEdge(down, previousRaw, GLFW_GAMEPAD_BUTTON_B);
+
+	previousRaw = down;
+	previousMasked = masked;
 	wasConnected = true;
 	if (!editorActive && HasInput(raw, std::min(settings.moveDeadzone, settings.lookDeadzone))) usedByGamepad = true;
+	if (next.questsPressed) usedByGamepad = true;
 	frame = std::move(next);
-	(void)deltaSeconds;
+	uiPad = nextUi;
 }
 
 GamepadSettings ParseSettings(std::string_view text) {
@@ -149,6 +253,7 @@ GamepadSettings ParseSettings(std::string_view text) {
 			else if (key == "voiceGain") parsed.voiceGain = number;
 			else if (key == "speakerVolumePercent") parsed.speakerVolumePercent = static_cast<int>(number);
 			else if (key == "voiceMode") parsed.voiceMode = static_cast<int>(number);
+			else if (key == "forceDirectEffects") parsed.forceDirectEffects = number != 0.0f;
 		} catch (...) {}
 	}
 	parsed.moveDeadzone = std::clamp(parsed.moveDeadzone, 0.0f, 0.8f);
@@ -167,7 +272,8 @@ std::string SerializeSettings(const GamepadSettings& value) {
 		<< "cameraSensitivity=" << std::clamp(std::isfinite(value.cameraSensitivity) ? value.cameraSensitivity : 1.0f, 0.1f, 4.0f) << '\n'
 		<< "speakerVolumePercent=" << std::clamp(value.speakerVolumePercent, 0, 100) << '\n'
 		<< "voiceGain=" << std::clamp(std::isfinite(value.voiceGain) ? value.voiceGain : 1.0f, 0.0f, 3.0f) << '\n'
-		<< "voiceMode=" << std::clamp(value.voiceMode, 0, 2) << '\n';
+		<< "voiceMode=" << std::clamp(value.voiceMode, 0, 2) << '\n'
+		<< "forceDirectEffects=" << (value.forceDirectEffects ? 1 : 0) << '\n';
 	return out.str();
 }
 

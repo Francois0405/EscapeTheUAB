@@ -2,6 +2,7 @@
 #include "src/app/state/SceneState.h"
 #include "src/app/state/PlayerState.h"
 #include "src/app/state/RenderState.h"
+#include "src/app/state/GameplayState.h"
 #include "src/app/input/MouseInput.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/input/CursorCapture.h"
@@ -98,7 +99,7 @@ void OnMouseMove(GLFWwindow* window, double xpos, double ypos)
 	// TODO: Add your message handler code here and/or call default
 	if (fpsModeActive())
 	{
-		if (!fpsCursorCaptured || fpsPaused || !windowFocused) return;
+		if (!fpsCursorCaptured || fpsPaused || !windowFocused || questPanelOpen) return;
 		if (!fpsHasPreviousPosition)
 		{
 			fpsLastX = xpos;

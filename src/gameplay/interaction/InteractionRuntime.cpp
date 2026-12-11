@@ -319,20 +319,15 @@ namespace game::interaction
 		context.throwChargeSeconds = 0.0f;
 	}
 
-	void ThrowChargedObject(const InteractionContext& context)
+	// Shared release path: a charged throw and a plain drop only differ in speed and in the tutorial event.
+	static void ReleaseHeldObject(const InteractionContext& context, float carga, float rapidez, bool countsAsThrow)
 	{
 		auto& sceneObjects = context.sceneObjects;
 		auto& physicsScene = context.physicsScene;
 		auto& networkGame = context.session;
 
-		if (!context.throwChargeActive) return;
-		const float carga = ThrowChargeFraction(context.throwChargeSeconds);
-		CancelThrowCharge(context);
-		if (!PlayerHasGrab(context)) return;
-
 		glm::vec3 origen, direccion;
 		context.lookRay(origen, direccion);
-		const float rapidez = ThrowSpeed(carga);
 		const glm::vec3 speed = glm::normalize(direccion) * rapidez;
 		if (networkGame.IsActive() && networkGame.IsClient())
 		{
@@ -356,7 +351,7 @@ namespace game::interaction
 				? netgame::HashId(sceneObjects[indice].id) : 0;
 			if (physicsScene->ThrowGrab(speed))
 			{
-				if (context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::Throw);
+				if (countsAsThrow && context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::Throw);
 				if (networkGame.IsActive() && networkGame.IsHosting() && id != 0)
 					networkGame.SetDynamicOwner(id, netgame::kSinDueno);
 				if (indice >= 0 && indice < static_cast<int>(sceneObjects.size()) && sceneObjects[indice].id == "hiriti")
@@ -367,6 +362,27 @@ namespace game::interaction
 					netgame::kSinDueno, position, speed, "local-launch-applied-throw-velocity");
 			}
 		}
+	}
+
+	void ThrowChargedObject(const InteractionContext& context)
+	{
+		if (!context.throwChargeActive) return;
+		const float carga = ThrowChargeFraction(context.throwChargeSeconds);
+		CancelThrowCharge(context);
+		if (!PlayerHasGrab(context)) return;
+		ReleaseHeldObject(context, carga, ThrowSpeed(carga), true);
+	}
+
+	// Gamepad Square: interact, or drop what is held. Pouring/validating a held chemical keeps priority.
+	void HandleGamepadInteractInput(const InteractionContext& context)
+	{
+		if (!PlayerHasGrab(context) || context.currentTarget.accion == InteractionAction::ValidateChemical) {
+			Interact(context);
+			return;
+		}
+		if (TryPourHeldChemical(context) || TryValidateHeldObjectAtGlassware(context)) return;
+		CancelThrowCharge(context);
+		ReleaseHeldObject(context, 0.0f, 0.0f, false);
 	}
 
 	void UpdateThrowCharge(const InteractionContext& context, float delta,

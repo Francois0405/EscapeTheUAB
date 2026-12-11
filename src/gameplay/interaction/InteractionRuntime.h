@@ -74,6 +74,8 @@ namespace game::interaction
 	void HandleInteractInput(const InteractionContext& context);
 	bool HandleChemicalInteractInput(const InteractionContext& context);
 	void UpdatePlayerGrab(const InteractionContext& context, bool canPlay);
+	// Gamepad Square: interact/pick up, or drop a held object without throwing it (R2 charges a throw).
+	void HandleGamepadInteractInput(const InteractionContext& context);
 	void StartThrowCharge(const InteractionContext& context);
 	void CancelThrowCharge(const InteractionContext& context);
 	void ThrowChargedObject(const InteractionContext& context);

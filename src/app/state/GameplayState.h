@@ -26,5 +26,7 @@ extern bool hiritiFollowPlayerEnabled;
 extern float hiritiFollowStopDistance;
 extern float hiritiFollowMaxSpeed;
 extern bool throwChargeActive;
+// Missions and sanity overlay (touchpad / Tab). The world input is paused while it is open.
+extern bool questPanelOpen;
 extern float throwChargeTime;
 extern InteractionTarget currentInteractionTarget;
