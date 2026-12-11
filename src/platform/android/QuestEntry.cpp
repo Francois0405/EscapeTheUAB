@@ -9,6 +9,7 @@
 #include <glm/gtx/quaternion.hpp>
 #include "src/platform/android/QuestAssets.h"
 #include "src/platform/android/QuestHandRenderer.h"
+#include "src/platform/android/QuestControllerGuide.h"
 #include "src/platform/android/QuestAvatarRenderer.h"
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/rendering/ServerActivity.h"
@@ -713,6 +714,7 @@ public:
 			physicsWorld_.RemovePlayerBody();
 			if (physicsScene_) physicsScene_->ClearBodies();
 			handRenderer_.Shutdown();
+			controllerGuide_.Release();
 			hud_.Shutdown();
 			DestroyMsaaTarget();
 			if (audioReady_) { audio_.shutdown(); audioReady_ = false; }
@@ -1651,7 +1653,10 @@ private:
 				if (file) file << "done=1\n";
 				Log(ANDROID_LOG_INFO, "Tutorial completed");
 			}
-			if (!lines.empty()) lines.push_back({"Menú (izquierdo): pausa y ajustes", dim});
+			if (!lines.empty()) {
+				lines.push_back({"Menú izquierdo: pausa | A confirma | B vuelve", dim});
+				lines.push_back({"Linterna y ajustes: menú | Reloj y objetivos: muñecas", dim});
+			}
 		}
 		if (gameplayReady_ && !menuBlocking_) {
 			vr::space::RigPose pose;
@@ -2945,6 +2950,19 @@ private:
 						glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 					}
 					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
+					if (!tutorialDone_ && gameplayReady_ && !menuBlocking_) {
+						std::array<glm::mat4, 2> controllerWorld{glm::mat4(1.0f), glm::mat4(1.0f)};
+						std::array<bool, 2> tracked{controllerPoseValid_[0], controllerPoseValid_[1]};
+						for (std::size_t hand = 0; hand < 2; ++hand) if (tracked[hand]) {
+							const XrPosef p = WithVirtualOrigin(controllerPoses_[hand], renderOrigin, playerOffset);
+							controllerWorld[hand] = glm::translate(glm::mat4(1.0f), glm::vec3(p.position.x, p.position.y, p.position.z)) *
+								glm::mat4_cast(glm::quat(p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z));
+						}
+						int step = !tutorialState_.Has(game::tutorial::Event::Move) ? 0 :
+							(!tutorialTurned_ ? 1 : !tutorialState_.Has(game::tutorial::Event::OpenDoor) ? 2 :
+							!tutorialState_.Has(game::tutorial::Event::Grab) ? 3 : !tutorialState_.Has(game::tutorial::Event::Throw) ? 4 : 5);
+						controllerGuide_.Draw(viewProjection, controllerWorld, tracked, step);
+					}
 					handRenderer_.Draw(viewProjection, playerOffset, renderOrigin);
 					DrawRemotePlayers(viewProjection);
 					sceneRenderer_.DrawDust(viewProjection);
@@ -2989,7 +3007,7 @@ private:
 					hud_.DrawPointer(viewProjection, glm::vec3(renderPose.position.x, renderPose.position.y, renderPose.position.z),
 						virtualPointerOrigin, virtualPointerTip, pointerHasCursor_, pointerInteractable_);
 				const bool boundaryHint = titleMode_ && titleRigReady_ && boundaryFade > .15f;
-				if (!boundaryHint) hud_.Draw(viewProjection, hudPanel);
+			if (!boundaryHint) hud_.Draw(viewProjection, hudPanel);
 				hud_.DrawFade(std::max({fadeAlpha_, snapFade_.alpha, menuTransitionFade_, boundaryFade, headSafetyFade}));
 				if (boundaryHint) hud_.Draw(viewProjection, hudPanel);
 			} else {
@@ -3200,6 +3218,7 @@ private:
 	bool simultaneousHandsExtensionEnabled_{};
 	entornvgi::platform::android::QuestSceneRenderer sceneRenderer_;
 	entornvgi::platform::android::QuestHandRenderer handRenderer_;
+	entornvgi::platform::android::QuestControllerGuide controllerGuide_;
 };
 
 void HandleCommand(android_app* app, int32_t command)

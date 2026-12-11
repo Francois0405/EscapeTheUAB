@@ -157,6 +157,7 @@ if(ANDROID)
 	endif()
 	add_library(EntornVGI_quest SHARED
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestEntry.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestControllerGuide.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestHandRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestAvatarRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestHud.cpp"
