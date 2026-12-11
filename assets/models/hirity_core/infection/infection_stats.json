@@ -1,0 +1,77 @@
+{
+  "seed": 2307,
+  "iterations": 38,
+  "nodes": 2023,
+  "principalRoots": 6,
+  "secondaryBranches": 33,
+  "tertiaryBranches": 359,
+  "totalLengthMeters": 233.41,
+  "lengthShare": {
+    "ceiling": 0.312,
+    "wall": 0.338,
+    "rack": 0.197,
+    "floor": 0.153
+  },
+  "triangles3d": 9792,
+  "vertices3d": 4984,
+  "rootChains3d": 22,
+  "growthSpeedMetersPerSecond": 0.0239,
+  "maxAppearSeconds": 470.0,
+  "nodeCountByGroup": {
+    "rack_front": 227,
+    "rack_top": 79,
+    "wall": 683,
+    "ceiling": 621,
+    "floor": 311,
+    "rack_side": 102
+  },
+  "rootsFirstNode": [
+    {
+      "root": "A",
+      "rack": 6,
+      "start": 0.0,
+      "baseRadius": 0.0289
+    },
+    {
+      "root": "B",
+      "rack": 5,
+      "start": 5.0,
+      "baseRadius": 0.0261
+    },
+    {
+      "root": "C",
+      "rack": 4,
+      "start": 11.0,
+      "baseRadius": 0.0278
+    },
+    {
+      "root": "D",
+      "rack": 3,
+      "start": 17.0,
+      "baseRadius": 0.022
+    },
+    {
+      "root": "E",
+      "rack": 1,
+      "start": 25.0,
+      "baseRadius": 0.0223
+    },
+    {
+      "root": "F",
+      "rack": 0,
+      "start": 33.0,
+      "baseRadius": 0.0288
+    }
+  ],
+  "revealedLengthShare": {
+    "0": 0.0,
+    "60": 0.104,
+    "120": 0.295,
+    "240": 0.791,
+    "420": 0.985,
+    "600": 1.0
+  },
+  "nodesInExclusion": 0,
+  "atlasPixelsPerMeter": 142.5,
+  "trianglesWritten": 9792
+}

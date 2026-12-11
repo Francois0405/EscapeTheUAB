@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "seed": 2307,
+  "comment": "HIRITY_CORRUPTION_V9. Edit and re-run: python tools/hirity_infection/generate.py",
+  "room": {
+    "x0": 0.85,
+    "x1": 7.6713,
+    "y0": -6.85,
+    "y1": -3.85,
+    "floorZ": -3.05,
+    "ceilingZ": -0.15
+  },
+  "door": {
+    "x": 5.2,
+    "halfWidth": 0.52,
+    "height": 2.1,
+    "margin": 0.28
+  },
+  "ceilingFixture": {
+    "x": 4.1617,
+    "y": -4.95,
+    "halfX": 0.95,
+    "halfY": 0.45
+  },
+  "racks": {
+    "ids": [
+      "obj_servers",
+      "obj_servers_1",
+      "obj_servers_2",
+      "obj_servers_3",
+      "obj_servers_4",
+      "obj_servers_5",
+      "obj_servers_6"
+    ],
+    "y": -6.2,
+    "halfWidth": 0.29941419,
+    "halfDepth": 0.53263456,
+    "height": 2.00060034
+  },
+  "atlas": {
+    "size": 2048,
+    "pixelsPerMeter": 150,
+    "padding": 16
+  },
+  "colors": {
+    "greenSrgb": "#34CE68",
+    "lilacSrgb": "#A45CF1",
+    "baseSrgb": "#17131C"
+  },
+  "timeline": {
+    "transitionStart": 120.0,
+    "transitionEnd": 420.0,
+    "spatialSpreadSeconds": 70.0,
+    "revealSoftSeconds": 7.0,
+    "rootGrowSeconds": 5.0,
+    "maskSeconds": 600.0,
+    "phases": [
+      0,
+      60,
+      120,
+      240,
+      420,
+      600
+    ]
+  },
+  "growth": {
+    "stepLength": 0.12,
+    "influenceRadius": 1.1,
+    "killDistance": 0.2,
+    "momentum": 0.4,
+    "noise": 0.28,
+    "maxIterations": 420,
+    "maxNodes": 9000,
+    "splitAngleDegrees": 55.0,
+    "splitChance": 0.5,
+    "sideStepFactor": 0.62,
+    "crossDistance": 0.085,
+    "crossChance": 0.55,
+    "crossMinSpacing": 0.4,
+    "attractorsPerSquareMeter": {
+      "ceiling": 40.0,
+      "wall": 4.0,
+      "floor": 8.0,
+      "rack_top": 8.0,
+      "rack_front": 34.0,
+      "rack_side": 12.0
+    },
+    "floorBandRackFront": 1.1,
+    "floorBandWall": 0.6,
+    "driftDecay": 0.78,
+    "patchDensityScale": {
+      "wallN": 0.5
+    },
+    "trunkWander": {
+      "sigma": 0.62,
+      "decay": 0.84,
+      "clip": 1.25
+    }
+  },
+  "roots": [
+    {
+      "name": "A",
+      "rack": 6,
+      "route": [
+        "rack_front",
+        "rack_top",
+        "wallS",
+        "ceiling"
+      ],
+      "target": [
+        1.7,
+        -4.9
+      ]
+    },
+    {
+      "name": "B",
+      "rack": 5,
+      "route": [
+        "rack_front",
+        "rack_top",
+        "wallS",
+        "ceiling"
+      ],
+      "target": [
+        2.8,
+        -5.8
+      ]
+    },
+    {
+      "name": "C",
+      "rack": 4,
+      "route": [
+        "rack_front",
+        "floor",
+        "wallW",
+        "ceiling"
+      ],
+      "target": [
+        1.4,
+        -4.4
+      ]
+    },
+    {
+      "name": "D",
+      "rack": 3,
+      "route": [
+        "rack_front",
+        "rack_top",
+        "wallS",
+        "ceiling"
+      ],
+      "target": [
+        4.2,
+        -6.3
+      ]
+    },
+    {
+      "name": "E",
+      "rack": 1,
+      "route": [
+        "rack_front",
+        "rack_top",
+        "wallS",
+        "ceiling"
+      ],
+      "target": [
+        6.0,
+        -6.0
+      ]
+    },
+    {
+      "name": "F",
+      "rack": 0,
+      "route": [
+        "rack_side",
+        "floor",
+        "wallE",
+        "ceiling"
+      ],
+      "target": [
+        7.2,
+        -4.6
+      ]
+    }
+  ],
+  "gating": {
+    "rack_front": 0,
+    "rack_top": 14,
+    "rack_side": 0,
+    "floor": 22,
+    "wall": 48,
+    "ceiling": 78
+  },
+  "growthEndSeconds": 470.0,
+  "radius": {
+    "rootMax": 0.03,
+    "exponent": 0.46,
+    "minMask": 0.004,
+    "min3d": 0.0045,
+    "surfaceEmbed": 0.55
+  },
+  "geometry": {
+    "budgetTriangles": 9800,
+    "sidesThick": 6,
+    "sidesThin": 6,
+    "thickRadius": 0.012,
+    "ringSpacing": 0.1,
+    "secondaryMinLength": 1.0,
+    "knot": 0.24
+  },
+  "targetShare": {
+    "ceiling": 0.35,
+    "wall": 0.3,
+    "rack": 0.2,
+    "floor": 0.15
+  },
+  "raster": {
+    "warp": 0.018,
+    "ragged": 0.55,
+    "darkScale": 2.6,
+    "darkBase": 0.024,
+    "coreScale": 0.85,
+    "coreMin": 0.0062,
+    "smoothing": 2,
+    "noduleMinRadius": 0.004,
+    "noduleChance": 0.55,
+    "noduleScale": 3.2
+  }
+}
