@@ -16,7 +16,7 @@ static int failures = 0;
 static Rect Wall(const char* id, float cx, float cy, float hx, float hy, float rotDeg = 0.0f)
 {
 	Rect r;
-	r.id = id; r.center = { cx, cy }; r.half = { hx, hy };
+	r.id = std::string("laberinto_") + id; r.center = { cx, cy }; r.half = { hx, hy };
 	const float a = rotDeg * 3.14159265f / 180.0f;
 	r.axis = { std::cos(a), std::sin(a) };
 	r.zMin = -3.05f; r.zMax = -0.15f; r.wallLike = true;
@@ -59,6 +59,7 @@ static void TestSynthetic()
 		CHECK(d > 0.0f && d < 0.12f, "sign sits just in front of its wall (no embedding, no floating)");
 		CHECK(std::abs(glm::length(s.normal) - 1.0f) < 1e-3f && std::abs(s.normal.z) < 1e-6f, "normal is horizontal and unit");
 		CHECK(std::abs(s.position.z - (map.floorZ + 1.55f)) < 1e-4f, "eye height");
+		CHECK(s.variant < 4 && host.id.find("laberinto") != std::string::npos, "maze wall uses a deterministic blood-arrow variant");
 	}
 	// Giro a la derecha (este): la primera senal de giro debe apuntar a la derecha del jugador que llega mirando al norte.
 	const SignPlacement* turn = nullptr;
@@ -124,6 +125,10 @@ static void TestRealScene()
 		{ "spawn_to_maze_end", spawn, mazeEnd }, { "maze_end_to_spawn", mazeEnd, spawn },
 		{ "wrong_way_start_in_maze", glm::vec2(2.0f, 14.0f), device },
 	};
+	CHECK(!InsideLabyrinthFootprint(map, spawn), "university spawn is outside the physical maze-mark region");
+	CHECK(InsideLabyrinthFootprint(map, mazeEnd), "maze destination is inside the physical maze-mark region");
+	CHECK(!InsideLabyrinthFootprint(map, board) && !InsideLabyrinthFootprint(map, broom) && !InsideLabyrinthFootprint(map, stain),
+		"university puzzle locations are outside the physical maze-mark region");
 	std::ofstream dump;
 	if (const char* out = std::getenv("NAV_DUMP")) dump.open(out);
 	if (dump) dump << "[";
@@ -138,9 +143,11 @@ static void TestRealScene()
 		CHECK(PathLength(route) >= direct - 5.0f && PathLength(route) < 400.0f, std::string("route length is sane: ") + c.name);
 		const auto plan = PlanSigns(map, route);
 		std::cout << c.name << ": route " << route.size() << " pts, " << PathLength(route) << " m, signs " << plan.signs.size() << ", unplaced " << plan.unplacedNodes << "\n";
-		CHECK(!plan.signs.empty() || route.size() == 2, std::string("signs planned: ") + c.name);
+		if (InsideLabyrinthFootprint(map, c.from) && InsideLabyrinthFootprint(map, c.to))
+			CHECK(!plan.signs.empty() || route.size() == 2, std::string("signs planned in maze: ") + c.name);
 		for (const auto& s : plan.signs) {
 			const Rect& host = map.rects[static_cast<size_t>(s.hostRect)];
+			CHECK(host.id.find("laberinto") != std::string::npos, std::string("arrows only use maze walls: ") + c.name);
 			const glm::vec2 p(s.position.x, s.position.y), n(s.normal.x, s.normal.y);
 			const float d = RectDistance(host, p);
 			CHECK(d > 0.0f && d < 0.1f, std::string("sign flush against wall, not embedded or floating: ") + c.name);

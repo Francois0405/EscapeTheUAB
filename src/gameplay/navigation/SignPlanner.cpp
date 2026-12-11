@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string_view>
 
 namespace game::nav {
 
@@ -111,7 +112,8 @@ PlanResult PlanSigns(const NavMap& map, const std::vector<glm::vec2>& route, con
 
 	std::vector<Face> faces;
 	for (size_t i = 0; i < map.rects.size(); ++i)
-		if (map.rects[i].wallLike) FacesOf(map.rects[i], static_cast<int>(i), faces);
+		if (map.rects[i].wallLike && std::string_view(map.rects[i].id).find("laberinto") != std::string_view::npos)
+			FacesOf(map.rects[i], static_cast<int>(i), faces);
 
 	const float eye = map.floorZ + opt.height;
 	for (size_t ni = 0; ni < nodes.size(); ++ni) {
@@ -162,6 +164,7 @@ PlanResult PlanSigns(const NavMap& map, const std::vector<glm::vec2>& route, con
 					best.normal = glm::vec3(f.normal, 0.0f);
 					best.right = glm::vec3(Perp(f.normal), 0.0f);   // derecha del observador que mira la pared
 					best.destination = node.destination;
+					best.variant = static_cast<uint8_t>((static_cast<unsigned>(ni) + static_cast<unsigned>(f.rect)) % 4u);
 					best.node = static_cast<int>(ni);
 					best.hostRect = f.rect;
 					best.distanceToNode = dNode;

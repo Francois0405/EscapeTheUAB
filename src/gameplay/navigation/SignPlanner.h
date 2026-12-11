@@ -9,6 +9,7 @@
 #include <glm/glm.hpp>
 
 #include <vector>
+#include <cstdint>
 
 namespace game::nav {
 
@@ -18,6 +19,7 @@ struct SignPlacement {
 	glm::vec3 right{0.0f};      // eje horizontal de la senal visto de frente
 	float arrowAngle = 0.0f;    // radianes sobre el plano de la senal desde +right (0 = derecha, pi/2 = arriba)
 	bool destination = false;   // senal de llegada (distinta de las intermedias)
+	uint8_t variant = 0;        // variante visual determinista de la marca de sangre
 	int node = 0;               // indice del vertice del recorrido que justifica la senal
 	int hostRect = -1;
 	float distanceToNode = 0.0f;

@@ -161,6 +161,12 @@ void updateNavigation(float delta, bool gameplayActive)
 	}
 	const glm::vec3 feet = physicsWorld.PlayerFeetPosition();
 	const glm::vec2 here(feet.x, feet.y);
+	// These are physical maze wall marks. Never guide between university puzzles or
+	// into a different room; only show them while both ends of the route are in-maze.
+	if (!InsideLabyrinthFootprint(navMap, here) || !InsideLabyrinthFootprint(navMap, target)) {
+		if (guide.valid || !guide.key.empty()) ClearSigns();
+		return;
+	}
 
 	bool recompute = key != guide.key;
 	if (!recompute && guide.valid) {
@@ -176,7 +182,8 @@ void updateNavigation(float delta, bool gameplayActive)
 		guide.computedFrom = here;
 		guide.route = navGrid.FindPath(here, target);   // todas las puertas se pueden abrir: no hay cerraduras en la escena
 		guide.valid = guide.route.size() >= 2;
-		guide.plan = guide.valid ? PlanSigns(navMap, guide.route) : PlanResult{};
+		SignOptions markOptions; markOptions.height = 1.40f; markOptions.standoff = 0.018f; markOptions.size = 0.22f;
+		guide.plan = guide.valid ? PlanSigns(navMap, guide.route, markOptions) : PlanResult{};
 		guide.fade.assign(guide.plan.signs.size(), 0.0f);
 	}
 	if (!guide.valid) { rendering::SetNavSigns({}); return; }
@@ -200,8 +207,9 @@ void updateNavigation(float delta, bool gameplayActive)
 		d.right = s.right;
 		d.normal = s.normal;
 		d.arrowAngle = s.arrowAngle;
-		d.halfSize = s.destination ? 0.45f : 0.42f;
+		d.halfSize = 0.18f + 0.03f * static_cast<float>(s.variant);
 		d.destination = s.destination;
+		d.variant = s.variant;
 		const float pulse = 0.88f + 0.12f * static_cast<float>(std::sin(navTime * 2.2));   // pulsacion suave, sin parpadeo
 		d.opacity = f * pulse;
 		draws.push_back(d);

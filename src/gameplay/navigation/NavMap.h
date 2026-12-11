@@ -7,6 +7,8 @@
 #include <glm/glm.hpp>
 
 #include <string>
+#include <string_view>
+#include <limits>
 #include <vector>
 
 namespace game::nav {
@@ -32,6 +34,24 @@ struct NavMap {
 	glm::vec2 boundsMin{-13.0f, -22.0f};
 	glm::vec2 boundsMax{13.0f, 22.0f};
 };
+
+// Rectangular footprint of the authored maze walls. Used to keep physical
+// wayfinding marks out of university rooms and corridors.
+inline bool InsideLabyrinthFootprint(const NavMap& map, const glm::vec2& point, float margin = 0.25f)
+{
+	glm::vec2 low(std::numeric_limits<float>::max()), high(std::numeric_limits<float>::lowest());
+	bool found = false;
+	for (const Rect& rect : map.rects) {
+		if (std::string_view(rect.id).find("laberinto") == std::string_view::npos) continue;
+		const glm::vec2 side(-rect.axis.y, rect.axis.x);
+		const glm::vec2 extent = glm::abs(rect.axis) * rect.half.x + glm::abs(side) * rect.half.y;
+		low = glm::min(low, rect.center - extent);
+		high = glm::max(high, rect.center + extent);
+		found = true;
+	}
+	return found && point.x >= low.x - margin && point.x <= high.x + margin &&
+		point.y >= low.y - margin && point.y <= high.y + margin;
+}
 
 inline glm::vec2 RectLocal(const Rect& r, const glm::vec2& p)
 {

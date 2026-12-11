@@ -8,6 +8,7 @@
 #include <cmath>
 
 #include <vector>
+#include <cstdint>
 
 namespace rendering
 {
@@ -20,6 +21,7 @@ namespace rendering
 		float halfSize = 0.5f;
 		float opacity = 1.0f;
 		bool destination = false;
+		uint8_t variant = 0;
 	};
 
 	// Sustituye la lista de senales a dibujar (vacia = ninguna). No hace nada de OpenGL.

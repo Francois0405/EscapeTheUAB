@@ -7,13 +7,14 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <string>
 
 namespace rendering
 {
 	namespace
 	{
 		std::vector<NavSignDraw> g_signs;
-		GLuint g_arrow = 0, g_target = 0;
+		GLuint g_arrows[4]{};
 		bool g_attempted = false;
 
 		GLuint Load(const char* relative)
@@ -49,13 +50,15 @@ namespace rendering
 		if (g_signs.empty()) return;
 		if (!g_attempted) {
 			g_attempted = true;
-			g_arrow = Load("assets/textures/navigation/arrow.png");
-			g_target = Load("assets/textures/navigation/arrow_target.png");
+			for (int i = 0; i < 4; ++i) {
+				const std::string path = "assets/textures/navigation/blood_arrow_0" + std::to_string(i + 1) + ".png";
+				g_arrows[i] = Load(path.c_str());
+			}
 		}
 		std::vector<BloodDecalDraw> draws;
 		draws.reserve(g_signs.size());
 		for (const NavSignDraw& s : g_signs) {
-			const GLuint texture = s.destination ? g_target : g_arrow;
+			const GLuint texture = g_arrows[s.variant % 4];
 			if (texture == 0) continue;
 			draws.push_back({ NavSignModel(s), texture, s.opacity });
 		}
@@ -64,9 +67,7 @@ namespace rendering
 
 	void ReleaseNavSigns()
 	{
-		if (g_arrow) glDeleteTextures(1, &g_arrow);
-		if (g_target) glDeleteTextures(1, &g_target);
-		g_arrow = g_target = 0;
+		for (GLuint& texture : g_arrows) { if (texture) glDeleteTextures(1, &texture); texture = 0; }
 		g_attempted = false;
 		g_signs.clear();
 	}
