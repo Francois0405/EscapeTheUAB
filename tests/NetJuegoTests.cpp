@@ -713,6 +713,11 @@ int main()
 		ok(Esperar(hostYC1, [&] { host->red->TakeBroomPuzzleCodeRequests(codeRequests); return !codeRequests.empty(); }) &&
 			codeRequests.size() == 1 && codeRequests[0].peer == c1->red->LocalPeerId() && codeRequests[0].code == "4695",
 			"host recibe candidato de codigo con peer autenticado para validarlo localmente");
+		std::vector<uint8_t> puzzleCues;
+		ok(host->red->PublishBroomPuzzleNarrative(1) &&
+			Esperar(hostYC1, [&] { c1->red->TakeBroomPuzzleNarrative(puzzleCues); return !puzzleCues.empty(); }) &&
+			puzzleCues == std::vector<uint8_t>{ 1 },
+			"cue narrativo puntual del anfitrion llega separado del snapshot");
 		std::vector<SceneObjectState> estadosEscena;
 		const bool inicialRecibido = Esperar(hostYC1, [&] {
 			c1->red->TakeSceneStates(estadosEscena);
@@ -809,6 +814,8 @@ int main()
 		ok(Esperar(todos, [&] { return c2->red->TakeBroomPuzzleState(lateBroom); }) &&
 			lateBroom.cleanPermille == 1000 && lateBroom.flags == 0x07u,
 			"cliente tardío recibe el snapshot vigente del puzle 3");
+		c2->red->TakeBroomPuzzleNarrative(puzzleCues);
+		ok(puzzleCues.empty(), "el cliente tardío no reproduce cues narrativos pasados al sincronizar el snapshot");
 		ok(fabricas == 3, "una fabrica de transporte por participante, solo al iniciar");
 		const bool tardioEscena = Esperar(todos, [&] {
 			c2->red->TakeSceneStates(estadosEscena);

@@ -74,7 +74,10 @@ namespace game::interaction
 
 		bool HeldBroom(const InteractionContext& context)
 		{
-			return context.broomPuzzle && !context.session.IsActive() && context.broomPuzzle->escobaSujeta();
+			if (!context.broomPuzzle) return false;
+			if (context.session.IsClient())
+				return context.session.DynamicObjectOfPeer(context.session.LocalPeerId()) == netgame::HashId("obj_escoba");
+			return context.broomPuzzle->escobaSujeta();
 		}
 
 		bool TryPourHeldChemical(const InteractionContext& context)
@@ -150,7 +153,7 @@ namespace game::interaction
 		if (target.kind == WorldTargetKind::SceneObject) {
 			const int index = target.objectIndex;
 			// El dispositivo solo ofrece interaccion cuando el codigo ya es legible: antes es un objeto mas.
-			if (!context.session.IsActive() && context.broomPuzzle && context.broomPuzzle->esDispositivo(index) &&
+			if (context.broomPuzzle && context.broomPuzzle->esDispositivo(index) &&
 				context.broomPuzzle->dispositivoAbierto())
 				return { InteractionAction::EnterCode, index, nullptr, target.distance, "[E] Introducir codigo" };
 			if (!context.session.IsActive() && context.chemicalPuzzle &&
@@ -247,7 +250,7 @@ namespace game::interaction
 				return;
 			}
 			if (game::puzzle::IsBroomKey(id)) {
-				if (!networkGame.IsActive() && context.broomPuzzle &&
+				if ((!networkGame.IsActive() || networkGame.IsHosting()) && context.broomPuzzle &&
 					context.broomPuzzle->recogerLlave(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
 				return;
@@ -354,8 +357,12 @@ namespace game::interaction
 
 	bool UpdateBroomCleaning(const InteractionContext& context, float delta)
 	{
-		if (!HeldBroom(context) || !context.fpsInputActive()) return false;
-		return context.broomPuzzle->barrer(delta);
+		if (!context.broomPuzzle || !context.fpsInputActive() || context.session.IsClient()) return false;
+		const bool locallyHeld = context.broomPuzzle->escobaSujeta();
+		const bool remotelyHeld = context.session.IsHosting() &&
+			context.session.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno;
+		if (!locallyHeld && !remotelyHeld) return false;
+		return context.broomPuzzle->barrer(delta, true);
 	}
 
 	void StartThrowCharge(const InteractionContext& context)

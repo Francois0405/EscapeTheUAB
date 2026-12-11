@@ -152,7 +152,8 @@ bool restartCompletedGameplayRun()
 game::objectives::Snapshot gameplayObjectives()
 {
     game::objectives::Snapshot s;
-    s.enabled = !networkGame.IsActive() && !networkGame.IsOnline();
+    const bool sharedSession = networkGame.IsActive();
+    s.enabled = !networkGame.IsOnline();
     s.cinematic = desktopIntroCameraControlled();
     s.phoneCollected = desktopIntroPhoneCollected();
     s.phoneRequired = desktopIntroPhoneOnDesk() || s.phoneCollected;
@@ -160,18 +161,19 @@ game::objectives::Snapshot gameplayObjectives()
     s.doorOpened = tutorialState.Has(game::tutorial::Event::OpenDoor);
     s.puzzleAvailable = slidingPuzzle && slidingPuzzle->keyObjectIndex() >= 0;
     s.puzzleSolved = s.puzzleAvailable && slidingPuzzle->estaResuelto();
-    if (broomPuzzle && broomPuzzle->hayDispositivo() && !networkGame.IsActive() && !networkGame.IsOnline()) {
+    if (broomPuzzle && broomPuzzle->hayDispositivo()) {
         s.broomTaken = broomPuzzle->escobaCogida();
         s.stainCleaned = broomPuzzle->manchaLimpia();
         s.codeSolved = broomPuzzle->codigoResuelto();
         // No se anuncia el puzle hasta que el jugador ha salido del arranque (abierto una puerta) o ya ha cogido la escoba.
-        s.broomAvailable = s.doorOpened || s.broomTaken || s.stainCleaned;
+        s.broomAvailable = sharedSession || s.doorOpened || s.broomTaken || s.stainCleaned;
+        if (sharedSession) { s.moved = true; s.doorOpened = true; }
     }
     s.keyCollected = s.puzzleAvailable && slidingPuzzle->llaveRecogida();
     s.escaped = runClock.Result() == game::run::Outcome::Escaped && !runClock.IsPreview();
     s.generation = objectivesGeneration;
     // Do not impose the classroom objectives on arbitrary editor/custom scenes.
-    s.enabled = s.enabled && (s.phoneRequired || s.puzzleAvailable || s.broomAvailable);
+    s.enabled = (s.enabled || sharedSession) && (s.phoneRequired || s.puzzleAvailable || s.broomAvailable);
     return s;
 }
 
@@ -298,17 +300,67 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 {
 	game::interaction::UpdateThrowCharge(interactionBindings(), delta, [window, controllerHeld]
 		{ return glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS || openXrManager.GatilloPulsado() || controllerHeld; });
-	if (broomPuzzle) broomPuzzle->observarEscoba();
+	if (broomPuzzle && networkGame.IsClient()) {
+		netgame::BroomPuzzleState state;
+		if (networkGame.TakeBroomPuzzleState(state)) {
+			const uint8_t flags = state.flags;
+			broomPuzzle->aplicarEstadoReplicado(state.cleanPermille / 1000.0f,
+				(flags & 0x01u) != 0, (flags & 0x04u) != 0, state.failedAttempts,
+				(flags & 0x08u) != 0, (flags & 0x10u) != 0);
+		}
+		std::vector<uint8_t> narrative;
+		networkGame.TakeBroomPuzzleNarrative(narrative);
+		for (uint8_t eventId : narrative) {
+			if (eventId == 1) triggerHirityDialogue("puzzle3.code_found", true);
+			else if (eventId == 2) triggerHirityDialogue("puzzle3.solved", true);
+		}
+	} else if (broomPuzzle) {
+		broomPuzzle->observarEscoba();
+		if (networkGame.IsHosting() && networkGame.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno)
+			broomPuzzle->marcarEscobaCogida();
+		if (networkGame.IsHosting() && broomPuzzle->llaveDisponible() &&
+			networkGame.DynamicOwner(netgame::HashId(broomPuzzle->keyObjectIndex() >= 0
+				? sceneObjects[static_cast<std::size_t>(broomPuzzle->keyObjectIndex())].id : std::string{})) != netgame::kSinDueno)
+			broomPuzzle->recogerLlave(broomPuzzle->keyObjectIndex());
+	}
 	if (game::interaction::UpdateBroomCleaning(interactionBindings(), delta)) {
 		// La mancha acaba de quedar limpia: el codigo ya se lee. Hirity (si ya ha sido descubierto) dice donde usarlo.
-		if (broomPuzzle && broomPuzzle->hayDispositivo() && hiritiAnimator.IsDiscovered())
+		if (broomPuzzle && broomPuzzle->hayDispositivo() && hiritiAnimator.IsDiscovered()) {
 			triggerHirityDialogue("puzzle3.code_found", true);
+			if (networkGame.IsHosting()) networkGame.PublishBroomPuzzleNarrative(1);
+		}
+	}
+	if (broomPuzzle && networkGame.IsHosting()) {
+		std::vector<netgame::NetworkGame::BroomPuzzleCodeRequest> requests;
+		networkGame.TakeBroomPuzzleCodeRequests(requests);
+		for (const auto& request : requests) {
+			if (!broomPuzzle->dispositivoAbierto() || broomPuzzle->codigoResuelto()) continue;
+			net::PoseEntry peerPose;
+			glm::vec3 devicePosition(0.0f);
+			if (!networkGame.PoseOfPeer(request.peer, peerPose) || !broomPuzzle->posicionDispositivo(devicePosition) ||
+				glm::distance(netgame::PositionOfPose(peerPose.head), devicePosition) > 3.0f) continue;
+			broomPuzzle->cerradura().Clear();
+			for (char digit : request.code) broomPuzzle->cerradura().Press(digit);
+			const auto result = broomPuzzle->cerradura().Submit();
+			if (result == game::puzzle3::CodeLock::Result::Correct) {
+				if (hiritiAnimator.IsDiscovered()) triggerHirityDialogue("puzzle3.solved", true);
+				networkGame.PublishBroomPuzzleNarrative(2);
+			}
+		}
+		const auto& lock = broomPuzzle->cerradura();
+		netgame::BroomPuzzleState state;
+		state.cleanPermille = static_cast<uint16_t>(std::lround(broomPuzzle->progresoLimpieza() * 1000.0f));
+		state.flags = (broomPuzzle->escobaCogida() ? 0x01u : 0u) |
+			(broomPuzzle->manchaLimpia() ? 0x02u : 0u) | (lock.Solved() ? 0x04u : 0u) |
+			(broomPuzzle->llaveDisponible() ? 0x08u : 0u) | (broomPuzzle->llaveRecogida() ? 0x10u : 0u);
+		state.failedAttempts = static_cast<uint8_t>(std::clamp(lock.Failures(), 0, 255));
+		networkGame.PublishBroomPuzzleState(state);
 	}
 }
 
 void openCodeEntry()
 {
-	if (!broomPuzzle || !broomPuzzle->dispositivoAbierto() || networkGame.IsActive()) return;
+	if (!broomPuzzle || !broomPuzzle->dispositivoAbierto()) return;
 	codeEntryOpen = true;
 	codeEntryMessage.clear();
 	broomPuzzle->cerradura().Clear();
@@ -338,6 +390,13 @@ void codeEntryBackspace()
 void codeEntrySubmit()
 {
 	if (!codeEntryOpen || !broomPuzzle) return;
+	if (networkGame.IsClient()) {
+		if (networkGame.RequestBroomPuzzleCode(broomPuzzle->cerradura().Entry())) {
+			codeEntryOpen = false;
+			codeEntryMessage = "Codigo enviado al anfitrion";
+		} else codeEntryMessage = "No se pudo enviar al anfitrion";
+		return;
+	}
 	switch (broomPuzzle->cerradura().Submit()) {
 	case game::puzzle3::CodeLock::Result::Incomplete:
 		codeEntryMessage = "Faltan digitos";
@@ -349,13 +408,14 @@ void codeEntrySubmit()
 		codeEntryOpen = false;
 		codeEntryMessage.clear();
 		if (hiritiAnimator.IsDiscovered()) triggerHirityDialogue("puzzle3.solved", true);
+		if (networkGame.IsHosting()) networkGame.PublishBroomPuzzleNarrative(2);
 		break;
 	}
 }
 
 bool puzzle3DeviceMarkerTarget(glm::vec3& out)
 {
-	if (!broomPuzzle || networkGame.IsActive() || networkGame.IsOnline() || codeEntryOpen ||
+	if (!broomPuzzle || codeEntryOpen ||
 		!broomPuzzle->dispositivoAbierto()) return false;
 	return broomPuzzle->posicionDispositivo(out);
 }

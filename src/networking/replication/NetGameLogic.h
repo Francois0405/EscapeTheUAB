@@ -142,7 +142,8 @@ namespace netgame
 		kEvEstadoFisicoFinal = 0x0133, // host -> todos/cliente tardío: estado fiable y vigente
 		kEvRelojPartida = 0x0140, // host -> todos: milisegundos u32 + flags running/finished/outcome
 		kEvPuzle3Estado = 0x0150, // host -> todos/cliente tardío: progreso y flags autoritativos
-		kEvPuzle3EnviarCodigo = 0x0151 // cliente -> host: candidato ASCII de cuatro dígitos
+		kEvPuzle3EnviarCodigo = 0x0151, // cliente -> host: candidato ASCII de cuatro dígitos
+		kEvPuzle3Narrativa = 0x0152 // host -> clientes actuales: cue narrativo único, no snapshot
 	};
 
 	struct BroomPuzzleState

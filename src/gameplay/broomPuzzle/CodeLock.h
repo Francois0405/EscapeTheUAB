@@ -43,6 +43,12 @@ public:
     const std::string& Entry() const { return m_entry; }
     bool Solved() const { return m_solved; }
     int Failures() const { return m_failures; }
+    void ApplyAuthoritativeResult(bool solved, int failures)
+    {
+        if (m_solved != solved || m_failures != (failures < 0 ? 0 : failures)) m_entry.clear();
+        m_solved = solved;
+        m_failures = failures < 0 ? 0 : failures;
+    }
     void Reset() { m_entry.clear(); m_solved = false; m_failures = 0; }
 
 private:

@@ -79,6 +79,28 @@ bool BroomPuzzleObj::escobaSujeta() const
     return m_broomIndex >= 0 && m_escenaFisica.HasGrab() && m_escenaFisica.GrabbedObject() == m_broomIndex;
 }
 
+bool BroomPuzzleObj::aplicarEstadoReplicado(float progress, bool broomTaken, bool solved, int failures,
+    bool keyAvailable, bool keyCollected)
+{
+    if (!std::isfinite(progress) || progress < 0.0f || progress > 1.0f || failures < 0 ||
+        (solved && progress < 1.0f) || (keyCollected && keyAvailable) || ((keyAvailable || keyCollected) && progress < 1.0f))
+        return false;
+    if (m_keyIndex >= 0 && m_keyAvailable != keyAvailable) {
+        if (!m_escenaFisica.SetDynamicObjectEnabled(m_keyIndex, keyAvailable)) return false;
+        if (keyAvailable) {
+            const SceneObject& key = m_objetosEscena[static_cast<std::size_t>(m_keyIndex)];
+            if (!m_escenaFisica.SetRewardPose(m_keyIndex, key.position)) return false;
+        }
+    }
+    m_progress = progress;
+    m_broomTaken = broomTaken;
+    m_keyAvailable = keyAvailable;
+    m_keyCollected = keyCollected;
+    m_lock.ApplyAuthoritativeResult(solved, failures);
+    aplicarOpacidad();
+    return true;
+}
+
 float BroomPuzzleObj::opacidadMancha(float progreso)
 {
     const float t = std::clamp(progreso, 0.0f, 1.0f);
@@ -101,9 +123,9 @@ void BroomPuzzleObj::aplicarOpacidad()
     }
 }
 
-bool BroomPuzzleObj::escobaSobreMancha() const
+bool BroomPuzzleObj::escobaSobreMancha(bool heldByAuthoritativeOwner) const
 {
-    if (m_stainIndex < 0 || manchaLimpia() || !escobaSujeta()) return false;
+    if (m_stainIndex < 0 || manchaLimpia() || (!heldByAuthoritativeOwner && !escobaSujeta())) return false;
     glm::vec3 center(0.0f);
     if (!m_escenaFisica.DynamicObjectPosition(m_broomIndex, center)) return false;
     // Sujeta, la escoba esta vertical: las cerdas (punto mas bajo) quedan centerHeight por debajo del centro.
@@ -116,9 +138,9 @@ bool BroomPuzzleObj::escobaSobreMancha() const
     return std::abs(local.x) <= 0.9f && std::abs(local.y) <= 0.9f;
 }
 
-bool BroomPuzzleObj::barrer(float delta)
+bool BroomPuzzleObj::barrer(float delta, bool heldByAuthoritativeOwner)
 {
-    return escobaSobreMancha() && limpiar(delta);
+    return escobaSobreMancha(heldByAuthoritativeOwner) && limpiar(delta);
 }
 
 bool BroomPuzzleObj::limpiar(float delta)

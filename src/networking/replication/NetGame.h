@@ -69,6 +69,9 @@ namespace netgame
 		bool RequestBroomPuzzleCode(const std::string& code);
 		struct BroomPuzzleCodeRequest { net::PeerId peer = net::kUnassignedPeerId; std::string code; };
 		void TakeBroomPuzzleCodeRequests(std::vector<BroomPuzzleCodeRequest>& requests);
+		// One-shot V9/puzzle story cues: never reconstructed from a snapshot or replayed on late join.
+		bool PublishBroomPuzzleNarrative(uint8_t eventId);
+		void TakeBroomPuzzleNarrative(std::vector<uint8_t>& events);
 		// Registro de estado de escena: se llama al iniciar red y al confirmar una edicion del host.
 		bool SetSceneState(const std::vector<SceneObjectState>& estado, bool difundir);
 		void TakeSceneStates(std::vector<SceneObjectState>& salida);
@@ -147,6 +150,7 @@ namespace netgame
 		bool broomPuzzleReceivedPending_ = false;
 		bool broomPuzzleNeedsPublish_ = false;
 		std::vector<BroomPuzzleCodeRequest> broomPuzzleCodeRequests_;
+		std::vector<uint8_t> broomPuzzleNarrativeEvents_;
 		glm::vec3 ultimoPosAcarreo_{ 0 }, destinoAcarreo_{ 0 };
 		std::vector<net::StateEntry> recuperacionEnviada_;
 		std::vector<SceneObjectState> estadoEscena_;

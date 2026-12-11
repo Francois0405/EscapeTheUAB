@@ -50,6 +50,7 @@
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
 #include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 #include "src/gameplay/chemicalPuzzle/chemicalPuzzleObj.h"
+#include "src/gameplay/broomPuzzle/BroomPuzzleObj.h"
 #include "src/gameplay/run/RunClock.h"
 #include "src/gameplay/sanity/Sanity.h"
 #include "src/physics/PhysicsScene.h"
@@ -358,6 +359,7 @@ public:
 			return false;
 		}
 		InitializeSlidingPuzzle();
+		InitializeBroomPuzzle();
 		InitializeChemicalPuzzle(true);
 		glm::vec3 feet, groundNormal;
 		if (!physicsWorld_.ValidatePlayerSpawn(scene.spawn.pies, feet, groundNormal, error)) {
@@ -614,6 +616,7 @@ public:
 						(snapshot.flags & 2) != 0, static_cast<game::run::Outcome>((snapshot.flags >> 2) & 3));
 			}
 		}
+		UpdateNetworkBroomPuzzle(runActive ? static_cast<float>(runDeltaSeconds) : 0.0f);
 		const bool environmentActive = gameplayReady_ && audioReady_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED && !pauseSim && !menuBlocking_;
 		audio_.updateHirityDucking(hiritySpeaking_, deltaSeconds);
@@ -805,9 +808,11 @@ private:
 			sceneRenderer_.AnimatedSceneForGameplay(), sceneRenderer_.SceneForGameplay().animados,
 			error, physicsAuthority)) return false;
 		slidingPuzzle_.reset();
+		broomPuzzle_.reset();
 		chemicalPuzzle_.reset();
 		physicsScene_ = std::move(replacement);
 		InitializeSlidingPuzzle();
+		InitializeBroomPuzzle();
 		InitializeChemicalPuzzle(physicsAuthority);
 		return true;
 	}
@@ -880,6 +885,17 @@ private:
 		if (!chemicalPuzzle_->iniciar()) {
 			Log(ANDROID_LOG_WARN, "Quest chemical puzzle initialization failed; puzzle remains non-interactive");
 			chemicalPuzzle_.reset();
+		}
+	}
+
+	void InitializeBroomPuzzle()
+	{
+		broomPuzzle_.reset();
+		if (!physicsScene_) return;
+		broomPuzzle_ = std::make_unique<BroomPuzzleObj>(sceneRenderer_.SceneForGameplay().objetos, *physicsScene_);
+		if (!broomPuzzle_->iniciar()) {
+			broomPuzzle_.reset();
+			Log(ANDROID_LOG_INFO, "Quest scene has no playable broom puzzle");
 		}
 	}
 
@@ -1200,6 +1216,19 @@ private:
 	{
 		pointerValid_ = false;
 		if (!gameplayReady_ || !physicsScene_) return;
+		if (puzzleCodeEntryOpen_) {
+			puzzleCodeRepeatSeconds_ = std::max(0.0f, puzzleCodeRepeatSeconds_ - deltaSeconds);
+			if (!puzzleCodePending_ && puzzleCodeRepeatSeconds_ <= 0.0f && std::abs(input_.turnStickY) > 0.68f) {
+				puzzleCodeDigit_ = (puzzleCodeDigit_ + (input_.turnStickY > 0.0f ? 1 : 9)) % 10;
+				puzzleCodeRepeatSeconds_ = 0.22f;
+			}
+			if (!puzzleCodePending_ && input_.rightA.pressed && broomPuzzle_)
+				broomPuzzle_->cerradura().Press(static_cast<char>('0' + puzzleCodeDigit_));
+			if (!puzzleCodePending_ && input_.rightB.pressed && broomPuzzle_)
+				broomPuzzle_->cerradura().Backspace();
+			if (!puzzleCodePending_ && input_.rightTrigger.pressed && broomPuzzle_) SubmitQuestPuzzleCode();
+			return;
+		}
 		if (!headOrientationValid_ || !input_.aimTracked[1]) {
 			game::interaction::InteractionContext idle = MakeInteractionContext();
 			game::interaction::CancelThrowCharge(idle);
@@ -1359,6 +1388,108 @@ private:
 			gi::UpdatePlayerGrab(ctx, true);
 	}
 
+	void SubmitQuestPuzzleCode()
+	{
+		if (!broomPuzzle_) return;
+		if (networkGame_.IsClient()) {
+			if (networkGame_.RequestBroomPuzzleCode(broomPuzzle_->cerradura().Entry())) {
+				puzzleCodePending_ = true;
+				puzzleCodeMessage_ = "Codigo enviado al anfitrion";
+			} else puzzleCodeMessage_ = "No se pudo enviar el codigo";
+			return;
+		}
+		const auto result = broomPuzzle_->cerradura().Submit();
+		if (result == game::puzzle3::CodeLock::Result::Incomplete) puzzleCodeMessage_ = "Faltan digitos";
+		else if (result == game::puzzle3::CodeLock::Result::Wrong) puzzleCodeMessage_ = "Codigo incorrecto";
+		else {
+			puzzleCodeEntryOpen_ = false;
+			puzzleCodeMessage_.clear();
+			if (hiritiAnimator_.IsDiscovered()) hiritiDirector_.Trigger("puzzle3.solved", true);
+			if (networkGame_.IsHosting()) networkGame_.PublishBroomPuzzleNarrative(2);
+		}
+	}
+
+	void UpdateNetworkBroomPuzzle(float activeDelta)
+	{
+		if (!broomPuzzle_) return;
+		if (networkGame_.IsClient()) {
+			netgame::BroomPuzzleState state;
+			if (networkGame_.TakeBroomPuzzleState(state)) {
+				const uint8_t flags = state.flags;
+				if (!broomPuzzle_->aplicarEstadoReplicado(state.cleanPermille / 1000.0f,
+					(flags & 0x01u) != 0, (flags & 0x04u) != 0, state.failedAttempts,
+					(flags & 0x08u) != 0, (flags & 0x10u) != 0)) {
+					Log(ANDROID_LOG_WARN, "Rejected invalid authoritative puzzle 3 snapshot");
+				} else {
+					if (puzzleCodePending_ && state.failedAttempts > puzzleCodePreviousFailures_) {
+						puzzleCodePending_ = false;
+						puzzleCodeMessage_ = "Codigo incorrecto";
+					}
+					if ((flags & 0x04u) != 0) {
+						puzzleCodePending_ = false;
+						puzzleCodeEntryOpen_ = false;
+						puzzleCodeMessage_.clear();
+					}
+					puzzleCodePreviousFailures_ = state.failedAttempts;
+				}
+			}
+			std::vector<uint8_t> narrative;
+			networkGame_.TakeBroomPuzzleNarrative(narrative);
+			for (uint8_t eventId : narrative) {
+				if (!audioReady_) continue;
+				if (eventId == 1) hiritiDirector_.Trigger("puzzle3.code_found", true);
+				else if (eventId == 2) hiritiDirector_.Trigger("puzzle3.solved", true);
+			}
+			return;
+		}
+		if (!networkGame_.IsHosting()) return;
+
+		broomPuzzle_->observarEscoba();
+		if (networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno)
+			broomPuzzle_->marcarEscobaCogida();
+		const int keyIndex = broomPuzzle_->keyObjectIndex();
+		const auto& sceneObjects = sceneRenderer_.SceneForGameplay().objetos;
+		if (keyIndex >= 0 && keyIndex < static_cast<int>(sceneObjects.size()) && broomPuzzle_->llaveDisponible() &&
+			networkGame_.DynamicOwner(netgame::HashId(sceneObjects[static_cast<std::size_t>(keyIndex)].id)) != netgame::kSinDueno)
+			broomPuzzle_->recogerLlave(keyIndex);
+		if (activeDelta > 0.0f && gameplayReady_ && !menuBlocking_ && !runClock_.Finished() &&
+			game::interaction::UpdateBroomCleaning(MakeInteractionContext(), activeDelta)) {
+			if (broomPuzzle_->hayDispositivo() && hiritiAnimator_.IsDiscovered()) {
+				if (audioReady_) hiritiDirector_.Trigger("puzzle3.code_found", true);
+				networkGame_.PublishBroomPuzzleNarrative(1);
+			}
+		}
+
+		if (gameplayReady_ && networkGame_.IsActive() && !runClock_.Finished()) {
+			std::vector<netgame::NetworkGame::BroomPuzzleCodeRequest> requests;
+			networkGame_.TakeBroomPuzzleCodeRequests(requests);
+			for (const auto& request : requests) {
+				if (!broomPuzzle_->dispositivoAbierto() || broomPuzzle_->codigoResuelto()) continue;
+				net::PoseEntry peerPose;
+				glm::vec3 devicePosition(0.0f);
+				if (!networkGame_.PoseOfPeer(request.peer, peerPose) ||
+					!broomPuzzle_->posicionDispositivo(devicePosition) ||
+					glm::distance(netgame::PositionOfPose(peerPose.head), devicePosition) > 3.0f) continue;
+				broomPuzzle_->cerradura().Clear();
+				for (char digit : request.code) broomPuzzle_->cerradura().Press(digit);
+				const auto result = broomPuzzle_->cerradura().Submit();
+				if (result == game::puzzle3::CodeLock::Result::Correct) {
+					if (hiritiAnimator_.IsDiscovered() && audioReady_) hiritiDirector_.Trigger("puzzle3.solved", true);
+					networkGame_.PublishBroomPuzzleNarrative(2);
+				}
+			}
+		}
+
+		netgame::BroomPuzzleState state;
+		state.cleanPermille = static_cast<uint16_t>(std::lround(broomPuzzle_->progresoLimpieza() * 1000.0f));
+		const auto& lock = broomPuzzle_->cerradura();
+		state.flags = (broomPuzzle_->escobaCogida() ? 0x01u : 0u) |
+			(broomPuzzle_->manchaLimpia() ? 0x02u : 0u) | (lock.Solved() ? 0x04u : 0u) |
+			(broomPuzzle_->llaveDisponible() ? 0x08u : 0u) | (broomPuzzle_->llaveRecogida() ? 0x10u : 0u);
+		state.failedAttempts = static_cast<uint8_t>(std::clamp(lock.Failures(), 0, 255));
+		networkGame_.PublishBroomPuzzleState(state);
+	}
+
 	game::interaction::InteractionContext MakeInteractionContext()
 	{
 		return game::interaction::InteractionContext{
@@ -1384,7 +1515,9 @@ private:
 				hiritiAnimator_.MarkThrownByPlayer(charge);
 				if (audioReady_) hiritiDirector_.Trigger("interaction.throw");
 			},
-			[this](game::tutorial::Event event) { ObserveTutorial(event); }
+			[this](game::tutorial::Event event) { ObserveTutorial(event); },
+			broomPuzzle_.get(),
+			[this] { puzzleCodeEntryOpen_ = true; puzzleCodeMessage_.clear(); broomPuzzle_->cerradura().Clear(); }
 		};
 	}
 
@@ -1587,6 +1720,16 @@ private:
 
 	vr::wrist::Mission CurrentMission() const
 	{
+		if (broomPuzzle_ && broomPuzzle_->hayDispositivo() &&
+			(networkGame_.IsActive() || broomPuzzle_->escobaCogida() || broomPuzzle_->progresoLimpieza() > 0.0f || broomPuzzle_->codigoResuelto())) {
+			if (broomPuzzle_->codigoResuelto())
+				return {"Puzle 3 resuelto", "El codigo del dispositivo es correcto.", "OBJETIVO COMPLETADO: Puzle 3", 3, 0, networkGame_.IsOnline()};
+			if (broomPuzzle_->manchaLimpia())
+				return {"Introduce el codigo", "Usa el teclado del dispositivo junto a la mancha.", "OBJETIVO: Introduce el codigo revelado", 2, 0, networkGame_.IsOnline()};
+			if (broomPuzzle_->escobaCogida() || broomPuzzle_->progresoLimpieza() > 0.0f)
+				return {"Limpia la mancha", "Pasa las cerdas de la escoba por la sangre.", "OBJETIVO: Limpia la mancha de sangre", 1, 0, networkGame_.IsOnline()};
+			return {"Encuentra la escoba", "Busca la escoba en el laboratorio.", "OBJETIVO: Encuentra la escoba", 0, 0, networkGame_.IsOnline()};
+		}
 		const auto* puzzle = slidingPuzzle_.get();
 		const vr::wrist::MissionState state{puzzle != nullptr,
 			puzzle && puzzle->keyObjectIndex() >= 0, puzzle && puzzle->estaResuelto(),
@@ -1615,6 +1758,11 @@ private:
 		if (titleMode_ && titleRigReady_ && TitleBoundaryFade() > .15f) {
 			lines.push_back({"Vuelve al centro del pasillo", white});
 		} else if (menuBlocking_) {
+		} else if (puzzleCodeEntryOpen_ && broomPuzzle_) {
+			lines.push_back({"CODIGO DEL DISPOSITIVO", accent});
+			lines.push_back({"Entrada: " + broomPuzzle_->cerradura().Entry() + (puzzleCodePending_ ? "  ..." : "  [" + std::to_string(puzzleCodeDigit_) + "]"), white});
+			lines.push_back({puzzleCodeMessage_.empty() ? "Stick derecho: elegir | A: anadir | B: borrar" : puzzleCodeMessage_, dim});
+			lines.push_back({puzzleCodePending_ ? "Esperando al anfitrion" : "Gatillo: validar | Menú: cancelar", dim});
 		} else if (teleportAiming_ && hintsEnabled_) {
 			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no válido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
 		} else if (hintsEnabled_ && physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
@@ -2363,7 +2511,11 @@ private:
 			if (!menu_.IsOpen() && __system_property_get("debug.escapetheuab.menu", value) > 0 && value[0] == '1') OpenMenu();
 		}
 		if (input_.leftMenu.pressed && gameplayReady_ && sessionState_ == XR_SESSION_STATE_FOCUSED) {
-			if (menu_.IsOpen()) menu_.Back();
+			if (puzzleCodeEntryOpen_) {
+				puzzleCodeEntryOpen_ = false; puzzleCodePending_ = false; puzzleCodeMessage_.clear();
+				if (broomPuzzle_) broomPuzzle_->cerradura().Clear();
+			}
+			else if (menu_.IsOpen()) menu_.Back();
 			else if (headOrientationValid_) OpenMenu();
 		}
 		if (menu_.IsOpen() && input_.rightB.pressed && sessionState_ == XR_SESSION_STATE_FOCUSED) menu_.Back();
@@ -3172,7 +3324,12 @@ private:
 	physics::PhysicsWorld physicsWorld_;
 	std::unique_ptr<physics::PhysicsScene> physicsScene_;
 	std::unique_ptr<SlidingPuzzleObj> slidingPuzzle_;
+		std::unique_ptr<BroomPuzzleObj> broomPuzzle_;
 	std::unique_ptr<ChemicalPuzzleObj> chemicalPuzzle_;
+		bool puzzleCodeEntryOpen_{}, puzzleCodePending_{};
+		int puzzleCodeDigit_{}, puzzleCodePreviousFailures_{};
+		float puzzleCodeRepeatSeconds_{};
+		std::string puzzleCodeMessage_;
 	game::run::Clock runClock_;
 	vr::watch::ActiveDelta watchDelta_;
 	double watchAlertSeconds_{};

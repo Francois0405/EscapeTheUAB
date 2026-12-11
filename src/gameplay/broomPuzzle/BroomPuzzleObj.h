@@ -25,13 +25,16 @@ public:
 
     bool esEscoba(int indiceObjeto) const { return m_broomIndex >= 0 && indiceObjeto == m_broomIndex; }
     bool escobaSujeta() const;
+    void marcarEscobaCogida() { m_broomTaken = true; }
+    bool aplicarEstadoReplicado(float progress, bool broomTaken, bool solved, int failures,
+        bool keyAvailable, bool keyCollected);
     // La escoba esta en la mano y sus cerdas estan sobre la mancha (que aun no esta limpia del todo).
-    bool escobaSobreMancha() const;
+    bool escobaSobreMancha(bool heldByAuthoritativeOwner = false) const;
 
     // Avanza la limpieza `delta` segundos. Devuelve true si la mancha acaba de quedar limpia.
     bool limpiar(float delta);
     // Un fotograma de juego: si la escoba pasa sobre la mancha, limpia. Devuelve true si acaba de quedar limpia.
-    bool barrer(float delta);
+    bool barrer(float delta, bool heldByAuthoritativeOwner = false);
     float progresoLimpieza() const { return m_progress; }
     bool manchaLimpia() const { return m_progress >= 1.0f; }
 

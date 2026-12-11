@@ -75,6 +75,14 @@ int main()
 		"the stain starts fully opaque");
 	check(objects[codeIndex].material.runtimeTintEnabled && objects[codeIndex].material.runtimeTint.x == 0.0f,
 		"the code under the stain starts hidden");
+	check(puzzle.aplicarEstadoReplicado(0.5f, true, false, 1, false, false) &&
+		std::abs(objects[stainIndex].material.runtimeTint.x - 0.5f) < 1e-5f &&
+		std::abs(objects[codeIndex].material.runtimeTint.x - 0.5f) < 1e-5f && puzzle.escobaCogida(),
+		"an authoritative mid-clean snapshot restores progress, code visibility, and broom history");
+	check(!puzzle.aplicarEstadoReplicado(0.4f, true, true, 0, false, false),
+		"a solved remote puzzle cannot have incomplete cleaning progress");
+	check(puzzle.aplicarEstadoReplicado(0.0f, false, false, 0, false, false),
+		"the initial authoritative puzzle snapshot restores the pristine state");
 
 	netgame::NetworkGame network;
 	std::unique_ptr<netgame::GlbDoors> doors;
