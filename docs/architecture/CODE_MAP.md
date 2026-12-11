@@ -66,7 +66,7 @@ unos objetos se construyen a partir de otros). El estado de la base académica e
 | `GraphicsAdapters` | `rendering/LegacyVgiGraphicsBootstrap` (`InitGL`) |
 | `GrabTrace` | `diagnostics/GrabDiagnostics` |
 
-Resto de `app/`: `input/` (`KeyboardInput`, `MouseInput`, `CursorCapture`), `render/` (`SceneLighting`,
+Resto de `app/`: `input/` (`KeyboardInput`, `MouseInput`, `GamepadInput`, `CursorCapture`), `render/` (`SceneLighting`,
 `MaterialTextures`, `HandheldDevices`: teléfono, linterna y rayo VR; `GpuFrameTimer`; `RetroCapture`),
 `ui/` (`UiFrame`, `InteractionHudTexture`).
 
@@ -90,6 +90,7 @@ Resto de `app/`: `input/` (`KeyboardInput`, `MouseInput`, `CursorCapture`), `ren
 | `vr/` | `OpenXRManager.*`, `VrView.h`, `StereoView.h` |
 | `diagnostics/` | `GrabDiagnostics.*` |
 | `platform/` | `platform_compat.h`, `file_dialog_compat.h` |
+| `platform/dualshock4/` | Protocolo HID USB 0x05, procesamiento mono/limitador, entrada analógica y servicio HIDAPI opcional de Windows para panel táctil, volumen, barra luminosa y vibración. Los efectos de juego se priorizan en `DualShock4Effects.h`. |
 | `legacy_vgi/` | Entorno académico: `LegacyVgiState`, `VgiMainWindow`, `VgiMenus`, `VgiMenuCallbacks`, `VgiKeyboard`, `VgiFileActions`, `VgiMaterial`, `VgiStatusBar`, `VgiTimer`, `constants.h`, `framework.h` |
 
 Controles de la base VGI movidos desde `main.cpp`, cada uno con su contexto:

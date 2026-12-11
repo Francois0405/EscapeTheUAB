@@ -3,6 +3,24 @@ find_package(glm CONFIG REQUIRED)
 file(TO_CMAKE_PATH "${PROJECT_SOURCE_DIR}" ENTORNVGI_TEST_SOURCE_ROOT)
 file(TO_CMAKE_PATH "${CMAKE_BINARY_DIR}/bin" ENTORNVGI_TEST_RUNTIME_ROOT)
 
+add_executable(DualShock4InputTests DualShock4InputTests.cpp)
+target_include_directories(DualShock4InputTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_features(DualShock4InputTests PRIVATE cxx_std_20)
+add_test(NAME DualShock4InputTests COMMAND DualShock4InputTests)
+
+add_executable(DualShock4EffectsTests DualShock4EffectsTests.cpp)
+target_include_directories(DualShock4EffectsTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_features(DualShock4EffectsTests PRIVATE cxx_std_20)
+add_test(NAME DualShock4EffectsTests COMMAND DualShock4EffectsTests)
+
+add_executable(DualShock4SettingsTests
+	DualShock4SettingsTests.cpp
+	"${PROJECT_SOURCE_DIR}/src/app/input/GamepadInput.cpp")
+target_include_directories(DualShock4SettingsTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_link_libraries(DualShock4SettingsTests PRIVATE glfw)
+target_compile_features(DualShock4SettingsTests PRIVATE cxx_std_20)
+add_test(NAME DualShock4SettingsTests COMMAND DualShock4SettingsTests)
+
 add_executable(GrabDiagnosticsTests
 	GrabDiagnosticsTests.cpp
 )

@@ -4,6 +4,7 @@
 #include "imgui.h"
 #include "src/audio/AudioManager.h"
 #include "src/rendering/RetroSettings.h"
+#include "src/app/input/GamepadInput.h"
 
 #include <algorithm>
 #include <array>
@@ -310,12 +311,31 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 		}};
 		for (int i = 0; i < static_cast<int>(controls.size()); ++i)
 		{
-			const float lineY = y + (78.0f + i * 34.0f) * scale;
+			const float lineY = y + (72.0f + i * 25.0f) * scale;
 			ImGui::SetCursorScreenPos(ImVec2(x, lineY)); ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "%s", controls[i].first);
 			ImGui::SameLine(x + 150.0f * scale); ImGui::TextUnformatted(controls[i].second);
 		}
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 260.0f * scale));
-		ImGui::TextWrapped("Los controles de movimiento se muestran aqui; las opciones de remapeo no estan disponibles.");
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 208.0f * scale));
+		ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "DUALSHOCK 4");
+		if (menu.gamepadSettings) {
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 232.0f * scale));
+			ImGui::Text("%s | Ultimo usado: %s", menu.gamepadConnected ? "Conectado" : "No detectado", menu.lastInputDevice);
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 258.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
+			ImGui::SliderFloat("Zona muerta movimiento", &menu.gamepadSettings->moveDeadzone, 0.0f, 0.8f, "%.2f");
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 288.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
+			ImGui::SliderFloat("Zona muerta camara", &menu.gamepadSettings->lookDeadzone, 0.0f, 0.8f, "%.2f");
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 318.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
+			ImGui::SliderFloat("Sensibilidad camara DS4", &menu.gamepadSettings->cameraSensitivity, 0.1f, 4.0f, "%.2fx");
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 348.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
+			ImGui::SliderInt("Volumen fisico DS4", &menu.gamepadSettings->speakerVolumePercent, 0, 100, "%d%%");
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 378.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
+			ImGui::SliderFloat("Ganancia voz DS4", &menu.gamepadSettings->voiceGain, 0.0f, 3.0f, "%.2fx");
+			static const char* voiceModes[] = { "Normal: ordenador", "Inmersivo: mando", "Presentacion: ambos" };
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 408.0f * scale)); ImGui::SetNextItemWidth(300.0f * scale);
+			ImGui::Combo("Voz de Hirity", &menu.gamepadSettings->voiceMode, voiceModes, 3);
+			ImGui::SetCursorScreenPos(ImVec2(x, y + 442.0f * scale));
+			ImGui::TextWrapped("Stick izq.: mover | stick der.: mirar | L3: correr | L2: agacharse | R2: interactuar / mantener / soltar | Triangulo: linterna | Panel tactil: movil | Options: pausa");
+		}
 	}
 	else if (activePage == Page::Accessibility)
 	{

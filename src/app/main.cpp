@@ -17,6 +17,7 @@
 #include "src/rendering/Ps1Framebuffer.h"
 #include "src/rendering/RetroPostFX.h"
 #include "src/app/state/RenderState.h"
+#include "src/app/input/GamepadInput.h"
 #include "src/app/render/RetroCapture.h"
 
 #include <fstream>
@@ -42,6 +43,8 @@ int main(int argc, char** argv)
 			{ subtitleManager.OnPlay(ruta, id); });
 		if (std::ifstream ajustes{ "retro_settings.ini" })
 			retroSettings = retro::Parse(std::string(std::istreambuf_iterator<char>(ajustes), {}));
+		if (std::ifstream ajustesMando{ "dualshock4_settings.ini" })
+			app::input::MutableSettings() = app::input::ParseSettings(std::string(std::istreambuf_iterator<char>(ajustesMando), {}));
 	}
 	ParseNetworkArguments(argc, argv);
 
@@ -65,6 +68,8 @@ int main(int argc, char** argv)
 	if (!retroCaptureEnabled())
 		if (std::ofstream ajustes{ "retro_settings.ini", std::ios::trunc })
 			ajustes << retro::Serialize(retroSettings);
+	if (std::ofstream ajustesMando{ "dualshock4_settings.ini", std::ios::trunc })
+		ajustesMando << app::input::SerializeSettings(app::input::Settings());
 	postFx.Destroy();
 	ShutdownApplication(ps1);
 	return 0;

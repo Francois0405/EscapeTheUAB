@@ -22,7 +22,7 @@ namespace game::hiriti
 	bool HiritiDirector::Trigger(const std::string& id, bool force)
 	{
 		const bool triggered = m_subtitles.Trigger(id,
-			[this](const std::string& path) { return m_audio.playOneShot(path, m_voiceVolume); },
+			[this](const std::string& path) { return m_audio.playHirityVoice(path, m_voiceVolume); },
 			[this](unsigned int playback) { return m_audio.isPlaying(playback); },
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, force,
 			[](const std::string& path) { std::error_code error; return std::filesystem::is_regular_file(path, error); });
@@ -43,7 +43,7 @@ namespace game::hiriti
 		const auto id = m_subtitles.IdForAudio(path);
 		if (id.empty()) return;
 		const bool accepted = m_subtitles.Trigger(id,
-			[this, volume](const std::string& file) { return m_audio.playOneShot(file, volume * m_voiceVolume); },
+			[this, volume](const std::string& file) { return m_audio.playHirityVoice(file, volume * m_voiceVolume); },
 			[this](unsigned int playback) { return m_audio.isPlaying(playback); },
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, false,
 			[](const std::string& file) { std::error_code error; return std::filesystem::is_regular_file(file, error); });

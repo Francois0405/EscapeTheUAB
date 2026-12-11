@@ -11,6 +11,7 @@
 #include "src/app/adapters/InteractionAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/input/CursorCapture.h"
+#include "src/app/input/GamepadInput.h"
 #include "src/app/adapters/GrabTrace.h"
 #include "src/legacy_vgi/VgiKeyboard.h"
 
@@ -33,6 +34,9 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 	// EntornVGI.ImGui: Test si events de mouse han sigut filtrats per ImGui (io.WantCaptureMouse)
 	// (1) ALWAYS forward mouse data to ImGui! This is automatic with default backends. With your own backend:
 	ImGuiIO& io = ImGui::GetIO();
+	if (action == GLFW_PRESS && (currentGameState == GAME_STATE_PLAYING || currentGameState == GAME_STATE_PAUSED) &&
+		!sceneEditor.IsEnabled() && !io.WantTextInput)
+		app::input::MarkKeyboardMouseUsed();
 	// ImGui owns navigation on the result screen. No FPS/legacy/editor shortcuts.
 	if (currentGameState == GAME_STATE_RESULT) return;
 	// F4 es global: el panel se puede recuperar desde PLAY, EDIT, pausa o VR,
@@ -48,6 +52,7 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 	// gets first refusal; the editor keeps its own cancel shortcut.
 	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
 	{
+		if (!app::input::TryDispatchAction(app::input::GameplayAction::Pause)) return;
 		const auto escape = runtimeui::EvaluateDesktopEscape(currentGameState, sceneEditor.IsEnabled(),
 			runtimeui::HandleMenuEscape(currentGameState, showNetworkPanel));
 		if (escape != runtimeui::EscapeAction::Unhandled)
@@ -126,6 +131,7 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		!io.WantTextInput &&
 		!io.WantCaptureKeyboard)
 	{
+		if (!app::input::TryDispatchAction(app::input::GameplayAction::Flashlight)) return;
 		phoneFlashlightEnabled = !phoneFlashlightEnabled;
 
 		std::cout << "Linterna: "
@@ -205,7 +211,7 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 				<< ") rayDirection=(" << direccionRayo.x << ',' << direccionRayo.y << ',' << direccionRayo.z << ')';
 			emitGrabTrace(registro.str());
 		}
-		if (gateJuego && gateInterfaz)
+		if (gateJuego && gateInterfaz && app::input::TryDispatchAction(app::input::GameplayAction::Interact))
 			handleInteractInput();
 		return;
 	}

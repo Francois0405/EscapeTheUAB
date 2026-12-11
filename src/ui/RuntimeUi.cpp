@@ -209,13 +209,15 @@ bool DrawDesktopObjectives(const HudContext& context, bool hudVisible)
         } else if (current) {
             dl->AddRectFilled(ImVec2(bx+3*s,by+3*s),ImVec2(bx+box-3*s,by+box-3*s),amber);
         }
-        text(x+20*s,yy+2*s,row.label,row.done ? green : current ? white : dim,0.93f,width-20*s);
+        const std::string label = context.formatPrompt ? context.formatPrompt(row.label) : row.label;
+        text(x+20*s,yy+2*s,label.c_str(),row.done ? green : current ? white : dim,0.93f,width-20*s);
         yy += rowH;
     }
     if (const char* completed = notices.Label(now)) {
         yy += 7*s;
         text(x,yy,"OBJETIVO COMPLETADO",green,0.90f,width);
-        text(x,yy+rowH,completed,white,0.88f,width);
+        const std::string completedText = context.formatPrompt ? context.formatPrompt(completed) : completed;
+        text(x,yy+rowH,completedText.c_str(),white,0.88f,width);
         yy += 2*rowH;
     }
     if (snapshot.phoneRequired && !snapshot.phoneCollected && context.phoneMarker) {
@@ -248,7 +250,9 @@ void DrawInteractionHud(const HudContext& context)
 	const bool hudVisible = context.isDesktopHudVisible && context.isDesktopHudVisible();
 	if (!DrawDesktopObjectives(context, hudVisible) && hudVisible && context.tutorialPrompt)
 	{
-		const char* prompt = context.tutorialPrompt();
+		const char* rawPrompt = context.tutorialPrompt();
+		const std::string formattedPrompt = context.formatPrompt ? context.formatPrompt(rawPrompt) : (rawPrompt ? rawPrompt : "");
+		const char* prompt = formattedPrompt.c_str();
 		if (prompt && *prompt)
 		{
 			ImDrawList* dl = ImGui::GetForegroundDrawList();
@@ -367,7 +371,9 @@ void DrawInteractionHud(const HudContext& context)
 
 	if (agarrado)
 	{
-		const char* prompt = context.interactionPrompt();
+		const char* rawPrompt = context.interactionPrompt();
+		const std::string formattedPrompt = context.formatPrompt && rawPrompt ? context.formatPrompt(rawPrompt) : (rawPrompt ? rawPrompt : "");
+		const char* prompt = formattedPrompt.c_str();
 		if (prompt && *prompt)
 		{
 			const float x = io.DisplaySize.x * 0.5f + 42.0f * escala;
@@ -376,7 +382,8 @@ void DrawInteractionHud(const HudContext& context)
 			dl->AddText(ImVec2(x, y), IM_COL32(245, 248, 240, 255), prompt);
 		}
 		// Abajo a la derecha, lejos de la mira y de los subtitulos.
-		const char* ayuda = "Mantén E: cargar | Suelta E: lanzar";
+		const std::string formattedHelp = context.formatPrompt ? context.formatPrompt("Mantén E: cargar | Suelta E: lanzar") : "Mantén E: cargar | Suelta E: lanzar";
+		const char* ayuda = formattedHelp.c_str();
 		const float anchoMax = std::max(80.0f * escala, io.DisplaySize.x * 0.42f);
 		const ImVec2 medida = ImGui::CalcTextSize(ayuda, nullptr, false, anchoMax);
 		const ImVec2 pos(io.DisplaySize.x - std::min(medida.x, anchoMax) - 18.0f * escala, io.DisplaySize.y - medida.y - 14.0f * escala);
@@ -386,7 +393,9 @@ void DrawInteractionHud(const HudContext& context)
 		dl->PopClipRect();
 		return;
 	}
-	const char* prompt = context.interactionPrompt();
+	const char* rawPrompt = context.interactionPrompt();
+	const std::string formattedPrompt = context.formatPrompt && rawPrompt ? context.formatPrompt(rawPrompt) : (rawPrompt ? rawPrompt : "");
+	const char* prompt = rawPrompt ? formattedPrompt.c_str() : nullptr;
 	if (prompt == nullptr) return;
 
 	const float tamanoIcono = 34.0f * escala;

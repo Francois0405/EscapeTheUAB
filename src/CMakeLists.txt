@@ -53,6 +53,18 @@ else()
 	endif()
 endif()
 
+set(ENTORNVGI_HIDAPI_TARGET "")
+if(WIN32 AND NOT ANDROID)
+	find_package(hidapi CONFIG QUIET)
+	if(TARGET hidapi::hidapi)
+		set(ENTORNVGI_HIDAPI_TARGET hidapi::hidapi)
+	elseif(TARGET hidapi::hidapi_winapi)
+		set(ENTORNVGI_HIDAPI_TARGET hidapi::hidapi_winapi)
+	elseif(TARGET hidapi::winapi)
+		set(ENTORNVGI_HIDAPI_TARGET hidapi::winapi)
+	endif()
+endif()
+
 add_subdirectory("${REPO_ROOT}/third_party/SOIL2" "${CMAKE_BINARY_DIR}/third_party/SOIL2")
 
 option(ENTORNVGI_ENABLE_NETWORK "Compilar la capa de red (ENet opcional)" ON)
@@ -99,6 +111,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/app/adapters/SceneAdapters.cpp
 	${REPO_ROOT}/src/app/adapters/SessionAdapters.cpp
 	${REPO_ROOT}/src/app/input/CursorCapture.cpp
+	${REPO_ROOT}/src/app/input/GamepadInput.cpp
 	${REPO_ROOT}/src/app/input/KeyboardInput.cpp
 	${REPO_ROOT}/src/app/input/MouseInput.cpp
 	${REPO_ROOT}/src/app/Application.cpp
@@ -139,6 +152,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/ui/NetworkPanels.cpp
 	${REPO_ROOT}/src/ui/RuntimeUi.cpp
 	${REPO_ROOT}/src/platform/SystemUsageMetrics.cpp
+	${REPO_ROOT}/src/platform/dualshock4/DualShock4Protocol.cpp
 	${REPO_ROOT}/src/ui/SanityOverlay.cpp
 	${REPO_ROOT}/src/ui/StatusBar.cpp
 	${REPO_ROOT}/src/rendering/visualitzacio.cpp
@@ -159,6 +173,11 @@ entornvgi_vendor_imgui_warnings(${IMGUI_SOURCES} "${REPO_ROOT}/third_party/imgui
     "${REPO_ROOT}/third_party/implot/implot.cpp"
     "${REPO_ROOT}/third_party/implot/implot_items.cpp")
 add_executable(EntornVGI ${ENTORNVGI_SOURCES} ${IMGUI_SOURCES})
+if(ENTORNVGI_HIDAPI_TARGET)
+	target_sources(EntornVGI PRIVATE ${REPO_ROOT}/src/platform/dualshock4/DualShock4HidDevice.cpp)
+	target_link_libraries(EntornVGI PRIVATE ${ENTORNVGI_HIDAPI_TARGET})
+	target_compile_definitions(EntornVGI PRIVATE ENTORNVGI_HAS_HIDAPI=1)
+endif()
 target_sources(EntornVGI PRIVATE "${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}")
 target_sources(EntornVGI PRIVATE
 	"$<$<CONFIG:Debug>:${REPO_ROOT}/src/ui/DebugPanels.cpp>"

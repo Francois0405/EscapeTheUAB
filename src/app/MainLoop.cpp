@@ -15,6 +15,10 @@
 #include "src/app/adapters/SceneAdapters.h"
 #include "src/app/adapters/SessionAdapters.h"
 #include "src/app/input/CursorCapture.h"
+#include "src/app/input/GamepadInput.h"
+#include "src/platform/dualshock4/DualShock4HidDevice.h"
+#include "src/platform/dualshock4/DualShock4Input.h"
+#include "src/platform/dualshock4/DualShock4Effects.h"
 #include "src/legacy_vgi/VgiTimer.h"
 #include "src/app/render/SceneLighting.h"
 #include "src/app/ui/UiFrame.h"
@@ -25,6 +29,11 @@
 
 namespace
 {
+	ds4::platform::HidDevice ds4Hid;
+	ds4::effects::Controller ds4Effects;
+	bool ds4HidInitialized = false;
+	bool puzzleWasSolved = false;
+
 	// Filtrado nearest solo en las texturas de material del entorno: las incrustadas en los OBJ
 	// (carteles, pistas) y las de la interfaz conservan el filtrado original. Es estado global de la
 	// textura, asi que el editor y OpenXR necesitan que se restaure antes de dibujar.
@@ -57,6 +66,11 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 	float now;
 	float delta;
 	audio::EnvironmentAudio environmentAudio;
+	if (!ds4HidInitialized) {
+		ds4HidInitialized = true;
+		ds4Hid.initialize();
+		ds4Hid.setSpeakerVolumePercent(app::input::Settings().speakerVolumePercent);
+	}
 
 // Loop until the user closes the window
 	while (!glfwWindowShouldClose(window))
@@ -72,16 +86,74 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		time -= delta;
 		if ((time <= 0.0) && (satelit || anima)) OnTimer();
 
+		// Gather all discrete actions once per frame so keyboard and controller cannot double-trigger them.
+		app::input::BeginInputFrame();
 		// Poll for and process events
 		glfwPollEvents();
 		openXrManager.ProcessEvents();
+		if (ds4Hid.update()) app::input::NotifyTouchpadPressed();
+		app::input::PollGamepad(window, static_cast<float>(delta), sceneEditor.IsEnabled());
+		ds4Hid.setSpeakerVolumePercent(app::input::Settings().speakerVolumePercent);
+		ds4Hid.setSpeakerRoute(app::input::Settings().voiceMode != 0 && ds4Hid.connected());
+		const bool ds4VoiceOutput = audioManager.configureHirityOutput(
+			app::input::Settings().voiceMode, app::input::Settings().voiceGain, ds4Hid.connected());
+		(void)ds4VoiceOutput;
+		const auto& gamepad = app::input::CurrentGamepadFrame();
+		const bool puzzleSolved = slidingPuzzle && slidingPuzzle->estaResuelto();
+		subtitles::Visible voiceSubtitle;
+		const bool voiceVisible = subtitleManager.Current(
+			[](unsigned int id) { return audioManager.isPlaying(id); },
+			[](unsigned int id) { return audioManager.playbackCursorSeconds(id); },
+			{ true, true }, voiceSubtitle);
+		ds4::effects::Request ds4EffectRequest;
+		ds4EffectRequest.connected = ds4Hid.connected();
+		ds4EffectRequest.paused = currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled() || !windowFocused;
+		ds4EffectRequest.hiritySpeaking = voiceVisible && voiceSubtitle.speaker == "Hirity";
+		ds4EffectRequest.warning = runClock.Running() && runClock.Remaining() <= 60.0;
+		ds4EffectRequest.interference = !sanityEffects.Glitches().empty();
+		ds4EffectRequest.lowSanity = sanitySystem.Insanity() >= 0.72f;
+		ds4EffectRequest.heartbeat = sanitySystem.HeartbeatPulse();
+		ds4EffectRequest.puzzleCompleted = puzzleSolved && !puzzleWasSolved;
+		const auto ds4Effect = ds4Effects.Update(ds4EffectRequest, static_cast<float>(delta));
+		puzzleWasSolved = puzzleSolved;
+		ds4Hid.setLightbar(ds4Effect.red, ds4Effect.green, ds4Effect.blue);
+		ds4Hid.setMotors(ds4Effect.smallMotor, ds4Effect.largeMotor);
+		if (gamepad.justDisconnected) cancelThrowChargeInput();
+		if (gamepad.pausePressed && windowFocused && !sceneEditor.IsEnabled() && currentGameState != GAME_STATE_RESULT &&
+			(currentGameState == GAME_STATE_PLAYING || currentGameState == GAME_STATE_PAUSED)) {
+			if (currentGameState == GAME_STATE_PLAYING) {
+				currentGameState = GAME_STATE_PAUSED;
+				cancelThrowChargeInput();
+			} else {
+				currentGameState = GAME_STATE_PLAYING;
+				fpsHasPreviousPosition = false;
+				mouseDeltaX = mouseDeltaY = 0.0;
+			}
+		}
+		if (currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !openXrManager.IsSessionRunning()) {
+			if (gamepad.interactPressed && fpsInputActive()) handleInteractInput();
+			if (gamepad.interactReleased && throwChargeActive && fpsInputActive()) throwHeldObject();
+			if (gamepad.flashlightPressed && fpsInputActive() && !desktopIntroPhoneOnDesk())
+				phoneFlashlightEnabled = !phoneFlashlightEnabled;
+			if (gamepad.phonePressed && fpsInputActive()) showPhone = !showPhone;
+			if (gamepad.connected && fpsInputActive() && !desktopIntroCameraControlled()) {
+				const float yaw = ds4::input::StickCameraDelta(gamepad.lookX, app::input::Settings().cameraSensitivity,
+					static_cast<float>(delta)) * 1.8f;
+				const float pitch = ds4::input::StickCameraDelta(gamepad.lookY, app::input::Settings().cameraSensitivity,
+					static_cast<float>(delta)) * (1.8f * 57.2957795f / 0.12f);
+				turnFpsPlayer(-yaw);
+				pitchFpsPlayer(pitch);
+			}
+		}
 
 		// 2. Sincronizar la pausa interna del motor (libera/captura el ratón automáticamente)
 		fpsPaused = (currentGameState != GAME_STATE_PLAYING);
 
 		sceneEditor.Update(window, static_cast<float>(delta));
 		syncFpsCursor(window);
-		updateThrowChargeInput(window, static_cast<float>(delta));
+		updateThrowChargeInput(window, static_cast<float>(delta), gamepad.connected && gamepad.interactHeld &&
+			currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && fpsInputActive() &&
+			!openXrManager.IsSessionRunning());
 
 		fps::StepState stepState = fps::StepState::Idle;
 		// 3. Movimiento, física y VR (solo cuando estamos jugando)
@@ -144,7 +216,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			if (fpsModeActive() && fpsInputActive() && openXrManager.IsFocused())
 				turnFpsPlayer(openXrManager.ConsumeSnapTurnRadians());
 			const bool ctrlPulsado = glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
-				glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS;
+				glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS ||
+				(gamepad.connected && gamepad.crouch > 0.0f && !openXrManager.IsSessionRunning());
 			const bool controlPosturaActivo = fpsModeActive() && fpsInputActive();
 			const float deltaPostura = (sceneEditor.IsEnabled() || (fpsModeActive() && !fpsInputActive()))
 				? 0.0f : fps::ClampDelta(static_cast<float>(delta));
@@ -161,6 +234,10 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				float stickY = 0.0f;
 				if (openXrManager.IsSessionRunning())
 					openXrManager.GetLeftThumbstick(stickX, stickY);
+				else if (gamepad.connected && !sceneEditor.IsEnabled()) {
+					stickX = gamepad.moveX;
+					stickY = gamepad.moveY;
+				}
 				glm::vec2 stickForward;
 				const glm::vec3 cameraForward(static_cast<float>(n[0] - opvN.x),
 					static_cast<float>(n[1] - opvN.y), static_cast<float>(n[2] - opvN.z));
@@ -170,13 +247,14 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				const glm::vec2* stickForwardOverride = openXrManager.IsSessionRunning() && hasHeadForward
 					? &stickForward : nullptr;
 
-				const bool vrMovePressed = (stickX * stickX + stickY * stickY) > 0.0001f;
+				const bool analogMovePressed = (stickX * stickX + stickY * stickY) > 0.0001f;
 
 				fps::MovementInput entrada;
 				entrada.activo = !desktopIntroActive() && !sceneEditor.IsEnabled() && fpsInputActive() && physicsWorld.HasPlayerBody();
-				entrada.wantsToMove = entrada.activo && (movementKeyPressed(window) || vrMovePressed);
+				entrada.wantsToMove = entrada.activo && (movementKeyPressed(window) || analogMovePressed);
 				entrada.sprintRequested = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
-					glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS;
+					glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS ||
+					(gamepad.connected && gamepad.sprint && !openXrManager.IsSessionRunning());
 				entrada.enSuelo = physicsWorld.IsPlayerGrounded();
 				entrada.crouchRatio = physicsWorld.CrouchFraction();
 				const float speed = playerMovement.Update(static_cast<float>(delta), entrada);
@@ -404,4 +482,10 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			glfwSwapBuffers(window);
 		}
 	}
+	// Close the secondary output before releasing the USB route/device.
+	audioManager.stopAllOneShots();
+	audioManager.configureHirityOutput(0, app::input::Settings().voiceGain, false);
+	ds4Hid.setMotors(0, 0);
+	ds4Hid.setLightbar(0, 0, 0);
+	ds4Hid.shutdown();
 }

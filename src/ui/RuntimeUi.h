@@ -23,6 +23,7 @@ namespace glb { struct AnimatedScene; }
 namespace game { class HiritiAnimator; }
 namespace netgame { class NetworkGame; struct NetworkConfig; }
 namespace retro { struct Settings; }
+namespace app::input { struct GamepadSettings; }
 namespace subtitles { class Manager; }
 namespace vr { class OpenXrManager; }
 
@@ -60,6 +61,7 @@ namespace runtimeui
 		const game::run::Clock* clock = nullptr;
 		std::function<game::objectives::Snapshot()> objectives;
 		std::function<game::objectives::PhoneMarker()> phoneMarker;
+		std::function<std::string(const char*)> formatPrompt;
 	};
 
 	struct MenuContext
@@ -71,6 +73,9 @@ namespace runtimeui
 		retro::Settings& retroSettings;
 		std::function<void()> resetMouseLook;
 		const char* restartError = nullptr;
+		app::input::GamepadSettings* gamepadSettings = nullptr;
+		bool gamepadConnected = false;
+		const char* lastInputDevice = "Teclado y raton";
 	};
 
 	struct SubtitleContext

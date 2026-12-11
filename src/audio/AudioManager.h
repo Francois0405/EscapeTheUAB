@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <array>
+#include <memory>
 #include <glm/glm.hpp>
 #include <random>
 #include <string>
@@ -16,6 +17,7 @@ struct CeilingLampSource { std::string id; glm::vec3 position; };
 
 class AudioManager {
 public:
+    struct HirityOutput;
     AudioManager();
     ~AudioManager();
 
@@ -26,6 +28,11 @@ public:
 
     // Devuelve un identificador de la reproduccion, o 0 si no se pudo iniciar.
     unsigned int playOneShot(const std::string& filepath, float volume = 1.0f);
+    // Hirity's logical playback keeps one ID/cursor while optionally routing a mono,
+    // gain-limited copy to the DS4's explicit playback endpoint.
+    unsigned int playHirityVoice(const std::string& filepath, float volume = 1.0f);
+    bool configureHirityOutput(int mode, float digitalGain, bool controllerConnected);
+    bool hiritySecondaryAvailable() const;
     // true mientras esa reproduccion siga sonando.
     bool isPlaying(unsigned int playback) const;
     // Segundos ya reproducidos de esa reproduccion; 0 si no existe.
@@ -63,6 +70,10 @@ public:
 
 private:
     ma_engine* m_engine = nullptr;
+    std::unique_ptr<HirityOutput> m_hirityOutput;
+    int m_hirityMode = 0;
+    float m_hirityDigitalGain = 1.0f;
+    bool m_hirityControllerConnected = false;
     bool m_initialized = false;
 
     float m_masterVolume = 1.0f;
@@ -83,7 +94,14 @@ private:
     void stopLampHum();
     
     std::unordered_map<std::string, ma_sound*> m_sounds;
-    struct OneShot { ma_sound* sound; unsigned int id; };
+    struct OneShot {
+        ma_sound* sound = nullptr;
+        unsigned int id = 0;
+        ma_sound* hiritySound = nullptr;
+        void* hirityBuffer = nullptr;
+        std::string filepath;
+        float volume = 1.0f;
+    };
     std::vector<OneShot> m_oneShotSounds;
     unsigned int m_lastPlayback = 0;
     std::function<void(const std::string&, unsigned int, float)> m_playbackListener;

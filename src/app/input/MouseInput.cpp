@@ -5,6 +5,7 @@
 #include "src/app/input/MouseInput.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/input/CursorCapture.h"
+#include "src/app/input/GamepadInput.h"
 #include "src/legacy_vgi/VgiTimer.h"
 
 // State used only by this file.
@@ -109,6 +110,7 @@ void OnMouseMove(GLFWwindow* window, double xpos, double ypos)
 		const double deltaY = ypos - fpsLastY;
 		fpsLastX = xpos;
 		fpsLastY = ypos;
+		if (deltaX != 0.0 || deltaY != 0.0) app::input::MarkKeyboardMouseUsed();
 		if (desktopIntroCameraControlled()) return;
 		mouseDeltaX += deltaX;
 		mouseDeltaY += deltaY;

@@ -272,8 +272,8 @@ void throwHeldObject()
 	game::interaction::ThrowChargedObject(interactionBindings());
 }
 
-void updateThrowChargeInput(GLFWwindow* window, float delta)
+void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld)
 {
-	game::interaction::UpdateThrowCharge(interactionBindings(), delta, [window]
-		{ return glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS || openXrManager.GatilloPulsado(); });
+	game::interaction::UpdateThrowCharge(interactionBindings(), delta, [window, controllerHeld]
+		{ return glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS || openXrManager.GatilloPulsado() || controllerHeld; });
 }

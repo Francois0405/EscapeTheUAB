@@ -32,6 +32,7 @@
     <Filter Include="src\physics" />
     <Filter Include="src\platform" />
     <Filter Include="src\platform\android" />
+    <Filter Include="src\platform\dualshock4" />
     <Filter Include="src\rendering" />
     <Filter Include="src\scene" />
     <Filter Include="src\ui" />
@@ -43,6 +44,8 @@
     <Filter Include="third_party\imguizmo" />
     <Filter Include="third_party\implot" />
     <Filter Include="third_party\stb_compat" />
+    <Filter Include="tools" />
+    <Filter Include="tools\dualshock4-diagnostic" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\src\animation\GlbAnimatedObjects.cpp">
@@ -156,6 +159,12 @@
     <ClCompile Include="..\src\editor\SceneSerializer.cpp">
       <Filter>src\editor</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzle.cpp">
+      <Filter>src\gameplay\chemicalPuzzle</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzleObj.cpp">
+      <Filter>src\gameplay\chemicalPuzzle</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\gameplay\hirity\HiritiDirector.cpp">
       <Filter>src\gameplay\hirity</Filter>
     </ClCompile>
@@ -246,10 +255,10 @@
     <ClCompile Include="..\src\rendering\GlbModel.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\rendering\GpuTextureCache.cpp">
+    <ClCompile Include="..\src\rendering\glut_geometry.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\rendering\glut_geometry.cpp">
+    <ClCompile Include="..\src\rendering\GpuTextureCache.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
     <ClCompile Include="..\src\rendering\LegacyVgiGeometryControls.cpp">
@@ -402,6 +411,12 @@
     <ClCompile Include="..\third_party\stb_compat\stb_vorbis_impl.c">
       <Filter>third_party\stb_compat</Filter>
     </ClCompile>
+    <ClCompile Include="..\tools\dualshock4-diagnostic\main.cpp">
+      <Filter>tools\dualshock4-diagnostic</Filter>
+    </ClCompile>
+    <ClCompile Include="..\tools\dualshock4-diagnostic\protocol.cpp">
+      <Filter>tools\dualshock4-diagnostic</Filter>
+    </ClCompile>
     <ClInclude Include="..\src\animation\DoorAnimation.h">
       <Filter>src\animation</Filter>
     </ClInclude>
@@ -448,6 +463,9 @@
       <Filter>src\app</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\input\CursorCapture.h">
+      <Filter>src\app\input</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\app\input\GamepadInput.h">
       <Filter>src\app\input</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\input\KeyboardInput.h">
@@ -516,6 +534,9 @@
     <ClInclude Include="..\src\audio\AudioManager.h">
       <Filter>src\audio</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\audio\CeilingLampMix.h">
+      <Filter>src\audio</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\audio\EditorAudioSettings.h">
       <Filter>src\audio</Filter>
     </ClInclude>
@@ -572,6 +593,9 @@
     </ClInclude>
     <ClInclude Include="..\src\gameplay\hirity\HiritiSoundVolume.h">
       <Filter>src\gameplay\hirity</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\interaction\DesktopObjectives.h">
+      <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h">
       <Filter>src\gameplay\interaction</Filter>
@@ -705,16 +729,28 @@
     <ClInclude Include="..\src\physics\PhysicsWorld.h">
       <Filter>src\physics</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\platform\android\Ktx2Parser.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\platform\android\PlatformPaths.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
     <ClInclude Include="..\src\platform\android\QuestAssets.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestAstcTexture.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\platform\android\QuestAvatarRenderer.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestBakedLighting.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\platform\android\QuestHandRenderer.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestHeadlampShadow.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
     <ClInclude Include="..\src\platform\android\QuestHud.h">
@@ -729,8 +765,26 @@
     <ClInclude Include="..\src\platform\android\QuestSceneRenderer.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestShaderSources.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\platform\android\Sha256.h">
       <Filter>src\platform\android</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\dualshock4\DualShock4AudioProcessing.h">
+      <Filter>src\platform\dualshock4</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\dualshock4\DualShock4Effects.h">
+      <Filter>src\platform\dualshock4</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\dualshock4\DualShock4HidDevice.h">
+      <Filter>src\platform\dualshock4</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\dualshock4\DualShock4Input.h">
+      <Filter>src\platform\dualshock4</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\platform\dualshock4\DualShock4Protocol.h">
+      <Filter>src\platform\dualshock4</Filter>
     </ClInclude>
     <ClInclude Include="..\src\platform\file_dialog_compat.h">
       <Filter>src\platform</Filter>
@@ -744,6 +798,9 @@
     <ClInclude Include="..\src\rendering\AmbientDust.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\BakedLightingController.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\FlashlightShadow.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
@@ -753,13 +810,16 @@
     <ClInclude Include="..\src\rendering\GlbDrawing.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
-    <ClInclude Include="..\src\rendering\GpuTextureCache.h">
-      <Filter>src\rendering</Filter>
-    </ClInclude>
     <ClInclude Include="..\src\rendering\GlbModel.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\GlesPhongPatch.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\glut_geometry.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\GpuTextureCache.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\HeldViewModel.h">
@@ -780,7 +840,19 @@
     <ClInclude Include="..\src\rendering\LegacyVgiViewControls.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\LightingFeatureMask.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\LightVisibilityBake.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\LightVisibilityCache.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\material.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\MenuStorm.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\NightApparition.h">
@@ -864,6 +936,9 @@
     <ClInclude Include="..\src\ui\DebugPanelsInternal.h">
       <Filter>src\ui</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\ui\DesktopEscape.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\ui\FpsOverlay.h">
       <Filter>src\ui</Filter>
     </ClInclude>
@@ -891,22 +966,58 @@
     <ClInclude Include="..\src\vr\OpenXRManager.h">
       <Filter>src\vr</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\vr\QuestAccentLighting.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\QuestAtmosphere.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\QuestAudioPreferences.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\QuestClueLighting.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\QuestComfort.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\QuestHeadlamp.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\vr\StereoView.h">
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\VrInputState.h">
       <Filter>src\vr</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\vr\VrMenuLayout.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\vr\VrMenuModel.h">
       <Filter>src\vr</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\vr\VrMenuSpace.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrMenuTheme.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\vr\VrSpaceTransforms.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrTextLayout.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrTitleCorridor.h">
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\VrView.h">
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\VrWatch.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrWristDevices.h">
       <Filter>src\vr</Filter>
     </ClInclude>
   </ItemGroup>

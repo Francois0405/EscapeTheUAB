@@ -11,11 +11,66 @@
 
 #include "src/audio/AudioManager.h"
 #include "src/audio/CeilingLampMix.h"
+#include "src/platform/dualshock4/DualShock4AudioProcessing.h"
 #include <iostream>
 #include <filesystem>
+#include <cctype>
+#include <chrono>
 #ifdef __ANDROID__
 #include <android/log.h>
 #endif
+
+struct AudioManager::HirityOutput {
+	ma_engine* engine = nullptr;
+	std::chrono::steady_clock::time_point retryAt{};
+};
+
+namespace {
+	void DestroyVoiceResources(ma_sound*& sound, void*& buffer) {
+		if (sound) { ma_sound_uninit(sound); delete sound; sound = nullptr; }
+		if (buffer) {
+			auto* audioBuffer = static_cast<ma_audio_buffer*>(buffer);
+			ma_audio_buffer_uninit(audioBuffer); delete audioBuffer; buffer = nullptr;
+		}
+	}
+
+	bool InitMonoLimitedVoice(ma_engine* engine, const std::string& path, float gain,
+		void*& buffer, ma_sound*& sound) {
+		ma_decoder_config decoderConfig = ma_decoder_config_init(ma_format_f32, 2, 48000);
+		ma_decoder decoder{};
+		if (ma_decoder_init_file(path.c_str(), &decoderConfig, &decoder) != MA_SUCCESS) return false;
+		ma_uint64 expected = 0;
+		if (ma_decoder_get_length_in_pcm_frames(&decoder, &expected) != MA_SUCCESS) {
+			ma_decoder_uninit(&decoder);
+			return false;
+		}
+		if (expected == 0 || expected > static_cast<ma_uint64>(decoder.outputSampleRate) * 600) {
+			ma_decoder_uninit(&decoder);
+			return false;
+		}
+		std::vector<float> stereo(static_cast<std::size_t>(expected) * 2u);
+		ma_uint64 framesRead = 0;
+		const ma_result readResult = ma_decoder_read_pcm_frames(&decoder, stereo.data(), expected, &framesRead);
+		ma_decoder_uninit(&decoder);
+		if ((readResult != MA_SUCCESS && readResult != MA_AT_END) || framesRead == 0) return false;
+		std::vector<float> mono(static_cast<std::size_t>(framesRead));
+		for (std::size_t frame = 0; frame < mono.size(); ++frame)
+			mono[frame] = ds4::audio::downmixFrameToMono(stereo.data() + frame * 2u, 2);
+		for (float& sample : mono) sample = ds4::audio::applyGainWithSoftLimit(sample, gain);
+		auto* stagedBuffer = new ma_audio_buffer();
+		auto bufferConfig = ma_audio_buffer_config_init(ma_format_f32, 1, framesRead, mono.data(), nullptr);
+		bufferConfig.sampleRate = 48000;
+		if (ma_audio_buffer_init_copy(&bufferConfig, stagedBuffer) != MA_SUCCESS) { delete stagedBuffer; return false; }
+		auto* stagedSound = new ma_sound();
+		if (ma_sound_init_from_data_source(engine, reinterpret_cast<ma_data_source*>(&stagedBuffer->ref),
+			MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr, stagedSound) != MA_SUCCESS) {
+			ma_audio_buffer_uninit(stagedBuffer); delete stagedBuffer; delete stagedSound; return false;
+		}
+		buffer = stagedBuffer;
+		sound = stagedSound;
+		return true;
+	}
+}
 
 AudioManager::AudioManager() {}
 
@@ -185,8 +240,12 @@ void AudioManager::shutdown() {
     if (!m_initialized) return;
 
     for (const OneShot& oneShot : m_oneShotSounds) {
-        ma_sound_uninit(oneShot.sound);
-        delete oneShot.sound;
+        if (oneShot.sound) { ma_sound_uninit(oneShot.sound); delete oneShot.sound; }
+        if (oneShot.hiritySound) { ma_sound_uninit(oneShot.hiritySound); delete oneShot.hiritySound; }
+        if (oneShot.hirityBuffer) {
+			auto* audioBuffer = static_cast<ma_audio_buffer*>(oneShot.hirityBuffer);
+			ma_audio_buffer_uninit(audioBuffer); delete audioBuffer;
+		}
     }
     m_oneShotSounds.clear();
 
@@ -197,6 +256,11 @@ void AudioManager::shutdown() {
     }
     m_sounds.clear();
     m_lampVoice = {};
+	if (m_hirityOutput && m_hirityOutput->engine) {
+		ma_engine_uninit(m_hirityOutput->engine);
+		delete m_hirityOutput->engine;
+	}
+	m_hirityOutput.reset();
 
     ma_engine_uninit(m_engine);
     delete m_engine;
@@ -225,9 +289,11 @@ unsigned int AudioManager::playOneShot(const std::string& filepath, float volume
 
     for (auto sound = m_oneShotSounds.begin(); sound != m_oneShotSounds.end();) {
         // Terminadas o detenidas: ambas se liberan.
-        if (ma_sound_at_end(sound->sound) || !ma_sound_is_playing(sound->sound)) {
-            ma_sound_uninit(sound->sound);
-            delete sound->sound;
+		const bool primaryDone = !sound->sound || ma_sound_at_end(sound->sound) || !ma_sound_is_playing(sound->sound);
+		const bool secondaryDone = !sound->hiritySound || ma_sound_at_end(sound->hiritySound) || !ma_sound_is_playing(sound->hiritySound);
+		if (primaryDone && secondaryDone) {
+			DestroyVoiceResources(sound->sound, sound->hirityBuffer);
+			if (sound->hiritySound) { ma_sound_uninit(sound->hiritySound); delete sound->hiritySound; }
             sound = m_oneShotSounds.erase(sound);
         } else {
             ++sound;
@@ -252,15 +318,123 @@ unsigned int AudioManager::playOneShot(const std::string& filepath, float volume
         return 0;
     }
     const unsigned int id = ++m_lastPlayback;
-    m_oneShotSounds.push_back({ sound, id });
+    m_oneShotSounds.push_back({ sound, id, nullptr, nullptr, filepath, volume });
     if (m_playbackListener) m_playbackListener(filepath, id, volume);
     return id;
+}
+
+bool AudioManager::configureHirityOutput(int mode, float digitalGain, bool controllerConnected) {
+	mode = std::clamp(mode, 0, 2);
+	digitalGain = std::clamp(std::isfinite(digitalGain) ? digitalGain : 1.0f, 0.0f, 3.0f);
+	m_hirityMode = mode;
+	m_hirityDigitalGain = digitalGain;
+	m_hirityControllerConnected = controllerConnected;
+	if (!m_initialized || mode == 0 || !controllerConnected) {
+		if (m_hirityOutput && m_hirityOutput->engine) {
+			for (OneShot& shot : m_oneShotSounds) {
+				if (!shot.hiritySound) continue;
+				float cursor = 0.0f;
+				const bool active = ma_sound_is_playing(shot.hiritySound) && !ma_sound_at_end(shot.hiritySound);
+				if (active) ma_sound_get_cursor_in_seconds(shot.hiritySound, &cursor);
+				if (active && !shot.sound && m_engine) {
+					auto* resumed = new ma_sound();
+					if (ma_sound_init_from_file(m_engine, shot.filepath.c_str(), MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr, nullptr, resumed) == MA_SUCCESS) {
+						ma_sound_set_volume(resumed, shot.volume * m_oneShotVolume);
+						ma_sound_seek_to_pcm_frame(resumed, static_cast<ma_uint64>(cursor * m_engine->sampleRate));
+						if (ma_sound_start(resumed) == MA_SUCCESS) shot.sound = resumed;
+						else { ma_sound_uninit(resumed); delete resumed; }
+					} else delete resumed;
+				}
+				DestroyVoiceResources(shot.hiritySound, shot.hirityBuffer);
+			}
+			ma_engine_uninit(m_hirityOutput->engine);
+			delete m_hirityOutput->engine;
+			m_hirityOutput->engine = nullptr;
+		}
+		return false;
+	}
+	if (!m_hirityOutput) m_hirityOutput = std::make_unique<HirityOutput>();
+	if (m_hirityOutput->engine) return true;
+	if (std::chrono::steady_clock::now() < m_hirityOutput->retryAt) return false;
+	m_hirityOutput->retryAt = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+#if defined(_WIN32)
+	const ma_device* primaryDevice = ma_engine_get_device(m_engine);
+	if (!primaryDevice || !primaryDevice->pContext) return false;
+	ma_device_info* playbackDevices = nullptr;
+	ma_uint32 playbackCount = 0;
+	if (ma_context_get_devices(primaryDevice->pContext, &playbackDevices, &playbackCount, nullptr, nullptr) != MA_SUCCESS) return false;
+	ma_device_id selectedId{};
+	bool found = false;
+	for (ma_uint32 i = 0; i < playbackCount; ++i) {
+		std::string name = playbackDevices[i].name;
+		std::transform(name.begin(), name.end(), name.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+		if (name.find("wireless controller") != std::string::npos || name.find("dualshock") != std::string::npos) {
+			selectedId = playbackDevices[i].id;
+			found = true;
+			break;
+		}
+	}
+	if (!found) return false;
+	auto* secondary = new ma_engine();
+	ma_engine_config config = ma_engine_config_init();
+	config.pContext = primaryDevice->pContext;
+	config.pPlaybackDeviceID = &selectedId;
+	config.channels = 1;
+	config.sampleRate = 48000;
+	if (ma_engine_init(&config, secondary) != MA_SUCCESS) { delete secondary; return false; }
+	ma_engine_set_volume(secondary, m_masterVolume);
+	m_hirityOutput->engine = secondary;
+	return true;
+#else
+	return false;
+#endif
+}
+
+bool AudioManager::hiritySecondaryAvailable() const {
+	return m_hirityOutput && m_hirityOutput->engine != nullptr;
+}
+
+unsigned int AudioManager::playHirityVoice(const std::string& filepath, float volume) {
+	if (!m_initialized || !std::isfinite(volume) || volume < 0.0f || !std::filesystem::exists(filepath))
+		return playOneShot(filepath, volume);
+	const bool secondary = hiritySecondaryAvailable() && m_hirityControllerConnected && m_hirityMode != 0;
+	const bool primary = m_hirityMode != 1 || !secondary;
+	ma_sound* mainSound = nullptr;
+	if (primary) {
+		mainSound = new ma_sound();
+		if (ma_sound_init_from_file(m_engine, filepath.c_str(), MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr, nullptr, mainSound) != MA_SUCCESS) {
+			delete mainSound;
+			return 0;
+		}
+		ma_sound_set_volume(mainSound, volume * m_oneShotVolume);
+		if (ma_sound_start(mainSound) != MA_SUCCESS) { ma_sound_uninit(mainSound); delete mainSound; return 0; }
+	}
+	ma_sound* ds4Sound = nullptr;
+	void* ds4Buffer = nullptr;
+	if (secondary && !InitMonoLimitedVoice(m_hirityOutput->engine, filepath, m_hirityDigitalGain, ds4Buffer, ds4Sound))
+		std::cerr << "[AudioManager] No se pudo preparar la voz mono del DS4; se mantiene la salida del ordenador.\n";
+	if (secondary && !ds4Sound && !mainSound) {
+		mainSound = new ma_sound();
+		if (ma_sound_init_from_file(m_engine, filepath.c_str(), MA_SOUND_FLAG_NO_SPATIALIZATION, nullptr, nullptr, mainSound) != MA_SUCCESS) { delete mainSound; return 0; }
+		ma_sound_set_volume(mainSound, volume * m_oneShotVolume);
+		if (ma_sound_start(mainSound) != MA_SUCCESS) { ma_sound_uninit(mainSound); delete mainSound; return 0; }
+	}
+	if (ds4Sound) {
+		ma_sound_set_volume(ds4Sound, volume * m_oneShotVolume);
+		if (ma_sound_start(ds4Sound) != MA_SUCCESS) { DestroyVoiceResources(ds4Sound, ds4Buffer); }
+	}
+	if (!mainSound && !ds4Sound) return 0;
+	const unsigned int id = ++m_lastPlayback;
+	m_oneShotSounds.push_back({ mainSound, id, ds4Sound, ds4Buffer, filepath, volume });
+	if (m_playbackListener) m_playbackListener(filepath, id, volume);
+	return id;
 }
 
 bool AudioManager::isPlaying(unsigned int playback) const {
     for (const OneShot& oneShot : m_oneShotSounds)
         if (oneShot.id == playback)
-            return ma_sound_is_playing(oneShot.sound) && !ma_sound_at_end(oneShot.sound);
+			return (oneShot.sound && ma_sound_is_playing(oneShot.sound) && !ma_sound_at_end(oneShot.sound)) ||
+				(oneShot.hiritySound && ma_sound_is_playing(oneShot.hiritySound) && !ma_sound_at_end(oneShot.hiritySound));
     return false;
 }
 
@@ -268,20 +442,28 @@ float AudioManager::playbackCursorSeconds(unsigned int playback) const {
     for (const OneShot& oneShot : m_oneShotSounds)
         if (oneShot.id == playback) {
             float seconds = 0.0f;
-            return ma_sound_get_cursor_in_seconds(oneShot.sound, &seconds) == MA_SUCCESS ? seconds : 0.0f;
+			ma_sound* source = oneShot.sound ? oneShot.sound : oneShot.hiritySound;
+			return source && ma_sound_get_cursor_in_seconds(source, &seconds) == MA_SUCCESS ? seconds : 0.0f;
         }
     return 0.0f;
 }
 
 void AudioManager::stopOneShot(unsigned int playback) {
     for (const OneShot& oneShot : m_oneShotSounds)
-        if (oneShot.id == playback) ma_sound_stop(oneShot.sound);
+        if (oneShot.id == playback) {
+			if (oneShot.sound) ma_sound_stop(oneShot.sound);
+			if (oneShot.hiritySound) ma_sound_stop(oneShot.hiritySound);
+		}
 }
 
 void AudioManager::stopAllOneShots() {
     for (const OneShot& oneShot : m_oneShotSounds) {
-        ma_sound_uninit(oneShot.sound);
-        delete oneShot.sound;
+		if (oneShot.sound) { ma_sound_uninit(oneShot.sound); delete oneShot.sound; }
+		if (oneShot.hiritySound) { ma_sound_uninit(oneShot.hiritySound); delete oneShot.hiritySound; }
+		if (oneShot.hirityBuffer) {
+			auto* audioBuffer = static_cast<ma_audio_buffer*>(oneShot.hirityBuffer);
+			ma_audio_buffer_uninit(audioBuffer); delete audioBuffer;
+		}
     }
     m_oneShotSounds.clear();
 }
@@ -351,6 +533,7 @@ void AudioManager::updateListener(float posX, float posY, float posZ, float dirX
 void AudioManager::setMasterVolume(float volume) {
     m_masterVolume = std::clamp(volume, 0.0f, 1.0f);
     if (m_initialized) ma_engine_set_volume(m_engine, m_masterVolume);
+	if (m_hirityOutput && m_hirityOutput->engine) ma_engine_set_volume(m_hirityOutput->engine, m_masterVolume);
 }
 
 void AudioManager::setOneShotVolume(float volume) {

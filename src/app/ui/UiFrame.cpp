@@ -1,6 +1,7 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/state/RenderState.h"
+#include "src/app/input/GamepadInput.h"
 #include "src/app/state/PlayerState.h"
 #include "src/app/state/GameplayState.h"
 #include "src/app/state/NetworkState.h"
@@ -169,10 +170,11 @@ void draw_Menu_ImGui()
 				? nullptr : currentInteractionTarget.texto.c_str(); },
 			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled,
 			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects, &runClock,
-			gameplayObjectives, desktopPhoneMarker },
+			gameplayObjectives, desktopPhoneMarker, [](const char* text) { return app::input::FormatPrompt(text); } },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
-			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str() },
+			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str(),
+			&app::input::MutableSettings(), app::input::CurrentGamepadFrame().connected, app::input::LastInputDeviceName() },
 		// Multijugador
 		{ networkGame, pendingNetworkConfig, showNetworkPanel,
 			[](const netgame::NetworkConfig& cfg) { startNetwork(cfg); }, [] { stopNetwork(); } },

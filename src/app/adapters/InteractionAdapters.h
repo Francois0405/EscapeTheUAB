@@ -12,7 +12,7 @@ void handleInteractInput();
 void updateHeldObject(bool puedeJugar);
 void cancelThrowChargeInput();
 void throwHeldObject();
-void updateThrowChargeInput(GLFWwindow* window, float delta);
+void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld = false);
 void updateGameplayTutorial(bool active);
 const char* gameplayTutorialPrompt();
 game::objectives::Snapshot gameplayObjectives();
