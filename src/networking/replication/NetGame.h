@@ -63,6 +63,12 @@ namespace netgame
 		void PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome);
 		bool TakeRunClock(netgame::RunClockState& state);
 		bool HasAuthoritativeRunClock() const { return hasRunClockSnapshot_; }
+		// Puzzle 3: el host publica snapshots reemplazables; las solicitudes de código son validadas por el juego host.
+		bool PublishBroomPuzzleState(const BroomPuzzleState& state);
+		bool TakeBroomPuzzleState(BroomPuzzleState& state);
+		bool RequestBroomPuzzleCode(const std::string& code);
+		struct BroomPuzzleCodeRequest { net::PeerId peer = net::kUnassignedPeerId; std::string code; };
+		void TakeBroomPuzzleCodeRequests(std::vector<BroomPuzzleCodeRequest>& requests);
 		// Registro de estado de escena: se llama al iniciar red y al confirmar una edicion del host.
 		bool SetSceneState(const std::vector<SceneObjectState>& estado, bool difundir);
 		void TakeSceneStates(std::vector<SceneObjectState>& salida);
@@ -137,6 +143,10 @@ namespace netgame
 		std::vector<uint8_t> relojAutoritativo_;
 		std::optional<netgame::RunClockState> relojRecibido_;
 		bool hasRunClockSnapshot_ = false;
+		std::optional<BroomPuzzleState> broomPuzzleAuthoritative_, broomPuzzleReceived_;
+		bool broomPuzzleReceivedPending_ = false;
+		bool broomPuzzleNeedsPublish_ = false;
+		std::vector<BroomPuzzleCodeRequest> broomPuzzleCodeRequests_;
 		glm::vec3 ultimoPosAcarreo_{ 0 }, destinoAcarreo_{ 0 };
 		std::vector<net::StateEntry> recuperacionEnviada_;
 		std::vector<SceneObjectState> estadoEscena_;

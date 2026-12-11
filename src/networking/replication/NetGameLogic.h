@@ -140,8 +140,47 @@ namespace netgame
 		kEvSolicitarSoltarDinamico = 0x0131, // cliente -> host: velocidad lineal (3 x f32)
 		kEvPropiedadDinamica = 0x0132, // host -> todos: u16 propietario, 0xFFFF = libre
 		kEvEstadoFisicoFinal = 0x0133, // host -> todos/cliente tardío: estado fiable y vigente
-		kEvRelojPartida = 0x0140 // host -> todos: milisegundos u32 + flags running/finished/outcome
+		kEvRelojPartida = 0x0140, // host -> todos: milisegundos u32 + flags running/finished/outcome
+		kEvPuzle3Estado = 0x0150, // host -> todos/cliente tardío: progreso y flags autoritativos
+		kEvPuzle3EnviarCodigo = 0x0151 // cliente -> host: candidato ASCII de cuatro dígitos
 	};
+
+	struct BroomPuzzleState
+	{
+		uint16_t cleanPermille = 0;
+		uint8_t flags = 0; // bit 0 escoba tomada, bit 1 código visible, bit 2 resuelto, bit 3 llave disponible, bit 4 llave recogida
+		uint8_t failedAttempts = 0;
+	};
+
+	inline bool IsValidBroomPuzzleState(const BroomPuzzleState& s)
+	{
+		return s.cleanPermille <= 1000 && (s.flags & 0xE0u) == 0 &&
+			(((s.flags & 0x02u) != 0) == (s.cleanPermille == 1000)) &&
+			(((s.flags & 0x1Cu) == 0) || ((s.flags & 0x02u) != 0)) &&
+			(((s.flags & 0x10u) == 0) || ((s.flags & 0x08u) == 0));
+	}
+
+	inline std::vector<uint8_t> EncodeBroomPuzzleState(const BroomPuzzleState& s)
+	{
+		if (!IsValidBroomPuzzleState(s)) return {};
+		return { uint8_t(s.cleanPermille), uint8_t(s.cleanPermille >> 8), s.flags, s.failedAttempts };
+	}
+
+	inline bool DecodeBroomPuzzleState(const std::vector<uint8_t>& payload, BroomPuzzleState& out)
+	{
+		if (payload.size() != 4) return false;
+		BroomPuzzleState candidate;
+		candidate.cleanPermille = uint16_t(payload[0] | (uint16_t(payload[1]) << 8));
+		candidate.flags = payload[2]; candidate.failedAttempts = payload[3];
+		if (!IsValidBroomPuzzleState(candidate)) return false;
+		out = candidate;
+		return true;
+	}
+
+	inline bool IsValidBroomPuzzleCode(const std::vector<uint8_t>& payload)
+	{
+		return payload.size() == 4 && std::all_of(payload.begin(), payload.end(), [](uint8_t c) { return c >= '0' && c <= '9'; });
+	}
 
 	struct RunClockState { uint32_t elapsedMs = 0; uint8_t flags = 0; };
 	inline std::vector<uint8_t> EncodeRunClockState(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome)

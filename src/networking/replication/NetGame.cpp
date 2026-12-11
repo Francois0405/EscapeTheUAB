@@ -90,6 +90,8 @@ namespace netgame
 		estadosFisicosHost_.clear(); estadosFisicosFiables_.clear(); solicitudesFisicas_.clear(); propietariosDinamicos_.clear();
 		estadoConexion_ = net::ConnectionState::Idle;
 		relojRecibido_.reset(); hasRunClockSnapshot_ = false; relojAutoritativo_.clear(); ultimoReloj_ = -1e9;
+		broomPuzzleAuthoritative_.reset(); broomPuzzleReceived_.reset(); broomPuzzleReceivedPending_ = false;
+		broomPuzzleNeedsPublish_ = false; broomPuzzleCodeRequests_.clear();
 	}
 
 	void NetworkGame::PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome)
@@ -103,6 +105,39 @@ namespace netgame
 	{
 		if (!relojRecibido_) return false;
 		state = *relojRecibido_; relojRecibido_.reset(); return true;
+	}
+
+	bool NetworkGame::PublishBroomPuzzleState(const BroomPuzzleState& state)
+	{
+		if (cfg_.rol != net::Role::Host || !IsValidBroomPuzzleState(state)) return false;
+		const bool changed = !broomPuzzleAuthoritative_ || broomPuzzleAuthoritative_->flags != state.flags ||
+			broomPuzzleAuthoritative_->failedAttempts != state.failedAttempts ||
+			std::abs(int(broomPuzzleAuthoritative_->cleanPermille) - int(state.cleanPermille)) >= 10 || state.cleanPermille == 1000;
+		broomPuzzleAuthoritative_ = state;
+		broomPuzzleNeedsPublish_ = broomPuzzleNeedsPublish_ || changed;
+		if (!broomPuzzleNeedsPublish_ || !IsActive()) return true;
+		if (!servicio_ || !servicio_->QueueEvent(kEvPuzle3Estado, 0, EncodeBroomPuzzleState(state))) return false;
+		broomPuzzleNeedsPublish_ = false;
+		return true;
+	}
+
+	bool NetworkGame::TakeBroomPuzzleState(BroomPuzzleState& state)
+	{
+		if (!broomPuzzleReceived_ || !broomPuzzleReceivedPending_) return false;
+		state = *broomPuzzleReceived_; broomPuzzleReceivedPending_ = false; return true;
+	}
+
+	bool NetworkGame::RequestBroomPuzzleCode(const std::string& code)
+	{
+		if (!IsClient() || code.size() != 4 || !broomPuzzleReceived_ || (broomPuzzleReceived_->flags & 0x02u) == 0) return false;
+		std::vector<uint8_t> payload(code.begin(), code.end());
+		if (!IsValidBroomPuzzleCode(payload)) return false;
+		return Enqueue({ kEvPuzle3EnviarCodigo, 0, std::move(payload) });
+	}
+
+	void NetworkGame::TakeBroomPuzzleCodeRequests(std::vector<BroomPuzzleCodeRequest>& requests)
+	{
+		requests.clear(); requests.swap(broomPuzzleCodeRequests_);
 	}
 
 	void NetworkGame::Stop()
@@ -355,6 +390,10 @@ namespace netgame
 					net::EventMsg reloj; reloj.eventType = kEvRelojPartida; reloj.payload = relojAutoritativo_;
 					if (!servicio_ || !servicio_->QueueEvents({ reloj }, e.peer)) ++ignorados_;
 				}
+				if (broomPuzzleAuthoritative_) {
+					net::EventMsg puzzle; puzzle.eventType = kEvPuzle3Estado; puzzle.payload = EncodeBroomPuzzleState(*broomPuzzleAuthoritative_);
+					if (puzzle.payload.empty() || !servicio_ || !servicio_->QueueEvents({ puzzle }, e.peer)) ++ignorados_;
+				}
 			}
 			break;
 		case net::NetEvent::PeerLeft:
@@ -423,6 +462,12 @@ namespace netgame
 			else ++ignorados_;
 			break;
 		}
+		case kEvPuzle3EnviarCodigo:
+			if (ev.targetId == 0 && IsValidBroomPuzzleCode(ev.payload) && broomPuzzleAuthoritative_ &&
+				(broomPuzzleAuthoritative_->flags & 0x02u) != 0 && e.peer != net::kHostPeerId)
+				broomPuzzleCodeRequests_.push_back({ e.peer, std::string(ev.payload.begin(), ev.payload.end()) });
+			else ++ignorados_;
+			return; // Requests are consumed by host gameplay, which validates the lock and publishes a new snapshot.
 		default: break;   // los clientes no dictan estados
 		}
 		if (r != RequestResult::Applied) ++ignorados_;
@@ -436,6 +481,11 @@ namespace netgame
 			RunClockState state;
 			ok = ev.targetId == 0 && DecodeRunClockState(ev.payload, state);
 			if (ok) { relojRecibido_ = state; hasRunClockSnapshot_ = true; }
+		}
+		else if (ev.eventType == kEvPuzle3Estado) {
+			BroomPuzzleState state;
+			ok = ev.targetId == 0 && DecodeBroomPuzzleState(ev.payload, state);
+			if (ok) { broomPuzzleReceived_ = state; broomPuzzleReceivedPending_ = true; }
 		}
 		else if (ev.eventType == kEvPuertaEstado) ok = puertas_ && sincroPuertas_.ApplyState(*puertas_, ev.targetId, ev.payload);
 		else if (ev.eventType == kEvPropEstado && ev.targetId == kObjetoPrueba) ok = vista_.ApplyState(ev.payload);

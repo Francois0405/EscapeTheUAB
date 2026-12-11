@@ -172,6 +172,17 @@ int main()
 			"el snapshot terminal replica resultado compartido");
 		ok(!DecodeRunClockState({ 0, 0, 0, 0, 0xF0 }, state) && EncodeRunClockState(0, true, true, 0).empty(),
 			"el snapshot de reloj rechaza flags reservados y estados contradictorios");
+		BroomPuzzleState broom{ 1000, 0x03u, 2 }, broomDecoded;
+		const auto broomBytes = EncodeBroomPuzzleState(broom);
+		ok(DecodeBroomPuzzleState(broomBytes, broomDecoded) && broomDecoded.cleanPermille == 1000 &&
+			broomDecoded.flags == 0x03u && broomDecoded.failedAttempts == 2,
+			"snapshot de puzle 3 conserva progreso, revelacion y fallos");
+		ok(!DecodeBroomPuzzleState({ 0xE9, 0x03, 0x02, 0 }, broomDecoded) &&
+			!DecodeBroomPuzzleState({ 1, 0, 0x20, 0 }, broomDecoded) &&
+			!DecodeBroomPuzzleState({ 1, 0, 0x02, 0 }, broomDecoded),
+			"snapshot de puzle 3 rechaza progreso fuera de rango, flags desconocidos y revelacion prematura");
+		ok(IsValidBroomPuzzleCode({ '4', '6', '9', '5' }) && !IsValidBroomPuzzleCode({ '4', '6', '9', 0 }),
+			"solicitud de codigo acepta solo cuatro digitos ASCII");
 	}
 	// ---------------- configuracion ----------------
 	{
@@ -691,6 +702,17 @@ int main()
 			clockSnapshot = state.elapsedMs == 123456u && (state.flags & 1u) != 0;
 			return true;
 		}) && clockSnapshot && c1->red->HasAuthoritativeRunClock(), "cliente usa el reloj autoritativo del host para la infección compartida");
+		BroomPuzzleState puzzle3{ 1000, 0x07u, 0 };
+		ok(host->red->PublishBroomPuzzleState(puzzle3), "host conserva y publica snapshot autoritativo del puzle 3");
+		BroomPuzzleState puzzle3Client;
+		ok(Esperar(hostYC1, [&] { return c1->red->TakeBroomPuzzleState(puzzle3Client); }) &&
+			puzzle3Client.cleanPermille == 1000 && puzzle3Client.flags == 0x07u,
+			"cliente recibe progreso y resolucion del puzle 3 desde el host");
+		ok(c1->red->RequestBroomPuzzleCode("4695"), "cliente con codigo revelado solicita validacion al host");
+		std::vector<NetworkGame::BroomPuzzleCodeRequest> codeRequests;
+		ok(Esperar(hostYC1, [&] { host->red->TakeBroomPuzzleCodeRequests(codeRequests); return !codeRequests.empty(); }) &&
+			codeRequests.size() == 1 && codeRequests[0].peer == c1->red->LocalPeerId() && codeRequests[0].code == "4695",
+			"host recibe candidato de codigo con peer autenticado para validarlo localmente");
 		std::vector<SceneObjectState> estadosEscena;
 		const bool inicialRecibido = Esperar(hostYC1, [&] {
 			c1->red->TakeSceneStates(estadosEscena);
@@ -783,6 +805,10 @@ int main()
 			lateClock = state.elapsedMs == 123456u && (state.flags & 1u) != 0;
 			return true;
 		}) && lateClock && c2->red->HasAuthoritativeRunClock(), "cliente tardío recibe el reloj V9 actual del host");
+		BroomPuzzleState lateBroom;
+		ok(Esperar(todos, [&] { return c2->red->TakeBroomPuzzleState(lateBroom); }) &&
+			lateBroom.cleanPermille == 1000 && lateBroom.flags == 0x07u,
+			"cliente tardío recibe el snapshot vigente del puzle 3");
 		ok(fabricas == 3, "una fabrica de transporte por participante, solo al iniciar");
 		const bool tardioEscena = Esperar(todos, [&] {
 			c2->red->TakeSceneStates(estadosEscena);
