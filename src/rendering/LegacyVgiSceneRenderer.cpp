@@ -2,6 +2,8 @@
 #include "LegacyVgiSceneRenderer.h"
 #include "src/rendering/LightingFeatureMask.h"
 #include "src/rendering/ServerActivity.h"
+#include "src/rendering/InfectionRenderer.h"
+#include "src/rendering/InfectionTimeline.h"
 #include "NightApparition.h"
 
 #include "GlbDrawing.h"
@@ -216,6 +218,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uFogDensity"), ctx.fogDensity);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uInsanity"), ctx.sanityInsanity);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uInsanityTime"), ctx.sanityTime);
+	rendering::infection::BeginFrame(ctx.shader_programID, rendering::infection::FrameInput{
+		rendering::server_activity::Time(), rendering::infection::Activity(), ctx.fogDensity, !ctx.sceneEditor.IsEnabled() });
 	const bool renderizarMovil = ctx.fpsModeActive() && !ctx.sceneEditor.IsEnabled()
 		&& ctx.showPhone && ctx.phoneOBJ != nullptr;
 	glm::mat4 matrizMovilMundo(1.0f);
@@ -389,18 +393,15 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			const float emisionLuminaria = obj.luz.presente
 				? (obj.luz.encendida && ctx.labLampsEnabled ? rendering::server_activity::FixtureScale(obj.id, rendering::server_activity::Time()) : 0.0f) : 1.0f;
 			model->SetServerLedLevels(rendering::server_activity::RackLevels(obj.id, rendering::server_activity::Time()));
-			const GLint serverCorruptionUniform = glcache::UniformLocation(ctx.shader_programID, "uServerCorruptionTime");
-			// Optional local developer preview, without advancing the gameplay clock.
-			static const double corruptionPreview = [] {
-				const char* value = std::getenv("ENTORNVGI_SERVER_CORRUPTION_PREVIEW");
-				if (!value) return -1.0;
-				char* end = nullptr;
-				const double seconds = std::strtod(value, &end);
-				return end != value && *end == 0 && std::isfinite(seconds) && seconds >= 0.0
-					? std::min(seconds,600.0) : -1.0;
-			}();
-			const double corruptionTime = corruptionPreview >= 0.0 ? corruptionPreview : rendering::server_activity::Time();
-			glUniform1f(serverCorruptionUniform, obj.id == "suelo" ? static_cast<float>(corruptionTime) : 0.0f);
+			// HIRITY_CORRUPTION_V9: only the receiver surfaces of the server room sample the mask atlas.
+			rendering::infection::SetObjectActive(ctx.shader_programID, rendering::infection::IsReceiver(obj.id));
+			{
+				// Green -> lilac for the fixture mesh only (the light colour is tinted in SceneLighting).
+				const bool fixture = obj.id == rendering::server_activity::FixtureId;
+				const auto tint = rendering::infection::FixtureEmissionTint(rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
+				glUniform3f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionTintDelta"),
+					fixture ? tint[0] - 1.0f : 0.0f, fixture ? tint[1] - 1.0f : 0.0f, fixture ? tint[2] - 1.0f : 0.0f);
+			}
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), emisionLuminaria);
 
 			for (const glm::mat4& matriz : matrices)
@@ -411,7 +412,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 					ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control, ctx.dibuixa_TriedreFrenet,
 					model, matriz
 				);
-			glUniform1f(serverCorruptionUniform, 0.0f);
+			rendering::infection::SetObjectActive(ctx.shader_programID, false);
+			glUniform3f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionTintDelta"), 0.0f, 0.0f, 0.0f);
 			model->SetServerLedLevels(rendering::server_activity::Steady);
 			model->SetInstanceMaterialOverride(0, -1.0f);
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), 1.0f);
@@ -568,6 +570,9 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	}
 
 	// Manchas de sangre: transparentes, despues del cristal y sin escribir profundidad.
+	// Raices 3D de la infeccion de Hirity (opacas): antes de los pases transparentes.
+	rendering::infection::DrawRoots(ctx.ProjectionMatrix, ctx.ViewMatrix, rendering::infection::FrameInput{
+		rendering::server_activity::Time(), rendering::infection::Activity(), ctx.fogDensity, !ctx.sceneEditor.IsEnabled() });
 	rendering::DrawBloodDecals(ctx.ProjectionMatrix, ctx.ViewMatrix, bloodDecals);
 	// Flechas de Hirity sobre las paredes (lista que prepara src/app/adapters/NavigationAdapters).
 	rendering::DrawNavSigns(ctx.ProjectionMatrix, ctx.ViewMatrix);

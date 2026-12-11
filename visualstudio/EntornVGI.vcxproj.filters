@@ -296,6 +296,9 @@
     <ClCompile Include="..\src\rendering\GpuTextureCache.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\rendering\InfectionRenderer.cpp">
+      <Filter>src\rendering</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\rendering\LegacyVgiGeometryControls.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
@@ -909,6 +912,21 @@
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\HirityGaze.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\InfectionData.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\InfectionLayout.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\InfectionRenderer.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\InfectionShaders.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\InfectionTimeline.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\LegacyVgiGeometryControls.h">

@@ -154,6 +154,7 @@
     <ClCompile Include="..\src\rendering\GlbModel.cpp" />
     <ClCompile Include="..\src\rendering\glut_geometry.cpp" />
     <ClCompile Include="..\src\rendering\GpuTextureCache.cpp" />
+    <ClCompile Include="..\src\rendering\InfectionRenderer.cpp" />
     <ClCompile Include="..\src\rendering\LegacyVgiGeometryControls.cpp" />
     <ClCompile Include="..\src\rendering\LegacyVgiGraphicsBootstrap.cpp" />
     <ClCompile Include="..\src\rendering\LegacyVgiSceneRenderer.cpp" />
@@ -363,6 +364,11 @@
     <ClInclude Include="..\src\rendering\GpuTextureCache.h" />
     <ClInclude Include="..\src\rendering\HeldViewModel.h" />
     <ClInclude Include="..\src\rendering\HirityGaze.h" />
+    <ClInclude Include="..\src\rendering\InfectionData.h" />
+    <ClInclude Include="..\src\rendering\InfectionLayout.h" />
+    <ClInclude Include="..\src\rendering\InfectionRenderer.h" />
+    <ClInclude Include="..\src\rendering\InfectionShaders.h" />
+    <ClInclude Include="..\src\rendering\InfectionTimeline.h" />
     <ClInclude Include="..\src\rendering\LegacyVgiGeometryControls.h" />
     <ClInclude Include="..\src\rendering\LegacyVgiGraphicsBootstrap.h" />
     <ClInclude Include="..\src\rendering\LegacyVgiSceneRenderer.h" />

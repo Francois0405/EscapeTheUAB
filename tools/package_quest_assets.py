@@ -101,11 +101,11 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
         if grid.is_file():
             seen.add(grid.resolve(strict=True))
 
-    # Runtime audio and subtitles are loaded by path, not referenced from the scene JSON.
+    # Runtime audio, subtitles and the HIRITY_CORRUPTION_V9 roots/mask are loaded by path, not referenced from the scene JSON.
     for footstep in sorted((root / "audio").glob("paso_*.wav")):
         if footstep.is_file():
             seen.add(footstep.resolve(strict=True))
-    for runtime_dir in ("audio/hirity", "audio/sfx", "audio/sanity", "subtitles"):
+    for runtime_dir in ("audio/hirity", "audio/sfx", "audio/sanity", "subtitles", "models/hirity_core/infection"):
         base = root / runtime_dir
         if base.is_dir():
             for extra in sorted(base.rglob("*")):

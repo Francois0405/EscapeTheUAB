@@ -6,6 +6,7 @@
 #include "src/rendering/AmbientDust.h"
 #include "src/rendering/SceneLightUniforms.h"
 #include "src/rendering/ServerActivity.h"
+#include "src/rendering/InfectionTimeline.h"
 #include "src/rendering/LightVisibilityCache.h"
 #include "src/rendering/LightVisibilityBake.h"
 #include "src/rendering/MenuStorm.h"
@@ -170,8 +171,17 @@ void updateSceneLights()
 		auto& luz = llumGL[slot++];
 		luz.posicio = { origen.position.x, origen.position.y, origen.position.z, origen.position.w };
 		const float serverLevel = rendering::server_activity::FixtureScale(origen.id, rendering::server_activity::Time());
-		luz.difusa = { origen.diffuse.r * serverLevel, origen.diffuse.g * serverLevel, origen.diffuse.b * serverLevel, origen.diffuse.a };
-		luz.especular = { origen.specular.r * serverLevel, origen.specular.g * serverLevel, origen.specular.b * serverLevel, origen.specular.a };
+		// Only hirity_core_violet_light changes hue (green -> lilac with the run clock); the baked visibility
+		// and bounce grids are colour independent, so no re-bake is needed. Every other lamp keeps its colour.
+		glm::vec3 tint(1.0f);
+		if (origen.id == rendering::server_activity::FixtureId)
+		{
+			const auto t = rendering::infection::FixtureTint(rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
+			const float peak = std::max({ origen.diffuse.r, origen.diffuse.g, origen.diffuse.b, 1e-4f });
+			tint = glm::vec3(t[0], t[1], t[2]) * peak / glm::vec3(std::max(origen.diffuse.r, 1e-4f), std::max(origen.diffuse.g, 1e-4f), std::max(origen.diffuse.b, 1e-4f));
+		}
+		luz.difusa = { origen.diffuse.r * serverLevel * tint.r, origen.diffuse.g * serverLevel * tint.g, origen.diffuse.b * serverLevel * tint.b, origen.diffuse.a };
+		luz.especular = { origen.specular.r * serverLevel * tint.r, origen.specular.g * serverLevel * tint.g, origen.specular.b * serverLevel * tint.b, origen.specular.a };
 		luz.atenuacio.a = origen.attenuation.x;
 		luz.atenuacio.b = origen.attenuation.y;
 		luz.atenuacio.c = origen.attenuation.z;

@@ -35,6 +35,7 @@ layout(std140) uniform PhongOccludersBlock
 	PhongOccluderData animatedOccluders[MaxAnimatedOccluders];
 };
 uniform float uLampEmissionScale;
+uniform vec3 uLampEmissionTintDelta;   // hirity_core_violet_light green->lilac: emission * (1 + delta); zero for every other object
 // Benchmark kill switches (see src/rendering/LightingFeatureMask.h). 0 = original behaviour; an unset uniform reads 0.
 uniform int uLightingFeatureMask;
 #ifdef ENTORN_BAKED_LIGHTING
@@ -396,7 +397,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
 
 // ---- L87- Compute emissive term
     vec3 Iemissive = vec3 (0.0,0.0,0.0);	// Intensitat emissiva del fragment (pixel).
-    if (sw_intensity[0])  {  if (sw_material) { Iemissive = material.emission.rgb * (uMaterialEmission ? uLampEmissionScale : 1.0);
+    if (sw_intensity[0])  {  if (sw_material) { Iemissive = material.emission.rgb * (uMaterialEmission ? uLampEmissionScale * (vec3(1.0) + uLampEmissionTintDelta) : vec3(1.0));
                                                 // C�lcul component a de transpar�ncia per llum emissiva.
 				                numMat = numMat + 1;
 					        aValue = material.emission.a;
@@ -651,7 +652,7 @@ vec3 phongModel(inout int numMat, inout float aValue)
         }
     }
     vec3 emisionMTL = (uMaterialEmission && !(sw_material && sw_intensity[0]))
-        ? material.emission.rgb * uLampEmissionScale : vec3(0.0);
+        ? material.emission.rgb * uLampEmissionScale * (vec3(1.0) + uLampEmissionTintDelta) : vec3(0.0);
     vec3 ambientHemisphereColor = mix(uIndirectFloorColor, uIndirectSkyColor, hemisphereUp);
     vec3 ambientBase = baseDiffuse * ambientHemisphereColor * clamp(uIndirectAmbientBase, 0.0, 0.15);
 #ifdef ENTORN_BAKED_LIGHTING
@@ -713,70 +714,67 @@ void insanityColor(inout vec3 c)
         c = mix(c, c.gbr * vec3(1.3, 0.5, 0.9) + vec3(0.12, 0.0, 0.0), 0.85);
 }
 
-// HIRITY_CORRUPTION_V8: world-space floor-only veins. No lights or new textures.
-uniform float uServerCorruptionTime;
-void serverVein(inout vec2 mask, vec2 p, vec2 a, vec2 b,
-                float beginAt, float endAt, float width, float t)
+// HIRITY_CORRUPTION_V9: precomputed surface masks (atlas) revealed by the run clock. No lights, no per-branch work.
+// Atlas channels (data, not albedo): R dark coverage, G emissive core, B normalised appearance time, A pulse phase.
+// Region tables are generated (src/rendering/InfectionLayout.h); INF_REGIONS must match kRegionCount.
+#define INF_REGIONS 22
+uniform float uInfectionTime;          // run seconds; <= 0 = this object receives no infection (default 0 is safe)
+uniform float uInfectionActivity;      // 0..1 temporary Hirity reaction (never moves the progression)
+uniform vec3 uInfectionGreen;
+uniform vec3 uInfectionLilac;
+uniform vec3 uInfectionBase;
+uniform vec4 uInfectionParams;         // transitionStart, transitionEnd, spatialSpread, revealSoft
+uniform float uInfectionMaskSeconds;
+uniform sampler2D uInfectionMask;
+uniform vec4 uInfRegA[INF_REGIONS];    // uMin, uMax, vMin, vMax (world metres on the tangent axes)
+uniform vec4 uInfRegB[INF_REGIONS];    // plane, signed axis (+-1 x, +-2 y, +-3 z), tolerance, 0
+uniform vec4 uInfRegC[INF_REGIONS];    // atlas x, y, w, h
+bool infectionLocate(vec3 p, vec3 n, out vec2 atlasUv)
 {
-    if (t <= beginAt) return;
-    vec2 margin = vec2(width*3.1);
-    if (any(lessThan(p,min(a,b)-margin)) || any(greaterThan(p,max(a,b)+margin))) return;
-    vec2 ab = b - a;
-    // Trim the segment along its route; it cannot appear beyond the growth front.
-    float grown = clamp((t-beginAt)/(endAt-beginAt), 0.0, 1.0);
-    float along = clamp(dot(p-a, ab)/max(dot(ab,ab),0.0001),0.0,grown);
-    float d = length(p - (a + along*ab));
-    float fade = smoothstep(0.0, 8.0, t-beginAt);
-    float halo = (1.0-smoothstep(width*0.8,width*3.1,d))*fade;
-    float core = (1.0-smoothstep(width*0.22,width*0.72,d))*fade;
-    mask = max(mask,vec2(halo,core));
+    atlasUv = vec2(0.0);
+    for (int k = 0; k < INF_REGIONS; ++k)
+    {
+        vec4 b = uInfRegB[k];
+        int ax = clamp(int(abs(b.y) + 0.5) - 1, 0, 2);
+        if (abs(p[ax] - b.x) > b.z) continue;
+        if (n[ax] * sign(b.y) < 0.55) continue;
+        vec2 q = (ax == 2) ? p.xy : ((ax == 1) ? p.xz : p.yz);
+        vec4 a = uInfRegA[k];
+        vec2 uv = vec2((q.x - a.x) / (a.y - a.x), (q.y - a.z) / (a.w - a.z));
+        if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) continue;
+        vec4 c = uInfRegC[k];
+        atlasUv = c.xy + uv * c.zw;
+        return true;
+    }
+    return false;
 }
-vec2 serverCorruptionMask(vec3 position)
+vec3 infectionApply(vec3 color, vec3 p, vec3 n)
 {
-    float t = clamp(uServerCorruptionTime,0.0,600.0);
-    // Skip the rest of the huge shared floor, including rooms behind walls.
-    if (t <= 0.0 || abs(position.z+3.05)>0.08 ||
-        position.x<1.6 || position.x>6.65 || position.y<-6.22 || position.y>0.6)
-        return vec2(0.0);
-    vec2 p = position.xy;
-    // Small world-space roughness; the lines stay attached to the floor in VR.
-    p += 0.021*vec2(sin(p.y*29.0+p.x*11.0),sin(p.x*24.0-p.y*13.0));
-    // At the front wall, only its real doorway is a legal crossing.
-    if (position.y >= -3.85 && position.y <= -3.65 && abs(position.x-5.20)>0.40)
-        return vec2(0.0);
-    vec2 mask = vec2(0.0);
-    serverVein(mask,p,vec2(1.95, -5.95),vec2(2.12, -5.35),2.0,42.0,0.038,t);
-    serverVein(mask,p,vec2(2.12, -5.35),vec2(2.78, -5.05),42.0,85.0,0.045,t);
-    serverVein(mask,p,vec2(2.78, -5.05),vec2(3.65, -4.83),85.0,125.0,0.048,t);
-    serverVein(mask,p,vec2(2.8, -5.95),vec2(2.78, -5.05),12.0,85.0,0.033,t);
-    serverVein(mask,p,vec2(3.65, -5.95),vec2(3.5, -5.32),4.0,56.0,0.042,t);
-    serverVein(mask,p,vec2(3.5, -5.32),vec2(3.65, -4.83),56.0,125.0,0.045,t);
-    serverVein(mask,p,vec2(3.65, -4.83),vec2(4.33, -4.47),125.0,166.0,0.052,t);
-    serverVein(mask,p,vec2(4.5, -5.95),vec2(4.15, -5.26),15.0,74.0,0.033,t);
-    serverVein(mask,p,vec2(4.15, -5.26),vec2(4.33, -4.47),74.0,166.0,0.04,t);
-    serverVein(mask,p,vec2(5.35, -5.95),vec2(5.15, -5.3),5.0,65.0,0.038,t);
-    serverVein(mask,p,vec2(5.15, -5.3),vec2(4.86, -4.22),65.0,193.0,0.045,t);
-    serverVein(mask,p,vec2(6.2, -5.95),vec2(5.84, -5.16),25.0,95.0,0.04,t);
-    serverVein(mask,p,vec2(5.84, -5.16),vec2(5.15, -5.3),95.0,130.0,0.036,t);
-    serverVein(mask,p,vec2(4.33, -4.47),vec2(4.86, -4.22),166.0,193.0,0.056,t);
-    serverVein(mask,p,vec2(4.86, -4.22),vec2(5.2, -3.98),193.0,218.0,0.055,t);
-    serverVein(mask,p,vec2(5.2, -3.98),vec2(5.2, -3.51),218.0,255.0,0.056,t);
-    serverVein(mask,p,vec2(5.2, -3.51),vec2(5.4, -2.87),255.0,300.0,0.055,t);
-    serverVein(mask,p,vec2(5.4, -2.87),vec2(4.91, -2.25),300.0,350.0,0.057,t);
-    serverVein(mask,p,vec2(4.91, -2.25),vec2(5.33, -1.62),350.0,395.0,0.052,t);
-    serverVein(mask,p,vec2(5.33, -1.62),vec2(4.75, -0.85),395.0,445.0,0.046,t);
-    serverVein(mask,p,vec2(4.75, -0.85),vec2(4.98, 0.4),445.0,530.0,0.037,t);
-    serverVein(mask,p,vec2(4.91, -2.25),vec2(3.91, -1.94),350.0,420.0,0.042,t);
-    serverVein(mask,p,vec2(3.91, -1.94),vec2(3.37, -1.18),420.0,490.0,0.036,t);
-    serverVein(mask,p,vec2(5.4, -2.87),vec2(6.12, -2.42),300.0,380.0,0.041,t);
-    serverVein(mask,p,vec2(6.12, -2.42),vec2(6.43, -1.29),380.0,480.0,0.035,t);
-    return mask;
-}
-vec3 serverCorruptionColor(vec3 color, vec2 mask, vec3 position)
-{
-    // Retain original floor tile detail; charcoal edges and restrained violet cores.
-    float pulse = 0.78+0.22*sin(uServerCorruptionTime*1.35-position.y*2.7-position.x*1.1);
-    return color*(1.0-0.77*mask.x) + vec3(0.21,0.035,0.35)*(mask.y*pulse);
+    if (uInfectionTime <= 0.0) return color;
+    vec2 atlasUv;
+    bool found = infectionLocate(p, n, atlasUv);
+    vec4 m = texture(uInfectionMask, atlasUv);      // unconditional fetch keeps derivatives valid
+    if (!found) return color;
+    float T = uInfectionTime;
+    float appear = m.b * uInfectionMaskSeconds;
+    float vis = smoothstep(appear, appear + uInfectionParams.w, T);
+    float dark = m.r * vis;
+    if (dark <= 0.004) return color;
+    float core = m.g * vis;
+    // Moderate spatial variation: not every point turns lilac at the same moment.
+    float sp = valueNoise(vec2(p.x + p.y * 0.37, p.z * 1.7 + p.y * 0.61) * 1.15);
+    float k = smoothstep(uInfectionParams.x, uInfectionParams.y, T + (sp - 0.5) * uInfectionParams.z);
+    vec3 glow = mix(uInfectionGreen, uInfectionLilac, k);
+    float act = clamp(uInfectionActivity, 0.0, 1.0);
+    float pulse = 1.0 - (0.16 + 0.24 * act) * (0.5 + 0.5 * sin(T * 1.35 + m.a * 6.2831 + sp * 4.0));
+    float level = (0.62 + 0.55 * act) * pulse;
+    // Growth front glows briefly; the dark layer keeps the original texture visible around and beneath.
+    float front = 1.0 - smoothstep(appear, appear + uInfectionParams.w * 3.5, T);
+    vec3 carbon = uInfectionBase * (1.05 + 0.7 * sp) + color * 0.14;
+    color = mix(color, carbon, dark * 0.9);
+    color += glow * (core * level + front * core * 0.9);
+    color += glow * (0.16 * dark * dark * level);
+    return color;
 }
 
 void main ()
@@ -841,8 +839,12 @@ void main ()
         FragColor = vec4(clamp(fragmentColor.rgb, 0.0, 1.0), fragmentColor.a);
     else
     {
-        vec2 serverMask = serverCorruptionMask(vertexWorldPosition);
-        if (serverMask.x > 0.0) FragColor.rgb = serverCorruptionColor(FragColor.rgb, serverMask, vertexWorldPosition);
+        if (uInfectionTime > 0.0)
+        {
+            mat3 infView3 = mat3(viewMatrix);
+            vec3 infectionNormal = normalize((transpose(infView3) / dot(infView3[0], infView3[0])) * normalize(vertexNormalPV));
+            FragColor.rgb = infectionApply(FragColor.rgb, vertexWorldPosition, infectionNormal);
+        }
     }
     if (uLightingDebugMode == 0 && uFogDensity > 0.0)
     {

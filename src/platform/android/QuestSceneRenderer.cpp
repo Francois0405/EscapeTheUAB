@@ -8,6 +8,10 @@
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/SceneLightUniforms.h"
 #include "src/rendering/ServerActivity.h"
+#include "src/rendering/InfectionData.h"
+#include "src/rendering/InfectionLayout.h"
+#include "src/rendering/InfectionShaders.h"
+#include "src/rendering/InfectionTimeline.h"
 #include "src/rendering/GlesPhongPatch.h"
 #include "src/rendering/BakedLightingController.h"
 #include "QuestBakedLighting.h"
@@ -436,8 +440,13 @@ struct QuestSceneRenderer::Impl {
 	float boardIntensity{1.0f};
 	// Shared desktop shader (phong_shdrML) state.
 	struct PhongLightLocations { GLint on, position, diffuse, specular, attenuation, restricted, spotDirection, spotCos, spotInner, spotExp, area, axisU, axisV, halfSize; };
+	// HIRITY_CORRUPTION_V9: uniform locations of the surface-mask effect (same GLSL text as desktop).
+	struct InfectionLocations {
+		GLint time{-1}, activity{-1}, regA{-1}, regB{-1}, regC{-1}, mask{-1}, maskSeconds{-1},
+			green{-1}, lilac{-1}, base{-1}, params{-1}, lampTint{-1};
+	};
 	struct Phong {
-		GLint serverCorruptionTime{-1};
+		InfectionLocations infection;
 		GLuint program{}, zeroBlock{};
 		bool ready{};
 		GLint shadowMap{-1}, shadowVP{-1}, shadowEnabled{-1};
@@ -463,7 +472,7 @@ struct QuestSceneRenderer::Impl {
 	QuestHeadlampShadow headlampShadow;
 	glm::mat4 headlampVP{1.0f}, headlampXrVP{1.0f};
 	GLint shadowMap{-1}, shadowVP{-1};
-	GLint serverCorruptionTime{-1};
+	InfectionLocations infection;
 	GLint xrToGame{-1}, viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, normalTexture{-1}, hasNormalMap{-1}, normalMapStrength{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
 	std::array<GLint, kMaxLights> lightPositions{}, lightColors{}, lightSpots{}, lightAttenuations{};
 	GLint cameraPosition{-1}, fogDensity{-1}, directScale{-1}, ambientBase{-1}, indirectIntensity{-1},
@@ -606,6 +615,178 @@ struct QuestSceneRenderer::Impl {
 			decoded.width != decoded.originalWidth ? " downscaled" : "", decoded.channels, bytes / 1048576.0, decoded.decodeMs, uploadMs);
 		textures.emplace(decoded.key, name);
 		return name;
+	}
+
+	// ---- HIRITY_CORRUPTION_V9 (Quest). Compiled for Android only: not built or run on the development PC. ----
+	static constexpr int kInfectionMaskUnit = 12;
+	GLuint infectionMask{};
+	bool infectionMaskTried{};
+	rendering::infection::RootsData roots;
+	GLuint rootsProgram{}, rootsVao{}, rootsVbo{}, rootsIbo{};
+	bool rootsTried{};
+	GLint rootsLoc[11]{};
+	std::filesystem::path infectionDirectory() const
+	{
+		return (sceneDirectory / ".." / "models" / "hirity_core" / "infection").lexically_normal();
+	}
+	static InfectionLocations QueryInfection(GLuint program)
+	{
+		InfectionLocations l;
+		const auto U = [&](const char* name) { return glGetUniformLocation(program, name); };
+		l.time = U("uInfectionTime"); l.activity = U("uInfectionActivity");
+		l.regA = U("uInfRegA"); l.regB = U("uInfRegB"); l.regC = U("uInfRegC");
+		l.mask = U("uInfectionMask"); l.maskSeconds = U("uInfectionMaskSeconds");
+		l.green = U("uInfectionGreen"); l.lilac = U("uInfectionLilac"); l.base = U("uInfectionBase");
+		l.params = U("uInfectionParams"); l.lampTint = U("uLampEmissionTintDelta");
+		return l;
+	}
+	// The program must be current. Leaves uInfectionTime at 0: no object receives anything until SetInfectionObject.
+	void BeginInfection(const InfectionLocations& l)
+	{
+		using namespace rendering::infection;
+		if (l.time < 0) return;
+		if (!infectionMaskTried) {
+			infectionMaskTried = true;
+			GLint units = 0; glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &units);
+			if (units > kInfectionMaskUnit)
+				infectionMask = LoadTexture(infectionDirectory() / std::filesystem::path(kMaskFile).filename(), false);
+		}
+		std::array<float, kRegionCount * 4> a{}, b{}, c{};
+		for (int i = 0; i < kRegionCount; ++i) {
+			const Region& r = kRegions[i];
+			a[i*4+0] = r.uMin; a[i*4+1] = r.uMax; a[i*4+2] = r.vMin; a[i*4+3] = r.vMax;
+			b[i*4+0] = r.plane; b[i*4+1] = r.sign * static_cast<float>(r.axis + 1); b[i*4+2] = r.tolerance;
+			c[i*4+0] = r.atlasX; c[i*4+1] = r.atlasY; c[i*4+2] = r.atlasW; c[i*4+3] = r.atlasH;
+		}
+		if (l.regA >= 0) glUniform4fv(l.regA, kRegionCount, a.data());
+		if (l.regB >= 0) glUniform4fv(l.regB, kRegionCount, b.data());
+		if (l.regC >= 0) glUniform4fv(l.regC, kRegionCount, c.data());
+		if (l.mask >= 0 && infectionMask) glUniform1i(l.mask, kInfectionMaskUnit);
+		if (l.maskSeconds >= 0) glUniform1f(l.maskSeconds, kMaskSeconds);
+		if (l.green >= 0) glUniform3f(l.green, kGreenSrgb[0], kGreenSrgb[1], kGreenSrgb[2]);
+		if (l.lilac >= 0) glUniform3f(l.lilac, kLilacSrgb[0], kLilacSrgb[1], kLilacSrgb[2]);
+		if (l.base >= 0) glUniform3f(l.base, kBaseSrgb[0], kBaseSrgb[1], kBaseSrgb[2]);
+		if (l.params >= 0) glUniform4f(l.params, kTransitionStart, kTransitionEnd, kSpatialSpreadSeconds, kRevealSoftSeconds);
+		if (l.activity >= 0) glUniform1f(l.activity, Activity());
+		glUniform1f(l.time, 0.0f);
+		if (infectionMask) {
+			glActiveTexture(GL_TEXTURE0 + kInfectionMaskUnit); glBindTexture(GL_TEXTURE_2D, infectionMask);
+			glActiveTexture(GL_TEXTURE0);
+		}
+	}
+	static bool IsInfectionReceiver(const std::string& id)
+	{
+		for (int i = 0; i < rendering::infection::kReceiverCount; ++i)
+			if (id == rendering::infection::kReceivers[i]) return true;
+		return false;
+	}
+	// Per object: the receivers sample the atlas, every other object keeps uInfectionTime = 0 (no contamination).
+	void SetInfectionObject(const InfectionLocations& l, const std::string& id)
+	{
+		if (l.time < 0) return;
+		using namespace rendering::infection;
+		const bool on = infectionMask && IsInfectionReceiver(id);
+		glUniform1f(l.time, on ? std::max(SanitiseSeconds(EffectiveSeconds(rendering::server_activity::Time())), 0.001f) : 0.0f);
+		if (l.lampTint >= 0) {
+			if (id == rendering::server_activity::FixtureId) {
+				const auto t = FixtureEmissionTint(EffectiveSeconds(rendering::server_activity::Time()));
+				glUniform3f(l.lampTint, t[0] - 1.0f, t[1] - 1.0f, t[2] - 1.0f);
+			} else glUniform3f(l.lampTint, 0.0f, 0.0f, 0.0f);
+		}
+	}
+	void EndInfection(const InfectionLocations& l)
+	{
+		if (l.time >= 0) glUniform1f(l.time, 0.0f);
+		if (l.lampTint >= 0) glUniform3f(l.lampTint, 0.0f, 0.0f, 0.0f);
+	}
+	// Ratio applied to the fixture light colour (peak preserved), identical to SceneLighting.cpp on desktop.
+	static glm::vec3 FixtureLightRatio(const glm::vec3& colour)
+	{
+		const auto t = rendering::infection::FixtureTint(rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
+		const float peak = std::max({colour.r, colour.g, colour.b, 1e-4f});
+		return glm::vec3(t[0], t[1], t[2]) * peak / glm::max(colour, glm::vec3(1e-4f));
+	}
+	bool EnsureRoots()
+	{
+		if (rootsProgram) return true;
+		if (rootsTried) return false;
+		rootsTried = true;
+		std::string error;
+		if (!rendering::infection::LoadRoots(infectionDirectory() / std::filesystem::path(rendering::infection::kRootsFile).filename(), roots, error)) {
+			__android_log_print(ANDROID_LOG_WARN, kTag, "Infection roots disabled: %s", error.c_str());
+			return false;
+		}
+		const auto compile = [&](GLenum type, const std::string& source) {
+			const GLuint shader = glCreateShader(type);
+			const char* text = source.c_str();
+			glShaderSource(shader, 1, &text, nullptr); glCompileShader(shader);
+			GLint ok = GL_FALSE; glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+			if (ok != GL_TRUE) { char log[512]{}; glGetShaderInfoLog(shader, sizeof(log) - 1, nullptr, log);
+				__android_log_print(ANDROID_LOG_WARN, kTag, "Infection roots shader: %s", log); glDeleteShader(shader); return GLuint{}; }
+			return shader;
+		};
+		const GLuint vs = compile(GL_VERTEX_SHADER, rendering::infection::EsVariant(rendering::infection::kRootsVertexGl, false));
+		const GLuint fs = compile(GL_FRAGMENT_SHADER, rendering::infection::EsVariant(rendering::infection::kRootsFragmentGl, true));
+		if (!vs || !fs) { glDeleteShader(vs); glDeleteShader(fs); return false; }
+		const GLuint program = glCreateProgram();
+		glAttachShader(program, vs); glAttachShader(program, fs); glLinkProgram(program);
+		glDeleteShader(vs); glDeleteShader(fs);
+		GLint ok = GL_FALSE; glGetProgramiv(program, GL_LINK_STATUS, &ok);
+		if (ok != GL_TRUE) { glDeleteProgram(program); return false; }
+		rootsProgram = program;
+		const char* names[11] = {"uVP", "uTime", "uParams", "uGreen", "uLilac", "uBase", "uActivity", "uCamera", "uLight", "uFog", "uGrowSeconds"};
+		for (int i = 0; i < 11; ++i) rootsLoc[i] = glGetUniformLocation(program, names[i]);
+		using rendering::infection::RootVertex;
+		glGenVertexArrays(1, &rootsVao); glGenBuffers(1, &rootsVbo); glGenBuffers(1, &rootsIbo);
+		glBindVertexArray(rootsVao);
+		glBindBuffer(GL_ARRAY_BUFFER, rootsVbo);
+		glBufferData(GL_ARRAY_BUFFER, roots.vertices.size() * sizeof(RootVertex), roots.vertices.data(), GL_STATIC_DRAW);
+		glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, rootsIbo);
+		glBufferData(GL_ELEMENT_ARRAY_BUFFER, roots.indices.size() * sizeof(std::uint32_t), roots.indices.data(), GL_STATIC_DRAW);
+		const GLsizei stride = sizeof(RootVertex);
+		glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(offsetof(RootVertex, center)));
+		glEnableVertexAttribArray(1); glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(offsetof(RootVertex, direction)));
+		glEnableVertexAttribArray(2); glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(offsetof(RootVertex, radius)));
+		glEnableVertexAttribArray(3); glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(offsetof(RootVertex, angle)));
+		glBindVertexArray(0);
+		return true;
+	}
+	// vpGame maps GAME coordinates to clip space. A handful of draw calls, static buffers, no per-frame rebuild.
+	void DrawRoots(const glm::mat4& vpGame, const glm::vec3& cameraGame, float fog, RenderCounters& counters)
+	{
+		using namespace rendering::infection;
+		const double seconds = EffectiveSeconds(rendering::server_activity::Time());
+		if (seconds <= 0.0 || !EnsureRoots()) return;
+		const GLboolean cull = glIsEnabled(GL_CULL_FACE);
+		glDisable(GL_CULL_FACE);
+		glUseProgram(rootsProgram);
+		glUniformMatrix4fv(rootsLoc[0], 1, GL_FALSE, glm::value_ptr(vpGame));
+		glUniform1f(rootsLoc[1], SanitiseSeconds(seconds));
+		glUniform4f(rootsLoc[2], kTransitionStart, kTransitionEnd, kSpatialSpreadSeconds, 0.0f);
+		glUniform3f(rootsLoc[3], kGreenSrgb[0], kGreenSrgb[1], kGreenSrgb[2]);
+		glUniform3f(rootsLoc[4], kLilacSrgb[0], kLilacSrgb[1], kLilacSrgb[2]);
+		glUniform3f(rootsLoc[5], kBaseSrgb[0], kBaseSrgb[1], kBaseSrgb[2]);
+		glUniform1f(rootsLoc[6], Activity());
+		glUniform3f(rootsLoc[7], cameraGame.x, cameraGame.y, cameraGame.z);
+		glUniform3f(rootsLoc[8], 4.16f, -4.95f, -0.40f);
+		glUniform1f(rootsLoc[9], fog);
+		glUniform1f(rootsLoc[10], kRootGrowSeconds);
+		glBindVertexArray(rootsVao);
+		for (const RootSector& sector : roots.sectors) {
+			glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(sector.indexCount), GL_UNSIGNED_INT,
+				reinterpret_cast<const void*>(static_cast<std::uintptr_t>(sector.firstIndex) * 4));
+			++counters.drawCalls; counters.triangles += static_cast<uint32_t>(sector.indexCount / 3);
+		}
+		glBindVertexArray(0);
+		if (cull) glEnable(GL_CULL_FACE);
+	}
+	void ReleaseInfection()
+	{
+		if (rootsProgram) glDeleteProgram(rootsProgram);
+		if (rootsVao) glDeleteVertexArrays(1, &rootsVao);
+		if (rootsVbo) glDeleteBuffers(1, &rootsVbo);
+		if (rootsIbo) glDeleteBuffers(1, &rootsIbo);
+		rootsProgram = rootsVao = rootsVbo = rootsIbo = 0; rootsTried = false;
 	}
 
 	GLuint LoadTexture(const std::filesystem::path& path, bool srgb = true)
@@ -847,7 +1028,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	impl->hasNormalMap = glGetUniformLocation(impl->program, "uHasNormalMap");
 	impl->normalMapStrength = glGetUniformLocation(impl->program, "uNormalMapStrength");
 	impl->worldTiling = glGetUniformLocation(impl->program, "uWorldTiling");
-	impl->serverCorruptionTime = glGetUniformLocation(impl->program, "uServerCorruptionTime");
+	impl->infection = Impl::QueryInfection(impl->program);
 	impl->tileSize = glGetUniformLocation(impl->program, "uTileSize");
 	impl->xrToGame = glGetUniformLocation(impl->program, "uXrToGame");
 	impl->lightCount = glGetUniformLocation(impl->program, "uLightCount");
@@ -927,7 +1108,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 					ph.shadowMap = U("uFlashlightShadowMap"); ph.shadowVP = U("uFlashlightShadowVP"); ph.shadowEnabled = U("uFlashlightShadowEnabled");
 					ph.inverseView = U("uInverseView"); ph.projection = U("projectionMatrix"); ph.view = U("viewMatrix"); ph.model = U("modelMatrix"); ph.texture0 = U("texture0");
 					ph.textur = U("textur"); ph.flagInvertY = U("flag_invert_y"); ph.worldTiling = U("uWorldTiling"); ph.worldTileSize = U("uWorldTileSize");
-					ph.serverCorruptionTime = U("uServerCorruptionTime");
+					ph.infection = Impl::QueryInfection(ph.program);
 					ph.normalMap = U("uNormalMap"); ph.hasNormalMap = U("uHasNormalMap");
 					ph.normalMapStrength = U("uNormalMapStrength");
 					ph.fixedLight = U("fixedLight"); ph.swMaterial = U("sw_material"); ph.swIntensity = U("sw_intensity"); ph.ambient = U("LightModelAmbient");
@@ -1420,7 +1601,9 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		const GLint positionLocation = impl_->lightPositions[slot], colorLocation = impl_->lightColors[slot];
 		if (positionLocation >= 0) glUniform4f(positionLocation, worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
 		const float serverLevel = rendering::server_activity::FixtureScale(impl_->sceneLights[i].id, rendering::server_activity::Time());
-		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r * serverLevel, impl_->lights[i].color.g * serverLevel, impl_->lights[i].color.b * serverLevel, 1.0f);
+		const glm::vec3 fixtureRatio = impl_->sceneLights[i].id == rendering::server_activity::FixtureId
+			? Impl::FixtureLightRatio(glm::vec3(impl_->lights[i].color)) : glm::vec3(1.0f);
+		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r * serverLevel * fixtureRatio.r, impl_->lights[i].color.g * serverLevel * fixtureRatio.g, impl_->lights[i].color.b * serverLevel * fixtureRatio.b, 1.0f);
 		const auto& light = impl_->lights[i];
 		const glm::vec3 direction = glm::normalize(glm::mat3(gameToXr_) * light.direction);
 		glUniform4f(impl_->lightSpots[slot], direction.x, direction.y, direction.z, light.outerCos);
@@ -1428,6 +1611,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	}
 	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
 	{ const glm::mat4 xrToGame = glm::inverse(gameToXr_); glUniformMatrix4fv(impl_->xrToGame, 1, GL_FALSE, glm::value_ptr(xrToGame)); }
+	impl_->BeginInfection(impl_->infection);
 	glActiveTexture(GL_TEXTURE0);
 	glUniform1i(impl_->texture, 0);
 	glUniform1i(impl_->normalTexture, 1);
@@ -1453,7 +1637,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		if (item.accent.Valid()) impl_->BindAccent(impl_->accent,&item.accent);
 		const glm::vec2 tile = item.hasOverride ? object.material.tileSize : glm::vec2(1.0f);
 		glUniform1i(impl_->worldTiling, item.hasOverride ? GL_TRUE : GL_FALSE);
-		glUniform1f(impl_->serverCorruptionTime, object.id == "suelo" ? static_cast<float>(rendering::server_activity::Time()) : 0.0f);
+		impl_->SetInfectionObject(impl_->infection, object.id);
 		glUniform2f(impl_->tileSize, tile.x, tile.y);
 		glUniform1i(impl_->hasNormalMap, item.overrideNormalTexture ? GL_TRUE : GL_FALSE);
 		glUniform1f(impl_->normalMapStrength, object.material.presente ? object.material.normalStrength : 1.0f);
@@ -1481,9 +1665,13 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 				const glm::vec3 diffuse = batch.diffuse * runtimeTint;
 				glUniform4f(impl_->color, diffuse.r, diffuse.g, diffuse.b, 1.0f);
 				const auto ledLevels = rendering::server_activity::RackLevels(object.id, rendering::server_activity::Time());
-				const glm::vec3 emission = batch.emission * rendering::LampEmissionScale(object, true) *
+				glm::vec3 emission = batch.emission * rendering::LampEmissionScale(object, true) *
 					rendering::server_activity::FixtureScale(object.id, rendering::server_activity::Time()) *
 					rendering::server_activity::MaterialScale(batch.materialName, ledLevels);
+				if (object.id == rendering::server_activity::FixtureId) {
+					const auto tint = rendering::infection::FixtureEmissionTint(rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
+					emission *= glm::vec3(tint[0], tint[1], tint[2]);
+				}
 				glUniform3fv(impl_->materialEmission, 1, glm::value_ptr(emission));
 				if (textureName != boundTexture) {
 					glBindTexture(GL_TEXTURE_2D, textureName);
@@ -1498,7 +1686,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		if (item.accent.Valid()) impl_->BindAccent(impl_->accent);
 	}
 	glUniform3f(impl_->materialEmission, 0.0f, 0.0f, 0.0f);
-	glUniform1f(impl_->serverCorruptionTime, 0.0f);
+	impl_->EndInfection(impl_->infection);
 	glUniform2f(impl_->clueLight, 0.0f, 0.0f); // no floor for animated objects or glass
 	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
 	for (const glb::AnimatedObject& object : animated_.objetos) {
@@ -1526,6 +1714,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			}
 		}
 	}
+	impl_->DrawRoots(viewProjection * gameToXr_, XrPositionToGame(eye), view ? lighting.fogDensity : 0.0f, counters_);
 	impl_->BindAccent(impl_->accent);
 	impl_->DrawFixtures(viewProjection * gameToXr_, XrPositionToGame(eye),
 		view ? lighting.fogDensity : 0.0f,counters_);
@@ -1638,8 +1827,9 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		if (light.id != rendering::server_activity::FixtureId) continue;
 		const auto& loc = ph.lights[rendering::kFirstSceneLightSlot + i];
 		const float level = rendering::server_activity::FixtureScale(light.id, rendering::server_activity::Time());
-		glUniform4f(loc.diffuse, light.diffuse.r * level, light.diffuse.g * level, light.diffuse.b * level, light.diffuse.a);
-		glUniform4f(loc.specular, light.specular.r * level, light.specular.g * level, light.specular.b * level, light.specular.a);
+		const glm::vec3 ratio = Impl::FixtureLightRatio(glm::vec3(light.diffuse));
+		glUniform4f(loc.diffuse, light.diffuse.r * level * ratio.r, light.diffuse.g * level * ratio.g, light.diffuse.b * level * ratio.b, light.diffuse.a);
+		glUniform4f(loc.specular, light.specular.r * level * ratio.r, light.specular.g * level * ratio.g, light.specular.b * level * ratio.b, light.specular.a);
 	}
 	uploadLight(vr::headlamp::SharedSlot, impl_->headlamp, impl_->headlamp.on);
 	glUniform1i(ph.shadowEnabled, impl_->headlamp.on ? GL_TRUE : GL_FALSE);
@@ -1659,6 +1849,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	glUniformMatrix4fv(ph.view, 1, GL_FALSE, glm::value_ptr(viewGame));
 	const glm::mat4 inverseViewGame = glm::inverse(viewGame);
 	glUniformMatrix4fv(ph.inverseView, 1, GL_FALSE, glm::value_ptr(inverseViewGame));
+	impl_->BeginInfection(ph.infection);
 	glActiveTexture(GL_TEXTURE0);
 	glUniform1i(ph.normalMap, 1);
 	GLuint boundTexture = ~0u;
@@ -1682,7 +1873,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		++counters_.objectsDrawn;
 		if (item.accent.Valid()) impl_->BindAccent(ph.accent,&item.accent);
 		glUniform1i(ph.worldTiling, object.material.presente ? GL_TRUE : GL_FALSE);
-		glUniform1f(ph.serverCorruptionTime, object.id == "suelo" ? static_cast<float>(rendering::server_activity::Time()) : 0.0f);
+		impl_->SetInfectionObject(ph.infection, object.id);
 		glUniform1i(ph.hasNormalMap, item.overrideNormalTexture ? GL_TRUE : GL_FALSE);
 		glUniform1f(ph.normalMapStrength, object.material.presente ? object.material.normalStrength : 1.0f);
 		glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, item.overrideNormalTexture); glActiveTexture(GL_TEXTURE0);
@@ -1729,7 +1920,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		if (item.accent.Valid()) impl_->BindAccent(ph.accent);
 	}
 	// Animated GLB doors retain their texture and receive only their own local wash.
-	glUniform1f(ph.serverCorruptionTime, 0.0f);
+	impl_->EndInfection(ph.infection);
 	glUniform2f(ph.clueLight, 0.0f, 0.0f); // no floor for animated objects or glass
 	glUniform1i(ph.materialEmissionFlag, GL_FALSE);
 	glUniform1i(ph.worldTiling, GL_FALSE);
@@ -1763,6 +1954,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 			}
 		}
 	}
+	impl_->DrawRoots(projection * viewGame, glm::vec3(inverseViewGame[3]), impl_->lighting.fogDensity, counters_);
 	impl_->BindAccent(ph.accent);
 	impl_->DrawFixtures(projection * viewGame,glm::vec3(inverseViewGame[3]),impl_->lighting.fogDensity,counters_);
 	glUseProgram(ph.program);
@@ -1804,6 +1996,7 @@ void QuestSceneRenderer::Release()
 		if (impl_->phong.program) glDeleteProgram(impl_->phong.program);
 		if (impl_->phong.zeroBlock) glDeleteBuffers(1, &impl_->phong.zeroBlock);
 		impl_->bakedGl.Release();
+		impl_->ReleaseInfection();
 		impl_->DestroyGpu();
 		impl_.reset();
 	}
