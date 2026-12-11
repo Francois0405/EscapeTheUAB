@@ -110,6 +110,8 @@ namespace physics
 		bool ApplyImpulseToBody(IdCuerpo id, const glm::vec3& impulso);
 		bool ApplyHorizontalAcceleration(IdCuerpo id, const glm::vec3& aceleracion, float deltaSegundos);
 		bool TeleportDynamicBody(IdCuerpo id, const glm::vec3& centro);
+		// Fija la orientacion de un cuerpo dinamico sin tocar su posicion (para objetos agarrados en vertical).
+		bool SetDynamicBodyRotation(IdCuerpo id, const glm::quat& rotation);
 		bool CanPlaceDynamicBody(IdCuerpo id, const glm::vec3& centro) const;
 
 		// Mueve un cuerpo cinemático a una pose nueva (llamar antes de Actualizar).

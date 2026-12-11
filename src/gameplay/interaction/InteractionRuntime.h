@@ -7,6 +7,7 @@
 #include "src/animation/GlbAnimatedObjects.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/Tutorial.h"
+#include "src/gameplay/broomPuzzle/BroomPuzzleObj.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
 #include "src/gameplay/chemicalPuzzle/chemicalPuzzleObj.h"
 #include "src/networking/replication/NetAdapters.h"
@@ -24,7 +25,7 @@
 namespace game::interaction
 {
 	// El valor numerico aparece en los registros de diagnostico de agarre: no reordenar.
-	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical };
+	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical, DropBroom };
 
 	struct InteractionTarget
 	{
@@ -64,6 +65,8 @@ namespace game::interaction
 		std::function<void()> onHiritiGrabbed;
 		std::function<void(float charge)> onHiritiThrown;
 		std::function<void(game::tutorial::Event)> onConfirmedTutorialEvent;
+		// Puzzle 3 (escoba y mancha). Va al final para no alterar los inicializadores posicionales existentes.
+		BroomPuzzleObj* broomPuzzle = nullptr;
 	};
 
 	bool PlayerHasGrab(const InteractionContext& context);
@@ -76,6 +79,9 @@ namespace game::interaction
 	void UpdatePlayerGrab(const InteractionContext& context, bool canPlay);
 	// Gamepad Square: interact/pick up, or drop a held object without throwing it (R2 charges a throw).
 	void HandleGamepadInteractInput(const InteractionContext& context);
+	// Con la escoba en la mano, pasarla sobre la mancha la va aclarando. Devuelve true el fotograma en que
+	// la mancha queda limpia.
+	bool UpdateBroomCleaning(const InteractionContext& context, float delta);
 	void StartThrowCharge(const InteractionContext& context);
 	void CancelThrowCharge(const InteractionContext& context);
 	void ThrowChargedObject(const InteractionContext& context);

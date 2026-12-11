@@ -7,6 +7,10 @@
 #include "src/app/adapters/SceneAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/SessionAdapters.h"
+#include "src/gameplay/slidingPuzzle/PuzzleReward.h"
+
+#include <algorithm>
+#include <string_view>
 
 // Contexto prestado a src/scene/SceneRuntime: el estado sigue siendo de src/app.
 const scene::runtime::SceneRuntimeContext& sceneBindings()
@@ -42,6 +46,22 @@ void resetSlidingPuzzle(bool physicsAuthority)
 	if (!slidingPuzzle->iniciar()) {
 		std::cerr << "Error al iniciar el sliding puzzle\n";
 		slidingPuzzle.reset();
+	}
+}
+
+void resetBroomPuzzle(bool physicsAuthority)
+{
+	broomPuzzle.reset();
+	if (!physicsAuthority || !physicsScene) return;
+	const auto has = [](std::string_view id) {
+		return std::any_of(sceneObjects.begin(), sceneObjects.end(),
+			[id](const SceneObject& obj) { return obj.id == id; });
+	};
+	if (!has("obj_escoba") || !has("obj_mancha_sangre")) return;
+	broomPuzzle = std::make_unique<BroomPuzzleObj>(sceneObjects, *physicsScene);
+	if (!broomPuzzle->iniciar()) {
+		std::cerr << "Error al iniciar el puzle de la escoba\n";
+		broomPuzzle.reset();
 	}
 }
 
@@ -91,6 +111,7 @@ bool loadAndApplyScene(const std::filesystem::path& ruta)
 	applyEditorClips();
 	resetSlidingPuzzle();
 	resetChemicalPuzzle();
+	resetBroomPuzzle();
 	return true;
 }
 
@@ -100,6 +121,7 @@ bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 	applyEditorClips();
 	resetSlidingPuzzle(physicsAuthority);
 	resetChemicalPuzzle(physicsAuthority);
+	resetBroomPuzzle(physicsAuthority);
 	return true;
 }
 
