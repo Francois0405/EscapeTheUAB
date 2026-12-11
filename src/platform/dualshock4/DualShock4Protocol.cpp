@@ -1,4 +1,4 @@
-#include "protocol.h"
+#include "src/platform/dualshock4/DualShock4Protocol.h"
 
 #include <algorithm>
 #include <iostream>

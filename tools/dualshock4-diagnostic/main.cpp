@@ -6,8 +6,8 @@
 #include "stb_vorbis_compat.h"
 #undef STB_VORBIS_HEADER_ONLY
 
-#include "protocol.h"
-#include "audio_math.h"
+#include "src/platform/dualshock4/DualShock4Protocol.h"
+#include "src/platform/dualshock4/DualShock4AudioProcessing.h"
 #include <hidapi.h>
 #include <conio.h>
 #include <windows.h>
@@ -38,24 +38,18 @@ constexpr std::array<std::array<std::uint8_t, 3>, 6> Colors{{
 constexpr std::array<const char*, 6> ColorNames{"Red", "Green", "Blue", "White", "Orange", "Purple"};
 
 struct HidCandidate {
-	std::wstring path;
+	std::string path;
 	std::wstring serial;
-	std::wstring product;
 	int interfaceNumber = -1;
 };
-
-std::wstring widen(const std::string& value) {
-	return std::wstring(value.begin(), value.end());
-}
 
 std::vector<HidCandidate> enumerateControllers() {
 	std::vector<HidCandidate> found;
 	hid_device_info* list = hid_enumerate(ds4::VendorId, ds4::ProductId);
 	for (auto* item = list; item != nullptr; item = item->next) {
 		HidCandidate c;
-		c.path = widen(item->path ? item->path : "");
+		c.path = item->path ? item->path : "";
 		c.serial = item->serial_number ? item->serial_number : L"";
-		c.product = item->product_string ? item->product_string : L"";
 		c.interfaceNumber = item->interface_number;
 		found.push_back(std::move(c));
 	}
@@ -65,7 +59,7 @@ std::vector<HidCandidate> enumerateControllers() {
 
 class Controller {
 public:
-	explicit Controller(std::wstring path) : path_(std::move(path)) {}
+	explicit Controller(std::string path) : path_(std::move(path)) {}
 	~Controller() { shutdown(); }
 
 	bool start() {
@@ -138,7 +132,7 @@ private:
 				if (it == candidates.end() && candidates.size() == 1) it = candidates.begin();
 				if (it != candidates.end()) {
 					std::lock_guard lock(ioMutex_);
-					handle_ = hid_open_path(std::string(it->path.begin(), it->path.end()).c_str());
+					handle_ = hid_open_path(it->path.c_str());
 					if (handle_) {
 						path_ = it->path;
 						connected_ = true;
@@ -184,7 +178,7 @@ private:
 		}
 	}
 
-	std::wstring path_;
+	std::string path_;
 	hid_device* handle_ = nullptr;
 	std::thread thread_;
 	std::atomic<bool> stopping_{false};
@@ -425,12 +419,12 @@ int main(int argc, char** argv) {
 	if (devices.empty()) {
 		std::cout << "No matching HID device detected at startup; background detection will keep retrying.\n";
 	} else {
-		std::wcout << L"Matching HID devices:\n";
+		std::cout << "Matching HID devices:\n";
 		for (std::size_t i = 0; i < devices.size(); ++i)
-			std::wcout << L"  [" << i << L"] VID=0x054C PID=0x09CC interface=" << devices[i].interfaceNumber
-				<< L" product='" << devices[i].product << L"' path=" << devices[i].path << L'\n';
+			std::cout << "  [" << i << "] VID=0x054C PID=0x09CC interface=" << devices[i].interfaceNumber
+				<< " path=" << devices[i].path << '\n';
 	}
-	std::wstring path = devices.empty() ? L"" : devices.front().path;
+	std::string path = devices.empty() ? "" : devices.front().path;
 	if (devices.size() > 1) {
 		std::cout << "Select controller number: ";
 		std::size_t index = 0; std::cin >> index; std::cin.ignore(1024, '\n');

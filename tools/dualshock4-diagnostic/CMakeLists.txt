@@ -12,7 +12,7 @@ endif()
 
 add_executable(DualShock4Diagnostic
 	main.cpp
-	protocol.cpp
+	"${PROJECT_SOURCE_DIR}/src/platform/dualshock4/DualShock4Protocol.cpp"
 	"${PROJECT_SOURCE_DIR}/third_party/stb_compat/stb_vorbis_impl.c"
 )
 find_path(DS4_STB_INCLUDE_DIR NAMES stb_vorbis.c stb_vorbis.h REQUIRED)
@@ -44,8 +44,10 @@ add_custom_command(TARGET DualShock4Diagnostic POST_BUILD
 )
 
 if(BUILD_TESTING)
-	add_executable(DualShock4ProtocolSelfTest protocol.cpp protocol_self_test.cpp)
-	target_include_directories(DualShock4ProtocolSelfTest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+	add_executable(DualShock4ProtocolSelfTest
+		"${PROJECT_SOURCE_DIR}/src/platform/dualshock4/DualShock4Protocol.cpp"
+		protocol_self_test.cpp)
+	target_include_directories(DualShock4ProtocolSelfTest PRIVATE "${PROJECT_SOURCE_DIR}")
 	target_compile_features(DualShock4ProtocolSelfTest PRIVATE cxx_std_20)
 	if(MSVC)
 		target_compile_options(DualShock4ProtocolSelfTest PRIVATE /W3)
