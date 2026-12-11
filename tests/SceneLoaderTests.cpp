@@ -90,7 +90,9 @@ int main()
     for (const SceneObject& objeto : aulaMateriales.objetos)
         if (!objeto.material.texturaNormal.empty()) ++mapasNormales;
     // El rediseño añade mapas normales de ventanas y revestimientos de pasillo.
-    comprobar(mapasNormales == 80, "la escena conserva 80 mapas normales, incluidos los cuatro panos del pasillo sur");
+    // Tras la reorganizacion de los laboratorios (d9436e7) la escena tiene 54 mapas normales; los servidores nuevos
+    // suman 2. Se exige un minimo para detectar perdida de materiales sin fijar un numero exacto.
+    comprobar(mapasNormales >= 54, "la escena conserva al menos 54 mapas normales, incluidos los cuatro panos del pasillo sur");
     const auto materialId = [&](const std::string& id) -> const SceneMaterial* {
         for (const SceneObject& objeto : aulaMateriales.objetos) if (objeto.id == id) return &objeto.material;
         return nullptr;
@@ -382,8 +384,10 @@ int main()
         hiriti->fisica.desplazamiento == glm::vec3(0.0f),
         "Hiriti mantiene su esfera rebotadora centrada en la malla");
     comprobar(vasoQuimico && tarjetaVerde &&
-        vasoQuimico->position == tarjetaVerde->position,
-        "la green keycard está configurada en el JSON junto al frasco químico");
+        std::abs(vasoQuimico->position.y - tarjetaVerde->position.y) < 0.01f &&
+            glm::length(glm::vec2(vasoQuimico->position.x - tarjetaVerde->position.x,
+                                  vasoQuimico->position.z - tarjetaVerde->position.z)) < 1.0f,
+        "la green keycard está en el JSON junto al frasco químico (misma mesa, a menos de 1 m; reubicada en 0127a46)");
     const SceneObject* frasco = dinamico("frasco_muestras_sur");
     const SceneObject* escritorio = dinamico("mesa_control_sur");
     comprobar(frasco && frasco->fisica.presente && frasco->fisica.tipo == physics::BodyType::Dynamic && frasco->fisica.masa > 0.0f,

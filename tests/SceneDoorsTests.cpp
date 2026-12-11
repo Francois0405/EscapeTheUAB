@@ -112,6 +112,9 @@ int main()
 		const bool closedLeafHit = aimAtLeaf(door, leafOrigin, leafDirection);
 		check(closedLeafHit, "the closed leaf of '" + door.id + "' is within reach");
 		if (!closedLeafHit) continue;
+		// The axis-aligned search ray can graze the static frame (it also belongs to the door), e.g. a door whose
+		// frame posts lie along X. The leaf ray is the one that must clear when the door opens.
+		workingOrigin = leafOrigin; workingDirection = leafDirection;
 		UpdateInteractionTarget(context, true);
 		check(interactionTarget.objetoAnimado == &door && interactionTarget.accion == InteractionAction::Open,
 			"aiming near the edge of '" + door.id + "' offers Open");
