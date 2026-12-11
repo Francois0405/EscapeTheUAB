@@ -8,6 +8,17 @@ target_include_directories(DualShock4InputTests PRIVATE "${PROJECT_SOURCE_DIR}")
 target_compile_features(DualShock4InputTests PRIVATE cxx_std_20)
 add_test(NAME DualShock4InputTests COMMAND DualShock4InputTests)
 
+add_executable(DualShock4SelectionTests DualShock4SelectionTests.cpp
+	"${PROJECT_SOURCE_DIR}/src/platform/dualshock4/DualShock4Protocol.cpp")
+target_include_directories(DualShock4SelectionTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_features(DualShock4SelectionTests PRIVATE cxx_std_20)
+add_test(NAME DualShock4SelectionTests COMMAND DualShock4SelectionTests)
+
+add_executable(QuestPanelModelTests QuestPanelModelTests.cpp)
+target_include_directories(QuestPanelModelTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_features(QuestPanelModelTests PRIVATE cxx_std_20)
+add_test(NAME QuestPanelModelTests COMMAND QuestPanelModelTests)
+
 add_executable(DualShock4EffectsTests DualShock4EffectsTests.cpp)
 target_include_directories(DualShock4EffectsTests PRIVATE "${PROJECT_SOURCE_DIR}")
 target_compile_features(DualShock4EffectsTests PRIVATE cxx_std_20)

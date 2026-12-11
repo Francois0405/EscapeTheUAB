@@ -112,6 +112,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/app/adapters/SessionAdapters.cpp
 	${REPO_ROOT}/src/app/input/CursorCapture.cpp
 	${REPO_ROOT}/src/app/input/GamepadInput.cpp
+	${REPO_ROOT}/src/app/input/GamepadImGui.cpp
 	${REPO_ROOT}/src/app/input/KeyboardInput.cpp
 	${REPO_ROOT}/src/app/input/MouseInput.cpp
 	${REPO_ROOT}/src/app/Application.cpp
@@ -176,6 +177,9 @@ add_executable(EntornVGI ${ENTORNVGI_SOURCES} ${IMGUI_SOURCES})
 if(ENTORNVGI_HIDAPI_TARGET)
 	target_sources(EntornVGI PRIVATE ${REPO_ROOT}/src/platform/dualshock4/DualShock4HidDevice.cpp)
 	target_link_libraries(EntornVGI PRIVATE ${ENTORNVGI_HIDAPI_TARGET})
+	if(WIN32)
+		target_link_libraries(EntornVGI PRIVATE cfgmgr32)
+	endif()
 	target_compile_definitions(EntornVGI PRIVATE ENTORNVGI_HAS_HIDAPI=1)
 endif()
 target_sources(EntornVGI PRIVATE "${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}")

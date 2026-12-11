@@ -83,6 +83,8 @@
     <ClCompile Include="..\src\app\AppState.cpp" />
     <ClCompile Include="..\src\app\DemoDoor.cpp" />
     <ClCompile Include="..\src\app\input\CursorCapture.cpp" />
+    <ClCompile Include="..\src\app\input\GamepadImGui.cpp" />
+    <ClCompile Include="..\src\app\input\GamepadInput.cpp" />
     <ClCompile Include="..\src\app\input\KeyboardInput.cpp" />
     <ClCompile Include="..\src\app\input\MouseInput.cpp" />
     <ClCompile Include="..\src\app\main.cpp">
@@ -138,6 +140,8 @@
     <ClCompile Include="..\src\physics\ColliderDrawing.cpp" />
     <ClCompile Include="..\src\physics\PhysicsScene.cpp" />
     <ClCompile Include="..\src\physics\PhysicsWorld.cpp" />
+    <ClCompile Include="..\src\platform\dualshock4\DualShock4HidDevice.cpp" />
+    <ClCompile Include="..\src\platform\dualshock4\DualShock4Protocol.cpp" />
     <ClCompile Include="..\src\platform\SystemUsageMetrics.cpp" />
     <ClCompile Include="..\src\rendering\GlbDrawing.cpp" />
     <ClCompile Include="..\src\rendering\GlbModel.cpp" />
@@ -196,7 +200,6 @@
     <ClCompile Include="..\tools\dualshock4-diagnostic\main.cpp">
       <ObjectFileName>$(IntDir)tools_dualshock4_diagnostic_main_cpp.obj</ObjectFileName>
     </ClCompile>
-    <ClCompile Include="..\tools\dualshock4-diagnostic\protocol.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\animation\DoorAnimation.h" />
@@ -215,6 +218,7 @@
     <ClInclude Include="..\src\app\Application.h" />
     <ClInclude Include="..\src\app\DemoDoor.h" />
     <ClInclude Include="..\src\app\input\CursorCapture.h" />
+    <ClInclude Include="..\src\app\input\GamepadImGui.h" />
     <ClInclude Include="..\src\app\input\GamepadInput.h" />
     <ClInclude Include="..\src\app\input\KeyboardInput.h" />
     <ClInclude Include="..\src\app\input\MouseInput.h" />
@@ -261,6 +265,7 @@
     <ClInclude Include="..\src\gameplay\interaction\DesktopObjectives.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionRuntime.h" />
+    <ClInclude Include="..\src\gameplay\interaction\QuestPanelModel.h" />
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h" />
     <ClInclude Include="..\src\gameplay\interaction\Tutorial.h" />
     <ClInclude Include="..\src\gameplay\intro\IntroSequence.h" />
@@ -317,7 +322,9 @@
     <ClInclude Include="..\src\platform\android\QuestSceneRenderer.h" />
     <ClInclude Include="..\src\platform\android\QuestShaderSources.h" />
     <ClInclude Include="..\src\platform\android\Sha256.h" />
+    <ClInclude Include="..\src\platform\dualshock4\DualShock4AudioEndpoint.h" />
     <ClInclude Include="..\src\platform\dualshock4\DualShock4AudioProcessing.h" />
+    <ClInclude Include="..\src\platform\dualshock4\DualShock4DeviceSelection.h" />
     <ClInclude Include="..\src\platform\dualshock4\DualShock4Effects.h" />
     <ClInclude Include="..\src\platform\dualshock4\DualShock4HidDevice.h" />
     <ClInclude Include="..\src\platform\dualshock4\DualShock4Input.h" />
@@ -373,7 +380,10 @@
     <ClInclude Include="..\src\ui\CinematicMenu.h" />
     <ClInclude Include="..\src\ui\DebugPanelsInternal.h" />
     <ClInclude Include="..\src\ui\DesktopEscape.h" />
+    <ClInclude Include="..\src\ui\DualShockGuide.h" />
     <ClInclude Include="..\src\ui\FpsOverlay.h" />
+    <ClInclude Include="..\src\ui\PlayStationGlyphs.h" />
+    <ClInclude Include="..\src\ui\QuestPanel.h" />
     <ClInclude Include="..\src\ui\RunResultScreen.h" />
     <ClInclude Include="..\src\ui\RuntimeUi.h" />
     <ClInclude Include="..\src\ui\RuntimeUiLogic.h" />

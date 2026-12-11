@@ -1,19 +1,26 @@
 # DualShock 4 en escritorio
 
-El soporte es opcional. GLFW lee controles de mandos compatibles en Windows y macOS. En Windows, HIDAPI se usa solo para las funciones USB específicas del DualShock 4: panel táctil, barra luminosa, vibración y configuración de la salida del altavoz. Si no hay HIDAPI o mando conectado, teclado y ratón siguen funcionando con normalidad. Quest no incluye este servicio de escritorio.
+El soporte es opcional. GLFW lee controles de mandos compatibles en Windows y macOS. En Windows, HIDAPI se usa para las funciones específicas del DualShock 4 (panel táctil, barra luminosa, vibración y, solo por USB, el altavoz) por USB, Bluetooth nativo o Bluetooth mediante DS4Windows; véase [BLUETOOTH.md](BLUETOOTH.md). Si no hay HIDAPI o mando conectado, teclado y ratón siguen funcionando con normalidad. Quest no incluye este servicio de escritorio.
 
 ## Controles
 
-| DualShock 4 | Acción |
-| --- | --- |
-| Stick izquierdo | Moverse |
-| Stick derecho | Mirar; sensibilidad independiente del framerate |
-| L3 | Correr |
-| L2 | Agacharse |
-| R2 | Interactuar; mantener para cargar y soltar para lanzar |
-| Triángulo | Linterna |
-| Panel táctil | Móvil (USB/HID en Windows) |
-| Options | Pausa |
+| DualShock 4 | Juego | Menús |
+| --- | --- | --- |
+| Stick izquierdo | Moverse | Navegar (con repetición controlada) |
+| Stick derecho | Cámara (independiente del framerate) | — |
+| L3 | Correr | — |
+| Cuadrado | Interactuar, coger y soltar objetos | — |
+| R2 | Mantener para cargar y soltar para lanzar el objeto sujeto | — |
+| Triángulo | Linterna | — |
+| Círculo | Agacharse (mantener) | Volver / cancelar |
+| Cruz | — | Confirmar |
+| Options | Abrir/cerrar la pausa | Cerrar la pausa |
+| Panel táctil | Abrir/cerrar misiones y cordura | — (Círculo también cierra el panel) |
+| Cruceta | — | Navegar |
+
+Teclado: **Tab** abre/cierra el panel de misiones y cordura; el resto no cambia (E, F, Esc, WASD, ratón). L1, R1 y L2 no se usan.
+
+Lanzar/soltar: antes R2 interactuaba y mantenerlo cargaba el lanzamiento. Ahora Cuadrado interactúa y, con un objeto en la mano, lo **suelta sin velocidad** (verter/validar un químico sigue teniendo prioridad); R2 inicia la carga (`StartThrowCharge`) y al soltarlo se lanza con la misma física y velocidades que el teclado (3–15 m/s). Soltar no dispara el evento de tutorial de lanzamiento. Un botón consumido por un menú queda enmascarado hasta soltarlo, así que cerrar un menú con Círculo no agacha ni Cruz actúa en el mundo.
 
 Las zonas muertas de movimiento y cámara, sensibilidad, volumen físico del altavoz, ganancia digital y modo de voz se guardan en `dualshock4_settings.ini`. Las indicaciones del HUD cambian al último dispositivo que produjo una entrada.
 
@@ -41,5 +48,12 @@ Las pruebas físicas de esta lista deben registrarse como ejecutadas solo despu�
 ## Estado de validación
 
 - **Diagnóstico físico:** Carlos confirmó en DualShock 4 V2 por USB que la voz de Hirity se reproduce por el altavoz integrado y que el control del volumen físico corrigió el nivel bajo.
-- **Integración del juego:** compilada y cubierta por pruebas automáticas de protocolo, entrada y prioridades. La nueva ruta secundaria miniaudio y los controles completos del juego todavía requieren la lista de pruebas físicas anterior; no se consideran validados por el diagnóstico independiente.
+- **Bluetooth/DS4Windows:** protocolo `0x11` y CRC32 cubiertos por pruebas; el informe de entrada se verificó con el mando real por Bluetooth (428/428 CRC válidos) y el DS4 virtual (USB `0x01`). La escritura de luz/vibración por Bluetooth directo y vía DS4 virtual, la voz por Bluetooth y los menús con mando **no se han probado a mano**.
+- **Integración del juego:** compilada y cubierta por pruebas automáticas de protocolo, selección de dispositivos, entrada y panel de misiones. La nueva ruta secundaria miniaudio y los controles completos del juego todavía requieren la lista de pruebas físicas anterior; no se consideran validados por el diagnóstico independiente.
 - **Windows Debug:** compilación completa y CTest ejecutado en esta rama. `SceneLoaderTests` mantiene un fallo previo sobre la posición de `obj_keycard` junto al frasco químico, en archivos de escena no modificados por esta integración.
+
+## Menús, guía visual y panel de misiones
+
+- **Navegación:** ImGui 1.89.4 solo lee `GLFW_JOYSTICK_1` y navega por posición; con dos "Wireless Controller" y filas propias eso duplicaría sistemas. Se mantiene la selección por filas de `CinematicMenu` y se reutiliza de ImGui la entrada y su repetición de teclas (`io.KeyRepeatDelay/Rate`) alimentándola con el pad elegido (`GamepadImGui.cpp`). La navegación nativa de ImGui solo se activa en el resultado final y la página multijugador. Foco inicial en la primera fila, resaltado dorado, memoria del foco al volver de un submenú, Izquierda/Derecha ajustan sliders/combos, Cruz activa casillas y botones. Salir y volver al menú principal piden confirmación (foco inicial en Cancelar). El formulario multijugador no permite escribir IP con el mando.
+- **Guía del mando:** `DualShockGuide.h`, dibujo vectorial propio con símbolos estilo PlayStation (`PlayStationGlyphs.h`); sin imágenes ni atribuciones. Aparece a la derecha en Pausa y Opciones → Controles y se escala con resolución y DPI. Los textos de interacción y tutoriales cambian a Cuadrado/R2/Triángulo/Options con el último dispositivo usado.
+- **Panel de misiones y cordura:** `QuestPanelModel.h` solo reorganiza las filas de `game::objectives` que ya muestra el HUD (actual, pendientes conocidas, completadas), el porcentaje de cordura y avisos derivados de los mismos indicadores que usan los efectos (cordura baja, interferencias, menos de 60 s). No inventa progreso ni diálogos de Hirity. Mientras está abierto, el mundo y el reloj se detienen como en pausa.
