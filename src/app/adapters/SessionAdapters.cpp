@@ -52,11 +52,13 @@ const netgame::session::SessionContext& sessionBindings()
 			{ traceGrab(evento, id, peer, propietario, position, punto, detalle); },
 		[]
 		{
-			hiritiAnimator.DiscoverByInteraction();
-			hiritiAnimator.MarkGrabbed();
+			if (!networkGame.IsClient()) {
+				hiritiAnimator.DiscoverByInteraction();
+				hiritiAnimator.MarkGrabbed();
+			}
 			triggerHirityDialogue("interaction.grab");
 		},
-		[](float carga) { hiritiAnimator.MarkThrownByPlayer(carga); triggerHirityDialogue("interaction.throw"); }
+		[](float carga) { if (!networkGame.IsClient()) hiritiAnimator.MarkThrownByPlayer(carga); triggerHirityDialogue("interaction.throw"); }
 	};
 	return contexto;
 }

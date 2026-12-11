@@ -143,7 +143,10 @@ namespace netgame
 		kEvRelojPartida = 0x0140, // host -> todos: milisegundos u32 + flags running/finished/outcome
 		kEvPuzle3Estado = 0x0150, // host -> todos/cliente tardío: progreso y flags autoritativos
 		kEvPuzle3EnviarCodigo = 0x0151, // cliente -> host: candidato ASCII de cuatro dígitos
-		kEvPuzle3Narrativa = 0x0152 // host -> clientes actuales: cue narrativo único, no snapshot
+		kEvPuzle3Narrativa = 0x0152, // host -> clientes actuales: cue narrativo único, no snapshot
+		kEvHirityEstado = 0x0160, // host -> todos/cliente tardío: estado de presentación de Hirity
+		kEvHirityDialogo = 0x0161, // host -> clientes actuales: cue de diálogo aceptado
+		kEvHirityDialogoSolicitar = 0x0162 // cliente -> host: solicitud de un cue del catálogo
 	};
 
 	struct BroomPuzzleState
@@ -181,6 +184,43 @@ namespace netgame
 	inline bool IsValidBroomPuzzleCode(const std::vector<uint8_t>& payload)
 	{
 		return payload.size() == 4 && std::all_of(payload.begin(), payload.end(), [](uint8_t c) { return c >= '0' && c <= '9'; });
+	}
+
+	struct HirityPresentationState
+	{
+		uint8_t flags = 0; // bit 0: descubierto; el dueño físico sigue en la réplica dinámica existente
+		uint8_t faceVariant = 10;
+		uint16_t gazeTargetPeer = net::kUnassignedPeerId;
+	};
+
+	inline bool IsValidHirityPresentationState(const HirityPresentationState& s)
+	{
+		return (s.flags & 0xFEu) == 0 && s.faceVariant <= 12 &&
+			(s.gazeTargetPeer == net::kUnassignedPeerId || s.gazeTargetPeer <= net::kMaxPeerId);
+	}
+
+	inline std::vector<uint8_t> EncodeHirityPresentationState(const HirityPresentationState& s)
+	{
+		if (!IsValidHirityPresentationState(s)) return {};
+		return { s.flags, s.faceVariant, uint8_t(s.gazeTargetPeer), uint8_t(s.gazeTargetPeer >> 8) };
+	}
+
+	inline bool DecodeHirityPresentationState(const std::vector<uint8_t>& payload, HirityPresentationState& out)
+	{
+		if (payload.size() != 4) return false;
+		HirityPresentationState candidate;
+		candidate.flags = payload[0]; candidate.faceVariant = payload[1];
+		candidate.gazeTargetPeer = uint16_t(payload[2] | (uint16_t(payload[3]) << 8));
+		if (!IsValidHirityPresentationState(candidate)) return false;
+		out = candidate;
+		return true;
+	}
+
+	inline bool IsValidHirityDialogueId(const std::vector<uint8_t>& payload)
+	{
+		return !payload.empty() && payload.size() <= 64 && std::all_of(payload.begin(), payload.end(), [](uint8_t c) {
+			return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
+		});
 	}
 
 	struct RunClockState { uint32_t elapsedMs = 0; uint8_t flags = 0; };

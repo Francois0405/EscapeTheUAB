@@ -72,6 +72,12 @@ namespace netgame
 		// One-shot V9/puzzle story cues: never reconstructed from a snapshot or replayed on late join.
 		bool PublishBroomPuzzleNarrative(uint8_t eventId);
 		void TakeBroomPuzzleNarrative(std::vector<uint8_t>& events);
+		bool PublishHirityPresentation(const HirityPresentationState& state);
+		bool TakeHirityPresentation(HirityPresentationState& state);
+		bool RequestHirityDialogue(const std::string& id);
+		void TakeHirityDialogueRequests(std::vector<std::string>& ids);
+		bool PublishHirityDialogue(const std::string& id);
+		void TakeHirityDialogues(std::vector<std::string>& ids);
 		// Registro de estado de escena: se llama al iniciar red y al confirmar una edicion del host.
 		bool SetSceneState(const std::vector<SceneObjectState>& estado, bool difundir);
 		void TakeSceneStates(std::vector<SceneObjectState>& salida);
@@ -151,6 +157,10 @@ namespace netgame
 		bool broomPuzzleNeedsPublish_ = false;
 		std::vector<BroomPuzzleCodeRequest> broomPuzzleCodeRequests_;
 		std::vector<uint8_t> broomPuzzleNarrativeEvents_;
+		std::optional<HirityPresentationState> hirityPresentationAuthoritative_, hirityPresentationReceived_;
+		bool hirityPresentationReceivedPending_ = false;
+		std::vector<std::string> hirityDialogueRequests_, hirityDialoguesReceived_;
+		std::map<std::string, double> hirityDialogueRequestTimes_;
 		glm::vec3 ultimoPosAcarreo_{ 0 }, destinoAcarreo_{ 0 };
 		std::vector<net::StateEntry> recuperacionEnviada_;
 		std::vector<SceneObjectState> estadoEscena_;

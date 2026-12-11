@@ -39,6 +39,11 @@ namespace game
 
 		bool IsFollowSuspended() const { return m_seguimientoSuspendido; }
 		bool IsDiscovered() const { return m_descubierto; }
+		bool ApplyNetworkDiscovery(bool discovered)
+		{
+			if (!discovered || m_descubierto) return false;
+			return DiscoverByInteraction();
+		}
 		bool& GazeEnabled() { return m_gazeEnabled; }
 		bool GazeEnabled() const { return m_gazeEnabled; }
 		float& GazeSpeed() { return m_gazeSpeed; }

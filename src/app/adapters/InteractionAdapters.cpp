@@ -214,11 +214,13 @@ game::interaction::InteractionContext interactionBindings()
 			{ traceGrab(evento, id, peer, propietario, position, punto, detalle); },
 		[]
 		{
-			hiritiAnimator.DiscoverByInteraction();
-			hiritiAnimator.MarkGrabbed();
+			if (!networkGame.IsClient()) {
+				hiritiAnimator.DiscoverByInteraction();
+				hiritiAnimator.MarkGrabbed();
+			}
 			triggerHirityDialogue("interaction.grab");
 		},
-		[](float carga) { hiritiAnimator.MarkThrownByPlayer(carga); triggerHirityDialogue("interaction.throw"); },
+		[](float carga) { if (!networkGame.IsClient()) hiritiAnimator.MarkThrownByPlayer(carga); triggerHirityDialogue("interaction.throw"); },
 		[](game::tutorial::Event event)
 		{
 			observeTutorial(event);
@@ -308,12 +310,6 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 				(flags & 0x01u) != 0, (flags & 0x04u) != 0, state.failedAttempts,
 				(flags & 0x08u) != 0, (flags & 0x10u) != 0);
 		}
-		std::vector<uint8_t> narrative;
-		networkGame.TakeBroomPuzzleNarrative(narrative);
-		for (uint8_t eventId : narrative) {
-			if (eventId == 1) triggerHirityDialogue("puzzle3.code_found", true);
-			else if (eventId == 2) triggerHirityDialogue("puzzle3.solved", true);
-		}
 	} else if (broomPuzzle) {
 		broomPuzzle->observarEscoba();
 		if (networkGame.IsHosting() && networkGame.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno)
@@ -327,7 +323,6 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 		// La mancha acaba de quedar limpia: el codigo ya se lee. Hirity (si ya ha sido descubierto) dice donde usarlo.
 		if (broomPuzzle && broomPuzzle->hayDispositivo() && hiritiAnimator.IsDiscovered()) {
 			triggerHirityDialogue("puzzle3.code_found", true);
-			if (networkGame.IsHosting()) networkGame.PublishBroomPuzzleNarrative(1);
 		}
 	}
 	if (broomPuzzle && networkGame.IsHosting()) {
@@ -344,7 +339,6 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 			const auto result = broomPuzzle->cerradura().Submit();
 			if (result == game::puzzle3::CodeLock::Result::Correct) {
 				if (hiritiAnimator.IsDiscovered()) triggerHirityDialogue("puzzle3.solved", true);
-				networkGame.PublishBroomPuzzleNarrative(2);
 			}
 		}
 		const auto& lock = broomPuzzle->cerradura();
@@ -408,7 +402,6 @@ void codeEntrySubmit()
 		codeEntryOpen = false;
 		codeEntryMessage.clear();
 		if (hiritiAnimator.IsDiscovered()) triggerHirityDialogue("puzzle3.solved", true);
-		if (networkGame.IsHosting()) networkGame.PublishBroomPuzzleNarrative(2);
 		break;
 	}
 }

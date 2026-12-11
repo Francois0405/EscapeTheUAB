@@ -146,6 +146,7 @@ namespace game::hiriti
 		const uint32_t idHiriti = netgame::HashId(hiriti->id);
 		const bool propietarioRed = networkGame.IsActive() &&
 			networkGame.DynamicOwner(idHiriti) != netgame::kSinDueno;
+		if (networkGame.IsHosting() && propietarioRed) hiritiAnimator.ApplyNetworkDiscovery(true);
 		const bool jugadorManipulaHiriti = physicsScene->HeldDynamicObject(indice) || propietarioRed;
 		const bool puedeSeguir = hiritiAnimator.UpdateFollowSuspension(
 			jugadorManipulaHiriti, velocidadHiriti, delta);

@@ -617,6 +617,7 @@ public:
 			}
 		}
 		UpdateNetworkBroomPuzzle(runActive ? static_cast<float>(runDeltaSeconds) : 0.0f);
+		UpdateNetworkHirity();
 		const bool environmentActive = gameplayReady_ && audioReady_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED && !pauseSim && !menuBlocking_;
 		audio_.updateHirityDucking(hiritySpeaking_, deltaSeconds);
@@ -1404,9 +1405,46 @@ private:
 		else {
 			puzzleCodeEntryOpen_ = false;
 			puzzleCodeMessage_.clear();
-			if (hiritiAnimator_.IsDiscovered()) hiritiDirector_.Trigger("puzzle3.solved", true);
-			if (networkGame_.IsHosting()) networkGame_.PublishBroomPuzzleNarrative(2);
+			if (hiritiAnimator_.IsDiscovered() && audioReady_) TriggerQuestHirityDialogue("puzzle3.solved", true);
 		}
+	}
+
+	bool TriggerQuestHirityDialogue(const std::string& id, bool force = false)
+	{
+		if (networkGame_.IsClient()) return networkGame_.RequestHirityDialogue(id);
+		if (!audioReady_) return false;
+		return hiritiDirector_.Trigger(id, force);
+	}
+
+	void UpdateNetworkHirity()
+	{
+		if (networkGame_.IsClient()) {
+			netgame::HirityPresentationState state;
+			if (networkGame_.TakeHirityPresentation(state)) {
+				hiritiAnimator_.ApplyNetworkDiscovery((state.flags & 1u) != 0);
+				if (hiritiAnimator_.FaceVariant() != state.faceVariant) hiritiAnimator_.SetFaceVariant(state.faceVariant);
+				hiritiAnimator_.SetGazeTargetPeer(state.gazeTargetPeer);
+			}
+			std::vector<std::string> dialogues;
+			networkGame_.TakeHirityDialogues(dialogues);
+			for (const std::string& id : dialogues) hiritiDirector_.Trigger(id, true);
+			return;
+		}
+		if (!networkGame_.IsHosting()) return;
+		std::vector<std::string> requests;
+		networkGame_.TakeHirityDialogueRequests(requests);
+		for (const std::string& id : requests) {
+			if (id == "interaction.grab") {
+				hiritiAnimator_.ApplyNetworkDiscovery(true);
+				hiritiAnimator_.MarkGrabbed();
+			} else if (id == "interaction.throw") hiritiAnimator_.MarkThrownByPlayer(1.0f);
+			hiritiDirector_.Trigger(id);
+		}
+		netgame::HirityPresentationState state;
+		state.flags = hiritiAnimator_.IsDiscovered() ? 1u : 0u;
+		state.faceVariant = static_cast<uint8_t>(hiritiAnimator_.FaceVariant());
+		state.gazeTargetPeer = hiritiAnimator_.GazeTargetPeer();
+		networkGame_.PublishHirityPresentation(state);
 	}
 
 	void UpdateNetworkBroomPuzzle(float activeDelta)
@@ -1433,13 +1471,6 @@ private:
 					puzzleCodePreviousFailures_ = state.failedAttempts;
 				}
 			}
-			std::vector<uint8_t> narrative;
-			networkGame_.TakeBroomPuzzleNarrative(narrative);
-			for (uint8_t eventId : narrative) {
-				if (!audioReady_) continue;
-				if (eventId == 1) hiritiDirector_.Trigger("puzzle3.code_found", true);
-				else if (eventId == 2) hiritiDirector_.Trigger("puzzle3.solved", true);
-			}
 			return;
 		}
 		if (!networkGame_.IsHosting()) return;
@@ -1455,8 +1486,7 @@ private:
 		if (activeDelta > 0.0f && gameplayReady_ && !menuBlocking_ && !runClock_.Finished() &&
 			game::interaction::UpdateBroomCleaning(MakeInteractionContext(), activeDelta)) {
 			if (broomPuzzle_->hayDispositivo() && hiritiAnimator_.IsDiscovered()) {
-				if (audioReady_) hiritiDirector_.Trigger("puzzle3.code_found", true);
-				networkGame_.PublishBroomPuzzleNarrative(1);
+				if (audioReady_) TriggerQuestHirityDialogue("puzzle3.code_found", true);
 			}
 		}
 
@@ -1474,8 +1504,7 @@ private:
 				for (char digit : request.code) broomPuzzle_->cerradura().Press(digit);
 				const auto result = broomPuzzle_->cerradura().Submit();
 				if (result == game::puzzle3::CodeLock::Result::Correct) {
-					if (hiritiAnimator_.IsDiscovered() && audioReady_) hiritiDirector_.Trigger("puzzle3.solved", true);
-					networkGame_.PublishBroomPuzzleNarrative(2);
+					if (hiritiAnimator_.IsDiscovered() && audioReady_) TriggerQuestHirityDialogue("puzzle3.solved", true);
 				}
 			}
 		}
@@ -1507,13 +1536,15 @@ private:
 			[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
 			[this] {
 				// Same sequence as desktop (InteractionAdapters): discovery + shared catalogue dialogue.
-				hiritiAnimator_.DiscoverByInteraction();
-				hiritiAnimator_.MarkGrabbed();
-				if (audioReady_) hiritiDirector_.Trigger("interaction.grab");
+				if (!networkGame_.IsClient()) {
+					hiritiAnimator_.DiscoverByInteraction();
+					hiritiAnimator_.MarkGrabbed();
+				}
+				TriggerQuestHirityDialogue("interaction.grab");
 			},
 			[this](float charge) {
-				hiritiAnimator_.MarkThrownByPlayer(charge);
-				if (audioReady_) hiritiDirector_.Trigger("interaction.throw");
+				if (!networkGame_.IsClient()) hiritiAnimator_.MarkThrownByPlayer(charge);
+				TriggerQuestHirityDialogue("interaction.throw");
 			},
 			[this](game::tutorial::Event event) { ObserveTutorial(event); },
 			broomPuzzle_.get(),
@@ -1560,13 +1591,13 @@ private:
 		const bool wasComplete = tutorialState_.Prompt(game::tutorial::Platform::QuestControllers) == nullptr;
 		tutorialState_.Observe(event);
 		if (!wasComplete && tutorialState_.Prompt(game::tutorial::Platform::QuestControllers) == nullptr && hiritiAnimator_.IsDiscovered() && audioReady_)
-			hiritiDirector_.Trigger("tutorial.complete");
+			TriggerQuestHirityDialogue("tutorial.complete");
 		if (event == game::tutorial::Event::PuzzleKey) {
 			runClock_.MarkKey();
-			if (audioReady_) hiritiDirector_.Trigger("progress.key");
+			TriggerQuestHirityDialogue("progress.key");
 		}
 		if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle_ && slidingPuzzle_->estaResuelto() && hiritiAnimator_.IsDiscovered() && audioReady_)
-			hiritiDirector_.Trigger("progress.puzzle_complete");
+			TriggerQuestHirityDialogue("progress.puzzle_complete");
 	}
 
 	void ResetTutorial()
@@ -1616,6 +1647,9 @@ private:
 	void UpdateHirity(float deltaSeconds)
 	{
 		if (!gameplayReady_ || !physicsScene_) return;
+		hiritiDirector_.SetAcceptedDialogueCallback([this](const std::string& id) {
+			if (networkGame_.IsHosting()) networkGame_.PublishHirityDialogue(id);
+		});
 		gameClockSeconds_ += deltaSeconds;
 		if (!audioReady_) StartAudio();
 		if (audioReady_ && headOrientationValid_) {
@@ -1624,8 +1658,10 @@ private:
 			audio_.updateListener(lastHeadGamePosition_.x, lastHeadGamePosition_.y, lastHeadGamePosition_.z, forward.x, forward.y, forward.z);
 		}
 		const auto context = MakeHiritiContext();
-		// Shared with desktop: behaviour + dialogue catalogue + facial sequences + ambient voice.
-		hiritiDirector_.UpdateBehaviour(context, headOrientationValid_, true, deltaSeconds);
+		// The host owns shared discovery/follow/respawn decisions. Clients retain local gaze
+		// presentation but apply the host's discovery/face snapshot and accepted dialogue cues.
+		if (networkGame_.IsClient()) game::hiriti::UpdateHiriti(context, false, false, deltaSeconds);
+		else hiritiDirector_.UpdateBehaviour(context, headOrientationValid_, true, deltaSeconds);
 		hiritiDirector_.UpdateFaces(audioReady_, deltaSeconds);
 		game::hiriti::UpdateAmbientAudio(context, headOrientationValid_, deltaSeconds);
 		UpdateTutorialCues();
@@ -1659,13 +1695,13 @@ private:
 		namespace gt = game::tutorial;
 		const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
 		if (hintTarget_.accion == game::interaction::InteractionAction::Open && !tutorialState_.Has(gt::Event::OpenDoor))
-			hiritiDirector_.Trigger("tutorial.door");
+			TriggerQuestHirityDialogue("tutorial.door");
 		else if (hintTarget_.accion == game::interaction::InteractionAction::PickUp && hintTarget_.indiceDinamico >= 0 &&
 			hintTarget_.indiceDinamico < static_cast<int>(objects.size()))
 		{
 			const bool piece = objects[hintTarget_.indiceDinamico].id.rfind("obj_pieza", 0) == 0;
-			if (piece && !tutorialState_.Has(gt::Event::PuzzleMove)) hiritiDirector_.Trigger("tutorial.puzzle");
-			else if (!piece && !tutorialState_.Has(gt::Event::Grab)) hiritiDirector_.Trigger("tutorial.grab");
+			if (piece && !tutorialState_.Has(gt::Event::PuzzleMove)) TriggerQuestHirityDialogue("tutorial.puzzle");
+			else if (!piece && !tutorialState_.Has(gt::Event::Grab)) TriggerQuestHirityDialogue("tutorial.grab");
 		}
 	}
 

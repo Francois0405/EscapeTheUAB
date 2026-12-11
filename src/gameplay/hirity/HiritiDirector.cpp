@@ -27,6 +27,7 @@ namespace game::hiriti
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, force,
 			[](const std::string& path) { std::error_code error; return std::filesystem::is_regular_file(path, error); });
 		if (!triggered) return false;
+		if (m_acceptedDialogue) m_acceptedDialogue(id);
 		m_faceSequenceActive = false;
 		for (const auto& line : m_subtitles.DialogueLines())
 		{
@@ -50,6 +51,7 @@ namespace game::hiriti
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, false,
 			[](const std::string& file) { std::error_code error; return std::filesystem::is_regular_file(file, error); });
 		if (!accepted) return;
+		if (m_acceptedDialogue) m_acceptedDialogue(id);
 		if (m_faceSequenceActive) m_animator.SetFaceVariant(10);
 		m_faceSequenceActive = false;
 		if (id == "damage.short" || id == "damage.long") { m_animator.ReactFace(1, 2.0f); ++m_anomalyEvents; }

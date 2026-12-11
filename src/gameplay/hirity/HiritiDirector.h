@@ -8,7 +8,9 @@
 #include "src/gameplay/hirity/HiritiAnimation.h"
 #include "src/gameplay/hirity/HiritiRuntime.h"
 
+#include <functional>
 #include <string>
+#include <utility>
 
 namespace game::hiriti
 {
@@ -19,6 +21,8 @@ namespace game::hiriti
 			: m_subtitles(subtitles), m_audio(audio), m_animator(animator) {}
 
 		float& VoiceVolume() { return m_voiceVolume; }
+		void SetAcceptedDialogueCallback(std::function<void(const std::string&)> callback)
+		{ m_acceptedDialogue = std::move(callback); }
 
 		// Dispara una entrada del catalogo (voz + subtitulos + expresion). Devuelve si fue aceptada.
 		bool Trigger(const std::string& id, bool force = false);
@@ -43,6 +47,7 @@ namespace game::hiriti
 		float m_lostSeconds = 0.0f;
 		bool m_wasLost = false;
 		int m_anomalyEvents = 0;
+		std::function<void(const std::string&)> m_acceptedDialogue;
 	};
 
 	// Indice de variante facial local para una expresion del catalogo (10 = neutral).

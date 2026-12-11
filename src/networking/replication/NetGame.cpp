@@ -92,6 +92,9 @@ namespace netgame
 		relojRecibido_.reset(); hasRunClockSnapshot_ = false; relojAutoritativo_.clear(); ultimoReloj_ = -1e9;
 		broomPuzzleAuthoritative_.reset(); broomPuzzleReceived_.reset(); broomPuzzleReceivedPending_ = false;
 		broomPuzzleNeedsPublish_ = false; broomPuzzleCodeRequests_.clear(); broomPuzzleNarrativeEvents_.clear();
+		hirityPresentationAuthoritative_.reset(); hirityPresentationReceived_.reset(); hirityPresentationReceivedPending_ = false;
+		hirityDialogueRequests_.clear(); hirityDialoguesReceived_.clear();
+		hirityDialogueRequestTimes_.clear();
 	}
 
 	void NetworkGame::PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome)
@@ -149,6 +152,52 @@ namespace netgame
 	void NetworkGame::TakeBroomPuzzleNarrative(std::vector<uint8_t>& events)
 	{
 		events.clear(); events.swap(broomPuzzleNarrativeEvents_);
+	}
+
+	bool NetworkGame::PublishHirityPresentation(const HirityPresentationState& state)
+	{
+		if (cfg_.rol != net::Role::Host || !IsValidHirityPresentationState(state)) return false;
+		const auto previous = hirityPresentationAuthoritative_;
+		if (previous && previous->flags == state.flags && previous->faceVariant == state.faceVariant &&
+			previous->gazeTargetPeer == state.gazeTargetPeer) return true;
+		hirityPresentationAuthoritative_ = state;
+		if (!IsActive()) return true;
+		const auto payload = EncodeHirityPresentationState(state);
+		return servicio_ && servicio_->QueueEvent(kEvHirityEstado, 0, payload);
+	}
+
+	bool NetworkGame::TakeHirityPresentation(HirityPresentationState& state)
+	{
+		if (!hirityPresentationReceived_ || !hirityPresentationReceivedPending_) return false;
+		state = *hirityPresentationReceived_; hirityPresentationReceivedPending_ = false; return true;
+	}
+
+	bool NetworkGame::RequestHirityDialogue(const std::string& id)
+	{
+		if (!IsClient()) return false;
+		std::vector<uint8_t> payload(id.begin(), id.end());
+		if (!IsValidHirityDialogueId(payload)) return false;
+		const auto previous = hirityDialogueRequestTimes_.find(id);
+		if (previous != hirityDialogueRequestTimes_.end() && ultimoAhora_ - previous->second < 2.0) return false;
+		hirityDialogueRequestTimes_[id] = ultimoAhora_;
+		return Enqueue({ kEvHirityDialogoSolicitar, 0, std::move(payload) });
+	}
+
+	void NetworkGame::TakeHirityDialogueRequests(std::vector<std::string>& ids)
+	{
+		ids.clear(); ids.swap(hirityDialogueRequests_);
+	}
+
+	bool NetworkGame::PublishHirityDialogue(const std::string& id)
+	{
+		if (cfg_.rol != net::Role::Host || !IsActive()) return false;
+		std::vector<uint8_t> payload(id.begin(), id.end());
+		return IsValidHirityDialogueId(payload) && servicio_ && servicio_->QueueEvent(kEvHirityDialogo, 0, payload);
+	}
+
+	void NetworkGame::TakeHirityDialogues(std::vector<std::string>& ids)
+	{
+		ids.clear(); ids.swap(hirityDialoguesReceived_);
 	}
 
 	void NetworkGame::Stop()
@@ -405,6 +454,10 @@ namespace netgame
 					net::EventMsg puzzle; puzzle.eventType = kEvPuzle3Estado; puzzle.payload = EncodeBroomPuzzleState(*broomPuzzleAuthoritative_);
 					if (puzzle.payload.empty() || !servicio_ || !servicio_->QueueEvents({ puzzle }, e.peer)) ++ignorados_;
 				}
+				if (hirityPresentationAuthoritative_) {
+					net::EventMsg hirity; hirity.eventType = kEvHirityEstado; hirity.payload = EncodeHirityPresentationState(*hirityPresentationAuthoritative_);
+					if (hirity.payload.empty() || !servicio_ || !servicio_->QueueEvents({ hirity }, e.peer)) ++ignorados_;
+				}
 			}
 			break;
 		case net::NetEvent::PeerLeft:
@@ -479,6 +532,11 @@ namespace netgame
 				broomPuzzleCodeRequests_.push_back({ e.peer, std::string(ev.payload.begin(), ev.payload.end()) });
 			else ++ignorados_;
 			return; // Requests are consumed by host gameplay, which validates the lock and publishes a new snapshot.
+		case kEvHirityDialogoSolicitar:
+			if (ev.targetId == 0 && IsValidHirityDialogueId(ev.payload) && e.peer != net::kHostPeerId)
+				hirityDialogueRequests_.emplace_back(ev.payload.begin(), ev.payload.end());
+			else ++ignorados_;
+			return; // The app accepts catalog IDs through HiritiDirector before broadcasting them.
 		default: break;   // los clientes no dictan estados
 		}
 		if (r != RequestResult::Applied) ++ignorados_;
@@ -501,6 +559,15 @@ namespace netgame
 		else if (ev.eventType == kEvPuzle3Narrativa) {
 			ok = ev.targetId == 0 && ev.payload.size() == 1 && (ev.payload[0] == 1 || ev.payload[0] == 2);
 			if (ok) broomPuzzleNarrativeEvents_.push_back(ev.payload[0]);
+		}
+		else if (ev.eventType == kEvHirityEstado) {
+			HirityPresentationState state;
+			ok = ev.targetId == 0 && DecodeHirityPresentationState(ev.payload, state);
+			if (ok) { hirityPresentationReceived_ = state; hirityPresentationReceivedPending_ = true; }
+		}
+		else if (ev.eventType == kEvHirityDialogo || ev.eventType == kEvHirityDialogoSolicitar) {
+			ok = ev.eventType == kEvHirityDialogo && ev.targetId == 0 && IsValidHirityDialogueId(ev.payload);
+			if (ok) hirityDialoguesReceived_.emplace_back(ev.payload.begin(), ev.payload.end());
 		}
 		else if (ev.eventType == kEvPuertaEstado) ok = puertas_ && sincroPuertas_.ApplyState(*puertas_, ev.targetId, ev.payload);
 		else if (ev.eventType == kEvPropEstado && ev.targetId == kObjetoPrueba) ok = vista_.ApplyState(ev.payload);

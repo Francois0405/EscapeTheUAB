@@ -183,6 +183,14 @@ int main()
 			"snapshot de puzle 3 rechaza progreso fuera de rango, flags desconocidos y revelacion prematura");
 		ok(IsValidBroomPuzzleCode({ '4', '6', '9', '5' }) && !IsValidBroomPuzzleCode({ '4', '6', '9', 0 }),
 			"solicitud de codigo acepta solo cuatro digitos ASCII");
+		HirityPresentationState hirity{ 1u, 12u, 3u }, hirityDecoded;
+		const auto hirityBytes = EncodeHirityPresentationState(hirity);
+		ok(DecodeHirityPresentationState(hirityBytes, hirityDecoded) && hirityDecoded.flags == 1u &&
+			hirityDecoded.faceVariant == 12u && hirityDecoded.gazeTargetPeer == 3u &&
+			!DecodeHirityPresentationState({ 0, 13, 0, 0 }, hirityDecoded),
+			"snapshot de Hirity valida descubrimiento, expresion y objetivo de mirada");
+		ok(IsValidHirityDialogueId({ 'p','u','z','z','l','e','3','.','s','o','l','v','e','d' }) &&
+			!IsValidHirityDialogueId({ 'x',';','r','m' }), "IDs de diálogo de Hirity rechazan payloads arbitrarios");
 	}
 	// ---------------- configuracion ----------------
 	{
@@ -718,6 +726,20 @@ int main()
 			Esperar(hostYC1, [&] { c1->red->TakeBroomPuzzleNarrative(puzzleCues); return !puzzleCues.empty(); }) &&
 			puzzleCues == std::vector<uint8_t>{ 1 },
 			"cue narrativo puntual del anfitrion llega separado del snapshot");
+		netgame::HirityPresentationState hirityState{ 1u, 12u, c1->red->LocalPeerId() }, hirityClient;
+		ok(host->red->PublishHirityPresentation(hirityState) &&
+			Esperar(hostYC1, [&] { return c1->red->TakeHirityPresentation(hirityClient); }) &&
+			hirityClient.flags == 1u && hirityClient.faceVariant == 12u && hirityClient.gazeTargetPeer == c1->red->LocalPeerId(),
+			"host difunde descubrimiento y cara de Hirity como estado replicado");
+		ok(c1->red->RequestHirityDialogue("interaction.grab"), "cliente solicita al host un cue de diálogo permitido");
+		std::vector<std::string> hirityRequests;
+		ok(Esperar(hostYC1, [&] { host->red->TakeHirityDialogueRequests(hirityRequests); return !hirityRequests.empty(); }) &&
+			hirityRequests == std::vector<std::string>{ "interaction.grab" }, "host recibe cue solicitado con ID validado");
+		std::vector<std::string> hirityEvents;
+		ok(host->red->PublishHirityDialogue("interaction.grab") &&
+			Esperar(hostYC1, [&] { c1->red->TakeHirityDialogues(hirityEvents); return !hirityEvents.empty(); }) &&
+			hirityEvents == std::vector<std::string>{ "interaction.grab" },
+			"cue de Hirity aceptado llega una vez separado del snapshot");
 		std::vector<SceneObjectState> estadosEscena;
 		const bool inicialRecibido = Esperar(hostYC1, [&] {
 			c1->red->TakeSceneStates(estadosEscena);
@@ -816,6 +838,12 @@ int main()
 			"cliente tardío recibe el snapshot vigente del puzle 3");
 		c2->red->TakeBroomPuzzleNarrative(puzzleCues);
 		ok(puzzleCues.empty(), "el cliente tardío no reproduce cues narrativos pasados al sincronizar el snapshot");
+		netgame::HirityPresentationState lateHirity;
+		ok(Esperar(todos, [&] { return c2->red->TakeHirityPresentation(lateHirity); }) &&
+			lateHirity.flags == 1u && lateHirity.faceVariant == 12u,
+			"cliente tardío recupera el estado de presentación vigente de Hirity");
+		c2->red->TakeHirityDialogues(hirityEvents);
+		ok(hirityEvents.empty(), "cliente tardío no reproduce cues de Hirity anteriores al snapshot");
 		ok(fabricas == 3, "una fabrica de transporte por participante, solo al iniciar");
 		const bool tardioEscena = Esperar(todos, [&] {
 			c2->red->TakeSceneStates(estadosEscena);
