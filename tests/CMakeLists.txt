@@ -245,6 +245,7 @@ add_executable(SceneDoorsTests
 	SceneDoorsTests.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/broomPuzzle/BroomPuzzleObj.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzle.cpp
