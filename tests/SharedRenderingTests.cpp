@@ -3,6 +3,7 @@
 #include "src/rendering/LightVisibilityBake.h"
 #include "src/rendering/LightVisibilityCache.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/ServerActivity.h"
 #include "src/rendering/MenuStorm.h"
 #include "src/vr/QuestHeadlamp.h"
 #include "src/rendering/FrustumCulling.h"
@@ -68,6 +69,22 @@ int main()
 	}
 	check(correctedLampFound, "corrected corridor lamp present in the real scene");
 
+	namespace server = rendering::server_activity;
+	check(near(server::FixtureScale(server::FixtureId,0),1) && near(server::FixtureScale(server::FixtureId,4.15),.24f), "SERVER fixture has isolated dimming");
+	check(near(server::FixtureScale("other_lamp",4.15),1), "other lamps remain unchanged");
+	check(server::RackLevels("obj_servers",.5) != server::RackLevels("obj_servers_1",.5), "rack phases differ");
+	check(server::RackLevels("obj_servers",.5) != server::RackLevels("obj_servers",1.0), "rack LEDs change with time");
+	check(server::RackLevels("other",.5) == server::Steady, "other models remain unchanged");
+	check(server::MaterialScale("rack_body",server::RackLevels("obj_servers",.5)) == 1, "rack body unaffected");
+	for (int i=0;i<6200;++i) {
+		const double t=i*.01;
+		const float level=server::FixtureScale(server::FixtureId,t);
+		check(level >= .17f && level <= 1, "fixture bounded");
+		for (float x : server::RackLevels("obj_servers_5",t)) check(x >= 0 && x <= 1, "LED bounded");
+	}
+	server::SetTime(5); check(server::Time()==5, "render clock accepts gameplay time");
+	server::SetTime(0); check(server::Time()==0, "render clock resets");
+
 	namespace storm = rendering::menu_storm;
 	check(near(storm::Envelope(0), 0) && near(storm::Envelope(2.92), .5f) &&
 		near(storm::Envelope(3.04), 1.0f) && near(storm::Envelope(3.4), .5f) &&
@@ -120,7 +137,8 @@ int main()
 	int checkedIndex = 0;
 	for (const SceneObject& o : scene.objetos) {
 		if (!o.fisica.presente || o.fisica.tipo != physics::BodyType::Static ||
-			(o.pared.presente && !o.pared.aperturas.empty()) || checkedIndex >= occluders.direct) continue;
+			(o.pared.presente && !o.pared.aperturas.empty()) ||
+			(rendering::HasServerRoom(scene.objetos) && rendering::IsServerRoomSolidWall(o)) || checkedIndex >= occluders.direct) continue;
 		const glm::mat4 objectMatrix = physics::ObjectMatrix(o);
 		const glm::vec3 center = glm::vec3(objectMatrix * glm::vec4(o.fisica.desplazamiento, 1.0f));
 		const glm::mat4 m = glm::make_mat4(occluders.block.direct[static_cast<std::size_t>(checkedIndex)].worldToLocal);
@@ -179,9 +197,13 @@ int main()
 	const auto active = [](const auto& boxes) {
 		return std::count_if(boxes.begin(), boxes.end(), [](const auto& box) { return box.half[3] > 0.5f; });
 	};
-	check(active(closed) == 20, "five moving leaves plus fifteen frame boxes fit the reserved list");
+	std::size_t expectedAnimatedBoxes = 0;
+	for (const auto& definition : scene.animados) expectedAnimatedBoxes += definition.colisionadores.size();
+	check(expectedAnimatedBoxes <= closed.size() && static_cast<std::size_t>(active(closed)) == expectedAnimatedBoxes,
+		"all moving leaves and frame boxes fit the reserved list");
 	std::size_t sectionCount = 0;
 	for (const auto& object : scene.objetos) {
+		if (rendering::HasServerRoom(scene.objetos) && rendering::IsServerRoomSolidWall(object)) { ++sectionCount; continue; }
 		if (!object.fisica.presente || !object.pared.presente || object.pared.aperturas.empty()) continue;
 		std::vector<SceneWallSection> sections;
 		check(GenerateWallSections(glm::abs(object.escala) * object.fisica.halfExtents,
@@ -190,6 +212,20 @@ int main()
 	}
 	check(static_cast<std::size_t>(active(occluders.block.portalWalls)) == sectionCount,
 		"all aperture panels fit; no full wall across a doorway");
+	if (rendering::HasServerRoom(scene.objetos)) {
+		const glm::vec3 origin(4.16f, -4.95f, -0.36f);
+		const glm::vec3 west(-0.5f, -5.0f, -2.0f), south(4.16f, -8.0f, -2.0f);
+		const glm::vec3 north(3.0f, -2.0f, -2.0f), east(9.0f, -5.0f, -2.0f);
+		const auto blockers = rendering::bake_detail::Gather(occluders);
+		for (const auto& target : {west, south, north, east}) {
+			check(blocked(occluders.block.portalWalls, origin, target), "SERVER boundary blocks direct ray");
+			check(rendering::bake_detail::DirectBlocked(blockers, origin, target), "SERVER boundary blocks baked direct light");
+			check(rendering::bake_detail::BounceBlocked(blockers, origin, target), "SERVER boundary blocks baked bounce");
+		}
+		check(!blocked(occluders.block.portalWalls, origin, glm::vec3(4.16f, -5.4f, -2.3f)), "SERVER interior remains lit");
+		check(std::any_of(lights.begin(), lights.end(), [](const auto& l) { return l.id == "hirity_core_violet_light"; }),
+			"SERVER violet fixture retains its direct-light slot");
+	}
 	for (auto& door : doors.objetos) {
 		const glm::vec3 mid = door.position + glm::vec3(0,0,1.05f);
 		const glm::vec3 across = glm::vec3(glm::rotate(glm::mat4(1), glm::radians(door.yawDegrees),

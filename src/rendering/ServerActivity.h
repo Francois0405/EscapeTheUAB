@@ -1,0 +1,58 @@
+#pragma once
+// Pure, deterministic server activity. Rendering time is supplied once per frame.
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <string_view>
+
+namespace rendering::server_activity {
+inline constexpr std::string_view FixtureId = "hirity_core_violet_light";
+using LedLevels = std::array<float, 3>;
+inline constexpr LedLevels Steady{1.0f, 1.0f, 1.0f};
+inline double visualSeconds = 0.0; // render thread only, not the bake worker
+inline void SetTime(double seconds) {
+    visualSeconds = std::isfinite(seconds) && seconds >= 0.0 ? seconds : 0.0;
+}
+inline double Time() { return visualSeconds; }
+inline bool IsRack(std::string_view id) {
+    return id == "obj_servers" || (id.size() == 13 && id.substr(0,12) == "obj_servers_" && id[12] >= '1' && id[12] <= '5');
+}
+inline float Smooth(float x) { x = std::clamp(x,0.0f,1.0f); return x*x*(3.0f-2.0f*x); }
+inline float Dip(double t, double start, double duration, float floor) {
+    if (t <= start || t >= start+duration) return 1.0f;
+    const float u = static_cast<float>((t-start)/duration);
+    // Smooth 25% fall, 50% low interval, 25% recovery. No high-frequency strobe.
+    return 1.0f-(1.0f-floor)*Smooth(std::min(u,1.0f-u)*4.0f);
+}
+inline float FixtureScale(std::string_view id, double seconds) {
+    if (id != FixtureId || !std::isfinite(seconds) || seconds < 0.0) return 1.0f;
+    const double t = std::fmod(seconds, 31.0);
+    return std::min({Dip(t,3.8,0.75,0.24f), Dip(t,11.1,0.95,0.36f),
+        Dip(t,19.5,0.62,0.18f), Dip(t,27.0,1.1,0.30f)});
+}
+inline std::uint32_t Hash(std::string_view text) {
+    std::uint32_t h=2166136261u; for (unsigned char c : text) { h ^= c; h *= 16777619u; } return h;
+}
+inline LedLevels RackLevels(std::string_view id, double seconds) {
+    if (!IsRack(id)) return Steady;
+    if (!std::isfinite(seconds) || seconds < 0.0) seconds=0.0;
+    const auto h=Hash(id);
+    LedLevels out{};
+    for (unsigned i=0; i<out.size(); ++i) {
+        const double phase = static_cast<double>((h >> (i*8)) & 255u)/255.0;
+        const double period = (i==0 ? 1.55 : i==1 ? 2.15 : 3.2) + phase*0.65;
+        const double p=std::fmod(seconds/period+phase*2.7+i*0.23,1.0);
+        const float pulse=Smooth(static_cast<float>((0.5-std::abs(p-0.5))*2.0));
+        // Existing Ke values exceed one: scale before shader saturation.
+        out[i]=(i==0 ? 0.12f : 0.035f)+(i==0 ? 0.54f : 0.63f)*pulse;
+    }
+    return out;
+}
+inline float MaterialScale(std::string_view name, const LedLevels& levels) {
+    if (name=="led_mint") return levels[0];
+    if (name=="led_sky") return levels[1];
+    if (name=="led_butter") return levels[2];
+    return 1.0f;
+}
+} // namespace rendering::server_activity

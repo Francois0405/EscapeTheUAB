@@ -1370,8 +1370,9 @@ void _stdcall COBJModel::UseMaterial_ShaderID(GLuint sh_programID, Material pMat
 		// diffuse/specular values and appeared incorrectly tinted or shiny.
 		const bool emissive = pMaterial.fEmmissive[0] > 0.0f ||
 			pMaterial.fEmmissive[1] > 0.0f || pMaterial.fEmmissive[2] > 0.0f;
+		const float ledLevel = rendering::server_activity::MaterialScale(pMaterial.szName, serverLedLevels);
 		glUniform4f(glcache::UniformLocation(sh_programID, "material.emission"),
-			pMaterial.fEmmissive[0], pMaterial.fEmmissive[1], pMaterial.fEmmissive[2], 1.0f);
+			pMaterial.fEmmissive[0] * ledLevel, pMaterial.fEmmissive[1] * ledLevel, pMaterial.fEmmissive[2] * ledLevel, 1.0f);
 		glUniform1i(glcache::UniformLocation(sh_programID, "uMaterialEmission"), emissive ? GL_TRUE : GL_FALSE);
 
 		color[0] = pMaterial.fAmbient[0] * instanceMaterialTint[0];

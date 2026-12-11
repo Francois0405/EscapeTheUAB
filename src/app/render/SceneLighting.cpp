@@ -5,6 +5,7 @@
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/AmbientDust.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/ServerActivity.h"
 #include "src/rendering/LightVisibilityCache.h"
 #include "src/rendering/LightVisibilityBake.h"
 #include "src/rendering/MenuStorm.h"
@@ -168,8 +169,9 @@ void updateSceneLights()
 		uploadedSlotKeys.push_back(rendering::LampGeometryKey(origen));
 		auto& luz = llumGL[slot++];
 		luz.posicio = { origen.position.x, origen.position.y, origen.position.z, origen.position.w };
-		luz.difusa = { origen.diffuse.r, origen.diffuse.g, origen.diffuse.b, origen.diffuse.a };
-		luz.especular = { origen.specular.r, origen.specular.g, origen.specular.b, origen.specular.a };
+		const float serverLevel = rendering::server_activity::FixtureScale(origen.id, rendering::server_activity::Time());
+		luz.difusa = { origen.diffuse.r * serverLevel, origen.diffuse.g * serverLevel, origen.diffuse.b * serverLevel, origen.diffuse.a };
+		luz.especular = { origen.specular.r * serverLevel, origen.specular.g * serverLevel, origen.specular.b * serverLevel, origen.specular.a };
 		luz.atenuacio.a = origen.attenuation.x;
 		luz.atenuacio.b = origen.attenuation.y;
 		luz.atenuacio.c = origen.attenuation.z;

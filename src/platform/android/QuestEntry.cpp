@@ -11,6 +11,7 @@
 #include "src/platform/android/QuestHandRenderer.h"
 #include "src/platform/android/QuestAvatarRenderer.h"
 #include "src/platform/android/QuestSceneRenderer.h"
+#include "src/rendering/ServerActivity.h"
 #include "src/vr/VrInputState.h"
 #include "src/vr/QuestComfort.h"
 #include "src/vr/VrSpaceTransforms.h"
@@ -506,6 +507,7 @@ public:
 		const double runDeltaSeconds = watchDelta_.Step(rawRunDeltaSeconds, runActive);
 		const int previousHour = runClock_.NightHour();
 		runClock_.Advance(runDeltaSeconds, runActive);
+		rendering::server_activity::SetTime(runClock_.Elapsed());
 		watchAlertSeconds_ = std::max(0.0, watchAlertSeconds_ - runDeltaSeconds);
 		if (const int hour = vr::watch::CrossedHour(previousHour, runClock_.NightHour()); hour != 0) {
 			watchAlertSeconds_ = 2.8;
@@ -580,6 +582,8 @@ public:
 			walking ? fps::StepState::Walking : fps::StepState::Idle,
 			gameplayReady_ ? physicsWorld_.PlayerFeetPosition() : glm::vec3(0.0f));
 		audio_.updateLampHum(environmentActive ? audio::CeilingLampSources(sceneRenderer_.Scene().objetos) : std::vector<CeilingLampSource>{},
+			lastHeadGamePosition_, deltaSeconds, environmentActive);
+		audio::UpdateServerAmbience(audio_, sceneRenderer_.Scene().objetos, sceneRenderer_.AnimatedScene(),
 			lastHeadGamePosition_, deltaSeconds, environmentActive);
 		sample.net = mark(perfNet_);
 		const auto beforeRender = perf::PerfClock::now();

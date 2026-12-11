@@ -7,6 +7,7 @@
 #include "src/scene/ObjTextureOrientation.h"
 #include "src/rendering/PhongOccluders.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/ServerActivity.h"
 #include "src/rendering/GlesPhongPatch.h"
 #include "src/rendering/BakedLightingController.h"
 #include "QuestBakedLighting.h"
@@ -436,6 +437,7 @@ struct QuestSceneRenderer::Impl {
 	// Shared desktop shader (phong_shdrML) state.
 	struct PhongLightLocations { GLint on, position, diffuse, specular, attenuation, restricted, spotDirection, spotCos, spotInner, spotExp, area, axisU, axisV, halfSize; };
 	struct Phong {
+		GLint serverCorruptionTime{-1};
 		GLuint program{}, zeroBlock{};
 		bool ready{};
 		GLint shadowMap{-1}, shadowVP{-1}, shadowEnabled{-1};
@@ -461,6 +463,7 @@ struct QuestSceneRenderer::Impl {
 	QuestHeadlampShadow headlampShadow;
 	glm::mat4 headlampVP{1.0f}, headlampXrVP{1.0f};
 	GLint shadowMap{-1}, shadowVP{-1};
+	GLint serverCorruptionTime{-1};
 	GLint xrToGame{-1}, viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, normalTexture{-1}, hasNormalMap{-1}, normalMapStrength{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
 	std::array<GLint, kMaxLights> lightPositions{}, lightColors{}, lightSpots{}, lightAttenuations{};
 	GLint cameraPosition{-1}, fogDensity{-1}, directScale{-1}, ambientBase{-1}, indirectIntensity{-1},
@@ -844,6 +847,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	impl->hasNormalMap = glGetUniformLocation(impl->program, "uHasNormalMap");
 	impl->normalMapStrength = glGetUniformLocation(impl->program, "uNormalMapStrength");
 	impl->worldTiling = glGetUniformLocation(impl->program, "uWorldTiling");
+	impl->serverCorruptionTime = glGetUniformLocation(impl->program, "uServerCorruptionTime");
 	impl->tileSize = glGetUniformLocation(impl->program, "uTileSize");
 	impl->xrToGame = glGetUniformLocation(impl->program, "uXrToGame");
 	impl->lightCount = glGetUniformLocation(impl->program, "uLightCount");
@@ -923,6 +927,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 					ph.shadowMap = U("uFlashlightShadowMap"); ph.shadowVP = U("uFlashlightShadowVP"); ph.shadowEnabled = U("uFlashlightShadowEnabled");
 					ph.inverseView = U("uInverseView"); ph.projection = U("projectionMatrix"); ph.view = U("viewMatrix"); ph.model = U("modelMatrix"); ph.texture0 = U("texture0");
 					ph.textur = U("textur"); ph.flagInvertY = U("flag_invert_y"); ph.worldTiling = U("uWorldTiling"); ph.worldTileSize = U("uWorldTileSize");
+					ph.serverCorruptionTime = U("uServerCorruptionTime");
 					ph.normalMap = U("uNormalMap"); ph.hasNormalMap = U("uHasNormalMap");
 					ph.normalMapStrength = U("uNormalMapStrength");
 					ph.fixedLight = U("fixedLight"); ph.swMaterial = U("sw_material"); ph.swIntensity = U("sw_intensity"); ph.ambient = U("LightModelAmbient");
@@ -1414,7 +1419,8 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		const glm::vec3 worldPosition = glm::vec3(gameToXr_ * glm::vec4(impl_->lights[i].position, 1.0f));
 		const GLint positionLocation = impl_->lightPositions[slot], colorLocation = impl_->lightColors[slot];
 		if (positionLocation >= 0) glUniform4f(positionLocation, worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
-		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r, impl_->lights[i].color.g, impl_->lights[i].color.b, 1.0f);
+		const float serverLevel = rendering::server_activity::FixtureScale(impl_->sceneLights[i].id, rendering::server_activity::Time());
+		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r * serverLevel, impl_->lights[i].color.g * serverLevel, impl_->lights[i].color.b * serverLevel, 1.0f);
 		const auto& light = impl_->lights[i];
 		const glm::vec3 direction = glm::normalize(glm::mat3(gameToXr_) * light.direction);
 		glUniform4f(impl_->lightSpots[slot], direction.x, direction.y, direction.z, light.outerCos);
@@ -1447,6 +1453,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		if (item.accent.Valid()) impl_->BindAccent(impl_->accent,&item.accent);
 		const glm::vec2 tile = item.hasOverride ? object.material.tileSize : glm::vec2(1.0f);
 		glUniform1i(impl_->worldTiling, item.hasOverride ? GL_TRUE : GL_FALSE);
+		glUniform1f(impl_->serverCorruptionTime, object.id == "suelo" ? static_cast<float>(rendering::server_activity::Time()) : 0.0f);
 		glUniform2f(impl_->tileSize, tile.x, tile.y);
 		glUniform1i(impl_->hasNormalMap, item.overrideNormalTexture ? GL_TRUE : GL_FALSE);
 		glUniform1f(impl_->normalMapStrength, object.material.presente ? object.material.normalStrength : 1.0f);
@@ -1473,7 +1480,10 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 					textureName && !item.hasOverride ? batch.clueCeiling : 0.0f);
 				const glm::vec3 diffuse = batch.diffuse * runtimeTint;
 				glUniform4f(impl_->color, diffuse.r, diffuse.g, diffuse.b, 1.0f);
-				const glm::vec3 emission = batch.emission * rendering::LampEmissionScale(object, true);
+				const auto ledLevels = rendering::server_activity::RackLevels(object.id, rendering::server_activity::Time());
+				const glm::vec3 emission = batch.emission * rendering::LampEmissionScale(object, true) *
+					rendering::server_activity::FixtureScale(object.id, rendering::server_activity::Time()) *
+					rendering::server_activity::MaterialScale(batch.materialName, ledLevels);
 				glUniform3fv(impl_->materialEmission, 1, glm::value_ptr(emission));
 				if (textureName != boundTexture) {
 					glBindTexture(GL_TEXTURE_2D, textureName);
@@ -1488,6 +1498,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		if (item.accent.Valid()) impl_->BindAccent(impl_->accent);
 	}
 	glUniform3f(impl_->materialEmission, 0.0f, 0.0f, 0.0f);
+	glUniform1f(impl_->serverCorruptionTime, 0.0f);
 	glUniform2f(impl_->clueLight, 0.0f, 0.0f); // no floor for animated objects or glass
 	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
 	for (const glb::AnimatedObject& object : animated_.objetos) {
@@ -1621,6 +1632,15 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		const auto& light = impl_->stormLights[i];
 		uploadLight(rendering::menu_storm::FirstSlot + static_cast<int>(i), light, light.on);
 	}
+	// Only update radiometry: area geometry and the baked slot/channel mapping stay intact.
+	for (std::size_t i = 0; i < impl_->sceneLights.size(); ++i) {
+		const auto& light = impl_->sceneLights[i];
+		if (light.id != rendering::server_activity::FixtureId) continue;
+		const auto& loc = ph.lights[rendering::kFirstSceneLightSlot + i];
+		const float level = rendering::server_activity::FixtureScale(light.id, rendering::server_activity::Time());
+		glUniform4f(loc.diffuse, light.diffuse.r * level, light.diffuse.g * level, light.diffuse.b * level, light.diffuse.a);
+		glUniform4f(loc.specular, light.specular.r * level, light.specular.g * level, light.specular.b * level, light.specular.a);
+	}
 	uploadLight(vr::headlamp::SharedSlot, impl_->headlamp, impl_->headlamp.on);
 	glUniform1i(ph.shadowEnabled, impl_->headlamp.on ? GL_TRUE : GL_FALSE);
 	impl_->headlampShadow.Bind(ph.shadowMap, ph.shadowVP, impl_->headlampVP);
@@ -1662,6 +1682,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		++counters_.objectsDrawn;
 		if (item.accent.Valid()) impl_->BindAccent(ph.accent,&item.accent);
 		glUniform1i(ph.worldTiling, object.material.presente ? GL_TRUE : GL_FALSE);
+		glUniform1f(ph.serverCorruptionTime, object.id == "suelo" ? static_cast<float>(rendering::server_activity::Time()) : 0.0f);
 		glUniform1i(ph.hasNormalMap, item.overrideNormalTexture ? GL_TRUE : GL_FALSE);
 		glUniform1f(ph.normalMapStrength, object.material.presente ? object.material.normalStrength : 1.0f);
 		glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, item.overrideNormalTexture); glActiveTexture(GL_TEXTURE0);
@@ -1669,7 +1690,9 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		glUniform1f(ph.dirtStrength, object.material.dirtStrength);
 		glUniform1f(ph.dirtScale, object.material.dirtScale);
 		glUniform1f(ph.dirtSeed, object.material.dirtSeed);
-		glUniform1f(ph.lampScale, rendering::LampEmissionScale(object, true));
+		glUniform1f(ph.lampScale, rendering::LampEmissionScale(object, true) *
+			rendering::server_activity::FixtureScale(object.id, rendering::server_activity::Time()));
+		const auto ledLevels = rendering::server_activity::RackLevels(object.id, rendering::server_activity::Time());
 		const std::size_t instances = item.sectionMatrices.empty() ? 1 : item.sectionMatrices.size();
 		for (std::size_t instance = 0; instance < instances; ++instance) {
 			const glm::mat4& model = item.sectionMatrices.empty() ? gameModel : item.sectionMatrices[instance];
@@ -1688,7 +1711,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 				glUniform1i(ph.textur, textureName ? GL_TRUE : GL_FALSE);
 				glUniform2f(ph.clueLight, textureName && !item.hasOverride ? batch.clueLight : 0.0f,
 					textureName && !item.hasOverride ? batch.clueCeiling : 0.0f);
-				const glm::vec3 emission = item.accent.Valid() ? glm::vec3(0.0f) : batch.emission;
+				const glm::vec3 emission = item.accent.Valid() ? glm::vec3(0.0f) :
+					batch.emission * rendering::server_activity::MaterialScale(batch.materialName, ledLevels);
 				glUniform4f(ph.matEmission, emission.r, emission.g, emission.b, 1.0f);
 				const glm::vec3 ambient = batch.ambient * runtimeTint;
 				const glm::vec3 diffuse = batch.diffuse * runtimeTint;
@@ -1705,6 +1729,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		if (item.accent.Valid()) impl_->BindAccent(ph.accent);
 	}
 	// Animated GLB doors retain their texture and receive only their own local wash.
+	glUniform1f(ph.serverCorruptionTime, 0.0f);
 	glUniform2f(ph.clueLight, 0.0f, 0.0f); // no floor for animated objects or glass
 	glUniform1i(ph.materialEmissionFlag, GL_FALSE);
 	glUniform1i(ph.worldTiling, GL_FALSE);

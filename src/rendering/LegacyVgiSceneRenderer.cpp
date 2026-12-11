@@ -1,6 +1,7 @@
 #include "src/rendering/HirityGaze.h"
 #include "LegacyVgiSceneRenderer.h"
 #include "src/rendering/LightingFeatureMask.h"
+#include "src/rendering/ServerActivity.h"
 #include "NightApparition.h"
 
 #include "GlbDrawing.h"
@@ -24,6 +25,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <cmath>
 #include <iostream>
 #include <utility>
@@ -375,7 +377,20 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			glBindTexture(GL_TEXTURE_2D, mapaNormal);
 			glActiveTexture(GL_TEXTURE0);
 			const float emisionLuminaria = obj.luz.presente
-				? (obj.luz.encendida && ctx.labLampsEnabled ? 1.0f : 0.0f) : 1.0f;
+				? (obj.luz.encendida && ctx.labLampsEnabled ? rendering::server_activity::FixtureScale(obj.id, rendering::server_activity::Time()) : 0.0f) : 1.0f;
+			model->SetServerLedLevels(rendering::server_activity::RackLevels(obj.id, rendering::server_activity::Time()));
+			const GLint serverCorruptionUniform = glcache::UniformLocation(ctx.shader_programID, "uServerCorruptionTime");
+			// Optional local developer preview, without advancing the gameplay clock.
+			static const double corruptionPreview = [] {
+				const char* value = std::getenv("ENTORNVGI_SERVER_CORRUPTION_PREVIEW");
+				if (!value) return -1.0;
+				char* end = nullptr;
+				const double seconds = std::strtod(value, &end);
+				return end != value && *end == 0 && std::isfinite(seconds) && seconds >= 0.0
+					? std::min(seconds,600.0) : -1.0;
+			}();
+			const double corruptionTime = corruptionPreview >= 0.0 ? corruptionPreview : rendering::server_activity::Time();
+			glUniform1f(serverCorruptionUniform, obj.id == "suelo" ? static_cast<float>(corruptionTime) : 0.0f);
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), emisionLuminaria);
 
 			for (const glm::mat4& matriz : matrices)
@@ -386,6 +401,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 					ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control, ctx.dibuixa_TriedreFrenet,
 					model, matriz
 				);
+			glUniform1f(serverCorruptionUniform, 0.0f);
+			model->SetServerLedLevels(rendering::server_activity::Steady);
 			model->SetInstanceMaterialOverride(0, -1.0f);
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), 1.0f);
 			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uWorldTiling"), GL_FALSE);

@@ -82,6 +82,9 @@ namespace rendering
 		light.position = {position.x, position.y, position.z, 1.0f};
 		light.diffuse = {tint.r * intensity, tint.g * intensity, tint.b * intensity, 1.0f};
 		light.specular = {0.14f, 0.16f, 0.16f, 1.0f};
+		// The violet fixture must not introduce a separate white specular highlight.
+		if (object.id == "hirity_core_violet_light")
+			light.specular = glm::vec4(tint * 0.08f, 1.0f);
 		light.attenuation = {0.018f, 0.08f, 1.0f};
 		light.restricted = true;
 		light.spotDirection = direction;

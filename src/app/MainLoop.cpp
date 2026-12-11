@@ -21,6 +21,7 @@
 #include "src/platform/dualshock4/DualShock4Effects.h"
 #include "src/legacy_vgi/VgiTimer.h"
 #include "src/app/render/SceneLighting.h"
+#include "src/rendering/ServerActivity.h"
 #include "src/app/ui/UiFrame.h"
 #include "src/rendering/Ps1Framebuffer.h"
 #include "src/rendering/RetroPostFX.h"
@@ -353,6 +354,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f));
 		audioManager.updateLampHum(environmentActive && lampListenerValid ? audio::CeilingLampSources(sceneObjects) : std::vector<CeilingLampSource>{},
 			lampListener, delta, environmentActive && lampListenerValid);
+		audio::UpdateServerAmbience(audioManager, sceneObjects, animatedObjects,
+			lampListener, delta, environmentActive && lampListenerValid);
 
 		updateCurrentInteractionTarget(currentGameState == GAME_STATE_PLAYING && !desktopIntroActive());
 		updateGameplayTutorial(!desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && fpsInputActive() && !sceneEditor.IsEnabled());
@@ -360,6 +363,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		// La linterna se ancla durante el dibujo, una vez calculada la ViewMatrix actual.
 		if (currentGameState != GAME_STATE_PLAYING) llumGL[3].encesa = false;
 		const auto inicioLuces = std::chrono::steady_clock::now();
+		rendering::server_activity::SetTime(runClock.Elapsed());
 		updateSceneLights();
 		updateMenuStorm(currentGameState == GAME_STATE_MAIN_MENU && !sceneEditor.IsEnabled() &&
 			!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureEnabled(), delta);

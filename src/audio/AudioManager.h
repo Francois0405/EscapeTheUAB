@@ -59,6 +59,7 @@ public:
     void setEnvironmentActive(bool active);
     // EscapeUAB ceiling lamp hum v1: local 3D ambience, one continuous spatial voice.
     void updateLampHum(const std::vector<CeilingLampSource>& sources, const glm::vec3& listener, float delta, bool active);
+    void updateServerHum(const glm::vec3& position, float targetGain, float delta, bool active);
     const audioeditor::Settings& editorSettings() const { return m_editorSettings; }
     bool configureAudio(const std::string& root, const audioeditor::Settings& settings, bool allowMissing = false);
     void setMix(float effects, float ambience, float music);
@@ -92,6 +93,8 @@ private:
     };
     LampVoice m_lampVoice{};
     void stopLampHum();
+    LampVoice m_serverVoice{};
+    void stopServerHum();
     
     std::unordered_map<std::string, ma_sound*> m_sounds;
     struct OneShot {

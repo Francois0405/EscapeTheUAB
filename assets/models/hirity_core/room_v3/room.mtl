@@ -1,0 +1,45 @@
+newmtl frame
+Ka 0.20 0.20 0.20
+Kd 0.075 0.08 0.095
+Ks 0.10 0.10 0.10
+Ke 0 0 0
+Ns 16
+d 1
+illum 2
+
+newmtl sign_plate
+Ka 0.20 0.20 0.20
+Kd 0.12 0.13 0.16
+Ks 0.10 0.10 0.10
+Ke 0 0 0
+Ns 16
+d 1
+illum 2
+
+newmtl letters
+Ka 0.20 0.20 0.20
+Kd 0.78 0.79 0.72
+Ks 0.10 0.10 0.10
+Ke 0.22 0.22 0.19
+Ns 16
+d 1
+illum 2
+
+newmtl rust
+Ka 0.20 0.20 0.20
+Kd 0.28 0.12 0.06
+Ks 0.10 0.10 0.10
+Ke 0 0 0
+Ns 16
+d 1
+illum 2
+
+newmtl violet
+Ka 0.20 0.20 0.20
+Kd 0.38 0.10 0.70
+Ks 0.03 0.01 0.06
+Ke 0.32 0.055 0.65
+Ns 16
+d 1
+illum 2
+
