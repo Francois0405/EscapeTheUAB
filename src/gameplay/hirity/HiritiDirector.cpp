@@ -31,6 +31,8 @@ namespace game::hiriti
 		for (const auto& line : m_subtitles.DialogueLines())
 		{
 			if (line.id != id) continue;
+			if (line.expression == "scared" || line.expression == "pain" || line.expression == "disturbing" || line.expression == "angry")
+				++m_anomalyEvents;
 			if (!line.faceStages.empty()) break;
 			m_animator.ReactFace(FaceForExpression(line.expression), line.silentDuration);
 			break;
@@ -50,7 +52,7 @@ namespace game::hiriti
 		if (!accepted) return;
 		if (m_faceSequenceActive) m_animator.SetFaceVariant(10);
 		m_faceSequenceActive = false;
-		if (id == "damage.short" || id == "damage.long") m_animator.ReactFace(1, 2.0f);
+		if (id == "damage.short" || id == "damage.long") { m_animator.ReactFace(1, 2.0f); ++m_anomalyEvents; }
 	}
 
 	void HiritiDirector::UpdateFaces(bool active, float delta)

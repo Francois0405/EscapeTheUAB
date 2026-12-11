@@ -23,6 +23,7 @@
 #include "src/legacy_vgi/VgiTimer.h"
 #include "src/app/render/SceneLighting.h"
 #include "src/rendering/ServerActivity.h"
+#include "src/rendering/InfectionTimeline.h"
 #include "src/app/ui/UiFrame.h"
 #include "src/rendering/Ps1Framebuffer.h"
 #include "src/rendering/RetroPostFX.h"
@@ -78,6 +79,8 @@ namespace
 		if (command == "keys") { for (char c : arg) codeEntryPress(c); return; }
 		if (command == "submit") { codeEntrySubmit(); return; }
 		if (command == "hirity") { triggerHirityDialogue(arg, true); return; }
+		// Preview of the infection state at N run seconds (does not touch the run clock); negative clears it.
+		if (command == "infection") { rendering::infection::PreviewOverride() = std::atof(arg.c_str()); return; }
 	}
 }
 
@@ -388,6 +391,18 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		if (currentGameState != GAME_STATE_PLAYING) llumGL[3].encesa = false;
 		const auto inicioLuces = std::chrono::steady_clock::now();
 		rendering::server_activity::SetTime(runClock.Elapsed());
+		// Temporary reaction of the infection to real Hirity state (speaking line, distress events); it never
+		// moves the permanent progression, which only follows runClock.
+		{
+			static rendering::infection::ActivityEnvelope infectionActivity;
+			static bool previousPlaying = false;
+			const bool playing = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled();
+			if (!playing || !previousPlaying) infectionActivity.Reset();
+			previousPlaying = playing;
+			const int anomalies = consumeHirityAnomalyEvents();
+			if (playing) infectionActivity.Update(static_cast<float>(delta), voiceVisible && voiceSubtitle.speaker == "Hirity", anomalies);
+			rendering::infection::SetActivity(infectionActivity.Value());
+		}
 		updateSceneLights();
 		updateMenuStorm(currentGameState == GAME_STATE_MAIN_MENU && !sceneEditor.IsEnabled() &&
 			!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureEnabled(), delta);

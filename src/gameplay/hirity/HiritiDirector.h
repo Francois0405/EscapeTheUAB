@@ -28,6 +28,9 @@ namespace game::hiriti
 		void UpdateFaces(bool active, float delta);
 		// Llama a UpdateHiriti y emite los dialogos de comportamiento.
 		void UpdateBehaviour(const HiritiContext& context, bool canDiscover, bool canProcessCollisions, float delta);
+		// Real distress events accepted since the last call (hurt/scared/disturbing/angry lines, damage cues).
+		// Presentation-only consumers (server infection pulses) read this; it never affects gameplay.
+		int ConsumeAnomalyEvents() { const int n = m_anomalyEvents; m_anomalyEvents = 0; return n; }
 		void ResetBehaviour() { m_lostSeconds = 0.0f; m_wasLost = false; }
 		void ResetFaceSequence() { m_faceSequenceActive = false; }
 
@@ -39,6 +42,7 @@ namespace game::hiriti
 		bool m_faceSequenceActive = false;
 		float m_lostSeconds = 0.0f;
 		bool m_wasLost = false;
+		int m_anomalyEvents = 0;
 	};
 
 	// Indice de variante facial local para una expresion del catalogo (10 = neutral).

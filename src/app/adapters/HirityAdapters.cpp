@@ -24,6 +24,7 @@ namespace
 }
 
 bool& hirityAmbientEnabled() { return ambientEnabled; }
+int consumeHirityAnomalyEvents() { return director().ConsumeAnomalyEvents(); }
 float& hirityVoiceVolume() { return director().VoiceVolume(); }
 float& hirityAmbientInterval() { return ambientInterval; }
 

@@ -12,6 +12,7 @@
 #include "src/platform/android/QuestAvatarRenderer.h"
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/rendering/ServerActivity.h"
+#include "src/rendering/InfectionTimeline.h"
 #include "src/vr/VrInputState.h"
 #include "src/vr/QuestComfort.h"
 #include "src/vr/VrSpaceTransforms.h"
@@ -508,6 +509,11 @@ public:
 		const int previousHour = runClock_.NightHour();
 		runClock_.Advance(runDeltaSeconds, runActive);
 		rendering::server_activity::SetTime(runClock_.Elapsed());
+		// HIRITY_CORRUPTION_V9: temporary Hirity reaction; the permanent progression only follows runClock_.
+		if (!runActive) infectionActivity_.Reset();
+		const int anomalyEvents = hiritiDirector_.ConsumeAnomalyEvents();
+		if (runActive) infectionActivity_.Update(static_cast<float>(runDeltaSeconds), hiritySpeaking_, anomalyEvents);
+		rendering::infection::SetActivity(infectionActivity_.Value());
 		watchAlertSeconds_ = std::max(0.0, watchAlertSeconds_ - runDeltaSeconds);
 		if (const int hour = vr::watch::CrossedHour(previousHour, runClock_.NightHour()); hour != 0) {
 			watchAlertSeconds_ = 2.8;
@@ -1496,11 +1502,13 @@ private:
 	void UpdateSubtitles()
 	{
 		subtitleLines_.clear();
+		hiritySpeaking_ = false;
 		if (!subtitlesOn_ || !audioReady_ || menuBlocking_) return;
 		subtitles::Visible visible;
 		const subtitles::Filter filter{captionsOn_, true};
 		if (!subtitles_.Current([this](unsigned int id) { return audio_.isPlaying(id); },
 				[this](unsigned int id) { return audio_.playbackCursorSeconds(id); }, filter, visible)) return;
+		hiritySpeaking_ = visible.speaker == "Hirity";
 		std::string text = visible.speaker.empty() ? visible.text : visible.speaker + ": " + visible.text;
 		// Pending recordings are development information: players just read the silent subtitle.
 		if (!visible.verified && !visible.recordingPending) text += "  (sin verificar)";
@@ -3037,6 +3045,8 @@ private:
 	subtitles::Manager subtitles_;
 	bool subtitlesOn_{true}, captionsOn_{true};
 	std::vector<std::string> subtitleLines_;
+	rendering::infection::ActivityEnvelope infectionActivity_;
+	bool hiritySpeaking_{};
 	std::string privateFilesDir_, updateNotice_;
 	static constexpr int kMenuRows = 8;
 	XrReferenceSpaceType referenceSpaceType_{XR_REFERENCE_SPACE_TYPE_LOCAL};
