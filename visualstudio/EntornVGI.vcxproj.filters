@@ -99,6 +99,9 @@
     <ClCompile Include="..\src\app\input\MouseInput.cpp">
       <Filter>src\app\input</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\app\input\UiPadScript.cpp">
+      <Filter>src\app\input</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\app\main.cpp">
       <Filter>src\app</Filter>
     </ClCompile>
@@ -484,6 +487,12 @@
       <Filter>src\app\input</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\input\MouseInput.h">
+      <Filter>src\app\input</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\app\input\UiPadScript.h">
+      <Filter>src\app\input</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\app\input\UiPadState.h">
       <Filter>src\app\input</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\MainLoop.h">
@@ -964,6 +973,9 @@
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\FpsOverlay.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\MenuNavigation.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\PlayStationGlyphs.h">

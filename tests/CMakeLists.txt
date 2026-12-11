@@ -26,8 +26,10 @@ add_test(NAME DualShock4EffectsTests COMMAND DualShock4EffectsTests)
 
 add_executable(DualShock4SettingsTests
 	DualShock4SettingsTests.cpp
-	"${PROJECT_SOURCE_DIR}/src/app/input/GamepadInput.cpp")
+	"${PROJECT_SOURCE_DIR}/src/app/input/GamepadInput.cpp"
+	"${PROJECT_SOURCE_DIR}/src/app/input/UiPadScript.cpp")
 target_include_directories(DualShock4SettingsTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_definitions(DualShock4SettingsTests PRIVATE ENTORNVGI_UI_SCRIPT_NO_GL)
 target_link_libraries(DualShock4SettingsTests PRIVATE glfw)
 target_compile_features(DualShock4SettingsTests PRIVATE cxx_std_20)
 add_test(NAME DualShock4SettingsTests COMMAND DualShock4SettingsTests)
@@ -618,3 +620,25 @@ target_compile_definitions(TextureCacheTests PRIVATE
 target_link_libraries(TextureCacheTests PRIVATE EntornVGI_animated_glb)
 target_compile_features(TextureCacheTests PRIVATE cxx_std_20)
 add_test(NAME TextureCacheTests COMMAND TextureCacheTests)
+
+# Navegacion de menus con mando simulado + regresion de teclas de mando en un contexto ImGui sin ventana.
+add_executable(MenuNavigationTests
+	MenuNavigationTests.cpp
+	${PROJECT_SOURCE_DIR}/src/app/input/GamepadImGui.cpp
+	${PROJECT_SOURCE_DIR}/src/app/input/UiPadScript.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+entornvgi_vendor_imgui_warnings(
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_draw.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_tables.cpp
+	${PROJECT_SOURCE_DIR}/third_party/imgui/imgui_widgets.cpp
+)
+target_include_directories(MenuNavigationTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(MenuNavigationTests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/imgui)
+target_compile_definitions(MenuNavigationTests PRIVATE ENTORNVGI_UI_SCRIPT_NO_GL)
+target_compile_features(MenuNavigationTests PRIVATE cxx_std_20)
+add_test(NAME MenuNavigationTests COMMAND MenuNavigationTests)

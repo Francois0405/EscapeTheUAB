@@ -5,7 +5,9 @@
 #include "src/audio/AudioManager.h"
 #include "src/rendering/RetroSettings.h"
 #include "src/app/input/GamepadInput.h"
-#include "src/app/input/GamepadImGui.h"
+#include "src/app/input/UiPadState.h"
+#include "src/app/input/UiPadScript.h"
+#include "src/ui/MenuNavigation.h"
 #include "src/ui/PlayStationGlyphs.h"
 #include "src/ui/DualShockGuide.h"
 
@@ -51,7 +53,17 @@ float transitionTime = 0.0f;
 float hoverOffset[6]{};
 float pressTime[6]{};
 int keyboardSelection = 0;
-bool keyboardNavigationMode = true;
+// Who drives the menu (pad, keyboard or mouse) and this frame's navigation events.
+ui::nav::Input navInput;
+ui::nav::StickDigitizer navStick;
+ui::nav::ModeTracker navMode;
+ui::nav::Events ev;
+bool confirmHeld = false;
+bool swallowPending = true;
+std::array<bool, 40> rowDisabled{};      // rows registered disabled while drawing this frame
+std::array<bool, 40> rowDisabledLast{};  // layout of the previous frame, used to skip them when moving
+bool FocusVisible() { return navMode.mode() != ui::nav::Mode::Mouse; }
+void ShowFocus() { navMode.Open(app::input::LastInputWasGamepad() ? ui::nav::Mode::Pad : ui::nav::Mode::Keyboard, 0.0f); }
 
 void ResetItemAnimations()
 {
@@ -67,7 +79,6 @@ void PushPage(Page next)
 	transitionTime = 0.0f;
 	keyboardSelection = 0;
 	rowsLastFrame = 0;
-	keyboardNavigationMode = true;
 	ResetItemAnimations();
 }
 
@@ -78,7 +89,6 @@ void PopPage()
 	transitionTime = 0.0f;
 	keyboardSelection = lastSelection[static_cast<int>(page)];
 	rowsLastFrame = 0;
-	keyboardNavigationMode = true;
 	ResetItemAnimations();
 }
 
@@ -90,9 +100,9 @@ void ResetNavigation(Page root)
 	keyboardSelection = 0;
 	lastSelection.fill(0);
 	rowsLastFrame = 0;
-	keyboardNavigationMode = true;
 	ResetItemAnimations();
 	transitionTime = 0.0f;
+	rowDisabledLast.fill(false);
 }
 
 // Update even when the menu is not drawn and before keyboard events navigate it.
@@ -101,6 +111,10 @@ void SyncNavigation(GameState state)
 	if (state == rememberedGameState) return;
 	rememberedGameState = state;
 	ResetNavigation(state == GAME_STATE_PAUSED ? Page::Pause : Page::Main);
+	// A menu just opened: focus is visible from the first frame, cursor noise is ignored briefly and anything
+	// already held (the Options press that opened it, a stick pushed during play) does not fire.
+	navMode.Open(app::input::LastInputWasGamepad() ? ui::nav::Mode::Pad : ui::nav::Mode::Keyboard);
+	swallowPending = true;
 }
 
 bool IsInsideMenu()
@@ -120,46 +134,76 @@ void DrawBackdrop(ImDrawList* draw, const ImVec2& topLeft, const ImVec2& size)
 		IM_COL32(4, 10, 12, 42), IM_COL32(4, 10, 12, 0));
 }
 
+// Visual states of an interactive row:
+//   normal    paper text
+//   hovered   gold text, slight shift (mouse)
+//   focused   gold band + bar + chevron (pad/keyboard focus)
+//   pressed   brighter band, text sinks (confirm held or just activated)
+//   disabled  dim text, never focusable
+void DrawFocusBand(ImDrawList* draw, ImVec2 a, ImVec2 b, float scale, bool pressed)
+{
+	const float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(ImGui::GetTime()) * 4.2f);
+	const int fill = pressed ? 120 : 46 + static_cast<int>(pulse * 14.0f);
+	const float pad = 8.0f * scale;
+	const ImVec2 min(a.x - pad - 12.0f * scale, a.y), max(b.x + pad, b.y);
+	draw->AddRectFilled(min, max, IM_COL32(233, 193, 110, fill));
+	draw->AddRect(min, max, IM_COL32(233, 193, 110, pressed ? 255 : 150 + static_cast<int>(pulse * 70.0f)), 0.0f, 0,
+		std::max(1.5f, 1.8f * scale));
+	// Chevron pointing at the row, outside the band.
+	const float h = (max.y - min.y) * 0.5f, cy = min.y + h, w = std::min(h * 0.9f, 11.0f * scale);
+	const float x = min.x - 6.0f * scale;
+	draw->AddTriangleFilled(ImVec2(x - w, cy - w * 0.8f), ImVec2(x - w, cy + w * 0.8f), ImVec2(x, cy), kGold);
+}
+
 bool MenuRow(const char* label, const char* detail, int index, int rowCount,
 	ImVec2 position, float width, float scale, float dt)
 {
-	(void)detail;
+	(void)detail; (void)rowCount;
 	const float rowHeight = 52.0f * scale;
 	ImGui::SetCursorScreenPos(position);
 	ImGui::PushID(index);
 	const bool clicked = ImGui::InvisibleButton(label, ImVec2(width, rowHeight));
 	const bool hovered = ImGui::IsItemHovered();
-	if (hovered && !keyboardNavigationMode) keyboardSelection = index;
-	const bool active = keyboardNavigationMode ? keyboardSelection == index : hovered;
+	if (hovered && !FocusVisible()) keyboardSelection = index;
+	const bool focused = FocusVisible() && keyboardSelection == index;
+	const bool active = focused || (hovered && !FocusVisible());
 	const float targetOffset = active ? 5.0f * scale : 0.0f;
 	hoverOffset[index] += (targetOffset - hoverOffset[index]) * (1.0f - std::exp(-dt / 0.075f));
-	if (clicked) pressTime[index] = 0.11f;
+	const bool activated = clicked || (focused && ev.confirm);
+	if (activated) pressTime[index] = 0.14f;
 	pressTime[index] = std::max(0.0f, pressTime[index] - dt);
-	const float pulse = pressTime[index] > 0.0f ? std::sin((0.11f - pressTime[index]) / 0.11f * 3.14159f) : 0.0f;
-	const float x = position.x + hoverOffset[index] - pulse * 2.0f * scale;
+	const bool pressed = pressTime[index] > 0.0f || (focused && confirmHeld);
+	const float x = position.x + hoverOffset[index] + (pressed ? 2.0f * scale : 0.0f);
 	ImDrawList* draw = ImGui::GetWindowDrawList();
-	const ImU32 titleColor = active ? kGold : kPaper;
 	const float titleSize = 25.0f * scale;
 	const ImVec2 labelSize = ImGui::GetFont()->CalcTextSizeA(titleSize, FLT_MAX, 0.0f, label);
-	draw->AddText(ImGui::GetFont(), titleSize, ImVec2(x, position.y + (rowHeight - labelSize.y) * 0.5f), titleColor, label);
+	const float textY = position.y + (rowHeight - labelSize.y) * 0.5f + (pressed ? 1.0f * scale : 0.0f);
+	if (focused)
+		DrawFocusBand(draw, ImVec2(position.x + 8.0f * scale, position.y + 4.0f * scale),
+			ImVec2(position.x + width, position.y + rowHeight - 4.0f * scale), scale, pressed);
+	const ImU32 titleColor = pressed ? IM_COL32(255, 236, 190, 255) : (active ? kGold : kPaper);
+	draw->AddText(ImGui::GetFont(), titleSize, ImVec2(x + (focused ? 14.0f * scale : 0.0f), textY), titleColor, label);
 	ImGui::PopID();
-	if (!clicked && keyboardNavigationMode && keyboardSelection == index && rowCount > 0 &&
-		app::input::MenuConfirmPressed())
-		return true;
-	return clicked;
+	return activated;
 }
 
-bool RowSelected(int index) { return keyboardNavigationMode && keyboardSelection == index; }
+bool RowSelected(int index) { return FocusVisible() && keyboardSelection == index; }
 
-// Outline for the widget just drawn when the controller/keyboard focus is on its row.
+// Registers the next interactive row of a settings page. Disabled rows are drawn dim and skipped by focus moves.
+int NextRow(bool enabled)
+{
+	const int row = rowCursor++;
+	if (row >= 0 && row < static_cast<int>(rowDisabled.size())) rowDisabled[row] = !enabled;
+	return row;
+}
+
+// Highlight for the widget just drawn when the pad/keyboard focus is on its row.
 void DrawRowMark(bool selected, float scale)
 {
 	if (!selected) return;
 	const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-	ImDrawList* draw = ImGui::GetWindowDrawList();
-	draw->AddRect(ImVec2(a.x - 6.0f * scale, a.y - 2.0f * scale), ImVec2(b.x + 6.0f * scale, b.y + 2.0f * scale),
-		kGold, 0.0f, 0, std::max(1.0f, 1.5f * scale));
-	draw->AddRectFilled(ImVec2(a.x - 14.0f * scale, a.y), ImVec2(a.x - 10.0f * scale, b.y), kGold);
+	DrawFocusBand(ImGui::GetWindowDrawList(), ImVec2(a.x - 2.0f * scale, a.y - 2.0f * scale),
+		ImVec2(b.x + 2.0f * scale, b.y + 2.0f * scale), scale, confirmHeld);
 }
 
 bool BackLink(const ImVec2& position, float scale, int row)
@@ -168,71 +212,81 @@ bool BackLink(const ImVec2& position, float scale, int row)
 	const bool back = ImGui::InvisibleButton("<  VOLVER", ImVec2(170.0f * scale, 34.0f * scale));
 	const bool selected = RowSelected(row);
 	const bool active = ImGui::IsItemHovered() || selected;
-	ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), 17.0f * scale, position,
+	ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), 17.0f * scale, ImVec2(position.x + (selected ? 6.0f * scale : 0.0f), position.y + 4.0f * scale),
 		active ? kGold : kMuted, "<  VOLVER");
 	if (selected) DrawRowMark(true, scale);
-	return back || (selected && app::input::MenuConfirmPressed());
+	return back || (selected && ev.confirm);
 }
 
-// Settings rows: each interactive widget takes the next row index. Left/Right adjust the focused value (with
-// ImGui's controlled key repeat), Cross toggles/activates. The mouse keeps working through the ImGui widgets.
-bool NavSliderFloat(const char* label, float* value, float low, float high, const char* format, float scale)
+// Settings rows: each interactive widget takes the next row index. Left/Right adjust the focused value (with the
+// model's controlled repeat), Cross toggles/activates. The mouse keeps working through the ImGui widgets.
+bool NavSliderFloat(const char* label, float* value, float low, float high, const char* format, float scale, bool enabled = true)
 {
-	const int row = rowCursor++;
-	ImGui::SetNextItemWidth(300.0f * scale);
+	const int row = NextRow(enabled);
+	ImGui::SetNextItemWidth(200.0f * scale);
+	if (!enabled) ImGui::BeginDisabled();
 	bool changed = ImGui::SliderFloat(label, value, low, high, format);
-	if (RowSelected(row)) {
-		const int direction = (app::input::MenuRightPressed() ? 1 : 0) - (app::input::MenuLeftPressed() ? 1 : 0);
+	if (!enabled) ImGui::EndDisabled();
+	if (enabled && RowSelected(row)) {
+		const int direction = (ev.right ? 1 : 0) - (ev.left ? 1 : 0);
 		if (direction != 0) { *value = std::clamp(*value + direction * (high - low) / 40.0f, low, high); changed = true; }
 	}
-	DrawRowMark(RowSelected(row), scale);
+	DrawRowMark(enabled && RowSelected(row), scale);
 	return changed;
 }
 
-bool NavSliderInt(const char* label, int* value, int low, int high, const char* format, float scale)
+bool NavSliderInt(const char* label, int* value, int low, int high, const char* format, float scale, bool enabled = true)
 {
-	const int row = rowCursor++;
-	ImGui::SetNextItemWidth(300.0f * scale);
+	const int row = NextRow(enabled);
+	ImGui::SetNextItemWidth(200.0f * scale);
+	if (!enabled) ImGui::BeginDisabled();
 	bool changed = ImGui::SliderInt(label, value, low, high, format);
-	if (RowSelected(row)) {
+	if (!enabled) ImGui::EndDisabled();
+	if (enabled && RowSelected(row)) {
 		const int step = std::max(1, (high - low) / 40);
-		const int direction = (app::input::MenuRightPressed() ? 1 : 0) - (app::input::MenuLeftPressed() ? 1 : 0);
+		const int direction = (ev.right ? 1 : 0) - (ev.left ? 1 : 0);
 		if (direction != 0) { *value = std::clamp(*value + direction * step, low, high); changed = true; }
 	}
-	DrawRowMark(RowSelected(row), scale);
+	DrawRowMark(enabled && RowSelected(row), scale);
 	return changed;
 }
 
-bool NavCheckbox(const char* label, bool* value, float scale)
+bool NavCheckbox(const char* label, bool* value, float scale, bool enabled = true)
 {
-	const int row = rowCursor++;
+	const int row = NextRow(enabled);
+	if (!enabled) ImGui::BeginDisabled();
 	bool changed = ImGui::Checkbox(label, value);
-	if (RowSelected(row) && app::input::MenuConfirmPressed()) { *value = !*value; changed = true; }
-	DrawRowMark(RowSelected(row), scale);
+	if (!enabled) ImGui::EndDisabled();
+	if (enabled && RowSelected(row) && ev.confirm) { *value = !*value; changed = true; }
+	DrawRowMark(enabled && RowSelected(row), scale);
 	return changed;
 }
 
-bool NavCombo(const char* label, int* value, const char* const* items, int count, float scale)
+bool NavCombo(const char* label, int* value, const char* const* items, int count, float scale, bool enabled = true)
 {
-	const int row = rowCursor++;
-	ImGui::SetNextItemWidth(300.0f * scale);
+	const int row = NextRow(enabled);
+	ImGui::SetNextItemWidth(200.0f * scale);
+	if (!enabled) ImGui::BeginDisabled();
 	bool changed = ImGui::Combo(label, value, items, count);
-	if (RowSelected(row)) {
-		const int direction = (app::input::MenuRightPressed() ? 1 : 0) - (app::input::MenuLeftPressed() ? 1 : 0);
+	if (!enabled) ImGui::EndDisabled();
+	if (enabled && RowSelected(row)) {
+		const int direction = (ev.right ? 1 : 0) - (ev.left ? 1 : 0);
 		const int next = direction != 0 ? std::clamp(*value + direction, 0, count - 1)
-			: (app::input::MenuConfirmPressed() ? (*value + 1) % count : *value);
+			: (ev.confirm ? (*value + 1) % count : *value);
 		if (next != *value) { *value = next; changed = true; }
 	}
-	DrawRowMark(RowSelected(row), scale);
+	DrawRowMark(enabled && RowSelected(row), scale);
 	return changed;
 }
 
-bool NavButton(const char* label, float scale)
+bool NavButton(const char* label, float scale, bool enabled = true)
 {
-	const int row = rowCursor++;
+	const int row = NextRow(enabled);
+	if (!enabled) ImGui::BeginDisabled();
 	bool pressed = ImGui::Button(label);
-	if (RowSelected(row) && app::input::MenuConfirmPressed()) pressed = true;
-	DrawRowMark(RowSelected(row), scale);
+	if (!enabled) ImGui::EndDisabled();
+	if (enabled && RowSelected(row) && ev.confirm) pressed = true;
+	DrawRowMark(enabled && RowSelected(row), scale);
 	return pressed;
 }
 
@@ -368,7 +422,8 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 	const float y = position.y + 140.0f * scale;
 	const float panelHeight = OptionsPanelHeight(activePage);
 	// ImGui's spatial navigation stays off here: the page keeps one row selection (rows above and below).
-	BeginPanel("##cinematic-options", position, ImVec2(400.0f * scale, panelHeight * scale), scale);
+	// Settings pages are wider so a slider and its label both fit.
+	BeginPanel("##cinematic-options", position, ImVec2((activePage == Page::Options ? 400.0f : 450.0f) * scale, panelHeight * scale), scale);
 	ImDrawList* draw = ImGui::GetWindowDrawList();
 	const ImVec2 p = ImGui::GetWindowPos();
 	DrawHeader(draw, ImVec2(p.x + 25.0f * scale, p.y + 23.0f * scale), scale,
@@ -436,13 +491,14 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 			ImGui::TextWrapped("%s", menu.controllerStatus && menu.controllerStatus[0] ? menu.controllerStatus : "Sin informacion HID");
 			ImGui::PopTextWrapPos();
 			ImGui::PopStyleColor();
+			const bool voiceToPad = menu.gamepadSettings->voiceMode != 0; // otherwise the voice never reaches the pad
 			float row = y + 172.0f * scale;
 			const float step = 30.0f * scale;
 			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderFloat("Zona muerta movimiento", &menu.gamepadSettings->moveDeadzone, 0.0f, 0.8f, "%.2f", scale); row += step;
 			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderFloat("Zona muerta camara", &menu.gamepadSettings->lookDeadzone, 0.0f, 0.8f, "%.2f", scale); row += step;
 			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderFloat("Sensibilidad camara DS4", &menu.gamepadSettings->cameraSensitivity, 0.1f, 4.0f, "%.2fx", scale); row += step;
-			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderInt("Volumen fisico DS4", &menu.gamepadSettings->speakerVolumePercent, 0, 100, "%d%%", scale); row += step;
-			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderFloat("Ganancia voz DS4", &menu.gamepadSettings->voiceGain, 0.0f, 3.0f, "%.2fx", scale); row += step;
+			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderInt("Volumen fisico DS4", &menu.gamepadSettings->speakerVolumePercent, 0, 100, "%d%%", scale, voiceToPad); row += step;
+			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavSliderFloat("Ganancia voz DS4", &menu.gamepadSettings->voiceGain, 0.0f, 3.0f, "%.2fx", scale, voiceToPad); row += step;
 			static const char* voiceModes[] = { "Normal: ordenador", "Inmersivo: mando", "Presentacion: ambos" };
 			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavCombo("Voz de Hirity", &menu.gamepadSettings->voiceMode, voiceModes, 3, scale); row += step;
 			ImGui::SetCursorScreenPos(ImVec2(x, row)); NavCheckbox("Luz directa (ignora DS4Windows)", &menu.gamepadSettings->forceDirectEffects, scale);
@@ -535,27 +591,47 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 	const ImVec2 size = viewport->Size;
 	const float dt = std::clamp(ImGui::GetIO().DeltaTime, 0.0f, 0.1f);
 	const ImGuiIO& io = ImGui::GetIO();
-	if (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f || ImGui::IsMouseClicked(ImGuiMouseButton_Left))
-		keyboardNavigationMode = false;
 	transitionTime = std::min(0.24f, transitionTime + dt);
 	const bool settingsPage = page == Page::Audio || page == Page::Graphics || page == Page::Controls ||
 		page == Page::Accessibility;
 	const int navCount = page == Page::Main ? 5 : page == Page::Pause ? 3 : page == Page::Options ? 5 :
 		page == Page::Credits ? 1 : page == Page::Confirm ? 2 : settingsPage ? rowsLastFrame : 0;
+
+	// One input path for pad and keyboard: held state -> events with controlled repeat (ui::nav::Input). The pad is
+	// read from the selected controller directly, so this does not depend on ImGui's gamepad plumbing.
+	const app::input::UiPadState& pad = app::input::CurrentUiPadState();
+	navStick.Update(pad.connected ? pad.stickX : 0.0f, pad.connected ? pad.stickY : 0.0f);
+	ui::nav::Held held;
+	held.up = ImGui::IsKeyDown(ImGuiKey_UpArrow) || (pad.connected && (pad.dpadUp || navStick.up));
+	held.down = ImGui::IsKeyDown(ImGuiKey_DownArrow) || (pad.connected && (pad.dpadDown || navStick.down));
+	held.left = ImGui::IsKeyDown(ImGuiKey_LeftArrow) || (pad.connected && (pad.dpadLeft || navStick.left));
+	held.right = ImGui::IsKeyDown(ImGuiKey_RightArrow) || (pad.connected && (pad.dpadRight || navStick.right));
+	held.confirm = ImGui::IsKeyDown(ImGuiKey_Enter) || ImGui::IsKeyDown(ImGuiKey_KeypadEnter) ||
+		ImGui::IsKeyDown(ImGuiKey_Space) || (pad.connected && pad.confirm);
+	held.back = pad.connected && pad.back;  // Escape is handled by HandleCinematicMenuEscape
+	if (swallowPending) { navInput.Swallow(held); swallowPending = false; }
+	ev = navInput.Update(held, dt);
+	confirmHeld = held.confirm;
+	const bool padActivity = pad.connected && (pad.dpadUp || pad.dpadDown || pad.dpadLeft || pad.dpadRight ||
+		navStick.up || navStick.down || navStick.left || navStick.right || pad.confirm || pad.back);
+	const bool keyActivity = ev.any() && !padActivity;
+	const bool scripted = app::input::script::Active();  // automated runs ignore the real cursor
+	navMode.Frame(dt, scripted ? 0.0f : io.MouseDelta.x, scripted ? 0.0f : io.MouseDelta.y, !scripted && ImGui::IsMouseClicked(ImGuiMouseButton_Left),
+		padActivity ? ui::nav::Mode::Pad : ui::nav::Mode::Keyboard, ev.any() || padActivity);
 	if (navCount > 0)
 	{
-		// Mouse, keyboard arrows, D-pad and left stick share one row selection; ImGui provides the key repeat.
-		const bool down = app::input::MenuDownPressed(), up = app::input::MenuUpPressed();
-		if (down) { keyboardNavigationMode = true; keyboardSelection = (keyboardSelection + 1) % navCount; }
-		if (up) { keyboardNavigationMode = true; keyboardSelection = (keyboardSelection + navCount - 1) % navCount; }
-		if (app::input::MenuLeftPressed() || app::input::MenuRightPressed() || app::input::MenuConfirmPressed())
-			keyboardNavigationMode = true;
-		keyboardSelection = std::clamp(keyboardSelection, 0, navCount - 1);
+		ui::nav::Focus focus;
+		focus.Resize(navCount);
+		for (int i = 0; i < navCount && i < static_cast<int>(rowDisabledLast.size()); ++i) focus.SetDisabled(i, rowDisabledLast[i]);
+		focus.Set(keyboardSelection);
+		if (ev.down) focus.Move(+1);
+		if (ev.up) focus.Move(-1);
+		keyboardSelection = focus.index();
 	}
+	(void)keyActivity;
 	// Circle goes back one level (or resumes from the pause root); it never reaches the character.
-	if (app::input::MenuBackPressed())
+	if (ev.back)
 	{
-		keyboardNavigationMode = true;
 		if (IsInsideMenu())
 		{
 			if (page == Page::Multiplayer) multiplayer.panelVisible = false;
@@ -570,6 +646,7 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 		}
 	}
 	rowCursor = 0;
+	rowDisabled.fill(false);
 	if (page == Page::Main || page == Page::Pause || IsInsideMenu())
 	{
 		ImDrawList* background = ImGui::GetBackgroundDrawList();
@@ -600,11 +677,12 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 		DrawMultiplayerPage(ImVec2(left, origin.y + 48.0f * uiScale), uiScale, multiplayer);
 
 	if (settingsPage) rowsLastFrame = rowCursor;
+	rowDisabledLast = rowDisabled;
 	if (page == Page::Pause || page == Page::Controls)
 	{
 		// Reference picture of the pad on the right; it stays visible with or without a connected controller.
 		const float margin = std::max(24.0f * uiScale, size.x * 0.03f);
-		const float leftEdge = left + (page == Page::Pause ? 580.0f : 450.0f) * uiScale;
+		const float leftEdge = left + (page == Page::Pause ? 580.0f : 480.0f) * uiScale;
 		ui::DrawDualShockGuide(ImGui::GetForegroundDrawList(),
 			ImVec2(std::min(leftEdge, origin.x + size.x * 0.6f), origin.y + size.y * 0.12f),
 			ImVec2(origin.x + size.x - margin, origin.y + size.y * 0.88f), uiScale, menu.gamepadConnected);

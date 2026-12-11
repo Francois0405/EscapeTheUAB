@@ -113,6 +113,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/app/input/CursorCapture.cpp
 	${REPO_ROOT}/src/app/input/GamepadInput.cpp
 	${REPO_ROOT}/src/app/input/GamepadImGui.cpp
+	${REPO_ROOT}/src/app/input/UiPadScript.cpp
 	${REPO_ROOT}/src/app/input/KeyboardInput.cpp
 	${REPO_ROOT}/src/app/input/MouseInput.cpp
 	${REPO_ROOT}/src/app/Application.cpp

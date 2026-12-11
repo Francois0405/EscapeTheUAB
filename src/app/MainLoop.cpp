@@ -25,6 +25,7 @@
 #include "src/rendering/Ps1Framebuffer.h"
 #include "src/rendering/RetroPostFX.h"
 #include "src/app/render/RetroCapture.h"
+#include "src/app/input/UiPadScript.h"
 #include "src/app/render/GpuFrameTimer.h"
 
 namespace
@@ -497,6 +498,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			// Renderizado final de ImGui e intercambio de buffers
 			ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 			retroCaptureAfterUi(window);
+			app::input::script::AfterUi(window);
 			glfwSwapBuffers(window);
 		}
 	}

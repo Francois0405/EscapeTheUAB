@@ -1,0 +1,33 @@
+#pragma once
+
+#include <string>
+
+struct GLFWwindow;
+
+// Simulated controller backend for automated UI checks. With ENTORNVGI_UI_PAD_SCRIPT=<file> the game ignores real
+// joysticks and plays the script below; ENTORNVGI_UI_CAPTURE=<folder> receives the `shot` screenshots. Nothing is
+// sent to the operating system: the input is injected in-process, so it can never reach another window.
+//
+// Script, one command per line ('#' starts a comment):
+//   wait N                 do nothing for N frames
+//   press BUTTON [N]       hold BUTTON for N frames (default 4), then release it for 3 frames
+//   stick X Y [N]          hold the left stick at X,Y (-1..1) for N frames, then centre it for 3 frames
+//   shot NAME              save NAME.png after the UI of the current frame is drawn
+//   quit                   close the game
+// BUTTON: up down left right cross circle square triangle options l3 r2 touchpad
+namespace app::input::script {
+struct SimulatedPad {
+	bool up = false, down = false, left = false, right = false;
+	bool cross = false, circle = false, square = false, triangle = false;
+	bool options = false, l3 = false, r2 = false, touchpad = false;
+	float stickX = 0.0f, stickY = 0.0f;
+};
+bool Active();
+// Advances the script by one frame; call once per frame before reading Current().
+void Advance();
+const SimulatedPad& Current();
+// After the UI is drawn: saves a pending screenshot and honours `quit`.
+void AfterUi(GLFWwindow* window);
+// Pure parser used by tests: returns false and sets `error` for an unknown command or button.
+bool ValidateScript(const std::string& text, std::string& error);
+}

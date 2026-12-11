@@ -493,7 +493,7 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	// The backend would read GLFW joystick 1 only; the game selects one pad itself and feeds ImGui's gamepad keys.
 	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
 	ImGui_ImplGlfw_NewFrame();
-	app::input::FeedImGuiGamepad(context.menu.state != GAME_STATE_PLAYING,
+	app::input::FeedImGuiGamepad(app::input::CurrentUiPadState(), context.menu.state != GAME_STATE_PLAYING,
 		context.menu.state == GAME_STATE_RESULT || IsMultiplayerPageOpen());
 	ImGui::NewFrame();
 	// Geometry is already scaled once from GLFW logical size/content scale and fitted to the viewport.

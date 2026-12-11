@@ -1,4 +1,5 @@
 #include "src/app/input/GamepadInput.h"
+#include "src/app/input/UiPadScript.h"
 
 #include <GLFW/glfw3.h>
 
@@ -135,7 +136,24 @@ void PollGamepad(GLFWwindow* window, float deltaSeconds, bool editorActive, bool
 	UiPadState nextUi{};
 	GLFWgamepadstate raw{};
 	int selected = -1;
-	if (window != nullptr && !glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
+	bool simulatedTouchpad = false;
+	const bool simulated = script::Active();
+	if (simulated) {
+		// Automated UI checks: the script is the only controller; real joysticks are ignored.
+		script::Advance();
+		const script::SimulatedPad& s = script::Current();
+		auto set = [&](int button, bool v) { raw.buttons[button] = v ? GLFW_PRESS : GLFW_RELEASE; };
+		set(GLFW_GAMEPAD_BUTTON_DPAD_UP, s.up); set(GLFW_GAMEPAD_BUTTON_DPAD_DOWN, s.down);
+		set(GLFW_GAMEPAD_BUTTON_DPAD_LEFT, s.left); set(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, s.right);
+		set(GLFW_GAMEPAD_BUTTON_A, s.cross); set(GLFW_GAMEPAD_BUTTON_B, s.circle);
+		set(GLFW_GAMEPAD_BUTTON_X, s.square); set(GLFW_GAMEPAD_BUTTON_Y, s.triangle);
+		set(GLFW_GAMEPAD_BUTTON_START, s.options); set(GLFW_GAMEPAD_BUTTON_LEFT_THUMB, s.l3);
+		raw.axes[GLFW_GAMEPAD_AXIS_LEFT_X] = s.stickX; raw.axes[GLFW_GAMEPAD_AXIS_LEFT_Y] = s.stickY;
+		raw.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] = -1.0f;
+		raw.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] = s.r2 ? 1.0f : -1.0f;
+		selected = 0;
+		simulatedTouchpad = s.touchpad;
+	} else if (window != nullptr && !glfwGetWindowAttrib(window, GLFW_ICONIFIED)) {
 		std::vector<ds4::selection::JoystickCandidate> candidates;
 		for (int jid = GLFW_JOYSTICK_1; jid <= GLFW_JOYSTICK_LAST; ++jid) {
 			if (glfwJoystickPresent(jid) != GLFW_TRUE) continue;
@@ -151,7 +169,7 @@ void PollGamepad(GLFWwindow* window, float deltaSeconds, bool editorActive, bool
 		if (selected >= 0 && glfwGetGamepadState(selected, &raw) != GLFW_TRUE) selected = -1;
 	}
 	if (selected != selectedJoystick) {
-		if (selected >= 0) std::cout << "Mando de juego: GLFW jid=" << selected << " '" << glfwGetJoystickName(selected)
+		if (selected >= 0 && !simulated) std::cout << "Mando de juego: GLFW jid=" << selected << " '" << glfwGetJoystickName(selected)
 			<< "' guid=" << glfwGetJoystickGUID(selected) << '\n';
 		selectedJoystick = selected;
 	}
@@ -167,8 +185,8 @@ void PollGamepad(GLFWwindow* window, float deltaSeconds, bool editorActive, bool
 	}
 
 	next.connected = true;
-	const char* name = glfwGetGamepadName(selected);
-	next.name = name ? name : "Mando compatible GLFW";
+	const char* name = simulated ? nullptr : glfwGetGamepadName(selected);
+	next.name = simulated ? "Mando simulado" : (name ? name : "Mando compatible GLFW");
 
 	ButtonSet down{};
 	for (int i = 0; i <= GLFW_GAMEPAD_BUTTON_LAST; ++i) down[i] = raw.buttons[i] == GLFW_PRESS;
@@ -178,12 +196,12 @@ void PollGamepad(GLFWwindow* window, float deltaSeconds, bool editorActive, bool
 	down[kR2] = ds4::input::TriggerPressed(rightTrigger) > 0.0f;
 	// The touchpad click is not in GLFW's gamepad map; combine the raw DirectInput button with the HID reader.
 	int rawButtonCount = 0;
-	const unsigned char* rawButtons = glfwGetJoystickButtons(selected, &rawButtonCount);
-	const GuidInfo guidInfo = ParseJoystickGuid(glfwGetJoystickGUID(selected) ? glfwGetJoystickGUID(selected) : "");
+	const unsigned char* rawButtons = simulated ? nullptr : glfwGetJoystickButtons(selected, &rawButtonCount);
+	const GuidInfo guidInfo = simulated ? GuidInfo{} : ParseJoystickGuid(glfwGetJoystickGUID(selected) ? glfwGetJoystickGUID(selected) : "");
 	const bool sonyLayout = guidInfo.vendor == ds4::VendorId;
 	const bool glfwTouchpad = sonyLayout && rawButtons && rawButtonCount > kDs4TouchpadJoystickButton &&
 		rawButtons[kDs4TouchpadJoystickButton] == GLFW_PRESS;
-	down[kTouchpad] = hidTouchpad || glfwTouchpad;
+	down[kTouchpad] = simulated ? simulatedTouchpad : (hidTouchpad || glfwTouchpad);
 
 	// UI view: never masked, so menus react even while a gameplay button is latched.
 	const float lx = raw.axes[GLFW_GAMEPAD_AXIS_LEFT_X], ly = raw.axes[GLFW_GAMEPAD_AXIS_LEFT_Y];

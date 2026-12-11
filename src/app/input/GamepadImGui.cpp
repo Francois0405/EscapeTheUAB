@@ -1,5 +1,4 @@
 #include "src/app/input/GamepadImGui.h"
-#include "src/app/input/GamepadInput.h"
 
 #include "imgui.h"
 
@@ -15,9 +14,8 @@ namespace {
 	}
 }
 
-void FeedImGuiGamepad(bool uiActive, bool imguiNavigation) {
+void FeedImGuiGamepad(const UiPadState& pad, bool uiActive, bool imguiNavigation) {
 	ImGuiIO& io = ImGui::GetIO();
-	const UiPadState& pad = CurrentUiPadState();
 	const bool active = uiActive && pad.connected;
 	Feed(io, ImGuiKey_GamepadDpadUp, active && pad.dpadUp);
 	Feed(io, ImGuiKey_GamepadDpadDown, active && pad.dpadDown);
@@ -29,36 +27,11 @@ void FeedImGuiGamepad(bool uiActive, bool imguiNavigation) {
 	FeedAnalog(io, ImGuiKey_GamepadLStickRight, active ? pad.stickX : 0.0f);
 	Feed(io, ImGuiKey_GamepadFaceDown, active && pad.confirm);
 	Feed(io, ImGuiKey_GamepadFaceRight, active && pad.back);
-	// ImGui's own navigation is enabled only for screens built from plain ImGui widgets (run result, multiplayer
-	// form). The cinematic menu keeps a single row selection instead, so the two never fight for focus.
-	if (active && imguiNavigation) {
-		io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
-		io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
-	} else {
-		io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
-		io.BackendFlags &= ~ImGuiBackendFlags_HasGamepad;
-	}
+	// NavEnableGamepad only for screens built from plain ImGui widgets. HasGamepad must NOT be cleared while a pad
+	// is connected: ImGui would wipe the key state above before any widget could read it.
+	if (pad.connected) io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
+	else io.BackendFlags &= ~ImGuiBackendFlags_HasGamepad;
+	if (active && imguiNavigation) io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+	else io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
 }
-
-bool MenuUpPressed() {
-	return ImGui::IsKeyPressed(ImGuiKey_UpArrow) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadUp) ||
-		ImGui::IsKeyPressed(ImGuiKey_GamepadLStickUp);
-}
-bool MenuDownPressed() {
-	return ImGui::IsKeyPressed(ImGuiKey_DownArrow) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadDown) ||
-		ImGui::IsKeyPressed(ImGuiKey_GamepadLStickDown);
-}
-bool MenuLeftPressed() {
-	return ImGui::IsKeyPressed(ImGuiKey_LeftArrow) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadLeft) ||
-		ImGui::IsKeyPressed(ImGuiKey_GamepadLStickLeft);
-}
-bool MenuRightPressed() {
-	return ImGui::IsKeyPressed(ImGuiKey_RightArrow) || ImGui::IsKeyPressed(ImGuiKey_GamepadDpadRight) ||
-		ImGui::IsKeyPressed(ImGuiKey_GamepadLStickRight);
-}
-bool MenuConfirmPressed() {
-	return ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false) ||
-		ImGui::IsKeyPressed(ImGuiKey_Space, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false);
-}
-bool MenuBackPressed() { return ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false); }
 }

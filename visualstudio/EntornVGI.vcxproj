@@ -87,6 +87,7 @@
     <ClCompile Include="..\src\app\input\GamepadInput.cpp" />
     <ClCompile Include="..\src\app\input\KeyboardInput.cpp" />
     <ClCompile Include="..\src\app\input\MouseInput.cpp" />
+    <ClCompile Include="..\src\app\input\UiPadScript.cpp" />
     <ClCompile Include="..\src\app\main.cpp">
       <ObjectFileName>$(IntDir)src_app_main_cpp.obj</ObjectFileName>
     </ClCompile>
@@ -222,6 +223,8 @@
     <ClInclude Include="..\src\app\input\GamepadInput.h" />
     <ClInclude Include="..\src\app\input\KeyboardInput.h" />
     <ClInclude Include="..\src\app\input\MouseInput.h" />
+    <ClInclude Include="..\src\app\input\UiPadScript.h" />
+    <ClInclude Include="..\src\app\input\UiPadState.h" />
     <ClInclude Include="..\src\app\MainLoop.h" />
     <ClInclude Include="..\src\app\render\GpuFrameTimer.h" />
     <ClInclude Include="..\src\app\render\HandheldDevices.h" />
@@ -382,6 +385,7 @@
     <ClInclude Include="..\src\ui\DesktopEscape.h" />
     <ClInclude Include="..\src\ui\DualShockGuide.h" />
     <ClInclude Include="..\src\ui\FpsOverlay.h" />
+    <ClInclude Include="..\src\ui\MenuNavigation.h" />
     <ClInclude Include="..\src\ui\PlayStationGlyphs.h" />
     <ClInclude Include="..\src\ui\QuestPanel.h" />
     <ClInclude Include="..\src\ui\RunResultScreen.h" />

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "src/app/input/UiPadState.h"
 #include "src/platform/dualshock4/DualShock4DeviceSelection.h"
 #include "src/platform/dualshock4/DualShock4Input.h"
 
@@ -36,16 +37,6 @@ struct GamepadFrame {
 	bool pausePressed = false;           // Options
 	bool uiBackPressed = false;          // Circle edge, unmasked: closes overlays owned by the game loop
 	std::string name;
-};
-
-// Raw, never masked state for menus. The menu reads it through ImGui keys fed by GamepadImGui.cpp.
-struct UiPadState {
-	bool connected = false;
-	bool up = false, down = false, left = false, right = false; // D-pad or left stick
-	bool confirm = false;                                       // Cross
-	bool back = false;                                          // Circle
-	float stickX = 0.0f, stickY = 0.0f;                         // raw left stick for ImGui analog keys
-	bool dpadUp = false, dpadDown = false, dpadLeft = false, dpadRight = false;
 };
 
 enum class GameplayAction { Interact, Flashlight, Pause, Quests };
