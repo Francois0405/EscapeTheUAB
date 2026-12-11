@@ -99,7 +99,7 @@ void OnMouseMove(GLFWwindow* window, double xpos, double ypos)
 	// TODO: Add your message handler code here and/or call default
 	if (fpsModeActive())
 	{
-		if (!fpsCursorCaptured || fpsPaused || !windowFocused || questPanelOpen) return;
+		if (!fpsCursorCaptured || fpsPaused || !windowFocused || questPanelOpen || codeEntryOpen) return;
 		if (!fpsHasPreviousPosition)
 		{
 			fpsLastX = xpos;

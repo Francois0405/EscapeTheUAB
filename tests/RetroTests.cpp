@@ -230,7 +230,7 @@ namespace
 		std::string error;
 		Check(manager.LoadFile(ESCAPETHEUAB_SOURCE_DIR "/assets/subtitles/hirity.json", error), "catalogue loads");
 		const auto loadedLines = manager.LineCount();
-		Check(loadedLines == 50, "existing recordings and planned Hirity dialogue load");
+		Check(loadedLines == 52, "existing recordings and planned Hirity dialogue load (50 + puzzle3.code_found + puzzle3.solved)");
 		Check(!manager.LoadFile("no/existe.json", error) && manager.LineCount() == loadedLines, "missing file keeps catalogue");
 		Check(!manager.LoadJson("{ roto", error) && manager.LineCount() == loadedLines, "invalid JSON keeps catalogue");
 		Check(!manager.LoadJson(R"({"lines":[{"audio":"a","text":"b","segments":[{"start":2,"end":1,"text":"c"}]}]})", error),

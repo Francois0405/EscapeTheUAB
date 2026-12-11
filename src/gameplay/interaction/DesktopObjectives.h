@@ -5,7 +5,8 @@
 #include <cstdint>
 
 namespace game::objectives {
-enum class Id : unsigned { Phone, Move, Door, Puzzle, Key, Escape };
+enum class Id : unsigned { Phone, Move, Door, Puzzle, Key, Escape, Broom, Stain, Code };
+inline constexpr unsigned kMaxRows = 9;
 struct Snapshot {
     bool enabled = false;
     bool cinematic = false;
@@ -16,21 +17,27 @@ struct Snapshot {
     bool puzzleAvailable = false;
     bool puzzleSolved = false;
     bool keyCollected = false;
+    // Puzzle 3 (escoba -> mancha -> codigo -> dispositivo). El adaptador solo lo activa cuando el jugador ya
+    // puede saber de el; el dispositivo no aparece hasta que la mancha esta limpia y el codigo es legible.
+    bool broomAvailable = false;
+    bool broomTaken = false;
+    bool stainCleaned = false;
+    bool codeSolved = false;
     bool escaped = false;
     std::uint64_t generation = 0;
 };
 struct Row { Id id; const char* label; bool done; };
 struct Rows {
-    std::array<Row, 6> items{};
+    std::array<Row, kMaxRows> items{};
     unsigned count = 0;
-    unsigned current = 6;
+    unsigned current = kMaxRows;
     unsigned mask = 0;
 };
 inline Rows Build(const Snapshot& s) {
     Rows result;
     const auto add = [&](Id id, const char* label, bool done) {
         if (done) result.mask |= 1u << static_cast<unsigned>(id);
-        else if (result.current == 6) result.current = result.count;
+        else if (result.current == kMaxRows) result.current = result.count;
         result.items[result.count++] = {id, label, done};
     };
     if (!s.enabled) return result;
@@ -40,6 +47,12 @@ inline Rows Build(const Snapshot& s) {
     if (s.puzzleAvailable) {
         add(Id::Puzzle, "Completa el puzle de las piezas", s.puzzleSolved || s.keyCollected);
         add(Id::Key, "Recoge la llave [E]", s.keyCollected);
+    }
+    if (s.broomAvailable) {
+        add(Id::Broom, "Encuentra una escoba [E]", s.broomTaken || s.stainCleaned);
+        add(Id::Stain, "Limpia la mancha de sangre con la escoba", s.stainCleaned);
+        if (s.stainCleaned)
+            add(Id::Code, "Introduce el codigo en el dispositivo del laboratorio [E]", s.codeSolved);
     }
     add(Id::Escape, "Encuentra la salida", s.escaped);
     return result;
@@ -70,13 +83,19 @@ private:
     const char* label_ = nullptr;
     double until_ = 0.0;
 };
-struct PhoneMarker { bool active = false; bool visible = false; float x = 0.0f, y = 0.0f; };
+// Marcador de un objetivo en pantalla. Se usa para el movil y para el dispositivo del puzle 3.
+// side: hacia donde esta el objetivo cuando no se ve (-1 izquierda, +1 derecha, 0 detras o indeterminado).
+struct PhoneMarker { bool active = false; bool visible = false; float x = 0.0f, y = 0.0f; int side = 0; };
+using ObjectiveMarker = PhoneMarker;
 inline PhoneMarker ProjectPhone(float x, float y, float z, float w) {
     PhoneMarker out; out.active = true;
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) || !std::isfinite(w) || w <= 0.001f)
         return out;
     x /= w; y /= w; z /= w;
-    if (x < -1.0f || x > 1.0f || y < -1.0f || y > 1.0f || z < -1.0f || z > 1.0f) return out;
+    if (x < -1.0f || x > 1.0f || y < -1.0f || y > 1.0f || z < -1.0f || z > 1.0f) {
+        out.side = x < -1.0f ? -1 : x > 1.0f ? 1 : 0;
+        return out;
+    }
     out.visible = true; out.x = (x + 1.0f) * 0.5f; out.y = (1.0f - y) * 0.5f;
     return out;
 }

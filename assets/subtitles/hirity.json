@@ -924,6 +924,66 @@
       }
     },
     {
+      "id": "puzzle3.code_found",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/puzzle3/code_found.ogg",
+      "text": "Ya tenemos el código. Introdúcelo en el dispositivo del laboratorio, el que parece un microondas, en la mesa de muestras.",
+      "language": "es",
+      "priority": 20,
+      "category": "dialogue",
+      "verified": false,
+      "event": "puzzle3.code_found",
+      "expression": "talking",
+      "cooldown_seconds": 10,
+      "subtitle_duration_seconds": 6.5,
+      "once": true,
+      "recording_tone": "Decidido",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "puzzle3.solved",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/puzzle3/solved.ogg",
+      "text": "Código aceptado. Buen trabajo. Sigue adelante: aún queda mucha universidad por recorrer.",
+      "language": "es",
+      "priority": 20,
+      "category": "dialogue",
+      "verified": false,
+      "event": "puzzle3.solved",
+      "expression": "happy",
+      "cooldown_seconds": 10,
+      "subtitle_duration_seconds": 5.0,
+      "once": true,
+      "recording_tone": "Aliviado",
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
       "id": "progress.lab",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/dialogue/progress/lab.ogg",

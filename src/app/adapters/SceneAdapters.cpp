@@ -52,6 +52,8 @@ void resetSlidingPuzzle(bool physicsAuthority)
 void resetBroomPuzzle(bool physicsAuthority)
 {
 	broomPuzzle.reset();
+	codeEntryOpen = false;
+	codeEntryMessage.clear();
 	if (!physicsAuthority || !physicsScene) return;
 	const auto has = [](std::string_view id) {
 		return std::any_of(sceneObjects.begin(), sceneObjects.end(),

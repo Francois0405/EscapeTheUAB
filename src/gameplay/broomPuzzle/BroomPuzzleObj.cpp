@@ -11,6 +11,7 @@ namespace {
 constexpr const char* kBroomId = "obj_escoba";
 constexpr const char* kStainId = "obj_mancha_sangre";
 constexpr const char* kCodeId = "obj_puzzle3_codigo";
+constexpr const char* kDeviceId = "obj_puzzle3_microondas";
 }
 
 BroomPuzzleObj::BroomPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica)
@@ -18,7 +19,9 @@ BroomPuzzleObj::BroomPuzzleObj(std::vector<SceneObject>& objetosEscena, physics:
 
 bool BroomPuzzleObj::iniciar()
 {
-    m_broomIndex = m_stainIndex = m_keyIndex = m_codeIndex = -1;
+    m_broomIndex = m_stainIndex = m_keyIndex = m_codeIndex = m_deviceIndex = -1;
+    m_lock.Reset();
+    m_broomTaken = false;
     m_progress = 0.0f;
     m_keyAvailable = m_keyCollected = false;
     m_escenaFisica.ConfigureUprightGrab(-1, 0.0f);
@@ -28,6 +31,7 @@ bool BroomPuzzleObj::iniciar()
         if (id == kBroomId) m_broomIndex = i;
         else if (id == kStainId) m_stainIndex = i;
         else if (id == kCodeId) m_codeIndex = i;
+        else if (id == kDeviceId) m_deviceIndex = i;
         else if (game::puzzle::IsBroomKey(id)) m_keyIndex = i;
     }
     // La llave es opcional (de momento la escena solo revela el codigo bajo la mancha).
@@ -54,6 +58,20 @@ bool BroomPuzzleObj::iniciar()
 
     aplicarOpacidad();
     return true;
+}
+
+bool BroomPuzzleObj::posicionDispositivo(glm::vec3& out) const
+{
+    if (m_deviceIndex < 0) return false;
+    const SceneObject& device = m_objetosEscena[static_cast<std::size_t>(m_deviceIndex)];
+    // El origen del modelo esta en la base: el marcador apunta al centro aproximado del cuerpo.
+    out = device.position + glm::vec3(0.0f, 0.0f, std::abs(device.escala.z) * device.fisica.halfExtents.z);
+    return true;
+}
+
+void BroomPuzzleObj::observarEscoba()
+{
+    if (!m_broomTaken && escobaSujeta()) m_broomTaken = true;
 }
 
 bool BroomPuzzleObj::escobaSujeta() const

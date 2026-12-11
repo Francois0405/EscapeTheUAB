@@ -19,6 +19,14 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 void updateGameplayTutorial(bool active);
 const char* gameplayTutorialPrompt();
 game::objectives::Snapshot gameplayObjectives();
+// Puzle 3: teclado numerico del dispositivo. Solo existe sin red (no hay sincronizacion multijugador del puzle).
+void openCodeEntry();
+void closeCodeEntry();
+void codeEntryPress(char digit);
+void codeEntryBackspace();
+void codeEntrySubmit();
+// Centro del dispositivo si hay que senalarlo (codigo legible y sin resolver), para el marcador del HUD.
+bool puzzle3DeviceMarkerTarget(glm::vec3& out);
 void resetGameplayTutorial();
 // End only from a validated final exit event; the exit/puzzle/lock controller owns validation.
 void finishGameplayRun();

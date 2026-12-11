@@ -28,5 +28,8 @@ extern float hiritiFollowMaxSpeed;
 extern bool throwChargeActive;
 // Missions and sanity overlay (touchpad / Tab). The world input is paused while it is open.
 extern bool questPanelOpen;
+// Teclado numerico del dispositivo del puzle 3 (mientras esta abierto el juego no recibe entrada).
+extern bool codeEntryOpen;
+extern std::string codeEntryMessage;
 extern float throwChargeTime;
 extern InteractionTarget currentInteractionTarget;

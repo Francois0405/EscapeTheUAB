@@ -112,6 +112,7 @@
     <ClCompile Include="..\src\editor\PlacementValidator.cpp" />
     <ClCompile Include="..\src\editor\SceneEditor.cpp" />
     <ClCompile Include="..\src\editor\SceneSerializer.cpp" />
+    <ClCompile Include="..\src\gameplay\broomPuzzle\BroomPuzzleObj.cpp" />
     <ClCompile Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzle.cpp" />
     <ClCompile Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzleObj.cpp" />
     <ClCompile Include="..\src\gameplay\hirity\HiritiDirector.cpp" />
@@ -144,6 +145,7 @@
     <ClCompile Include="..\src\platform\dualshock4\DualShock4HidDevice.cpp" />
     <ClCompile Include="..\src\platform\dualshock4\DualShock4Protocol.cpp" />
     <ClCompile Include="..\src\platform\SystemUsageMetrics.cpp" />
+    <ClCompile Include="..\src\rendering\BloodDecal.cpp" />
     <ClCompile Include="..\src\rendering\GlbDrawing.cpp" />
     <ClCompile Include="..\src\rendering\GlbModel.cpp" />
     <ClCompile Include="..\src\rendering\glut_geometry.cpp" />
@@ -250,6 +252,7 @@
     <ClInclude Include="..\src\audio\CeilingLampMix.h" />
     <ClInclude Include="..\src\audio\EditorAudioSettings.h" />
     <ClInclude Include="..\src\audio\EnvironmentAudio.h" />
+    <ClInclude Include="..\src\audio\ServerRoomMix.h" />
     <ClInclude Include="..\src\audio\SubtitleManager.h" />
     <ClInclude Include="..\src\diagnostics\GrabDiagnostics.h" />
     <ClInclude Include="..\src\editor\EditorCamera.h" />
@@ -260,6 +263,8 @@
     <ClInclude Include="..\src\editor\SceneEditor.h" />
     <ClInclude Include="..\src\editor\SceneHistory.h" />
     <ClInclude Include="..\src\editor\SceneSerializer.h" />
+    <ClInclude Include="..\src\gameplay\broomPuzzle\BroomPuzzleObj.h" />
+    <ClInclude Include="..\src\gameplay\broomPuzzle\CodeLock.h" />
     <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzle.h" />
     <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzleObj.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiAnimation.h" />
@@ -339,6 +344,7 @@
     <ClInclude Include="..\src\platform\SystemUsageMetrics.h" />
     <ClInclude Include="..\src\rendering\AmbientDust.h" />
     <ClInclude Include="..\src\rendering\BakedLightingController.h" />
+    <ClInclude Include="..\src\rendering\BloodDecal.h" />
     <ClInclude Include="..\src\rendering\FlashlightShadow.h" />
     <ClInclude Include="..\src\rendering\FrustumCulling.h" />
     <ClInclude Include="..\src\rendering\GlbDrawing.h" />
@@ -368,6 +374,7 @@
     <ClInclude Include="..\src\rendering\RuntimeRenderControls.h" />
     <ClInclude Include="..\src\rendering\RuntimeRenderer.h" />
     <ClInclude Include="..\src\rendering\SceneLightUniforms.h" />
+    <ClInclude Include="..\src\rendering\ServerActivity.h" />
     <ClInclude Include="..\src\rendering\shader.h" />
     <ClInclude Include="..\src\rendering\TextureCacheKey.h" />
     <ClInclude Include="..\src\rendering\TextureFallback.h" />
@@ -383,6 +390,7 @@
     <ClInclude Include="..\src\scene\SceneLoader.h" />
     <ClInclude Include="..\src\scene\SceneRuntime.h" />
     <ClInclude Include="..\src\ui\CinematicMenu.h" />
+    <ClInclude Include="..\src\ui\CodeEntryPanel.h" />
     <ClInclude Include="..\src\ui\DebugPanelsInternal.h" />
     <ClInclude Include="..\src\ui\DesktopEscape.h" />
     <ClInclude Include="..\src\ui\DualShockGuide.h" />

@@ -1,0 +1,37 @@
+# Material del dispositivo del puzle 3 (generado por tools/gen_puzzle3_device.py)
+newmtl mw_body
+Ka 0.240 0.248 0.256
+Kd 0.600 0.620 0.640
+Ks 0.050 0.050 0.050
+Ns 16
+
+newmtl mw_glass
+Ka 0.016 0.024 0.032
+Kd 0.040 0.060 0.080
+Ks 0.050 0.050 0.050
+Ns 16
+
+newmtl mw_panel
+Ka 0.040 0.044 0.052
+Kd 0.100 0.110 0.130
+Ks 0.050 0.050 0.050
+Ns 16
+
+newmtl mw_display
+Ka 0.040 0.340 0.380
+Kd 0.100 0.850 0.950
+Ks 0.050 0.050 0.050
+Ns 16
+
+newmtl mw_key
+Ka 0.320 0.328 0.336
+Kd 0.800 0.820 0.840
+Ks 0.050 0.050 0.050
+Ns 16
+
+newmtl mw_handle
+Ka 0.120 0.124 0.132
+Kd 0.300 0.310 0.330
+Ks 0.050 0.050 0.050
+Ns 16
+

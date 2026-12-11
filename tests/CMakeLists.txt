@@ -671,3 +671,8 @@ target_compile_definitions(PadBindingsTests PRIVATE ENTORNVGI_UI_SCRIPT_NO_GL)
 target_link_libraries(PadBindingsTests PRIVATE glfw)
 target_compile_features(PadBindingsTests PRIVATE cxx_std_20)
 add_test(NAME PadBindingsTests COMMAND PadBindingsTests)
+
+add_executable(CodeLockTests CodeLockTests.cpp)
+target_include_directories(CodeLockTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_features(CodeLockTests PRIVATE cxx_std_20)
+add_test(NAME CodeLockTests COMMAND CodeLockTests)

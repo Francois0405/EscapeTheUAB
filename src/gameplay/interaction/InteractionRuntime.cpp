@@ -114,6 +114,16 @@ namespace game::interaction
 		if (PlayerHasGrab(context))
 		{
 			if (HeldBroom(context)) {
+				// Con la escoba aun en la mano tambien se puede apuntar al dispositivo (si no, habria que soltarla antes).
+				if (context.broomPuzzle->dispositivoAbierto()) {
+					glm::vec3 rayOrigin, rayDirection;
+					context.lookRay(rayOrigin, rayDirection);
+					const WorldTarget aimed = FindWorldTarget(context.sceneObjects, *context.physicsScene,
+						context.physicsWorld, context.animatedObjects, rayOrigin, rayDirection);
+					if (aimed.kind == WorldTargetKind::SceneObject && context.broomPuzzle->esDispositivo(aimed.objectIndex))
+						return { InteractionAction::EnterCode, aimed.objectIndex, nullptr, aimed.distance,
+							"[E] Introducir codigo" };
+				}
 				return { InteractionAction::DropBroom, context.broomPuzzle->broomObjectIndex(), nullptr, 0.0f,
 					"[E] Soltar escoba" };
 			}
@@ -139,6 +149,10 @@ namespace game::interaction
 			context.physicsWorld, context.animatedObjects, origen, direccion);
 		if (target.kind == WorldTargetKind::SceneObject) {
 			const int index = target.objectIndex;
+			// El dispositivo solo ofrece interaccion cuando el codigo ya es legible: antes es un objeto mas.
+			if (!context.session.IsActive() && context.broomPuzzle && context.broomPuzzle->esDispositivo(index) &&
+				context.broomPuzzle->dispositivoAbierto())
+				return { InteractionAction::EnterCode, index, nullptr, target.distance, "[E] Introducir codigo" };
 			if (!context.session.IsActive() && context.chemicalPuzzle &&
 				!context.chemicalPuzzle->usaValidacionEnTelevision() &&
 				index >= 0 && index < static_cast<int>(context.sceneObjects.size()) &&
@@ -196,6 +210,11 @@ namespace game::interaction
 			glm::vec3 origenRed, direccionRed;
 			context.lookRay(origenRed, direccionRed);
 			if (networkGame.ToggleAnimatedObject(origenRed, direccionRed, context.clockSeconds())) return;
+		}
+		if (objetivo.accion == InteractionAction::EnterCode) {
+			if (context.onOpenCodeEntry && context.broomPuzzle && context.broomPuzzle->dispositivoAbierto())
+				context.onOpenCodeEntry();
+			return;
 		}
 		if (objetivo.accion == InteractionAction::PourChemical) {
 			TryPourHeldChemical(context);

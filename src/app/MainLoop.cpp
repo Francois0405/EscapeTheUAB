@@ -107,7 +107,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			app::input::SetControllerStatus(ds4Status.text);
 		}
 		// While a menu, the pause screen or the missions panel is open, the pad belongs to the UI.
-		const bool padCapturedByUi = currentGameState != GAME_STATE_PLAYING || questPanelOpen || sceneEditor.IsEnabled();
+		const bool padCapturedByUi = currentGameState != GAME_STATE_PLAYING || questPanelOpen || codeEntryOpen || sceneEditor.IsEnabled();
 		app::input::PollGamepad(window, static_cast<float>(delta), sceneEditor.IsEnabled(), padCapturedByUi);
 		ds4Hid.setSpeakerVolumePercent(app::input::Settings().speakerVolumePercent);
 		ds4Hid.setSpeakerRoute(app::input::Settings().voiceMode != 0 && ds4Hid.usbSpeakerRoutable());
@@ -148,6 +148,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		}
 		// The missions panel closes with the touchpad or Circle; it also closes if the game leaves PLAYING.
 		if (questPanelOpen && (gamepad.uiBackPressed || currentGameState != GAME_STATE_PLAYING)) questPanelOpen = false;
+		if (codeEntryOpen && (gamepad.uiBackPressed || currentGameState != GAME_STATE_PLAYING)) closeCodeEntry();
 		if (currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !openXrManager.IsSessionRunning()) {
 			// Square interacts/picks up/drops; R2 charges and throws a held object.
 			if (gamepad.interactPressed && fpsInputActive()) handleGamepadInteractInput();

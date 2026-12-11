@@ -9308,6 +9308,38 @@
         0.55,
         1.0
       ]
+    },
+    {
+      "id": "obj_puzzle3_microondas",
+      "model": "../models/puzzle3/microondas.obj",
+      "physics": {
+        "halfSize": [
+          0.25,
+          0.19,
+          0.15
+        ],
+        "offset": [
+          0,
+          0,
+          0.15
+        ],
+        "type": "static"
+      },
+      "position": [
+        -2.9,
+        2.25,
+        -2.142573833465576
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     }
   ],
   "playerSpawn": {

@@ -14,6 +14,7 @@
     <Filter Include="src\diagnostics" />
     <Filter Include="src\editor" />
     <Filter Include="src\gameplay" />
+    <Filter Include="src\gameplay\broomPuzzle" />
     <Filter Include="src\gameplay\chemicalPuzzle" />
     <Filter Include="src\gameplay\hirity" />
     <Filter Include="src\gameplay\interaction" />
@@ -168,6 +169,9 @@
     <ClCompile Include="..\src\editor\SceneSerializer.cpp">
       <Filter>src\editor</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\gameplay\broomPuzzle\BroomPuzzleObj.cpp">
+      <Filter>src\gameplay\broomPuzzle</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzle.cpp">
       <Filter>src\gameplay\chemicalPuzzle</Filter>
     </ClCompile>
@@ -263,6 +267,9 @@
     </ClCompile>
     <ClCompile Include="..\src\platform\SystemUsageMetrics.cpp">
       <Filter>src\platform</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\rendering\BloodDecal.cpp">
+      <Filter>src\rendering</Filter>
     </ClCompile>
     <ClCompile Include="..\src\rendering\GlbDrawing.cpp">
       <Filter>src\rendering</Filter>
@@ -570,6 +577,9 @@
     <ClInclude Include="..\src\audio\EnvironmentAudio.h">
       <Filter>src\audio</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\audio\ServerRoomMix.h">
+      <Filter>src\audio</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\audio\SubtitleManager.h">
       <Filter>src\audio</Filter>
     </ClInclude>
@@ -599,6 +609,12 @@
     </ClInclude>
     <ClInclude Include="..\src\editor\SceneSerializer.h">
       <Filter>src\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\broomPuzzle\BroomPuzzleObj.h">
+      <Filter>src\gameplay\broomPuzzle</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\broomPuzzle\CodeLock.h">
+      <Filter>src\gameplay\broomPuzzle</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzle.h">
       <Filter>src\gameplay\chemicalPuzzle</Filter>
@@ -837,6 +853,9 @@
     <ClInclude Include="..\src\rendering\BakedLightingController.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\BloodDecal.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\FlashlightShadow.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
@@ -924,6 +943,9 @@
     <ClInclude Include="..\src\rendering\SceneLightUniforms.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\ServerActivity.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\shader.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
@@ -967,6 +989,9 @@
       <Filter>src\scene</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\CinematicMenu.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\CodeEntryPanel.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\DebugPanelsInternal.h">

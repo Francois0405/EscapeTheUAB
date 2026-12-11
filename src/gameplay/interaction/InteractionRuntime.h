@@ -25,7 +25,7 @@
 namespace game::interaction
 {
 	// El valor numerico aparece en los registros de diagnostico de agarre: no reordenar.
-	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical, DropBroom };
+	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical, DropBroom, EnterCode };
 
 	struct InteractionTarget
 	{
@@ -67,6 +67,8 @@ namespace game::interaction
 		std::function<void(game::tutorial::Event)> onConfirmedTutorialEvent;
 		// Puzzle 3 (escoba y mancha). Va al final para no alterar los inicializadores posicionales existentes.
 		BroomPuzzleObj* broomPuzzle = nullptr;
+		// Abre el teclado numerico del dispositivo del puzle 3 (la app lo dibuja y bloquea el juego).
+		std::function<void()> onOpenCodeEntry;
 	};
 
 	bool PlayerHasGrab(const InteractionContext& context);

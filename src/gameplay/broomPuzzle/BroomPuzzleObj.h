@@ -5,6 +5,7 @@
 // Si la escena tiene una llave (obj_llave_puzle3) aparece al terminar; ahora mismo la escena no la incluye.
 // El estado vive en src/app; aqui solo se prestan la escena y la fisica.
 
+#include "src/gameplay/broomPuzzle/CodeLock.h"
 #include "src/physics/PhysicsScene.h"
 #include "src/physics/PhysicsWorld.h"
 #include "src/scene/SceneLoader.h"
@@ -43,6 +44,22 @@ public:
     int stainObjectIndex() const { return m_stainIndex; }
     int codeObjectIndex() const { return m_codeIndex; }
 
+    // Dispositivo del laboratorio (aspecto de microondas) donde se introduce el codigo. Es opcional: sin el
+    // objeto obj_puzzle3_microondas la escena conserva el comportamiento anterior (solo se revela el codigo).
+    bool hayDispositivo() const { return m_deviceIndex >= 0; }
+    bool esDispositivo(int indiceObjeto) const { return m_deviceIndex >= 0 && indiceObjeto == m_deviceIndex; }
+    int deviceObjectIndex() const { return m_deviceIndex; }
+    // Centro del dispositivo en el mundo (para el marcador); false si no existe.
+    bool posicionDispositivo(glm::vec3& out) const;
+    // El codigo es legible (mancha limpia) y el dispositivo aun espera que se lo introduzca.
+    bool dispositivoAbierto() const { return hayDispositivo() && manchaLimpia() && !m_lock.Solved(); }
+    bool codigoResuelto() const { return m_lock.Solved(); }
+    bool escobaCogida() const { return m_broomTaken; }
+    // Llamar cada fotograma de juego: recuerda que la escoba ya se cogio alguna vez.
+    void observarEscoba();
+    game::puzzle3::CodeLock& cerradura() { return m_lock; }
+    const game::puzzle3::CodeLock& cerradura() const { return m_lock; }
+
     // Opacidad de la mancha para un progreso 0..1 (1 = sangre intacta, 0 = limpia).
     static float opacidadMancha(float progreso);
 
@@ -52,6 +69,9 @@ private:
     int m_broomIndex = -1;
     int m_stainIndex = -1;
     int m_codeIndex = -1;   // opcional: el codigo bajo la mancha
+    int m_deviceIndex = -1; // opcional: el dispositivo donde se introduce
+    game::puzzle3::CodeLock m_lock;
+    bool m_broomTaken = false;
     float m_broomCenterHeight = 0.0f;
     int m_keyIndex = -1;
     float m_progress = 0.0f;

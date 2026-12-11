@@ -160,11 +160,18 @@ game::objectives::Snapshot gameplayObjectives()
     s.doorOpened = tutorialState.Has(game::tutorial::Event::OpenDoor);
     s.puzzleAvailable = slidingPuzzle && slidingPuzzle->keyObjectIndex() >= 0;
     s.puzzleSolved = s.puzzleAvailable && slidingPuzzle->estaResuelto();
+    if (broomPuzzle && broomPuzzle->hayDispositivo() && !networkGame.IsActive() && !networkGame.IsOnline()) {
+        s.broomTaken = broomPuzzle->escobaCogida();
+        s.stainCleaned = broomPuzzle->manchaLimpia();
+        s.codeSolved = broomPuzzle->codigoResuelto();
+        // No se anuncia el puzle hasta que el jugador ha salido del arranque (abierto una puerta) o ya ha cogido la escoba.
+        s.broomAvailable = s.doorOpened || s.broomTaken || s.stainCleaned;
+    }
     s.keyCollected = s.puzzleAvailable && slidingPuzzle->llaveRecogida();
     s.escaped = runClock.Result() == game::run::Outcome::Escaped && !runClock.IsPreview();
     s.generation = objectivesGeneration;
     // Do not impose the classroom objectives on arbitrary editor/custom scenes.
-    s.enabled = s.enabled && (s.phoneRequired || s.puzzleAvailable);
+    s.enabled = s.enabled && (s.phoneRequired || s.puzzleAvailable || s.broomAvailable);
     return s;
 }
 
@@ -220,7 +227,8 @@ game::interaction::InteractionContext interactionBindings()
 			if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle && slidingPuzzle->estaResuelto() && hiritiAnimator.IsDiscovered())
 				triggerHirityDialogue("progress.puzzle_complete");
 		},
-		broomPuzzle.get()
+		broomPuzzle.get(),
+		[] { openCodeEntry(); }
 	};
 	return contexto;
 }
@@ -290,5 +298,64 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 {
 	game::interaction::UpdateThrowCharge(interactionBindings(), delta, [window, controllerHeld]
 		{ return glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS || openXrManager.GatilloPulsado() || controllerHeld; });
-	game::interaction::UpdateBroomCleaning(interactionBindings(), delta);
+	if (broomPuzzle) broomPuzzle->observarEscoba();
+	if (game::interaction::UpdateBroomCleaning(interactionBindings(), delta)) {
+		// La mancha acaba de quedar limpia: el codigo ya se lee. Hirity (si ya ha sido descubierto) dice donde usarlo.
+		if (broomPuzzle && broomPuzzle->hayDispositivo() && hiritiAnimator.IsDiscovered())
+			triggerHirityDialogue("puzzle3.code_found", true);
+	}
+}
+
+void openCodeEntry()
+{
+	if (!broomPuzzle || !broomPuzzle->dispositivoAbierto() || networkGame.IsActive()) return;
+	codeEntryOpen = true;
+	codeEntryMessage.clear();
+	broomPuzzle->cerradura().Clear();
+	cancelThrowChargeInput();
+}
+
+void closeCodeEntry()
+{
+	codeEntryOpen = false;
+	codeEntryMessage.clear();
+	if (broomPuzzle) broomPuzzle->cerradura().Clear();
+}
+
+void codeEntryPress(char digit)
+{
+	if (!codeEntryOpen || !broomPuzzle) return;
+	if (broomPuzzle->cerradura().Press(digit)) codeEntryMessage.clear();
+}
+
+void codeEntryBackspace()
+{
+	if (!codeEntryOpen || !broomPuzzle) return;
+	broomPuzzle->cerradura().Backspace();
+	codeEntryMessage.clear();
+}
+
+void codeEntrySubmit()
+{
+	if (!codeEntryOpen || !broomPuzzle) return;
+	switch (broomPuzzle->cerradura().Submit()) {
+	case game::puzzle3::CodeLock::Result::Incomplete:
+		codeEntryMessage = "Faltan digitos";
+		break;
+	case game::puzzle3::CodeLock::Result::Wrong:
+		codeEntryMessage = "Codigo incorrecto";
+		break;
+	case game::puzzle3::CodeLock::Result::Correct:
+		codeEntryOpen = false;
+		codeEntryMessage.clear();
+		if (hiritiAnimator.IsDiscovered()) triggerHirityDialogue("puzzle3.solved", true);
+		break;
+	}
+}
+
+bool puzzle3DeviceMarkerTarget(glm::vec3& out)
+{
+	if (!broomPuzzle || networkGame.IsActive() || networkGame.IsOnline() || codeEntryOpen ||
+		!broomPuzzle->dispositivoAbierto()) return false;
+	return broomPuzzle->posicionDispositivo(out);
 }

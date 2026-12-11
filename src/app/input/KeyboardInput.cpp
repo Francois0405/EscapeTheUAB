@@ -48,6 +48,15 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		syncFpsCursor(window);
 		return;
 	}
+	// Teclado numerico del puzle 3: tiene prioridad sobre el resto de atajos mientras esta abierto.
+	if (codeEntryOpen && currentGameState == GAME_STATE_PLAYING && (action == GLFW_PRESS || action == GLFW_REPEAT))
+	{
+		if (key == GLFW_KEY_ESCAPE) { closeCodeEntry(); return; }
+		if (key >= GLFW_KEY_0 && key <= GLFW_KEY_9) { codeEntryPress(static_cast<char>('0' + (key - GLFW_KEY_0))); return; }
+		if (key >= GLFW_KEY_KP_0 && key <= GLFW_KEY_KP_9) { codeEntryPress(static_cast<char>('0' + (key - GLFW_KEY_KP_0))); return; }
+		if (key == GLFW_KEY_BACKSPACE) { codeEntryBackspace(); return; }
+		if (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER) { codeEntrySubmit(); return; }
+	}
 	// Escape is handled before FPS/camera and ImGui capture gates. A submenu
 	// gets first refusal; the editor keeps its own cancel shortcut.
 	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS && questPanelOpen)

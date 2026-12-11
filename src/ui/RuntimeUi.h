@@ -36,6 +36,18 @@ enum GameState {
 
 namespace runtimeui
 {
+	// Teclado numerico del dispositivo del puzle 3. El estado vive en src/app; la UI solo lo dibuja.
+	struct CodeEntryHooks
+	{
+		std::function<bool()> open;
+		std::function<std::string()> entry;        // digitos escritos hasta ahora
+		std::function<std::string()> message;      // "Codigo incorrecto", vacio si no hay aviso
+		std::function<void(char)> press;
+		std::function<void()> backspace;
+		std::function<void()> submit;
+		std::function<void()> close;
+	};
+
 	// Predicates are callbacks because their answer can change in the middle of a frame.
 	struct HudContext
 	{
@@ -63,6 +75,8 @@ namespace runtimeui
 		std::function<game::objectives::PhoneMarker()> phoneMarker;
 		std::function<std::string(const char*)> formatPrompt;
 		std::function<bool()> questPanelOpen;   // missions and sanity overlay (touchpad / Tab)
+		std::function<game::objectives::ObjectiveMarker()> deviceMarker;   // dispositivo del puzle 3 (tras limpiar la mancha)
+		CodeEntryHooks codeEntry;
 	};
 
 	struct MenuContext

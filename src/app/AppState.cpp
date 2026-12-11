@@ -157,6 +157,8 @@ GLuint interactionHandTexture = 0;
 bool throwChargeActive = false;
 
 bool questPanelOpen = false;
+bool codeEntryOpen = false;
+std::string codeEntryMessage;
 
 float throwChargeTime = 0.0f;
 

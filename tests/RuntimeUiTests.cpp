@@ -254,7 +254,7 @@ static bool TestDesktopObjectives()
     OBJECTIVE_REQUIRE(r.current == 3 && !r.items[3].done && !r.items[4].done);
     s.puzzleSolved = true; r = Build(s); OBJECTIVE_REQUIRE(r.current == 4 && r.items[3].done);
     s.keyCollected = true; r = Build(s); OBJECTIVE_REQUIRE(r.current == 5 && !r.items[5].done);
-    s.escaped = true; r = Build(s); OBJECTIVE_REQUIRE(r.current == 6 && r.mask == 63);
+    s.escaped = true; r = Build(s); OBJECTIVE_REQUIRE(r.current == kMaxRows && r.mask == 63);
     n.Update(s,r,8.0); OBJECTIVE_REQUIRE(n.Label(8.0));
     ++s.generation; s.phoneCollected = false; s.moved = false; s.doorOpened = false;
     s.puzzleSolved = false; s.keyCollected = false; s.escaped = false;

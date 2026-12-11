@@ -21,11 +21,11 @@
 namespace
 {
 	float masterVolumePercent = 100.0f;
-    game::objectives::PhoneMarker desktopPhoneMarker()
+    // Proyecta un punto del mundo con la misma camara y proyeccion que el pase de escena (movil y dispositivo).
+    // `degenerate` se devuelve cuando la camara mira exactamente a lo largo del vector "arriba".
+    game::objectives::ObjectiveMarker projectWorldPointToHud(const glm::vec3& world)
     {
-        if (currentGameState != GAME_STATE_PLAYING || !desktopIntroPhoneOnDesk() ||
-            desktopIntroCameraControlled() || camera != CAM_NAVEGA || !window)
-            return {};
+        if (!window) return {};
         int fbW = 0, fbH = 0;
         glfwGetFramebufferSize(window, &fbW, &fbH);
         if (fbW <= 0 || fbH <= 0) return {};
@@ -46,9 +46,40 @@ namespace
         const glm::mat4 projection = glm::perspective(glm::radians(60.0f),
             static_cast<float>(size.width) / static_cast<float>(size.height),
             static_cast<float>(p_near), static_cast<float>(p_far));
-        const glm::vec3 phone(desktopIntroPhoneWorldMatrix()[3]);
-        const glm::vec4 clip = projection * view * glm::vec4(phone, 1.0f);
+        const glm::vec4 clip = projection * view * glm::vec4(world, 1.0f);
         return game::objectives::ProjectPhone(clip.x, clip.y, clip.z, clip.w);
+    }
+
+    game::objectives::PhoneMarker desktopPhoneMarker()
+    {
+        if (currentGameState != GAME_STATE_PLAYING || !desktopIntroPhoneOnDesk() ||
+            desktopIntroCameraControlled() || camera != CAM_NAVEGA || !window)
+            return {};
+        return projectWorldPointToHud(glm::vec3(desktopIntroPhoneWorldMatrix()[3]));
+    }
+
+    // Dispositivo del puzle 3. Si hay una pared de por medio no se dibuja el localizador sobre la pared:
+    // se queda solo la indicacion lateral.
+    game::objectives::ObjectiveMarker desktopDeviceMarker()
+    {
+        glm::vec3 target(0.0f);
+        if (currentGameState != GAME_STATE_PLAYING || desktopIntroCameraControlled() || camera != CAM_NAVEGA ||
+            !window || !puzzle3DeviceMarkerTarget(target))
+            return {};
+        auto marker = projectWorldPointToHud(target);
+        if (marker.visible && broomPuzzle) {
+            glm::vec3 origin(0.0f), direction(0.0f);
+            gazeOriginAndDirection(origin, direction);
+            const glm::vec3 toTarget = target - origin;
+            const float distance = glm::length(toTarget);
+            if (distance > 0.05f) {
+                float hitDistance = 0.0f;
+                const auto body = physicsWorld.BodyAtRayEnd(origin, toTarget / distance, distance + 0.5f, &hitDistance);
+                const int hit = body == physics::CuerpoInvalido || !physicsScene ? -1 : physicsScene->IndexObjectOfBody(body);
+                if (!broomPuzzle->esDispositivo(hit)) marker.visible = false;
+            }
+        }
+        return marker;
     }
 
 }
@@ -171,7 +202,11 @@ void draw_Menu_ImGui()
 			interactionHandTexture, retroSettings.pickupNotice, retroSettings.retroHudEnabled,
 			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects, &runClock,
 			gameplayObjectives, desktopPhoneMarker, [](const char* text) { return app::input::FormatPrompt(text); },
-			[] { return questPanelOpen; } },
+			[] { return questPanelOpen; },
+			desktopDeviceMarker,
+			{ [] { return codeEntryOpen; }, [] { return broomPuzzle ? broomPuzzle->cerradura().Entry() : std::string(); },
+				[] { return codeEntryMessage; }, [](char digit) { codeEntryPress(digit); }, [] { codeEntryBackspace(); },
+				[] { codeEntrySubmit(); }, [] { closeCodeEntry(); } } },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str(),
