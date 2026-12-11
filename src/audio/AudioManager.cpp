@@ -10,6 +10,7 @@
 #include "miniaudio.h"
 
 #include "src/audio/AudioManager.h"
+#include "src/platform/dualshock4/DualShock4AudioEndpoint.h"
 #include "src/audio/CeilingLampMix.h"
 #include "src/platform/dualshock4/DualShock4AudioProcessing.h"
 #include <iostream>
@@ -365,14 +366,11 @@ bool AudioManager::configureHirityOutput(int mode, float digitalGain, bool contr
 	if (ma_context_get_devices(primaryDevice->pContext, &playbackDevices, &playbackCount, nullptr, nullptr) != MA_SUCCESS) return false;
 	ma_device_id selectedId{};
 	bool found = false;
-	for (ma_uint32 i = 0; i < playbackCount; ++i) {
-		std::string name = playbackDevices[i].name;
-		std::transform(name.begin(), name.end(), name.begin(), [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-		if (name.find("wireless controller") != std::string::npos || name.find("dualshock") != std::string::npos) {
-			selectedId = playbackDevices[i].id;
-			found = true;
-			break;
-		}
+	{
+		std::vector<std::string> names;
+		for (ma_uint32 i = 0; i < playbackCount; ++i) names.emplace_back(playbackDevices[i].name);
+		const auto choice = ds4::audio::ChooseEndpoint(names);
+		if (choice.index >= 0) { selectedId = playbackDevices[choice.index].id; found = true; }
 	}
 	if (!found) return false;
 	auto* secondary = new ma_engine();
