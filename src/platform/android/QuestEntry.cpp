@@ -32,6 +32,7 @@
 #include "src/platform/android/QuestHud.h"
 #include "src/audio/AudioManager.h"
 #include "src/audio/EnvironmentAudio.h"
+#include "src/audio/ServerRoomHaptics.h"
 #include "src/audio/SubtitleManager.h"
 #include "src/app/update/UpdateCheck.h"
 #include "src/gameplay/player/Teleport.h"
@@ -69,6 +70,7 @@
 #include <cstring>
 #include <iterator>
 #include <memory>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -529,11 +531,27 @@ public:
 			const auto room = audio::ServerRoomFromScene(sceneRenderer_.Scene().objetos, sceneRenderer_.AnimatedScene());
 			const bool inCore = room && audio::server::Contains(*room, lastHeadGamePosition_.x,
 				lastHeadGamePosition_.y, lastHeadGamePosition_.z);
+			float nearestRack = std::numeric_limits<float>::max();
+			for (const auto& object : sceneRenderer_.Scene().objetos) if (rendering::server_activity::IsRack(object.id))
+				nearestRack = std::min(nearestRack, glm::length(glm::vec2(lastHeadGamePosition_.x - object.position.x,
+					lastHeadGamePosition_.y - object.position.y)));
+			const float serverHaptic = room ? audio::server::HapticLevel(*room, lastHeadGamePosition_, nearestRack,
+				static_cast<float>(runClock_.Elapsed()), watchHaptic_) : 0.0f;
+			if (serverHaptic > 0.0f) {
+				serverHapticPulseSeconds_ += static_cast<float>(runDeltaSeconds);
+				if (serverHapticPulseSeconds_ >= 0.32f) {
+					const float amplitude = 0.07f + 0.12f * serverHaptic;
+					PulseHaptic(amplitude, 0.055f, false);
+					PulseHaptic(amplitude, 0.055f, true);
+					serverHapticPulseSeconds_ = 0.0f;
+				}
+			} else serverHapticPulseSeconds_ = 0.0f;
 			sanity_.UpdateCoreExposure(static_cast<float>(runDeltaSeconds), inCore);
 			const float multiplier = audio::server::ExposureMultiplier(inCore, static_cast<float>(runClock_.Elapsed()));
 			if (sanity_.Update(static_cast<float>(runDeltaSeconds), multiplier) && audioReady_)
 				audio_.playSound("sanity_heartbeat", sanity_.HeartbeatVolume());
 		} else {
+			serverHapticPulseSeconds_ = 0.0f;
 			if (sanity_.HeartbeatActive() && audioReady_) audio_.stopSound("sanity_heartbeat");
 			sanity_.SuspendHeartbeat();
 		}
@@ -3140,6 +3158,7 @@ private:
 	game::run::Clock runClock_;
 	vr::watch::ActiveDelta watchDelta_;
 	double watchAlertSeconds_{};
+	float serverHapticPulseSeconds_{};
 	bool watchOnWrist_{true}, missionsOnWrist_{true}, watchSound_{true}, watchHaptic_{true}, hourChimeReady_{};
 	bool wristVisible_[2]{};
 	sanity::SanitySystem sanity_;

@@ -26,5 +26,19 @@ int main() {
 	request.connected = false;
 	const auto removed = controller.Update(request, 1.0f / 60.0f);
 	assert(removed.smallMotor == 0 && removed.largeMotor == 0);
+	request.connected = true;
+	request.paused = false;
+	request.puzzleCompleted = false;
+	request.warning = false;
+	request.lowSanity = false;
+	request.interference = false;
+	request.hiritySpeaking = false;
+	for (int i = 0; i < 60; ++i) controller.Update(request, 1.0f / 60.0f);
+	request.serverLoad = 1.0f;
+	const auto server = controller.Update(request, 1.0f / 60.0f);
+	assert(server.kind == ds4::effects::Kind::ServerLoad && server.smallMotor <= 52 && server.largeMotor <= 24);
+	request.warning = true;
+	const auto warning = controller.Update(request, 1.0f / 60.0f);
+	assert(warning.kind == ds4::effects::Kind::Warning && warning.smallMotor == 0);
 	return 0;
 }

@@ -2,6 +2,7 @@
 #include "src/rendering/ServerActivity.h"
 #include "src/scene/SceneLoader.h"
 #include "src/audio/ServerRoomMix.h"
+#include "src/audio/ServerRoomHaptics.h"
 
 #include <algorithm>
 #include <cmath>
@@ -66,6 +67,14 @@ int main()
 	const audio::server::Room testRoom{1, 4, 2, 6, 2, 2, -3, 3, true};
 	CHECK(audio::server::Contains(testRoom, 2, 4, 0) && !audio::server::Contains(testRoom, 4.1f, 4, 0),
 		"exposure uses room bounds and cannot cross an adjacent wall by radial distance");
+	const glm::vec3 player(2.0f, 4.0f, 0.0f);
+	CHECK(audio::server::HapticLevel(testRoom, player, 0.5f, 0.0f, true) > 0.0f &&
+		audio::server::HapticLevel(testRoom, player, 0.5f, 600.0f, true) > audio::server::HapticLevel(testRoom, player, 0.5f, 0.0f, true),
+		"server haptics remain subtle and scale with the infection clock");
+	CHECK(audio::server::HapticLevel(testRoom, glm::vec3(4.1f, 4, 0), 0.1f, 600.0f, true) == 0.0f &&
+		audio::server::HapticLevel(testRoom, player, 0.1f, 600.0f, false) == 0.0f &&
+		audio::server::HapticLevel(testRoom, player, 2.0f, 600.0f, true) == 0.0f,
+		"server haptics stop outside, while inactive, or at two metres");
 	if (failures == 0) std::cout << "ServerRoomTests OK\n";
 	return failures == 0 ? 0 : 1;
 }

@@ -7,6 +7,7 @@
 #include "src/app/state/VrState.h"
 #include "src/app/MainLoop.h"
 #include "src/audio/EnvironmentAudio.h"
+#include "src/audio/ServerRoomHaptics.h"
 #include "src/app/DemoDoor.h"
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/adapters/InteractionAdapters.h"
@@ -30,6 +31,8 @@
 #include "src/app/render/RetroCapture.h"
 #include "src/app/input/UiPadScript.h"
 #include "src/app/render/GpuFrameTimer.h"
+
+#include <limits>
 
 namespace
 {
@@ -155,6 +158,18 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		ds4EffectRequest.lowSanity = sanitySystem.Insanity() >= 0.72f;
 		ds4EffectRequest.heartbeat = sanitySystem.HeartbeatPulse();
 		ds4EffectRequest.puzzleCompleted = puzzleSolved && !puzzleWasSolved;
+		{
+			const bool hapticsActive = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && windowFocused;
+			const auto room = audio::ServerRoomFromScene(sceneObjects, animatedObjects);
+			if (room && hapticsActive && physicsWorld.HasPlayerBody()) {
+				const glm::vec3 player = physicsWorld.PlayerFeetPosition();
+				float nearestRack = std::numeric_limits<float>::max();
+				for (const auto& object : sceneObjects) if (rendering::server_activity::IsRack(object.id))
+					nearestRack = std::min(nearestRack, glm::length(glm::vec2(player.x - object.position.x, player.y - object.position.y)));
+				ds4EffectRequest.serverLoad = audio::server::HapticLevel(*room, player, nearestRack,
+					static_cast<float>(runClock.Elapsed()), true);
+			}
+		}
 		const auto ds4Effect = ds4Effects.Update(ds4EffectRequest, static_cast<float>(delta));
 		puzzleWasSolved = puzzleSolved;
 		ds4Hid.setLightbar(ds4Effect.red, ds4Effect.green, ds4Effect.blue);

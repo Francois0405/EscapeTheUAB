@@ -6,7 +6,7 @@
 
 namespace ds4::effects {
 
-enum class Kind { Off, Explore, Hirity, Warning, Interference, LowSanity, PuzzleComplete };
+enum class Kind { Off, Explore, Hirity, Warning, Interference, LowSanity, PuzzleComplete, ServerLoad };
 
 struct Request {
 	bool connected = false;
@@ -18,6 +18,7 @@ struct Request {
 	bool puzzleCompleted = false; // edge/event pulse
 	float heartbeat = 0.0f;
 	float voiceIntensity = 0.65f;
+	float serverLoad = 0.0f;
 };
 
 struct Output {
@@ -63,6 +64,15 @@ public:
 		}
 		if (request.warning) {
 			out.kind = Kind::Warning; out.red = 225; out.green = 72; return out;
+		}
+		if (request.serverLoad > 0.0f) {
+			out.kind = Kind::ServerLoad;
+			const float level = std::clamp(request.serverLoad, 0.0f, 1.0f);
+			const float pulse = 0.35f + 0.65f * (0.5f + 0.5f * std::sin(time_ * 5.2f));
+			out.smallMotor = static_cast<std::uint8_t>(std::clamp(72.0f * level * pulse, 0.0f, 52.0f));
+			out.largeMotor = static_cast<std::uint8_t>(std::clamp(34.0f * level * pulse, 0.0f, 24.0f));
+			out.red = 72; out.green = 46; out.blue = 8;
+			return out;
 		}
 		out.kind = Kind::Explore; out.red = 22; out.green = 24; out.blue = 27;
 		return out;
