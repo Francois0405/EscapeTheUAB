@@ -22,7 +22,7 @@ Puzzle→`obj_tauler`; llave→`obj_llave_puzle1`; escoba→`obj_escoba`; mancha
 
 ## Verificación
 - Debug: compilación OK; ctest 54/54 (incluye `CodeLockTests`, `NavigationTests`).
-- Release: ver nota final del registro de compilación (la compilación Release instala dependencias vcpkg; estado indicado al final).
+- Release: compilación completa OK (434 pasos, ejecutable y tests enlazados). ctest en Release no ejecutado.
 - Capturas reales de carteles/rutas generadas con el script de desarrollo (`ENTORNVGI_UI_PAD_SCRIPT` + `ENTORNVGI_UI_CAPTURE`, comandos `tp`/`do`).
 
 ## Ejecución
