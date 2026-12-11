@@ -418,7 +418,7 @@ int main()
         if (objeto.luz.presente) intensidadesLuminarias.push_back(objeto.luz.intensidad);
     std::sort(intensidadesLuminarias.begin(), intensidadesLuminarias.end());
     const std::vector<float> intensidadesEsperadas = {
-        1.6f, 1.6f, 1.6f, 3.7f, 5.2f, 5.5f, 5.5f, 5.5f,
+        1.6f, 1.6f, 1.6f, 2.6f, 3.7f, 5.2f, 5.5f, 5.5f, 5.5f,
         6.0f, 6.0f, 6.0f, 6.0f, 6.0f, 6.0f, 6.0f
     };
     comprobar(intensidadesLuminarias.size() == intensidadesEsperadas.size() &&

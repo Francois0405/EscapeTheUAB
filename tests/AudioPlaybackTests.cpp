@@ -175,6 +175,38 @@ int main()
         manager.setMix(previousMix.effects, previousMix.ambience, previousMix.musicGain);
     }
 
+    // SERVER ambience regression: same single voice throughout the room and door transitions.
+    {
+        using namespace audio::server;
+        const Room room{.85f,7.67f,-6.85f,-3.85f,5.2f,-3.75f,-3.05f,-.15f,true};
+        Check(Target(room,3,-5,-1.5f,false)==.42f,"inside room gain");
+        const float closed=Target(room,5.2f,-3,-1.5f,false), opened=Target(room,5.2f,-3,-1.5f,true);
+        Check(closed>0 && opened>closed && opened<.42f,"door transmission varies");
+        Check(Target(room,3,-7.2f,-1.5f,true)==0 && Target(room,0,-5,-1.5f,true)==0,
+            "no audio through adjacent walls");
+        Check(Target(room,5.2f,1,-1.5f,true)==0,"far listener silent");
+        float a=0,b=0; for(int i=0;i<30;++i) a=Approach(a,.42f,1.f/30);
+        for(int i=0;i<60;++i) b=Approach(b,.42f,1.f/60);
+        Check(std::abs(a-b)<1e-5f,"server gain is frame-rate independent");
+        const auto previous=manager.editorSettings();
+        manager.setMix(previous.effects,1.0f,previous.musicGain);
+        manager.setEnvironmentActive(true);
+        const glm::vec3 source(4,-6.2f,-1.95f);
+        Check(manager.hasSound("server_room_fans"),"server loop asset loaded");
+        manager.updateServerHum(source,.42f,.1f,true);
+        manager.advanceWithoutDevice(4800);
+        Check(manager.isSoundPlaying("server_room_fans"),"one server loop starts");
+        manager.updateServerHum(source,closed,.1f,true);
+        manager.updateServerHum(source,opened,.1f,true);
+        Check(manager.isSoundPlaying("server_room_fans"),"door does not restart loop");
+        for(int i=0;i<50;++i) { manager.updateServerHum(source,0,.1f,true); manager.advanceWithoutDevice(4800); }
+        Check(!manager.isSoundPlaying("server_room_fans"),"outside zone fades to silence");
+        manager.updateServerHum(source,.42f,.1f,true);
+        manager.setEnvironmentActive(false);
+        Check(!manager.isSoundPlaying("server_room_fans"),"pause stops server audio");
+        manager.setMix(previous.effects,previous.ambience,previous.musicGain);
+    }
+
     // Editor: inspect a real clip, apply new music without a sound device, and
     // reject a broken replacement without losing the previous valid assignment.
     std::vector<float> peaks;

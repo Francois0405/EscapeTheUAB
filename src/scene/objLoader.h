@@ -17,6 +17,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <glm/vec3.hpp>
+#include "src/rendering/ServerActivity.h"
 
 // M�xima mida vector VAOList
 #define MAX_SIZE_VAOLIST 125
@@ -100,6 +101,7 @@ class OBJLOADER_CLASS_DECL COBJModel
 	void DrawShadowDepth(); // opaque geometry only; shader and model matrix supplied by caller
 	bool HasWindowGlass() const;
 	void SetWindowGlassPass(bool enabled) { windowGlassPass = enabled; }
+	void SetServerLedLevels(const rendering::server_activity::LedLevels& levels) { serverLedLevels = levels; }
 	void SetInstanceMaterialOverride(GLuint textureId, float shininess,
 		const glm::vec3& tint = glm::vec3(1.0f))
 	{
@@ -142,6 +144,7 @@ private:
 	GLuint instanceTextureOverride = 0;
 	float instanceShininessOverride = -1.0f;
 	float instanceMaterialTint[3] = { 1.0f, 1.0f, 1.0f };
+	rendering::server_activity::LedLevels serverLedLevels = rendering::server_activity::Steady;
 	Vector3D boundsMin{}, boundsMax{};
 	bool hasBounds = false;
 

@@ -1,0 +1,7 @@
+Modelo original: Server Rack (Light), Grab3D, Cozy Office Kit.
+Fuente: https://grab3d.com/models/electronics/server-rack/
+Licencia declarada en los metadatos del GLB original: CC0-1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+Adaptación: conversión OBJ/MTL, transformación de nodos, extracción de albedo,
+simplificación de LED y variante sin cristal para EscapeTheUAB.
+El archivo original no se modifica.

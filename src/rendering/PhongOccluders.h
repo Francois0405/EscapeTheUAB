@@ -90,14 +90,42 @@ namespace rendering
 		return result;
 	}
 
+	// SERVER enclosure: two solid boundary walls otherwise fall beyond the legacy
+	// direct/indirect OBB budgets. Reserve them in the existing portal-wall list.
+	// The front wall and east corridor wall already use real aperture sections.
+	inline bool HasServerRoom(const std::vector<SceneObject>& objects)
+	{
+		return std::any_of(objects.begin(), objects.end(), [](const SceneObject& o) {
+			return o.id == "hirity_core_left_wall";
+		});
+	}
+
+	inline bool IsServerRoomSolidWall(const SceneObject& object)
+	{
+		return object.fisica.presente && object.fisica.tipo == physics::BodyType::Static &&
+			(!object.pared.presente || object.pared.aperturas.empty()) &&
+			(object.id == "hirity_core_left_wall" || object.id == "pared_sur_s3_copy");
+	}
+
 	// Every static physics object occludes direct light; only objects of category "architecture" block bounce,
 	// so a chair under a table still gets local fill without light jumping to another room.
 	inline OccluderSet BuildOccluders(const std::vector<SceneObject>& objects)
 	{
 		OccluderSet set;
 		std::size_t portalCount = 0;
+		const bool serverRoom = HasServerRoom(objects);
+		if (serverRoom) {
+			for (const SceneObject& object : objects) {
+				if (!IsServerRoomSolidWall(object)) continue;
+				if (portalCount == set.block.portalWalls.size()) break;
+				// Full scaled transform maps the collider offset and half size exactly.
+				const glm::mat4 collider = glm::translate(physics::ObjectMatrix(object), object.fisica.desplazamiento);
+				set.block.portalWalls[portalCount++] = MakePortalOccluder(collider, object.fisica.halfExtents);
+			}
+		}
 		for (const SceneObject& object : objects) {
 			if (!object.fisica.presente || object.fisica.tipo != physics::BodyType::Static) continue;
+			if (serverRoom && IsServerRoomSolidWall(object)) continue;
 			const glm::mat4 objectMatrix = physics::ObjectMatrix(object);
 			glm::mat4 rotation(1.0f);
 			rotation = glm::rotate(rotation, glm::radians(object.eulerRotation.z), glm::vec3(0, 0, 1));

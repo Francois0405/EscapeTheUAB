@@ -11,6 +11,7 @@
 
 #include "src/audio/AudioManager.h"
 #include "src/audio/CeilingLampMix.h"
+#include "src/audio/ServerRoomMix.h"
 #include <iostream>
 #include <filesystem>
 #ifdef __ANDROID__
@@ -63,6 +64,12 @@ bool AudioManager::init(bool noDevice, const std::string& audioRoot) {
 
     ma_engine_listener_set_world_up(m_engine, 0, 0.0f, 0.0f, 1.0f);
     const bool mixReady = configureAudio(audioRoot, audioeditor::Load(audioRoot), true);
+    const auto serverPath = (std::filesystem::path(audioRoot) / "sfx/server_room_fans.wav").string();
+    if (std::filesystem::exists(serverPath) && loadSound("server_room_fans", serverPath, true, true)) {
+        auto* sound = m_sounds.at("server_room_fans");
+        ma_sound_set_attenuation_model(sound, ma_attenuation_model_none);
+        ma_sound_set_volume(sound, 0.0f);
+    }
     const auto humPath = (std::filesystem::path(audioRoot) / "sfx/ceiling_lamp_hum.wav").string();
     // Optional asset: the game must still start if an old package lacks it.
     if (std::filesystem::exists(humPath) && loadSound("ceiling_lamp_hum_0", humPath, true, true)) {
@@ -197,6 +204,7 @@ void AudioManager::shutdown() {
     }
     m_sounds.clear();
     m_lampVoice = {};
+    m_serverVoice = {};
 
     ma_engine_uninit(m_engine);
     delete m_engine;
@@ -476,6 +484,41 @@ void AudioManager::resetMusicCursor() {
     if (it != m_sounds.end()) ma_sound_seek_to_pcm_frame(it->second, 0);
 }
 
+void AudioManager::stopServerHum() {
+    if (const auto it = m_sounds.find("server_room_fans"); it != m_sounds.end()) {
+        ma_sound_set_volume(it->second, 0.0f);
+        ma_sound_stop(it->second);
+    }
+    m_serverVoice = {};
+}
+
+void AudioManager::updateServerHum(const glm::vec3& position, float targetGain, float delta, bool active) {
+    if (!m_initialized) return;
+    if (!active || !m_environmentActive || !std::isfinite(targetGain) ||
+        !std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)) {
+        stopServerHum(); return;
+    }
+    const auto it = m_sounds.find("server_room_fans");
+    if (it == m_sounds.end()) return;
+    auto* sound = it->second;
+    auto& voice = m_serverVoice;
+    const float ambience = std::isfinite(m_ambientVolume) ? std::clamp(m_ambientVolume, 0.0f, 1.0f) : 0.0f;
+    const float target = std::clamp(targetGain, 0.0f, 0.42f) * ambience;
+    if (!voice.playing && target > audio::server::StopGain) {
+        voice.gain = 0.0f;
+        voice.position = position;
+        ma_sound_set_position(sound, position.x, position.y, position.z);
+        ma_sound_set_volume(sound, 0.0f);
+        // Resume the same PCM cursor; never restart on door transitions.
+        if (ma_sound_start(sound) != MA_SUCCESS) return;
+        voice.playing = true;
+    }
+    if (!voice.playing) return;
+    voice.gain = audio::server::Approach(voice.gain, target, delta);
+    ma_sound_set_volume(sound, voice.gain);
+    if (target <= audio::server::StopGain && voice.gain <= audio::server::StopGain) stopServerHum();
+}
+
 void AudioManager::setEnvironmentActive(bool active) {
     if (!m_initialized || active == m_environmentActive) return;
     m_environmentActive = active;
@@ -490,6 +533,7 @@ void AudioManager::setEnvironmentActive(bool active) {
         }
     } else {
         stopLampHum();
+        stopServerHum();
         stopSound("wind");
         stopSound("editor_music");
         for (int i = 0; i < 3; ++i) stopSound("paso_" + std::to_string(i));

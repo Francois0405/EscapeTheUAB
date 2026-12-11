@@ -1,0 +1,56 @@
+# Grab3D CC0 conversion; OBJ Phong approximation of GLTF PBR.
+newmtl rack_body
+Ka 0.16 0.16 0.16
+Kd 1 1 1
+Ks 0.18 0.18 0.18
+Ns 32
+Ke 0 0 0
+d 1
+illum 2
+map_Kd rack_body.png
+
+newmtl rack_glass
+Ka 0.11568882 0.140739584 0.144745789
+Kd 0.723055124 0.8796224 0.904661179
+Ks 0.18 0.18 0.18
+Ns 32
+Ke 0 0 0
+d 0.1599999964237213
+illum 2
+
+newmtl rack_door
+Ka 0.16 0.16 0.16
+Kd 1 1 1
+Ks 0.18 0.18 0.18
+Ns 32
+Ke 0 0 0
+d 1
+illum 2
+map_Kd rack_door.png
+
+newmtl led_mint
+Ka 0.043948369 0.104224901 0.0748454094
+Kd 0.274677306 0.651405632 0.467783809
+Ks 0.18 0.18 0.18
+Ns 32
+Ke 0.659225572 1.56337357 1.12268122
+d 1
+illum 2
+
+newmtl led_sky
+Ka 0.0328125978 0.077623992 0.129112358
+Kd 0.205078736 0.48514995 0.806952238
+Ks 0.18 0.18 0.18
+Ns 32
+Ke 0.492188987 1.16435996 1.93668544
+d 1
+illum 2
+
+newmtl led_butter
+Ka 0.147453098 0.103116751 0.0269231033
+Kd 0.921581864 0.644479692 0.168269396
+Ks 0.18 0.18 0.18
+Ns 32
+Ke 1.84316373 1.28895942 0.336538803
+d 1
+illum 2

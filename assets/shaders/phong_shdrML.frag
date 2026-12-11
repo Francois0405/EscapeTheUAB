@@ -713,6 +713,72 @@ void insanityColor(inout vec3 c)
         c = mix(c, c.gbr * vec3(1.3, 0.5, 0.9) + vec3(0.12, 0.0, 0.0), 0.85);
 }
 
+// HIRITY_CORRUPTION_V8: world-space floor-only veins. No lights or new textures.
+uniform float uServerCorruptionTime;
+void serverVein(inout vec2 mask, vec2 p, vec2 a, vec2 b,
+                float beginAt, float endAt, float width, float t)
+{
+    if (t <= beginAt) return;
+    vec2 margin = vec2(width*3.1);
+    if (any(lessThan(p,min(a,b)-margin)) || any(greaterThan(p,max(a,b)+margin))) return;
+    vec2 ab = b - a;
+    // Trim the segment along its route; it cannot appear beyond the growth front.
+    float grown = clamp((t-beginAt)/(endAt-beginAt), 0.0, 1.0);
+    float along = clamp(dot(p-a, ab)/max(dot(ab,ab),0.0001),0.0,grown);
+    float d = length(p - (a + along*ab));
+    float fade = smoothstep(0.0, 8.0, t-beginAt);
+    float halo = (1.0-smoothstep(width*0.8,width*3.1,d))*fade;
+    float core = (1.0-smoothstep(width*0.22,width*0.72,d))*fade;
+    mask = max(mask,vec2(halo,core));
+}
+vec2 serverCorruptionMask(vec3 position)
+{
+    float t = clamp(uServerCorruptionTime,0.0,600.0);
+    // Skip the rest of the huge shared floor, including rooms behind walls.
+    if (t <= 0.0 || abs(position.z+3.05)>0.08 ||
+        position.x<1.6 || position.x>6.65 || position.y<-6.22 || position.y>0.6)
+        return vec2(0.0);
+    vec2 p = position.xy;
+    // Small world-space roughness; the lines stay attached to the floor in VR.
+    p += 0.021*vec2(sin(p.y*29.0+p.x*11.0),sin(p.x*24.0-p.y*13.0));
+    // At the front wall, only its real doorway is a legal crossing.
+    if (position.y >= -3.85 && position.y <= -3.65 && abs(position.x-5.20)>0.40)
+        return vec2(0.0);
+    vec2 mask = vec2(0.0);
+    serverVein(mask,p,vec2(1.95, -5.95),vec2(2.12, -5.35),2.0,42.0,0.038,t);
+    serverVein(mask,p,vec2(2.12, -5.35),vec2(2.78, -5.05),42.0,85.0,0.045,t);
+    serverVein(mask,p,vec2(2.78, -5.05),vec2(3.65, -4.83),85.0,125.0,0.048,t);
+    serverVein(mask,p,vec2(2.8, -5.95),vec2(2.78, -5.05),12.0,85.0,0.033,t);
+    serverVein(mask,p,vec2(3.65, -5.95),vec2(3.5, -5.32),4.0,56.0,0.042,t);
+    serverVein(mask,p,vec2(3.5, -5.32),vec2(3.65, -4.83),56.0,125.0,0.045,t);
+    serverVein(mask,p,vec2(3.65, -4.83),vec2(4.33, -4.47),125.0,166.0,0.052,t);
+    serverVein(mask,p,vec2(4.5, -5.95),vec2(4.15, -5.26),15.0,74.0,0.033,t);
+    serverVein(mask,p,vec2(4.15, -5.26),vec2(4.33, -4.47),74.0,166.0,0.04,t);
+    serverVein(mask,p,vec2(5.35, -5.95),vec2(5.15, -5.3),5.0,65.0,0.038,t);
+    serverVein(mask,p,vec2(5.15, -5.3),vec2(4.86, -4.22),65.0,193.0,0.045,t);
+    serverVein(mask,p,vec2(6.2, -5.95),vec2(5.84, -5.16),25.0,95.0,0.04,t);
+    serverVein(mask,p,vec2(5.84, -5.16),vec2(5.15, -5.3),95.0,130.0,0.036,t);
+    serverVein(mask,p,vec2(4.33, -4.47),vec2(4.86, -4.22),166.0,193.0,0.056,t);
+    serverVein(mask,p,vec2(4.86, -4.22),vec2(5.2, -3.98),193.0,218.0,0.055,t);
+    serverVein(mask,p,vec2(5.2, -3.98),vec2(5.2, -3.51),218.0,255.0,0.056,t);
+    serverVein(mask,p,vec2(5.2, -3.51),vec2(5.4, -2.87),255.0,300.0,0.055,t);
+    serverVein(mask,p,vec2(5.4, -2.87),vec2(4.91, -2.25),300.0,350.0,0.057,t);
+    serverVein(mask,p,vec2(4.91, -2.25),vec2(5.33, -1.62),350.0,395.0,0.052,t);
+    serverVein(mask,p,vec2(5.33, -1.62),vec2(4.75, -0.85),395.0,445.0,0.046,t);
+    serverVein(mask,p,vec2(4.75, -0.85),vec2(4.98, 0.4),445.0,530.0,0.037,t);
+    serverVein(mask,p,vec2(4.91, -2.25),vec2(3.91, -1.94),350.0,420.0,0.042,t);
+    serverVein(mask,p,vec2(3.91, -1.94),vec2(3.37, -1.18),420.0,490.0,0.036,t);
+    serverVein(mask,p,vec2(5.4, -2.87),vec2(6.12, -2.42),300.0,380.0,0.041,t);
+    serverVein(mask,p,vec2(6.12, -2.42),vec2(6.43, -1.29),380.0,480.0,0.035,t);
+    return mask;
+}
+vec3 serverCorruptionColor(vec3 color, vec2 mask, vec3 position)
+{
+    // Retain original floor tile detail; charcoal edges and restrained violet cores.
+    float pulse = 0.78+0.22*sin(uServerCorruptionTime*1.35-position.y*2.7-position.x*1.1);
+    return color*(1.0-0.77*mask.x) + vec3(0.21,0.035,0.35)*(mask.y*pulse);
+}
+
 void main ()
 {
 
@@ -773,7 +839,12 @@ void main ()
     }
     if (uLightingDebugMode > 0)
         FragColor = vec4(clamp(fragmentColor.rgb, 0.0, 1.0), fragmentColor.a);
-    else if (uFogDensity > 0.0)
+    else
+    {
+        vec2 serverMask = serverCorruptionMask(vertexWorldPosition);
+        if (serverMask.x > 0.0) FragColor.rgb = serverCorruptionColor(FragColor.rgb, serverMask, vertexWorldPosition);
+    }
+    if (uLightingDebugMode == 0 && uFogDensity > 0.0)
     {
         // Los 3 primeros metros quedan limpios para no tapar pistas ni objetos interactivos.
         float clear = exp(-uFogDensity * max(length(vertexPV) - 3.0, 0.0));
