@@ -1,3 +1,4 @@
+#include "src/ui/DualShockImage.h"
 #include "src/app/AppIncludes.h"
 #ifdef ENTORNVGI_DEBUG_UI
 #include "src/ui/StudioPanels.h"
@@ -17,6 +18,7 @@ void ShutdownApplication(Ps1Framebuffer& ps1)
 {
 	// Una salida por el boton de Windows tambien devuelve el cursor al sistema.
 	setCursorCapture(window, false);
+	ui::ReleaseDualShockImage();
 	if (interactionHandTexture != 0)
 	{
 		glDeleteTextures(1, &interactionHandTexture);

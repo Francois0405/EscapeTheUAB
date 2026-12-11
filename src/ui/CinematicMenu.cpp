@@ -487,7 +487,7 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 			ImGui::Text("%s | Ultimo usado: %s", menu.gamepadConnected ? "Conectado" : "No detectado", menu.lastInputDevice);
 			ImGui::SetCursorScreenPos(ImVec2(x, y + 118.0f * scale));
 			ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
-			ImGui::PushTextWrapPos(x + 340.0f * scale);
+			ImGui::PushTextWrapPos(ImGui::GetCursorPos().x + 375.0f * scale);  // window-local, not screen
 			ImGui::TextWrapped("%s", menu.controllerStatus && menu.controllerStatus[0] ? menu.controllerStatus : "Sin informacion HID");
 			ImGui::PopTextWrapPos();
 			ImGui::PopStyleColor();
@@ -544,6 +544,12 @@ void DrawCredits(ImVec2 position, float scale)
 	ImGui::TextUnformatted("C++20  /  OpenGL  /  Dear ImGui");
 	ImGui::SetCursorScreenPos(ImVec2(p.x + 25.0f * scale, p.y + 270.0f * scale));
 	ImGui::TextUnformatted("Universitat Autonoma de Barcelona  /  2026");
+	ImGui::SetCursorScreenPos(ImVec2(p.x + 25.0f * scale, p.y + 296.0f * scale));
+	ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
+	ImGui::PushTextWrapPos(ImGui::GetCursorPos().x + 330.0f * scale);  // window-local, not screen
+	ImGui::TextWrapped("Foto DualShock 4: ITEagle Europe, Wikimedia Commons, CC BY-SA 4.0 (recortada).");
+	ImGui::PopTextWrapPos();
+	ImGui::PopStyleColor();
 	if (BackLink(ImVec2(p.x + 25.0f * scale, p.y + 354.0f * scale), scale, 0)) PopPage();
 	EndPanel();
 }

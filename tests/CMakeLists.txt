@@ -642,3 +642,14 @@ target_include_directories(MenuNavigationTests SYSTEM PRIVATE ${PROJECT_SOURCE_D
 target_compile_definitions(MenuNavigationTests PRIVATE ENTORNVGI_UI_SCRIPT_NO_GL)
 target_compile_features(MenuNavigationTests PRIVATE cxx_std_20)
 add_test(NAME MenuNavigationTests COMMAND MenuNavigationTests)
+
+# Tabla unica de controles del DualShock 4 (guia visual, textos de interaccion).
+add_executable(PadBindingsTests PadBindingsTests.cpp
+	"${PROJECT_SOURCE_DIR}/src/app/input/GamepadInput.cpp"
+	"${PROJECT_SOURCE_DIR}/src/app/input/UiPadScript.cpp")
+target_include_directories(PadBindingsTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_include_directories(PadBindingsTests SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/third_party/imgui")
+target_compile_definitions(PadBindingsTests PRIVATE ENTORNVGI_UI_SCRIPT_NO_GL)
+target_link_libraries(PadBindingsTests PRIVATE glfw)
+target_compile_features(PadBindingsTests PRIVATE cxx_std_20)
+add_test(NAME PadBindingsTests COMMAND PadBindingsTests)

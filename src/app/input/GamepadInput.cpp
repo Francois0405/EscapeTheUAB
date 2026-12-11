@@ -1,5 +1,6 @@
 #include "src/app/input/GamepadInput.h"
 #include "src/app/input/UiPadScript.h"
+#include "src/app/input/PadBindings.h"
 
 #include <GLFW/glfw3.h>
 
@@ -89,6 +90,7 @@ bool TryDispatchAction(GameplayAction action) {
 }
 
 void MarkKeyboardMouseUsed() { usedByGamepad = false; }
+void SetLastInputWasGamepadForTesting(bool value) { usedByGamepad = value; }
 bool LastInputWasGamepad() { return usedByGamepad; }
 const char* LastInputDeviceName() { return usedByGamepad ? (frame.name.empty() ? "Mando" : frame.name.c_str()) : "Teclado y raton"; }
 
@@ -96,25 +98,29 @@ std::string FormatPrompt(const char* text) {
 	std::string result = text ? text : "";
 	if (!usedByGamepad) return result;
 	// Longest/most specific phrases first. PlayStation names are used even when DS4Windows emulates an Xbox pad.
-	static const std::pair<const char*, const char*> replacements[] = {
-		{"Mantén E: cargar | Suelta E: lanzar", "R2: cargar y soltar para lanzar | Cuadrado: soltar"},
-		{"Manten E y sueltala para lanzar", "Manten R2 y sueltalo para lanzar"},
-		{"sueltala para lanzar", "sueltalo para lanzar"},
-		{"[E]", "[Cuadrado]"}, {"[F]", "[Triangulo]"}, {"[M]", "[Panel tactil]"}, {"[TAB]", "[Panel tactil]"},
-		{"[ESC]", "[Options]"}, {"[WASD]", "[Stick izq.]"},
-		{"Mantén E", "Mantén R2"}, {"Suelta E", "Suelta R2"}, {"Manten E", "Manten R2"},
-		{"pulsa E", "pulsa Cuadrado"}, {"Pulsa E", "Pulsa Cuadrado"},
-		{"pulsa F", "pulsa Triangulo"}, {"Pulsa F", "Pulsa Triangulo"},
-		{"Grip para agarrar", "Cuadrado para agarrar"}, {"manten Grip", "pulsa Cuadrado"}, {"mantén Grip", "pulsa Cuadrado"},
-		{"gatillo derecho", "Cuadrado"}, {"tecla E", "Cuadrado"}, {"tecla F", "Triangulo"}
-	};
+	// Names come from PadBindings.h, the same table the controller guide draws.
+	static const std::vector<std::pair<std::string, std::string>> replacements = [] {
+		const std::string square = Binding(PadControl::Square).prompt, triangle = Binding(PadControl::Triangle).prompt,
+			touchpad = Binding(PadControl::Touchpad).prompt, options = Binding(PadControl::Options).prompt,
+			stick = Binding(PadControl::LeftStick).prompt, r2 = Binding(PadControl::R2).prompt;
+		return std::vector<std::pair<std::string, std::string>>{
+			{"Mantén E: cargar | Suelta E: lanzar", r2 + ": cargar y soltar para lanzar | " + square + ": soltar"},
+			{"Manten E y sueltala para lanzar", "Manten " + r2 + " y sueltalo para lanzar"},
+			{"sueltala para lanzar", "sueltalo para lanzar"},
+			{"[E]", "[" + square + "]"}, {"[F]", "[" + triangle + "]"}, {"[M]", "[" + touchpad + "]"}, {"[TAB]", "[" + touchpad + "]"},
+			{"[ESC]", "[" + options + "]"}, {"[WASD]", "[" + stick + "]"},
+			{"Mantén E", "Mantén " + r2}, {"Suelta E", "Suelta " + r2}, {"Manten E", "Manten " + r2},
+			{"pulsa E", "pulsa " + square}, {"Pulsa E", "Pulsa " + square},
+			{"pulsa F", "pulsa " + triangle}, {"Pulsa F", "Pulsa " + triangle},
+			{"Grip para agarrar", square + " para agarrar"}, {"manten Grip", "pulsa " + square}, {"mantén Grip", "pulsa " + square},
+			{"gatillo derecho", square}, {"tecla E", square}, {"tecla F", triangle}
+		};
+	}();
 	for (const auto& [key, replacement] : replacements) {
 		std::size_t position = 0;
-		const std::size_t keyLength = std::char_traits<char>::length(key);
-		const std::size_t replacementLength = std::char_traits<char>::length(replacement);
 		while ((position = result.find(key, position)) != std::string::npos) {
-			result.replace(position, keyLength, replacement);
-			position += replacementLength;
+			result.replace(position, key.size(), replacement);
+			position += replacement.size();
 		}
 	}
 	return result;

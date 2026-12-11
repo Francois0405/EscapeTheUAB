@@ -1,119 +1,146 @@
 #pragma once
 
-// Top-down DualShock 4 illustration with callouts for the game's controls. Everything is drawn with ImDrawList
-// primitives (original artwork, no external image or licence involved) and scales with the supplied factor, so it
-// follows resolution and DPI. PlayStation symbols are used regardless of what DS4Windows emulates.
+// DualShock 4 guide for the pause and controls pages: a real front-view photograph of the pad
+// (assets/ui/ds4_front.png, see assets/licenses/README.md for source and licence) with callouts whose anchor
+// points are normalised to the picture, so the lines follow it at any resolution or DPI. Labels, glyphs and
+// anchors come from app::input::Bindings(), the same table that builds the in-game prompts. PlayStation symbols
+// are used regardless of what DS4Windows emulates.
 #include "imgui.h"
+#include "src/app/input/PadBindings.h"
+#include "src/ui/DualShockImage.h"
 #include "src/ui/PlayStationGlyphs.h"
 
 #include <algorithm>
 #include <array>
 #include <cfloat>
+#include <vector>
 
 namespace ui {
 
-struct GuideLabel {
-	const char* text;      // short, in Spanish
-	ps::Glyph glyph;       // symbol shown next to the text
-	bool rightSide;
-	ImVec2 anchor;         // point on the controller, in controller units (origin = centre of the body)
-};
+inline ps::Glyph GlyphFor(app::input::PadControl control)
+{
+	using app::input::PadControl;
+	switch (control) {
+	case PadControl::Touchpad: return ps::Glyph::Touchpad;
+	case PadControl::Dpad: return ps::Glyph::DpadAll;
+	case PadControl::LeftStick: return ps::Glyph::StickLeft;
+	case PadControl::RightStick: return ps::Glyph::StickRight;
+	case PadControl::ShouldersUnused: return ps::Glyph::L1;
+	case PadControl::R2: return ps::Glyph::R2;
+	case PadControl::Options: return ps::Glyph::Options;
+	case PadControl::Triangle: return ps::Glyph::Triangle;
+	case PadControl::Square: return ps::Glyph::Square;
+	case PadControl::Circle: return ps::Glyph::Circle;
+	case PadControl::Cross: return ps::Glyph::Cross;
+	}
+	return ps::Glyph::Cross;
+}
+
+// Pure layout: spreads the labels of one column so they keep a minimum gap while staying close to their anchors.
+inline void SpreadLabels(std::vector<float>& wanted, float minGap, float top, float bottom)
+{
+	// `wanted` must be sorted ascending.
+	for (std::size_t i = 0; i < wanted.size(); ++i) {
+		wanted[i] = std::max(wanted[i], top);
+		if (i > 0) wanted[i] = std::max(wanted[i], wanted[i - 1] + minGap);
+	}
+	for (std::size_t i = wanted.size(); i-- > 0;) {
+		const float limit = bottom - minGap * static_cast<float>(wanted.size() - 1 - i);
+		wanted[i] = std::min(wanted[i], limit);
+		if (i + 1 < wanted.size()) wanted[i] = std::min(wanted[i], wanted[i + 1] - minGap);
+	}
+}
 
 inline void DrawDualShockGuide(ImDrawList* draw, ImVec2 areaMin, ImVec2 areaMax, float uiScale, bool highlightPad)
 {
+	using app::input::LabelSlot;
 	const float availW = areaMax.x - areaMin.x, availH = areaMax.y - areaMin.y;
-	if (availW < 200.0f || availH < 150.0f) return;
-	// Controller plus both label columns span about 1040 x 400 units.
-	const float k = std::clamp(std::min({availW / 1040.0f, availH / 400.0f, uiScale * 1.15f}), 0.35f, 2.2f);
-	const ImVec2 c(areaMin.x + availW * 0.5f, areaMin.y + availH * 0.5f);
-	const auto P = [&](float x, float y) { return ImVec2(c.x + x * k, c.y + y * k); };
-	const ImU32 body = IM_COL32(17, 25, 27, 235), edge = highlightPad ? IM_COL32(233, 193, 110, 255) : IM_COL32(128, 134, 124, 255);
-	const ImU32 part = IM_COL32(40, 52, 52, 255), partEdge = IM_COL32(150, 156, 146, 255);
+	if (availW < 240.0f || availH < 160.0f) return;
+	const DualShockImage& image = GetDualShockImage();
+	const float aspect = image.width > 0 ? static_cast<float>(image.width) / static_cast<float>(image.height) : 1.5f;
+	// Layout unit k: picture 540 units wide. Shrink k until the picture and both label columns fit the area.
+	const auto columnExtent = [&](LabelSlot side, float kk) {
+		const float font = std::clamp(15.0f * kk, 11.0f, 30.0f);
+		float widest = 0.0f;
+		for (const auto& b : app::input::Bindings())
+			if (b.slot == side)
+				widest = std::max(widest, ImGui::GetFont()->CalcTextSizeA(font, FLT_MAX, 0.0f, b.guide).x + font * 1.35f + 8.0f * kk);
+		return widest + 34.0f * kk;
+	};
+	float k = std::clamp(std::min({availW / 1200.0f, availH / 500.0f, uiScale * 1.2f}), 0.35f, 2.4f);
+	float leftExtent = 0.0f, rightExtent = 0.0f;
+	for (int i = 0; i < 24; ++i) {
+		leftExtent = columnExtent(LabelSlot::Left, k); rightExtent = columnExtent(LabelSlot::Right, k);
+		if (leftExtent + rightExtent + 540.0f * k + 40.0f * k <= availW || k <= 0.35f) break;
+		k = std::max(0.35f, k * 0.94f);
+	}
+	const float imgW = 540.0f * k, imgH = imgW / aspect;
+	// Centre the whole group (left labels + picture + right labels) in the area, not just the picture.
+	const float groupW = leftExtent + imgW + rightExtent;
+	const float groupX = areaMin.x + (availW - groupW) * 0.5f;
+	const ImVec2 c(groupX + leftExtent + imgW * 0.5f, areaMin.y + availH * 0.5f);
+	const ImVec2 imgMin(c.x - imgW * 0.5f, c.y - imgH * 0.5f), imgMax(c.x + imgW * 0.5f, c.y + imgH * 0.5f);
 	const ImU32 paper = IM_COL32(232, 229, 218, 255), muted = IM_COL32(157, 167, 162, 255), amber = IM_COL32(233, 193, 110, 255);
-	const float line = std::max(1.0f, 1.6f * k);
 
-	// Silhouette: central body plus two grips (capsules), then outline.
-	for (const float side : {-1.0f, 1.0f}) {
-		const ImVec2 a = P(side * 118.0f, 8.0f), b = P(side * 152.0f, 108.0f);
-		draw->AddLine(a, b, body, 88.0f * k);
-		draw->AddCircleFilled(a, 44.0f * k, body, 32);
-		draw->AddCircleFilled(b, 44.0f * k, body, 32);
-	}
-	draw->AddRectFilled(P(-168.0f, -58.0f), P(168.0f, 48.0f), body, 58.0f * k);
-	for (const float side : {-1.0f, 1.0f}) {
-		draw->AddCircle(P(side * 152.0f, 108.0f), 44.0f * k, edge, 32, line);
-	}
-	draw->AddRect(P(-168.0f, -58.0f), P(168.0f, 48.0f), edge, 58.0f * k, 0, line);
+	// Soft plate so the black pad reads on the dark backdrop.
+	const float pad = 18.0f * k;
+	draw->AddRectFilled(ImVec2(imgMin.x - pad, imgMin.y - pad), ImVec2(imgMax.x + pad, imgMax.y + pad),
+		IM_COL32(222, 220, 208, 30), 18.0f * k);
+	draw->AddRect(ImVec2(imgMin.x - pad, imgMin.y - pad), ImVec2(imgMax.x + pad, imgMax.y + pad),
+		highlightPad ? IM_COL32(233, 193, 110, 150) : IM_COL32(222, 220, 208, 60), 18.0f * k, 0, std::max(1.0f, 1.4f * k));
+	if (image.texture) draw->AddImage(image.texture, imgMin, imgMax);
+	else draw->AddRect(imgMin, imgMax, IM_COL32(222, 220, 208, 120), 40.0f * k, 0, std::max(1.0f, 1.6f * k));
 
-	// Light bar, touchpad, PS/Share/Options.
-	draw->AddLine(P(-70.0f, -66.0f), P(70.0f, -66.0f), amber, std::max(2.0f, 3.0f * k));
-	draw->AddRectFilled(P(-52.0f, -50.0f), P(52.0f, -6.0f), part, 7.0f * k);
-	draw->AddRect(P(-52.0f, -50.0f), P(52.0f, -6.0f), partEdge, 7.0f * k, 0, line);
-	draw->AddCircleFilled(P(0.0f, 30.0f), 8.0f * k, part, 16);
-	draw->AddCircle(P(0.0f, 30.0f), 8.0f * k, partEdge, 16, line);
-	draw->AddRectFilled(P(-118.0f, -42.0f), P(-106.0f, -26.0f), part, 3.0f * k);
-	draw->AddRectFilled(P(106.0f, -42.0f), P(118.0f, -26.0f), part, 3.0f * k);
-	draw->AddRect(P(106.0f, -42.0f), P(118.0f, -26.0f), partEdge, 3.0f * k, 0, line);
-
-	// Shoulder buttons and triggers sit behind the top edge.
-	for (const float side : {-1.0f, 1.0f}) {
-		draw->AddRectFilled(P(side * 148.0f - 36.0f, -74.0f), P(side * 148.0f + 36.0f, -62.0f), part, 5.0f * k);
-		draw->AddRect(P(side * 148.0f - 36.0f, -74.0f), P(side * 148.0f + 36.0f, -62.0f), partEdge, 5.0f * k, 0, line);
-		draw->AddRectFilled(P(side * 148.0f - 32.0f, -92.0f), P(side * 148.0f + 32.0f, -78.0f), part, 6.0f * k);
-		draw->AddRect(P(side * 148.0f - 32.0f, -92.0f), P(side * 148.0f + 32.0f, -78.0f), partEdge, 6.0f * k, 0, line);
-	}
-
-	// D-pad and face buttons.
-	ps::DrawGlyph(draw, P(-130.0f, -30.0f), 50.0f * k, ps::Glyph::DpadAll, paper);
-	const float r = 12.0f * k;
-	ps::DrawGlyph(draw, P(105.0f - 12.0f, -32.0f - 12.0f + 0.0f), 2 * r, ps::Glyph::Triangle);
-	ps::DrawGlyph(draw, P(130.0f - 12.0f, -8.0f - 12.0f + 0.0f), 2 * r, ps::Glyph::Circle);
-	ps::DrawGlyph(draw, P(105.0f - 12.0f, 16.0f - 12.0f), 2 * r, ps::Glyph::Cross);
-	ps::DrawGlyph(draw, P(80.0f - 12.0f, -8.0f - 12.0f), 2 * r, ps::Glyph::Square);
-
-	// Sticks.
-	for (const float side : {-1.0f, 1.0f}) {
-		const ImVec2 sc = P(side * 54.0f, 52.0f);
-		draw->AddCircleFilled(sc, 25.0f * k, part, 28);
-		draw->AddCircle(sc, 25.0f * k, partEdge, 28, line);
-		draw->AddCircle(sc, 14.0f * k, partEdge, 24, line);
-	}
-
-	// Callouts.
-	const std::array<GuideLabel, 11> labels{{
-		{"Panel tactil: misiones y cordura", ps::Glyph::Touchpad, false, {-30.0f, -28.0f}},
-		{"Cruceta: navegar menus",            ps::Glyph::DpadAll, false, {-105.0f, -5.0f}},
-		{"Stick izq.: mover  |  L3: correr",  ps::Glyph::StickLeft, false, {-54.0f, 52.0f}},
-		{"L1/R1/L2: sin uso",                 ps::Glyph::L1, false, {-148.0f, -85.0f}},
-		{"R2: lanzar (mantener y soltar)",    ps::Glyph::R2, true, {148.0f, -85.0f}},
-		{"Options: abrir / cerrar pausa",     ps::Glyph::Options, true, {112.0f, -34.0f}},
-		{"Triangulo: linterna",               ps::Glyph::Triangle, true, {105.0f, -32.0f}},
-		{"Cuadrado: interactuar / coger / soltar", ps::Glyph::Square, true, {80.0f, -8.0f}},
-		{"Circulo: agacharse  |  volver",     ps::Glyph::Circle, true, {130.0f, -8.0f}},
-		{"Cruz: confirmar en menus",          ps::Glyph::Cross, true, {105.0f, 16.0f}},
-		{"Stick der.: camara",                ps::Glyph::StickRight, true, {54.0f, 52.0f}},
-	}};
 	const float fontSize = std::clamp(15.0f * k, 11.0f, 30.0f);
 	const float glyphSize = fontSize * 1.35f;
-	const float columnGap = 215.0f * k;
-	int leftIndex = 0, rightIndex = 0;
-	const int leftCount = 4, rightCount = 7;
-	for (const GuideLabel& label : labels) {
-		const bool right = label.rightSide;
-		const int index = right ? rightIndex++ : leftIndex++;
-		const int count = right ? rightCount : leftCount;
-		const float rowStep = std::min(40.0f * k, availH / static_cast<float>(count + 1));
-		const float y = c.y + (static_cast<float>(index) - (count - 1) * 0.5f) * rowStep;
-		const ImVec2 anchor = P(label.anchor.x, label.anchor.y);
-		const float x = right ? c.x + columnGap : c.x - columnGap;
-		const ImVec2 textSize = ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, label.text);
-		const bool unused = label.glyph == ps::Glyph::L1;
-		const ImU32 textColor = unused ? muted : paper;
-		draw->AddLine(ImVec2(x + (right ? -4.0f : 4.0f) * k, y), anchor, IM_COL32(233, 193, 110, unused ? 70 : 150), std::max(1.0f, 1.2f * k));
-		draw->AddCircleFilled(anchor, std::max(2.0f, 2.6f * k), amber, 10);
-		float gx = right ? x : x - textSize.x - glyphSize * 1.8f - 8.0f * k;
-		const float gw = ps::DrawGlyph(draw, ImVec2(gx, y - glyphSize * 0.5f), glyphSize, label.glyph);
-		draw->AddText(ImGui::GetFont(), fontSize, ImVec2(gx + gw + 8.0f * k, y - textSize.y * 0.5f), textColor, label.text);
+	const float lineW = std::max(1.0f, 1.3f * k);
+	const float gap = 34.0f * k;
+	const float minGap = std::max(glyphSize + 4.0f * k, 30.0f * k);
+	const auto anchorOf = [&](const app::input::PadBinding& b) {
+		return ImVec2(imgMin.x + b.anchorX * imgW, imgMin.y + b.anchorY * imgH);
+	};
+
+	// Side columns: labels keep the anchor's height where possible and are spread to avoid overlaps.
+	for (const LabelSlot side : {LabelSlot::Left, LabelSlot::Right}) {
+		std::vector<const app::input::PadBinding*> items;
+		for (const auto& b : app::input::Bindings()) if (b.slot == side) items.push_back(&b);
+		std::sort(items.begin(), items.end(), [](auto* a, auto* b) { return a->anchorY < b->anchorY; });
+		std::vector<float> ys;
+		for (auto* b : items) ys.push_back(anchorOf(*b).y);
+		SpreadLabels(ys, minGap, imgMin.y, imgMax.y);
+		for (std::size_t i = 0; i < items.size(); ++i) {
+			const auto& b = *items[i];
+			const bool right = side == LabelSlot::Right;
+			const ImVec2 a = anchorOf(b);
+			const float edgeX = right ? imgMax.x + pad : imgMin.x - pad;
+			const float labelX = right ? imgMax.x + gap : imgMin.x - gap;
+			const ImU32 lineColor = IM_COL32(233, 193, 110, b.used ? 175 : 80);
+			draw->AddLine(a, ImVec2(edgeX, ys[i]), lineColor, lineW);
+			draw->AddLine(ImVec2(edgeX, ys[i]), ImVec2(labelX - (right ? 4.0f : -4.0f) * k, ys[i]), lineColor, lineW);
+			draw->AddCircleFilled(a, std::max(2.5f, 3.0f * k), amber, 10);
+			const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, b.guide);
+			const ImU32 textColor = b.used ? paper : muted;
+			const float total = glyphSize + 8.0f * k + text.x;
+			const float x0 = right ? labelX : labelX - total;
+			const float gw = ps::DrawGlyph(draw, ImVec2(x0, ys[i] - glyphSize * 0.5f), glyphSize, GlyphFor(b.control));
+			draw->AddText(ImGui::GetFont(), fontSize, ImVec2(x0 + gw + 8.0f * k, ys[i] - text.y * 0.5f), textColor, b.guide);
+		}
+	}
+
+	// Top and bottom labels hang straight off their anchor.
+	for (const auto& b : app::input::Bindings()) {
+		if (b.slot != LabelSlot::Top && b.slot != LabelSlot::Bottom) continue;
+		const bool top = b.slot == LabelSlot::Top;
+		const ImVec2 a = anchorOf(b);
+		const float y = top ? imgMin.y - pad - 22.0f * k : imgMax.y + pad + 22.0f * k;
+		const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, b.guide);
+		const float total = glyphSize + 8.0f * k + text.x;
+		float x0 = std::clamp(a.x - total * 0.5f, areaMin.x, std::max(areaMin.x, areaMax.x - total));
+		const ImU32 lineColor = IM_COL32(233, 193, 110, 175);
+		draw->AddLine(a, ImVec2(a.x, y + (top ? glyphSize * 0.5f : -glyphSize * 0.5f)), lineColor, lineW);
+		draw->AddCircleFilled(a, std::max(2.5f, 3.0f * k), amber, 10);
+		const float gw = ps::DrawGlyph(draw, ImVec2(x0, y - glyphSize * 0.5f), glyphSize, GlyphFor(b.control));
+		draw->AddText(ImGui::GetFont(), fontSize, ImVec2(x0 + gw + 8.0f * k, y - text.y * 0.5f), b.used ? paper : muted, b.guide);
 	}
 }
 

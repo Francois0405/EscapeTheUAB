@@ -45,6 +45,7 @@ void BeginInputFrame();
 bool TryDispatchAction(GameplayAction action);
 void MarkKeyboardMouseUsed();
 bool LastInputWasGamepad();
+void SetLastInputWasGamepadForTesting(bool value);
 const char* LastInputDeviceName();
 std::string FormatPrompt(const char* text);
 const GamepadSettings& Settings();

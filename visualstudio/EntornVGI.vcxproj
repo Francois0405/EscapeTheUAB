@@ -175,6 +175,7 @@
     <ClCompile Include="..\src\ui\DebugPanels.cpp" />
     <ClCompile Include="..\src\ui\DebugPanelScene.cpp" />
     <ClCompile Include="..\src\ui\DebugPanelTools.cpp" />
+    <ClCompile Include="..\src\ui\DualShockImage.cpp" />
     <ClCompile Include="..\src\ui\NetworkPanels.cpp" />
     <ClCompile Include="..\src\ui\RuntimeUi.cpp" />
     <ClCompile Include="..\src\ui\SanityOverlay.cpp" />
@@ -223,6 +224,7 @@
     <ClInclude Include="..\src\app\input\GamepadInput.h" />
     <ClInclude Include="..\src\app\input\KeyboardInput.h" />
     <ClInclude Include="..\src\app\input\MouseInput.h" />
+    <ClInclude Include="..\src\app\input\PadBindings.h" />
     <ClInclude Include="..\src\app\input\UiPadScript.h" />
     <ClInclude Include="..\src\app\input\UiPadState.h" />
     <ClInclude Include="..\src\app\MainLoop.h" />
@@ -384,6 +386,7 @@
     <ClInclude Include="..\src\ui\DebugPanelsInternal.h" />
     <ClInclude Include="..\src\ui\DesktopEscape.h" />
     <ClInclude Include="..\src\ui\DualShockGuide.h" />
+    <ClInclude Include="..\src\ui\DualShockImage.h" />
     <ClInclude Include="..\src\ui\FpsOverlay.h" />
     <ClInclude Include="..\src\ui\MenuNavigation.h" />
     <ClInclude Include="..\src\ui\PlayStationGlyphs.h" />

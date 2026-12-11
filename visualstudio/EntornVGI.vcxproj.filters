@@ -357,6 +357,9 @@
     <ClCompile Include="..\src\ui\DebugPanelTools.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\ui\DualShockImage.cpp">
+      <Filter>src\ui</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\ui\NetworkPanels.cpp">
       <Filter>src\ui</Filter>
     </ClCompile>
@@ -487,6 +490,9 @@
       <Filter>src\app\input</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\input\MouseInput.h">
+      <Filter>src\app\input</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\app\input\PadBindings.h">
       <Filter>src\app\input</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\input\UiPadScript.h">
@@ -970,6 +976,9 @@
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\DualShockGuide.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\DualShockImage.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\FpsOverlay.h">

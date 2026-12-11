@@ -1,5 +1,22 @@
 # Procedencia y derechos de los assets
 
+## Imagen del DualShock 4 (`ui/ds4_front.png`)
+
+Fotografía del mando en vista cenital, usada en la guía de controles del menú de pausa y de opciones.
+
+| Campo | Valor |
+|---|---|
+| Origen | Wikimedia Commons, [`Sony DualShock 4 wireless controller for PlayStation 4 (black) - top view.jpg`](https://commons.wikimedia.org/wiki/File:Sony_DualShock_4_wireless_controller_for_PlayStation_4_(black)_-_top_view.jpg) |
+| Autoría | ITEagle Europe - Sebastiaan Broekhoven |
+| Licencia | CC BY-SA 4.0 ([texto](https://creativecommons.org/licenses/by-sa/4.0/)); la atribución es obligatoria |
+| Cambios | Recorte del fondo (máscara con GrabCut, canal alfa suavizado), recorte al contorno y reducción a 1400 px de ancho. Sin retoque del color. Hecho el 2026-12-11 |
+| Obra derivada | `ds4_front.png` hereda CC BY-SA 4.0 (compartir igual). El código del juego no se ve afectado; si se redistribuye la imagen sola, debe hacerse bajo la misma licencia |
+| SHA-256 original (3000×3000) | `a19b82f12054b1942d1c24d0412c5d36111c2fcbf44a8fff094ed94b70045d6c` |
+| SHA-256 `ds4_front.png` | `741c17ebf07dcbf9e67aa5a73ba63009d4b50a6c3b3f58d9a7373dfff02ba772` |
+| Atribución en el juego | Pantalla de Créditos |
+
+Candidatas descartadas: `DualShock 4.jpg` (Evan-Amos, dominio público) está tomada en perspectiva, no en vista frontal. DualShock 4 es una marca de Sony Interactive Entertainment; la imagen solo ilustra el mando compatible. Esto es un registro de procedencia, no un dictamen legal.
+
 ## Hirity: Verity More Faces
 
 Las variantes en `assets/models/hirity/` son conversiones de **Verity More Faces**, de **Verity ANIMATES** ([@IDK-KWI](https://sketchfab.com/IDK-KWI)). Carlos confirmó el 2 de diciembre de 2026 que verificó la licencia y que permite incorporar y distribuir el modelo con EscapeTheUAB. La denominación exacta de la licencia y el enlace específico al modelo no se han proporcionado; no se atribuye aquí una licencia concreta.
@@ -81,7 +98,7 @@ Sin autor, origen o licencia comprobables. **No publicar ni distribuir sin resol
 | `models/escape_pack/arquitectura/industrial_*.png` | Entraron en los commits de assets del equipo, sin fuente anotada |
 | `models/Marc/` y resto de `models/` (incluidos Hiriti, Phone, puzles, `imatges/`, `.blend`) | Aportados por miembros del equipo o por la base de la asignatura, sin declaración de autoría |
 | `animations/*.glb` | Exportados con Blender; el fichero no declara autor ni licencia |
-| `textures/` (skybox, fondo del menú), `ui/` | Sin fuente anotada |
+| `textures/` (skybox, fondo del menú), `ui/hand.png` | Sin fuente anotada (`ui/ds4_front.png` tiene su sección propia arriba) |
 | `archive/legacy/vgi-samples/` (no se distribuye con el juego) | Modelos y texturas de la base VGI, de terceros |
 
 ## `rickroll.ogg`
