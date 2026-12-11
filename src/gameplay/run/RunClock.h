@@ -23,6 +23,19 @@ public:
             Resolve(Outcome::TimeExpired, false);
         }
     }
+    // Apply host-authoritative gameplay time on clients. This only synchronizes the
+    // shared run clock; per-player sanity remains local. Repeated snapshots do not
+    // restart the ending animation or clear the collected key split.
+    void ApplyAuthority(double elapsed, bool running, bool finished, Outcome outcome) {
+        if (!std::isfinite(elapsed) || elapsed < 0.0) return;
+        const bool outcomeChanged = outcome_ != outcome;
+        elapsed_ = elapsed;
+        running_ = running;
+        finished_ = finished;
+        outcome_ = outcome;
+        preview_ = false;
+        if (outcomeChanged) endingTime_ = 0.0;
+    }
     void MarkKey() { if (running_ && keySplit_ < 0.0) keySplit_ = elapsed_; }
     // A rehearsal freeze is not a victory/defeat. Only a validated escape event may win.
     void Finish() { if (running_) { running_ = false; finished_ = true; } }

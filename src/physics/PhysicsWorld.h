@@ -186,6 +186,9 @@ namespace physics
 
 		glm::vec3 PlayerFeetPosition() const;
 		bool IsPlayerGrounded() const;
+		// 0 when clear, approaches 1 when a head-sized safety sphere overlaps scene geometry.
+		// This is a view-only proximity query for room-scale VR; it never moves the player.
+		float HeadObstacleProximity(const glm::vec3& headPosition, float radius = 0.30f) const;
 
 		// --- Agarrar un objeto (Fase 4a) --------------------------------------------------
 		// "Agarrar" NO teletransporta el objeto: sigue siendo el MISMO cuerpo dinámico de Bullet, pero

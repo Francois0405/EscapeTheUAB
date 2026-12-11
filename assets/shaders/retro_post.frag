@@ -20,6 +20,8 @@ uniform float uGrain;
 uniform float uVignette;
 uniform float uGrading;
 uniform bool uLampBloom;
+uniform float uSanityPermanent; // 0 cuerdo, 1 deterioro permanente
+uniform float uSanityExposure;  // 0..1, envolvente temporal local al núcleo
 
 const int bayer4[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 const int bayer2[4] = int[4](0, 2, 3, 1);
@@ -77,6 +79,16 @@ void main()
 
 	float edge = smoothstep(0.35, 0.75, distance(vUv, vec2(0.5)));
 	c *= 1.0 - uVignette * edge;
+	// Bounded peripheral loss and desaturation affect the scene texture only; ImGui
+	// menus, subtitles and objective text are composited afterward.
+	float mental = 1.0 - (1.0 - clamp(uSanityPermanent, 0.0, 1.0)) *
+		(1.0 - 0.20 * clamp(uSanityExposure, 0.0, 1.0));
+	float severity = smoothstep(0.10, 0.85, mental);
+	float mentalEdge = smoothstep(0.18, 0.64, distance(vUv, vec2(0.5)));
+	float mentalShade = min(0.30, 0.22 * severity + 0.08 * uSanityExposure);
+	c *= 1.0 - mentalShade * mentalEdge;
+	float mentalDesaturation = min(0.24, 0.20 * severity + 0.04 * uSanityExposure);
+	c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), mentalDesaturation);
 
 	// Granulado estatico, concentrado en sombras y medios y sin aclarar los negros.
 	float shadow = (1.0 - clamp(luma, 0.0, 1.0)) * smoothstep(0.0, 0.08, luma);

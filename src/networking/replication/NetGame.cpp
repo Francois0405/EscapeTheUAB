@@ -89,6 +89,20 @@ namespace netgame
 		recuperacionEnviada_.clear(); estadosRecibidos_.clear(); recuperacionSucia_ = true; ultimaSubida_ = -1e9; ultimoAcarreo_ = -1e9;
 		estadosFisicosHost_.clear(); estadosFisicosFiables_.clear(); solicitudesFisicas_.clear(); propietariosDinamicos_.clear();
 		estadoConexion_ = net::ConnectionState::Idle;
+		relojRecibido_.reset(); hasRunClockSnapshot_ = false; relojAutoritativo_.clear(); ultimoReloj_ = -1e9;
+	}
+
+	void NetworkGame::PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome)
+	{
+		if (cfg_.rol != net::Role::Host) return;
+		auto payload = EncodeRunClockState(elapsedMs, running, finished, outcome);
+		if (!payload.empty()) relojAutoritativo_ = std::move(payload);
+	}
+
+	bool NetworkGame::TakeRunClock(RunClockState& state)
+	{
+		if (!relojRecibido_) return false;
+		state = *relojRecibido_; relojRecibido_.reset(); return true;
 	}
 
 	void NetworkGame::Stop()
@@ -337,6 +351,10 @@ namespace netgame
 					if (!ev.payload.empty()) fisicos.push_back(std::move(ev));
 				}
 				if (!fisicos.empty() && (!servicio_ || !servicio_->QueueEvents(fisicos, e.peer))) ++ignorados_;
+				if (!relojAutoritativo_.empty()) {
+					net::EventMsg reloj; reloj.eventType = kEvRelojPartida; reloj.payload = relojAutoritativo_;
+					if (!servicio_ || !servicio_->QueueEvents({ reloj }, e.peer)) ++ignorados_;
+				}
 			}
 			break;
 		case net::NetEvent::PeerLeft:
@@ -414,7 +432,12 @@ namespace netgame
 	{
 		const net::EventMsg& ev = e.event;
 		bool ok = false;
-		if (ev.eventType == kEvPuertaEstado) ok = puertas_ && sincroPuertas_.ApplyState(*puertas_, ev.targetId, ev.payload);
+		if (ev.eventType == kEvRelojPartida) {
+			RunClockState state;
+			ok = ev.targetId == 0 && DecodeRunClockState(ev.payload, state);
+			if (ok) { relojRecibido_ = state; hasRunClockSnapshot_ = true; }
+		}
+		else if (ev.eventType == kEvPuertaEstado) ok = puertas_ && sincroPuertas_.ApplyState(*puertas_, ev.targetId, ev.payload);
 		else if (ev.eventType == kEvPropEstado && ev.targetId == kObjetoPrueba) ok = vista_.ApplyState(ev.payload);
 		else if (ev.eventType == kEvEstadoObjetoEscena)
 		{
@@ -443,6 +466,10 @@ namespace netgame
 
 	void NetworkGame::BroadcastFromHost(double ahora)
 	{
+		if (!relojAutoritativo_.empty() && (ahora - ultimoReloj_ >= 0.25)) {
+			OutputEvent reloj; reloj.tipo = kEvRelojPartida; reloj.payload = relojAutoritativo_;
+			if (Enqueue(reloj)) ultimoReloj_ = ahora;
+		}
 		std::vector<OutputEvent> salida;
 		if (puertas_) sincroPuertas_.HostDetectChanges(*puertas_, salida);
 		arbitro_.Tick(ahora);

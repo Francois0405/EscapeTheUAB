@@ -82,6 +82,11 @@ static void TestRunClockContract()
 	clock.Start();
 	CHECK(clock.Elapsed() == 0.0 && ColourMix(clock.Elapsed()) == 0.0, "a new run restarts green and empty");
 	CHECK(game::run::kTargetSeconds == kMaskSeconds, "mask time range equals the 10 minute run");
+	clock.ApplyAuthority(321.5, true, false, game::run::Outcome::None);
+	CHECK(clock.Elapsed() == 321.5 && clock.Running() && !clock.Finished(), "host snapshot replaces client clock without resetting run state");
+	clock.ApplyAuthority(600.0, false, true, game::run::Outcome::TimeExpired);
+	CHECK(clock.Elapsed() == 600.0 && !clock.Running() && clock.Finished() && clock.Result() == game::run::Outcome::TimeExpired,
+		"host terminal clock snapshot applies the shared outcome");
 }
 
 static void TestActivity()

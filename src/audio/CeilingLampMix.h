@@ -9,7 +9,9 @@ namespace audio::lamp {
 inline constexpr float kRange = 1.65f;
 inline constexpr float kInnerRange = 0.35f;
 inline constexpr float kMaxHeight = 3.2f;
-inline constexpr float kMaxGain = 0.260f;
+// Measured asset RMS/peak: -23.0/-16.9 dBFS. Keep this dedicated loop
+// 15 dB below the former mix ceiling without changing global ambience.
+inline constexpr float kMaxGain = 0.0462f;
 // Times to reach about 95% of the requested change, not time constants.
 inline constexpr float kAttackSeconds = 0.55f;
 inline constexpr float kReleaseSeconds = 1.10f;

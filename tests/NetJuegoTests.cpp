@@ -162,6 +162,17 @@ namespace
 
 int main()
 {
+	{
+		auto bytes = EncodeRunClockState(0x12345678u, true, false, 0);
+		RunClockState state;
+		ok(bytes.size() == 5 && DecodeRunClockState(bytes, state) && state.elapsedMs == 0x12345678u && (state.flags & 1),
+			"el snapshot de reloj replica milisegundos y estado de ejecución");
+		bytes = EncodeRunClockState(600000u, false, true, 2);
+		ok(DecodeRunClockState(bytes, state) && state.elapsedMs == 600000u && state.flags == 10,
+			"el snapshot terminal replica resultado compartido");
+		ok(!DecodeRunClockState({ 0, 0, 0, 0, 0xF0 }, state) && EncodeRunClockState(0, true, true, 0).empty(),
+			"el snapshot de reloj rechaza flags reservados y estados contradictorios");
+	}
 	// ---------------- configuracion ----------------
 	{
 		NetworkConfig c; std::string err;
@@ -672,6 +683,14 @@ int main()
 		auto c1 = Create(hub, Role::Client, "aula", glm::vec3(0, -0.5f, 1.7f), &fabricas);
 		std::vector<TestNode*> hostYC1 = { host.get(), c1.get() };
 		ok(Esperar(hostYC1, [&] { return host->red->IsActive() && c1->red->IsActive() && host->red->GetDiagnosticInfo().remotos == 1; }), "host y primer cliente conectan");
+		host->red->PublishRunClock(123456u, true, false, 0);
+		bool clockSnapshot = false;
+		ok(Esperar(hostYC1, [&] {
+			RunClockState state;
+			if (!c1->red->TakeRunClock(state)) return false;
+			clockSnapshot = state.elapsedMs == 123456u && (state.flags & 1u) != 0;
+			return true;
+		}) && clockSnapshot && c1->red->HasAuthoritativeRunClock(), "cliente usa el reloj autoritativo del host para la infección compartida");
 		std::vector<SceneObjectState> estadosEscena;
 		const bool inicialRecibido = Esperar(hostYC1, [&] {
 			c1->red->TakeSceneStates(estadosEscena);
@@ -757,6 +776,13 @@ int main()
 		auto c2 = Create(hub, Role::Client, "aula", glm::vec3(1, -0.5f, 1.7f), &fabricas);
 		std::vector<TestNode*> todos = { host.get(), c1.get(), c2.get() };
 		ok(Esperar(todos, [&] { return host->red->IsActive() && c1->red->IsActive() && c2->red->IsActive() && host->red->GetDiagnosticInfo().remotos == 2 && c1->red->GetDiagnosticInfo().remotos >= 1; }), "los tres se conectan y se ven");
+		bool lateClock = false;
+		ok(Esperar(todos, [&] {
+			RunClockState state;
+			if (!c2->red->TakeRunClock(state)) return false;
+			lateClock = state.elapsedMs == 123456u && (state.flags & 1u) != 0;
+			return true;
+		}) && lateClock && c2->red->HasAuthoritativeRunClock(), "cliente tardío recibe el reloj V9 actual del host");
 		ok(fabricas == 3, "una fabrica de transporte por participante, solo al iniciar");
 		const bool tardioEscena = Esperar(todos, [&] {
 			c2->red->TakeSceneStates(estadosEscena);

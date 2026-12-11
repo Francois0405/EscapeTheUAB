@@ -238,10 +238,16 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				!desktopIntroActive() && !stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureFreezesWorld() && !runClock.Finished();
 			if (corduraActiva)
 			{
-				if (sanitySystem.Update(static_cast<float>(delta)))
+				const auto room = audio::ServerRoomFromScene(sceneObjects, animatedObjects);
+				const glm::vec3 feet = physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f);
+				const bool inCore = room && audio::server::Contains(*room, feet.x, feet.y, feet.z);
+				const float multiplier = audio::server::ExposureMultiplier(inCore, static_cast<float>(runClock.Elapsed()));
+				sanitySystem.UpdateCoreExposure(static_cast<float>(delta), inCore);
+				if (sanitySystem.Update(static_cast<float>(delta), multiplier))
 					audioManager.playSound("sanity_heartbeat", sanitySystem.HeartbeatVolume());
 				else if (!sanitySystem.HeartbeatActive())
 					audioManager.stopSound("sanity_heartbeat");
+				sanityEffects.Update(static_cast<float>(delta), sanitySystem.Insanity());
 			}
 			else if (corduraActivaAntes)
 			{
@@ -251,7 +257,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			corduraActivaAntes = corduraActiva;
 			// Include the wake-up; pause/debug/focus loss never use up play time.
 			runClock.Advance(delta, currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
-				!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureFreezesWorld(), canUseGameplayResult());
+				!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureFreezesWorld() &&
+				(!networkGame.IsClient() || !networkGame.HasAuthoritativeRunClock()), canUseGameplayResult());
 			if (runClock.Result() == game::run::Outcome::TimeExpired && currentGameState == GAME_STATE_PLAYING)
 				showGameplayOutcome();
 		}
@@ -349,7 +356,17 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		}
 
 		// Red: los mensajes se aplican aqui (hilo de juego). Offline: no hace nada.
+		if (networkGame.IsHosting()) {
+			const auto elapsedMs = static_cast<uint32_t>(std::clamp(runClock.Elapsed() * 1000.0, 0.0, 4294967.0));
+			networkGame.PublishRunClock(elapsedMs, runClock.Running(), runClock.Finished(), static_cast<uint8_t>(runClock.Result()));
+		}
 		updateNetwork(glfwGetTime(), currentGameState == GAME_STATE_PLAYING);
+		if (networkGame.IsClient()) {
+			netgame::RunClockState snapshot;
+			if (networkGame.TakeRunClock(snapshot))
+				runClock.ApplyAuthority(snapshot.elapsedMs / 1000.0, (snapshot.flags & 1) != 0,
+					(snapshot.flags & 2) != 0, static_cast<game::run::Outcome>((snapshot.flags >> 2) & 3));
+		}
 
 		// Una sola consulta de Bullet por fotograma; el HUD y E consumen el mismo objetivo.
 		updateHiritiBehaviour(!desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING &&
@@ -361,6 +378,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		// The ambience starts during the wake-up; walking remains blocked by the intro.
 		const bool environmentActive = currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
 			!retroCaptureFreezesWorld() && !stereoTestMode && !openXrManager.IsSessionRunning() && physicsWorld.HasPlayerBody();
+		audioManager.updateHirityDucking(voiceVisible && voiceSubtitle.speaker == "Hirity", static_cast<float>(delta));
 		glm::vec3 lampListener(0.0f);
 		bool lampListenerValid = false;
 		if (environmentActive) {
@@ -381,7 +399,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		audioManager.updateLampHum(environmentActive && lampListenerValid ? audio::CeilingLampSources(sceneObjects) : std::vector<CeilingLampSource>{},
 			lampListener, delta, environmentActive && lampListenerValid);
 		audio::UpdateServerAmbience(audioManager, sceneObjects, animatedObjects,
-			lampListener, delta, environmentActive && lampListenerValid);
+			lampListener, delta, environmentActive && lampListenerValid, static_cast<float>(runClock.Elapsed()));
 
 		updateCurrentInteractionTarget(currentGameState == GAME_STATE_PLAYING && !desktopIntroActive());
 		updateNavigation(static_cast<float>(delta), !desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && !fpsPaused);
@@ -510,7 +528,12 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 					{
 						const auto inicioPostFx = std::chrono::steady_clock::now();
 						beginGpuPostQuery();
-						postFx.Draw(ps1.color, { ps1.width, ps1.height }, winW, winH, retroSettings);
+						const float permanentSanityEffect = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled()
+							? 1.0f - sanitySystem.Fraction() : 0.0f;
+						const float coreExposureEffect = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled()
+							? sanitySystem.Exposure() : 0.0f;
+						postFx.Draw(ps1.color, { ps1.width, ps1.height }, winW, winH, retroSettings,
+							permanentSanityEffect, coreExposureEffect);
 						endGpuPostQuery();
 						if (renderMetrics::enabled) renderMetrics::retroPostMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicioPostFx).count();
 					}

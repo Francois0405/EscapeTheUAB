@@ -3,6 +3,7 @@
 #include <GL/glew.h>
 
 #include <fstream>
+#include <algorithm>
 #include <iostream>
 #include <iterator>
 #include <string>
@@ -69,7 +70,7 @@ void RetroPostFX::Destroy()
 }
 
 void RetroPostFX::Draw(unsigned int sceneTexture, retro::Size internal, int windowWidth, int windowHeight,
-	const retro::Settings& settings) const
+	const retro::Settings& settings, float sanityPermanent, float sanityExposure) const
 {
 	if (!Ready() || windowWidth <= 0 || windowHeight <= 0) return;
 
@@ -110,6 +111,8 @@ void RetroPostFX::Draw(unsigned int sceneTexture, retro::Size internal, int wind
 	glUniform1f(lugar("uVignette"), settings.vignette);
 	glUniform1f(lugar("uGrading"), settings.grading);
 	glUniform1i(lugar("uLampBloom"), settings.lampBloom ? GL_TRUE : GL_FALSE);
+	glUniform1f(lugar("uSanityPermanent"), std::clamp(sanityPermanent, 0.0f, 1.0f));
+	glUniform1f(lugar("uSanityExposure"), std::clamp(sanityExposure, 0.0f, 1.0f));
 	glBindVertexArray(vao);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
 

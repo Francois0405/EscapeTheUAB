@@ -3,7 +3,10 @@
 
 #include <cmath>
 #include <iostream>
+#include <fstream>
+#include <filesystem>
 #include <limits>
+#include <sstream>
 
 namespace
 {
@@ -32,6 +35,24 @@ int main()
 	Check(Near(system.TintAlpha(), 0.0f), "no tint at full sanity");
 	Check(system.CameraShake().yaw == 0.0f && system.CameraShake().pitch == 0.0f,
 		"no camera shake at full sanity");
+	const float beforeExposure = system.Fraction();
+	for (int i = 0; i < 8; ++i) system.UpdateCoreExposure(0.5f, true);
+	Check(system.Exposure() > 0.0f && system.Insanity() > 0.0f,
+		"server exposure adds a bounded temporary visual influence at full permanent sanity");
+	Check(Near(system.Fraction(), beforeExposure), "temporary exposure does not consume permanent sanity by itself");
+	const float exposed = system.Exposure();
+	system.UpdateCoreExposure(0.0f, false);
+	Check(Near(system.Exposure(), exposed), "paused time does not fade exposure");
+	for (int i = 0; i < 8; ++i) system.UpdateCoreExposure(0.5f, false);
+	Check(system.Exposure() < 0.05f && Near(system.Fraction(), beforeExposure),
+		"exposure fades after leaving while permanent sanity remains unchanged");
+	system.Reset();
+	Check(Near(system.Exposure(), 0.0f) && Near(system.Insanity(), 0.0f), "reset clears permanent and temporary sanity state");
+
+	system.settings.degradationDuration = 900.0f;
+	system.Update(0.5f, 3.0f);
+	Check(Near(system.Fraction(), 1.0f - 1.5f / 900.0f), "core multiplier advances base deterioration at three times rate");
+	system.Reset();
 
 	for (int i = 0; i < 1200; ++i) system.Update(0.5f);
 	Check(Near(system.Fraction(), 1.0f / 3.0f), "ten minutes retains one third of sanity");
@@ -84,6 +105,15 @@ int main()
 	effects.Reset();
 	Check(effects.Messages().empty() && effects.Glitches().empty() && effects.RainColumns().empty(),
 		"reset clears visual events");
+
+	std::ifstream shader(std::filesystem::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/shaders/retro_post.frag", std::ios::binary);
+	std::ostringstream shaderText; shaderText << shader.rdbuf();
+	const std::string source = shaderText.str();
+	Check(source.find("uSanityPermanent") != std::string::npos && source.find("uSanityExposure") != std::string::npos &&
+		source.find("mentalEdge") != std::string::npos && source.find("mentalShade") != std::string::npos,
+		"desktop postprocess contains bounded peripheral permanent and temporary sanity effects");
+	Check(source.find("fisheye") == std::string::npos && source.find("gl_FragDepth") == std::string::npos,
+		"sanity postprocess does not warp geometry or projection");
 
 	return failures == 0 ? 0 : 1;
 }

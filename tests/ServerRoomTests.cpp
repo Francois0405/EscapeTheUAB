@@ -1,6 +1,7 @@
 // Distribucion de los siete racks del nucleo de Hirity (HIRITY_CORRUPTION_V9).
 #include "src/rendering/ServerActivity.h"
 #include "src/scene/SceneLoader.h"
+#include "src/audio/ServerRoomMix.h"
 
 #include <algorithm>
 #include <cmath>
@@ -46,6 +47,25 @@ int main()
 		CHECK(gap > 0.10f && gap < 0.12f, "gap between racks ~11 cm and positive (no overlap)");
 	}
 	CHECK(racks[0]->position.x + half < 7.6f && racks[6]->position.x - half > 0.9f, "racks stay inside the room walls");
+	const auto load0 = audio::server::Load(0.0f);
+	const auto load120 = audio::server::Load(120.0f);
+	const auto load300 = audio::server::Load(300.0f);
+	const auto load600 = audio::server::Load(600.0f);
+	CHECK(std::abs(20.0f * std::log10(load0.gain) + 9.0f) < 0.01f, "server fan starts 9 dB below authored maximum");
+	CHECK(load0.gain < load120.gain && load120.gain < load300.gain && load300.gain < load600.gain && load600.gain == 1.0f,
+		"server load rises monotonically over the existing ten-minute run clock");
+	CHECK(load0.pitch == 0.95f && std::abs(load600.pitch - 1.15f) < 1e-5f,
+		"server fan pitch stays within the planned mechanical range");
+	CHECK(audio::server::Load(900.0f).gain == 1.0f && audio::server::Load(-30.0f).pitch == 0.95f,
+		"server load clamps outside the active run interval");
+	CHECK(std::abs(audio::server::ExposureMultiplier(true, 0.0f) - 3.0f) < 1e-5f &&
+		std::abs(audio::server::ExposureMultiplier(true, 300.0f) - 5.5f) < 1e-5f &&
+		std::abs(audio::server::ExposureMultiplier(true, 600.0f) - 8.0f) < 1e-5f,
+		"core deterioration multiplier follows the shared active run clock");
+	CHECK(audio::server::ExposureMultiplier(false, 600.0f) == 1.0f, "no core multiplier outside the server room");
+	const audio::server::Room testRoom{1, 4, 2, 6, 2, 2, -3, 3, true};
+	CHECK(audio::server::Contains(testRoom, 2, 4, 0) && !audio::server::Contains(testRoom, 4.1f, 4, 0),
+		"exposure uses room bounds and cannot cross an adjacent wall by radial distance");
 	if (failures == 0) std::cout << "ServerRoomTests OK\n";
 	return failures == 0 ? 0 : 1;
 }

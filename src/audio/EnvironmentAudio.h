@@ -8,10 +8,31 @@
 #include "src/rendering/ServerActivity.h"
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <unordered_map>
 
 namespace audio
 {
+    inline std::optional<server::Room> ServerRoomFromScene(const std::vector<SceneObject>& objects,
+        const glb::AnimatedScene& doors)
+    {
+        const SceneObject *west=nullptr, *east=nullptr, *south=nullptr, *front=nullptr;
+        for (const auto& o : objects) {
+            if (o.id == "hirity_core_left_wall") west=&o;
+            else if (o.id == "tabique_pasillo_laboratorio_s1_copy") east=&o;
+            else if (o.id == "pared_sur_s3_copy") south=&o;
+            else if (o.id == "hirity_core_front_wall") front=&o;
+        }
+        const auto door = std::find_if(doors.objetos.begin(),doors.objetos.end(),
+            [](const auto& d){ return d.id == "hirity_core_server_door"; });
+        if (!west || !east || !south || !front || door == doors.objetos.end()) return std::nullopt;
+        return server::Room{west->position.x+std::abs(west->escala.y),
+            east->position.x-std::abs(east->escala.y),
+            south->position.y+std::abs(south->escala.y), front->position.y-std::abs(front->escala.y),
+            door->position.x,door->position.y,front->position.z-std::abs(front->escala.z),
+            front->position.z+std::abs(front->escala.z),true};
+    }
+
     // EscapeUAB ceiling lamp hum v1: scene-authored light instances, even when no shader slot exists.
     inline std::vector<CeilingLampSource> CeilingLampSources(const std::vector<SceneObject>& objects)
     {
@@ -32,35 +53,26 @@ namespace audio
 
     // One ambient source for the rack bank. Derive the acoustic room from the actual V4 walls.
     inline void UpdateServerAmbience(AudioManager& manager, const std::vector<SceneObject>& objects,
-        const glb::AnimatedScene& doors, const glm::vec3& listener, float delta, bool active)
+        const glb::AnimatedScene& doors, const glm::vec3& listener, float delta, bool active, float activeRunSeconds = 0.0f)
     {
-        const SceneObject *west=nullptr, *east=nullptr, *south=nullptr, *front=nullptr;
         glm::vec3 source(0.0f);
         int count=0;
         if (active) for (const auto& o : objects) {
-            if (o.id == "hirity_core_left_wall") west=&o;
-            else if (o.id == "tabique_pasillo_laboratorio_s1_copy") east=&o;
-            else if (o.id == "pared_sur_s3_copy") south=&o;
-            else if (o.id == "hirity_core_front_wall") front=&o;
-            else if (rendering::server_activity::IsRack(o.id)) {
+            if (rendering::server_activity::IsRack(o.id)) {
                 source += o.position; ++count;
             }
         }
-        if (!west || !east || !south || !front || count != rendering::server_activity::RackCount) {
-            manager.updateServerHum(glm::vec3(0.0f),0.0f,delta,false); return;
+        const auto room = ServerRoomFromScene(objects, doors);
+        if (!room || count != rendering::server_activity::RackCount) {
+            manager.updateServerHum(glm::vec3(0.0f),0.0f,delta,false,activeRunSeconds); return;
         }
         const auto door = std::find_if(doors.objetos.begin(),doors.objetos.end(),
             [](const auto& d){ return d.id == "hirity_core_server_door"; });
-        if (door == doors.objetos.end()) { manager.updateServerHum(glm::vec3(0.0f),0.0f,delta,false); return; }
-        const server::Room room{west->position.x+std::abs(west->escala.y),
-            east->position.x-std::abs(east->escala.y),
-            south->position.y+std::abs(south->escala.y), front->position.y-std::abs(front->escala.y),
-            door->position.x,door->position.y,front->position.z-std::abs(front->escala.z),
-            front->position.z+std::abs(front->escala.z),true};
+        if (door == doors.objetos.end()) { manager.updateServerHum(glm::vec3(0.0f),0.0f,delta,false,activeRunSeconds); return; }
         // Opening/closing transitions use the smoothed volume, not a second sound instance.
         const bool open=door->estado==glb::DoorState::Open || door->estado==glb::DoorState::Opening;
         source /= static_cast<float>(count); source.z += 1.1f;
-        manager.updateServerHum(source,server::Target(room,listener.x,listener.y,listener.z,open),delta,active);
+        manager.updateServerHum(source,server::Target(*room,listener.x,listener.y,listener.z,open),delta,active,activeRunSeconds);
     }
 
     // Observe the actual animation state (including host-replicated doors). No action

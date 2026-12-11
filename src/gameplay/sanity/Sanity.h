@@ -73,15 +73,16 @@ namespace sanity
 
 		// Solo se llama durante el gameplay activo. Devuelve true al comenzar
 		// un nuevo doble latido (el sonido contiene lub-dub en una sola muestra).
-		bool Update(float delta)
+		bool Update(float delta, float deteriorationMultiplier = 1.0f)
 		{
 			if (!std::isfinite(delta) || !(delta > 0.0f)) return false;
 			delta = std::min(delta, kMaxFrameDelta);
+			const float effectiveDelta = delta * std::clamp(std::isfinite(deteriorationMultiplier) ? deteriorationMultiplier : 1.0f, 1.0f, 8.0f);
 			const float duration = std::max(settings.degradationDuration, 0.001f);
-			elapsed_ = std::min(elapsed_ + delta, duration);
+			elapsed_ = std::min(elapsed_ + effectiveDelta, duration);
 			if (!HeartbeatActive()) { SuspendHeartbeat(); return false; }
-			beatAge_ += delta;
-			beatRemaining_ -= delta;
+			beatAge_ += effectiveDelta;
+			beatRemaining_ -= effectiveDelta;
 			if (beatRemaining_ > 0.0f) return false;
 			beatRemaining_ = 60.0f / HeartbeatBpm();
 			beatAge_ = 0.0f;
@@ -89,7 +90,16 @@ namespace sanity
 		}
 
 		void SuspendHeartbeat() { beatRemaining_ = 0.0f; beatAge_ = 1.0f; }
-		void Reset() { elapsed_ = 0.0f; SuspendHeartbeat(); }
+		void UpdateCoreExposure(float delta, bool inside)
+		{
+			if (!std::isfinite(delta) || !(delta > 0.0f)) return;
+			const float dt = std::min(delta, kMaxFrameDelta);
+			const float target = inside ? 1.0f : 0.0f;
+			const float seconds = inside ? 4.0f : 1.2f;
+			exposure_ += (target - exposure_) * (1.0f - std::exp(-dt / seconds));
+			exposure_ = Clamp01(exposure_);
+		}
+		void Reset() { elapsed_ = 0.0f; exposure_ = 0.0f; SuspendHeartbeat(); }
 
 		bool HeartbeatActive() const { return Fraction() < 0.90f; }
 		float HeartbeatStrength() const { return SmoothStep((0.90f - Fraction()) / 0.90f); }
@@ -113,7 +123,13 @@ namespace sanity
 		float Percent() const { return Fraction() * 100.0f; }
 
 		// 0 con cordura plena, 1 con cordura nula.
-		float Insanity() const { return 1.0f - Fraction(); }
+		float Exposure() const { return exposure_; }
+		float Insanity() const
+		{
+			const float permanent = 1.0f - Fraction();
+			const float temporary = 0.20f * exposure_;
+			return Clamp01(1.0f - (1.0f - permanent) * (1.0f - temporary));
+		}
 
 		// API de compatibilidad para el renderer anterior: no altera la imagen ni la punteria.
 		float TintAlpha() const { return 0.0f; }
@@ -121,6 +137,7 @@ namespace sanity
 
 	private:
 		float elapsed_ = 0.0f;
+		float exposure_ = 0.0f;
 		float beatRemaining_ = 0.0f;
 		float beatAge_ = 1.0f;
 	};

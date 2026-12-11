@@ -457,6 +457,7 @@ add_test(NAME MovimientoFPSTests COMMAND MovimientoFPSTests)
 # Sanity degradation, bounded camera shake and timed visual events (without a window or OpenGL).
 add_executable(SanityTests SanityTests.cpp)
 target_include_directories(SanityTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(SanityTests PRIVATE ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
 target_compile_features(SanityTests PRIVATE cxx_std_20)
 add_test(NAME SanityTests COMMAND SanityTests)
 

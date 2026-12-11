@@ -139,8 +139,24 @@ namespace netgame
 		kEvSolicitarAgarreDinamico = 0x0130, // cliente -> host: solicita agarrar targetId
 		kEvSolicitarSoltarDinamico = 0x0131, // cliente -> host: velocidad lineal (3 x f32)
 		kEvPropiedadDinamica = 0x0132, // host -> todos: u16 propietario, 0xFFFF = libre
-		kEvEstadoFisicoFinal = 0x0133 // host -> todos/cliente tardío: estado fiable y vigente
+		kEvEstadoFisicoFinal = 0x0133, // host -> todos/cliente tardío: estado fiable y vigente
+		kEvRelojPartida = 0x0140 // host -> todos: milisegundos u32 + flags running/finished/outcome
 	};
+
+	struct RunClockState { uint32_t elapsedMs = 0; uint8_t flags = 0; };
+	inline std::vector<uint8_t> EncodeRunClockState(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome)
+	{
+		if (outcome > 2 || (running && finished)) return {};
+		return { uint8_t(elapsedMs), uint8_t(elapsedMs >> 8), uint8_t(elapsedMs >> 16), uint8_t(elapsedMs >> 24),
+			uint8_t((running ? 1 : 0) | (finished ? 2 : 0) | (outcome << 2)) };
+	}
+	inline bool DecodeRunClockState(const std::vector<uint8_t>& payload, RunClockState& state)
+	{
+		if (payload.size() != 5 || (payload[4] & 0xF0) != 0 || (payload[4] & 0x03) == 0x03 || (payload[4] >> 2) > 2) return false;
+		state.elapsedMs = uint32_t(payload[0]) | (uint32_t(payload[1]) << 8) | (uint32_t(payload[2]) << 16) | (uint32_t(payload[3]) << 24);
+		state.flags = payload[4];
+		return true;
+	}
 
 	struct DynamicObjectRequest
 	{

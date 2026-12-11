@@ -551,7 +551,9 @@ namespace physics
 			CheckStandUpClearance(const btCollisionObject& jugador, float alturaMinimaContacto)
 				: objetoJugador(jugador), alturaMinimaContacto(alturaMinimaContacto)
 			{
-				m_collisionFilterGroup = btBroadphaseProxy::CharacterFilter;
+				// Use DefaultFilter so scene objects whose mask excludes CharacterFilter
+				// still participate in the overlap test (same category as a normal query).
+				m_collisionFilterGroup = btBroadphaseProxy::DefaultFilter;
 				m_collisionFilterMask = btBroadphaseProxy::StaticFilter | btBroadphaseProxy::DefaultFilter;
 			}
 
@@ -592,6 +594,23 @@ namespace physics
 			bool HaySolape() const { return haySolape; }
 		private:
 			bool haySolape = false;
+		};
+
+		class HeadProximityQuery : public btCollisionWorld::ContactResultCallback
+		{
+		public:
+			HeadProximityQuery()
+			{
+				m_collisionFilterGroup = btBroadphaseProxy::CharacterFilter;
+				m_collisionFilterMask = btBroadphaseProxy::StaticFilter | btBroadphaseProxy::DefaultFilter;
+			}
+			btScalar addSingleResult(btManifoldPoint& contact,
+				const btCollisionObjectWrapper*, int, int, const btCollisionObjectWrapper*, int, int) override
+			{
+				deepest = btMin(deepest, contact.getDistance());
+				return btScalar(0.0);
+			}
+			btScalar deepest = btScalar(0.0);
 		};
 	}
 
@@ -766,6 +785,25 @@ namespace physics
 	}
 
 	bool PhysicsWorld::IsPlayerGrounded() const { return HasPlayerBody() && impl->playerController->onGround(); }
+
+	float PhysicsWorld::HeadObstacleProximity(const glm::vec3& headPosition, float radius) const
+	{
+		if (!impl || !std::isfinite(headPosition.x) || !std::isfinite(headPosition.y) || !std::isfinite(headPosition.z) ||
+			!std::isfinite(radius) || radius <= 0.0f) return 0.0f;
+		btSphereShape shape(radius);
+		btCollisionObject probe;
+		probe.setCollisionShape(&shape);
+		btTransform transform;
+		transform.setIdentity();
+		transform.setOrigin(ABullet(headPosition));
+		probe.setWorldTransform(transform);
+		HeadProximityQuery query;
+		impl->mundo.contactTest(&probe, query);
+		// Convert sphere penetration to a smooth fade; touching the sphere boundary starts at zero.
+		const float penetration = std::max(0.0f, -static_cast<float>(query.deepest));
+		const float t = std::clamp(penetration / radius, 0.0f, 1.0f);
+		return t * t * (3.0f - 2.0f * t);
+	}
 
 	// ---- Agarre --------------------------------------------------------------
 

@@ -59,7 +59,8 @@ public:
     void setEnvironmentActive(bool active);
     // EscapeUAB ceiling lamp hum v1: local 3D ambience, one continuous spatial voice.
     void updateLampHum(const std::vector<CeilingLampSource>& sources, const glm::vec3& listener, float delta, bool active);
-    void updateServerHum(const glm::vec3& position, float targetGain, float delta, bool active);
+    void updateServerHum(const glm::vec3& position, float targetGain, float delta, bool active, float activeRunSeconds = 0.0f);
+    void updateHirityDucking(bool dialogueActive, float delta);
     const audioeditor::Settings& editorSettings() const { return m_editorSettings; }
     bool configureAudio(const std::string& root, const audioeditor::Settings& settings, bool allowMissing = false);
     void setMix(float effects, float ambience, float music);
@@ -81,6 +82,7 @@ private:
     float m_oneShotVolume = 1.0f;
     float m_sfxVolume = 1.0f;
     float m_ambientVolume = 1.0f;
+    float m_ambientDuck = 1.0f;
     bool m_environmentActive = false;
     audioeditor::Settings m_editorSettings;
     int m_lastFootstep = -1;

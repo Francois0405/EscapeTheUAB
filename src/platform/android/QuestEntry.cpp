@@ -507,7 +507,8 @@ public:
 			sessionState_ == XR_SESSION_STATE_FOCUSED;
 		const double runDeltaSeconds = watchDelta_.Step(rawRunDeltaSeconds, runActive);
 		const int previousHour = runClock_.NightHour();
-		runClock_.Advance(runDeltaSeconds, runActive);
+		runClock_.Advance(runDeltaSeconds, runActive &&
+			(!networkGame_.IsClient() || !networkGame_.HasAuthoritativeRunClock()));
 		rendering::server_activity::SetTime(runClock_.Elapsed());
 		// HIRITY_CORRUPTION_V9: temporary Hirity reaction; the permanent progression only follows runClock_.
 		if (!runActive) infectionActivity_.Reset();
@@ -525,7 +526,12 @@ public:
 			watchAlertSeconds_ = 0.0;
 		}
 		if (runActive && !runClock_.Finished()) {
-			if (sanity_.Update(static_cast<float>(runDeltaSeconds)) && audioReady_)
+			const auto room = audio::ServerRoomFromScene(sceneRenderer_.Scene().objetos, sceneRenderer_.AnimatedScene());
+			const bool inCore = room && audio::server::Contains(*room, lastHeadGamePosition_.x,
+				lastHeadGamePosition_.y, lastHeadGamePosition_.z);
+			sanity_.UpdateCoreExposure(static_cast<float>(runDeltaSeconds), inCore);
+			const float multiplier = audio::server::ExposureMultiplier(inCore, static_cast<float>(runClock_.Elapsed()));
+			if (sanity_.Update(static_cast<float>(runDeltaSeconds), multiplier) && audioReady_)
 				audio_.playSound("sanity_heartbeat", sanity_.HeartbeatVolume());
 		} else {
 			if (sanity_.HeartbeatActive() && audioReady_) audio_.stopSound("sanity_heartbeat");
@@ -577,10 +583,21 @@ public:
 		sample.physics = mark(perfPhysics_);
 		if (networkContext_) {
 			networkTimeSeconds_ += deltaSeconds;
+			if (networkGame_.IsHosting()) {
+				const auto elapsedMs = static_cast<uint32_t>(std::clamp(runClock_.Elapsed() * 1000.0, 0.0, 4294967.0));
+				networkGame_.PublishRunClock(elapsedMs, runClock_.Running(), runClock_.Finished(), static_cast<uint8_t>(runClock_.Result()));
+			}
 			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
+			if (networkGame_.IsClient()) {
+				netgame::RunClockState snapshot;
+				if (networkGame_.TakeRunClock(snapshot))
+					runClock_.ApplyAuthority(snapshot.elapsedMs / 1000.0, (snapshot.flags & 1) != 0,
+						(snapshot.flags & 2) != 0, static_cast<game::run::Outcome>((snapshot.flags >> 2) & 3));
+			}
 		}
 		const bool environmentActive = gameplayReady_ && audioReady_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED && !pauseSim && !menuBlocking_;
+		audio_.updateHirityDucking(hiritySpeaking_, deltaSeconds);
 		const bool walking = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous &&
 			std::hypot(input_.move.x, input_.move.y) > 0.18f;
 		environmentAudio_.Update(audio_, sceneRenderer_.AnimatedScene(), deltaSeconds, environmentActive,
@@ -590,7 +607,7 @@ public:
 		audio_.updateLampHum(environmentActive ? audio::CeilingLampSources(sceneRenderer_.Scene().objetos) : std::vector<CeilingLampSource>{},
 			lastHeadGamePosition_, deltaSeconds, environmentActive);
 		audio::UpdateServerAmbience(audio_, sceneRenderer_.Scene().objetos, sceneRenderer_.AnimatedScene(),
-			lastHeadGamePosition_, deltaSeconds, environmentActive);
+			lastHeadGamePosition_, deltaSeconds, environmentActive, static_cast<float>(runClock_.Elapsed()));
 		sample.net = mark(perfNet_);
 		const auto beforeRender = perf::PerfClock::now();
 		perfSim_.Add(perf::MsBetween(afterWait, beforeRender));
@@ -2881,6 +2898,9 @@ private:
 			subtitlePanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
 				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.39f, -0.95f));
 		}
+		// One contact query per frame, shared by both eyes; never alter the OpenXR pose.
+		const float headSafetyFade = gameplayReady_ && headOrientationValid_ && !titleMode_
+			? physicsWorld_.HeadObstacleProximity(lastHeadGamePosition_) : 0.0f;
 		for (uint32_t eye = 0; eye < views.size(); ++eye) {
 			// World-space camera for our shaders: virtual yaw about the head plus the physics offset.
 			const XrPosef renderPose = WithVirtualOrigin(views[eye].pose, renderOrigin, playerOffset);
@@ -2929,7 +2949,10 @@ private:
 				{
 					float cx = 0.0f, cy = 0.0f;
 					vr::input::VignetteCenterNdc(views[eye].fov.angleLeft, views[eye].fov.angleRight, views[eye].fov.angleUp, views[eye].fov.angleDown, cx, cy);
-					hud_.DrawVignette(cx, cy, vignette_.value);
+					const float sanityVignette = menuBlocking_ ? 0.0f :
+						std::min(0.22f, 0.22f * sanity_.Insanity() * comfort_.vignette);
+					const float combinedVignette = 1.0f - (1.0f - vignette_.value) * (1.0f - sanityVignette);
+					hud_.DrawVignette(cx, cy, combinedVignette);
 				}
 				if (menuPanelPlaced_ && menuVisibility_ > 0.001f && vr::menu::space::FrontSide(menuPanelWorld_,
 					glm::vec3(renderPose.position.x,renderPose.position.y,renderPose.position.z))) {
@@ -2949,7 +2972,7 @@ private:
 						virtualPointerOrigin, virtualPointerTip, pointerHasCursor_, pointerInteractable_);
 				const bool boundaryHint = titleMode_ && titleRigReady_ && boundaryFade > .15f;
 				if (!boundaryHint) hud_.Draw(viewProjection, hudPanel);
-				hud_.DrawFade(std::max({fadeAlpha_, snapFade_.alpha, menuTransitionFade_, boundaryFade}));
+				hud_.DrawFade(std::max({fadeAlpha_, snapFade_.alpha, menuTransitionFade_, boundaryFade, headSafetyFade}));
 				if (boundaryHint) hud_.Draw(viewProjection, hudPanel);
 			} else {
 				const Mat4 mvp = Multiply(ProjectionFromFov(views[eye].fov), Multiply(ViewFromPose(renderPose), model));

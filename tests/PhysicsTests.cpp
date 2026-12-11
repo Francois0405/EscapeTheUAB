@@ -1052,6 +1052,20 @@ namespace
 		comprobar(mundo.PlayerFeetPosition().x > 6.0f, "se puede rodear el objeto");
 	}
 
+	void PruebaFundidoDeSeguridadDeCabeza()
+	{
+		PhysicsWorld mundo;
+		mundo.CreateStaticBox({5.0f, 0.0f, 1.5f}, {0.1f, 2.0f, 1.5f});
+		comprobar(casi(mundo.HeadObstacleProximity({4.5f, 0.0f, 1.5f}), 0.0f, 1e-5f),
+			"el fundido de seguridad no aparece lejos de la geometria");
+		const float tenue = mundo.HeadObstacleProximity({4.65f, 0.0f, 1.5f});
+		const float fuerte = mundo.HeadObstacleProximity({4.78f, 0.0f, 1.5f});
+		comprobar(tenue > 0.0f && tenue < fuerte && fuerte < 1.0f,
+			"la proximidad de cabeza aumenta un fundido suave sin trasladar la cabeza");
+		comprobar(mundo.HeadObstacleProximity({4.8f, 0.0f, 1.5f}, -1.0f) == 0.0f,
+			"el chequeo ignora radios invalidos");
+	}
+
 	// Mismo recorrido con distintos FPS: mismo resultado y nunca atraviesa.
 	void PruebaJugadorIndependienteDeLosFps()
 	{
@@ -1512,6 +1526,7 @@ int main()
 	PruebaAgachadoIndependienteDeLosFps();
 	PruebaJugadorSeDesliza();
 	PruebaJugadorChocaConObjetoEstatico();
+	PruebaFundidoDeSeguridadDeCabeza();
 	PruebaJugadorIndependienteDeLosFps();
 	PruebaJugadorPausa();
 	PruebaJugadorYPuertas();

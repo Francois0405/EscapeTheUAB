@@ -18,6 +18,7 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <thread>
 
 namespace netgame
@@ -58,6 +59,10 @@ namespace netgame
 
 		// Una vez por fotograma. 'poseLocal' = pose del jugador local (nullptr si no hay): solo se LEE.
 		void Update(double ahora, const net::PoseEntry* poseLocal);
+		// Host clock is broadcast reliably for shared infection/timer progression.
+		void PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome);
+		bool TakeRunClock(netgame::RunClockState& state);
+		bool HasAuthoritativeRunClock() const { return hasRunClockSnapshot_; }
 		// Registro de estado de escena: se llama al iniciar red y al confirmar una edicion del host.
 		bool SetSceneState(const std::vector<SceneObjectState>& estado, bool difundir);
 		void TakeSceneStates(std::vector<SceneObjectState>& salida);
@@ -128,6 +133,10 @@ namespace netgame
 
 		net::PoseEntry poseLocal_; bool hayPoseLocal_ = false;
 		double ultimaSubida_ = -1e9, ultimoAhora_ = 0, ultimoAcarreo_ = -1e9;
+		double ultimoReloj_ = -1e9;
+		std::vector<uint8_t> relojAutoritativo_;
+		std::optional<netgame::RunClockState> relojRecibido_;
+		bool hasRunClockSnapshot_ = false;
 		glm::vec3 ultimoPosAcarreo_{ 0 }, destinoAcarreo_{ 0 };
 		std::vector<net::StateEntry> recuperacionEnviada_;
 		std::vector<SceneObjectState> estadoEscena_;

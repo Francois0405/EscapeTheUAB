@@ -2,6 +2,7 @@
 // dispositivo: el tiempo avanza a mano y no suena nada.
 #include "src/audio/AudioManager.h"
 #include "src/audio/CeilingLampMix.h"
+#include "src/audio/HirityDucking.h"
 #include "src/audio/EnvironmentAudio.h"
 #include "src/audio/SubtitleManager.h"
 
@@ -24,6 +25,13 @@ namespace
 
 int main()
 {
+	float duck = 1.0f;
+	for (int i = 0; i < 4; ++i) duck = audio::hirity_mix::Approach(duck, true, 0.05f);
+	Check(duck < 0.50f && duck > audio::hirity_mix::DialogueDuckGain,
+		"Hirity dialogue smoothly ducks ambience by about 7.5 dB over the attack interval");
+	for (int i = 0; i < 6; ++i) duck = audio::hirity_mix::Approach(duck, false, 0.1f);
+	Check(duck > audio::hirity_mix::DialogueDuckGain && duck < 1.0f,
+		"ambient duck recovers softly after dialogue instead of jumping");
 	const std::string audio = ENTORNVGI_SOURCE_ASSETS_DIR "/audio/hirity/";
 	AudioManager manager;
 	Check(manager.playOneShot(audio + "ambient/cough.ogg") == 0, "without engine there is no playback");
@@ -135,6 +143,8 @@ int main()
         const glm::vec3 midpoint(0.0f);
         const auto both = audio::lamp::ComputeTarget(lamps, midpoint);
         const auto single = audio::lamp::ComputeTarget(std::vector<CeilingLampSource>{lamps[0]}, midpoint);
+        Check(std::abs(audio::lamp::kMaxGain - 0.260f * std::pow(10.0f, -15.0f / 20.0f)) < 2e-4f,
+            "lamp loop starts 15 dB below its previous dedicated ceiling");
         Check(std::abs(both.gain - single.gain) < 1e-6f && std::abs(both.x) < 1e-6f,
             "overlapping lamps do not add gain; their spatial position is blended");
         const auto edge = audio::lamp::ComputeTarget(std::vector<CeilingLampSource>{lamps[0]},

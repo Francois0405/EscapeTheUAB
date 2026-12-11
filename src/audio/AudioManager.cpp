@@ -14,6 +14,7 @@
 #include "src/audio/CeilingLampMix.h"
 #include "src/platform/dualshock4/DualShock4AudioProcessing.h"
 #include "src/audio/ServerRoomMix.h"
+#include "src/audio/HirityDucking.h"
 #include <iostream>
 #include <filesystem>
 #include <cctype>
@@ -210,9 +211,18 @@ void AudioManager::setMix(float effects, float ambience, float music) {
     m_ambientVolume = m_editorSettings.ambience = std::clamp(ambience, 0.0f, 1.0f);
     m_editorSettings.musicGain = std::clamp(music, 0.0f, 1.0f);
     if (const auto it = m_sounds.find("wind"); it != m_sounds.end())
-        ma_sound_set_volume(it->second, 0.14f * m_ambientVolume);
+        ma_sound_set_volume(it->second, 0.14f * m_ambientVolume * m_ambientDuck);
     if (const auto it = m_sounds.find("editor_music"); it != m_sounds.end())
-        ma_sound_set_volume(it->second, m_editorSettings.musicGain);
+        ma_sound_set_volume(it->second, m_editorSettings.musicGain * m_ambientDuck);
+}
+
+void AudioManager::updateHirityDucking(bool dialogueActive, float delta) {
+    if (!m_initialized) return;
+    m_ambientDuck = audio::hirity_mix::Approach(m_ambientDuck, dialogueActive, delta);
+    if (const auto it = m_sounds.find("wind"); it != m_sounds.end())
+        ma_sound_set_volume(it->second, 0.14f * m_ambientVolume * m_ambientDuck);
+    if (const auto it = m_sounds.find("editor_music"); it != m_sounds.end())
+        ma_sound_set_volume(it->second, m_editorSettings.musicGain * m_ambientDuck);
 }
 
 bool AudioManager::readWaveform(const std::string& path, std::vector<float>& peaks, float& seconds) {
@@ -637,7 +647,7 @@ void AudioManager::updateLampHum(const std::vector<CeilingLampSource>& sources,
     auto& voice = m_lampVoice;
     const auto mix = audio::lamp::ComputeTarget(sources, listener);
     const float ambience = std::isfinite(m_ambientVolume) ? std::clamp(m_ambientVolume, 0.0f, 1.0f) : 0.0f;
-    const float target = mix.gain * ambience;
+    const float target = mix.gain * ambience * m_ambientDuck;
     if (target > audio::lamp::kStopGain) {
         const glm::vec3 position(mix.x, mix.y, mix.z);
         if (!voice.playing) {
@@ -673,7 +683,7 @@ void AudioManager::stopServerHum() {
     m_serverVoice = {};
 }
 
-void AudioManager::updateServerHum(const glm::vec3& position, float targetGain, float delta, bool active) {
+void AudioManager::updateServerHum(const glm::vec3& position, float targetGain, float delta, bool active, float activeRunSeconds) {
     if (!m_initialized) return;
     if (!active || !m_environmentActive || !std::isfinite(targetGain) ||
         !std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)) {
@@ -684,7 +694,9 @@ void AudioManager::updateServerHum(const glm::vec3& position, float targetGain, 
     auto* sound = it->second;
     auto& voice = m_serverVoice;
     const float ambience = std::isfinite(m_ambientVolume) ? std::clamp(m_ambientVolume, 0.0f, 1.0f) : 0.0f;
-    const float target = std::clamp(targetGain, 0.0f, 0.42f) * ambience;
+    const audio::server::LoadMix load = audio::server::Load(activeRunSeconds);
+    const float target = std::clamp(targetGain, 0.0f, 0.42f) * ambience * m_ambientDuck * load.gain;
+    ma_sound_set_pitch(sound, load.pitch);
     if (!voice.playing && target > audio::server::StopGain) {
         voice.gain = 0.0f;
         voice.position = position;
@@ -707,10 +719,13 @@ void AudioManager::setEnvironmentActive(bool active) {
     __android_log_print(ANDROID_LOG_INFO, "EntornVGI_quest", "Quest environmental audio %s", active ? "active" : "paused");
 #endif
     if (active) {
-        playSound("wind", 0.14f * m_ambientVolume);
+        playSound("wind", 0.14f * m_ambientVolume * m_ambientDuck);
         if (!m_editorSettings.music.empty()) {
             const auto it = m_sounds.find("editor_music");
-            if (it != m_sounds.end()) ma_sound_start(it->second);
+            if (it != m_sounds.end()) {
+                ma_sound_set_volume(it->second, m_editorSettings.musicGain * m_ambientDuck);
+                ma_sound_start(it->second);
+            }
         }
     } else {
         stopLampHum();

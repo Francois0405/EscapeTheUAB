@@ -1,4 +1,5 @@
 #include "src/ui/RuntimeUi.h"
+#include "src/ui/SanityOverlay.h"
 #include "src/ui/CinematicMenu.h"
 #include "src/app/input/GamepadImGui.h"
 #include "src/app/input/GamepadInput.h"
@@ -568,6 +569,8 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 				context.hud.formatPrompt);
 		}
 		DrawCodeEntryPanel(context.hud.codeEntry, menuScale, app::input::LastInputWasGamepad());
+		if ((!context.hud.isEditorActive || !context.hud.isEditorActive()) && !codeEntryOpen)
+			DrawSanityOverlay(context.hud.sanityEffects, menuScale);
 	}
 
 	// El audio sigue sonando en pausa y en el menu; el menu principal no muestra subtitulos.
