@@ -89,6 +89,25 @@ void applyStartupPreset() { gameplay::player::applyGamePreset(playerBindings());
 void pitchFpsPlayer(double deltaY) { gameplay::player::look(playerBindings(), deltaY); }
 void turnFpsPlayer(double radians) { gameplay::player::rotateYaw(playerBindings(), radians); }
 
+void debugFinishIntro()
+{
+	if (!IntroModeSupported()) return;
+	if (intro.SkipCinematic()) IntroPhoneInstruction();
+	if (intro.Current() == game::intro::Phase::AwaitPhone && intro.CollectPhone(true)) playerSpawnCrouchPending = false;
+}
+
+void debugPlacePlayer(const glm::vec3& feet, float yawDegrees, float pitchDegrees)
+{
+	if (!physicsWorld.HasPlayerBody()) return;
+	physicsWorld.TeleportPlayer(feet);
+	const float yaw = glm::radians(yawDegrees), pitch = glm::radians(pitchDegrees);
+	SceneSpawn spawn;
+	spawn.presente = true;
+	spawn.pies = feet;
+	spawn.direccion = glm::vec3(std::cos(yaw) * std::cos(pitch), std::sin(yaw) * std::cos(pitch), std::sin(pitch));
+	gameplay::player::fixCameraAtSpawn(playerBindings(), spawn);
+}
+
 // --- JUGADOR FÍSICO (Fase 3) ---------------------------------------------------------
 // Reparto de trabajo (el mismo que se usará con VR):
 //   * El teclado (o el mando, en VR) solo dice "quiero ir en esta dirección a 3 m/s".

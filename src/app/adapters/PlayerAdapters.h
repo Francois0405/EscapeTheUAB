@@ -7,6 +7,10 @@ void placeCameraAtSpawn(const SceneSpawn& spawn);
 void applyStartupPreset();
 void pitchFpsPlayer(double deltaY);
 void turnFpsPlayer(double radians);
+// Solo pruebas con script: coloca al jugador y su mirada (direccion horizontal + inclinacion en grados).
+// Solo pruebas con script: salta la animacion y recoge el movil para tener control del jugador.
+void debugFinishIntro();
+void debugPlacePlayer(const glm::vec3& feet, float yawDegrees, float pitchDegrees);
 bool movementKeyPressed(GLFWwindow* window);
 glm::vec3 feetPositionFromCamera();
 void gazeOriginAndDirection(glm::vec3& origen, glm::vec3& direccion);

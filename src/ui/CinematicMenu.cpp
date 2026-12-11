@@ -519,8 +519,11 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 			ImGui::SetCursorScreenPos(ImVec2(x, y + 228.0f * scale));
 			NavSliderFloat("Escala de interfaz", &settings.manualUiScale, 0.75f, 1.75f, "%.2fx", scale);
 		}
+		static const char* assistLevels[] = { "Orientacion: desactivada", "Orientacion: solo marcadores", "Orientacion: flechas en paredes" };
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 270.0f * scale));
-		if (NavButton("Restaurar configuracion", scale)) { settings.automaticUiScale = true; settings.manualUiScale = 1.0f; }
+		NavCombo("Ayuda de orientacion", &settings.navAssist, assistLevels, 3, scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 312.0f * scale));
+		if (NavButton("Restaurar configuracion", scale)) { settings.automaticUiScale = true; settings.manualUiScale = 1.0f; settings.navAssist = 2; }
 		backRow = rowCursor;
 	}
 

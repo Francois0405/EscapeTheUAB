@@ -58,6 +58,7 @@ namespace retro
 		bool heldViewModel = true;         // posición aprobada; solo afecta a objetos locales sostenidos
 		bool pickupNotice = true;
 		bool retroHudEnabled = true;       // HUD retro activado por defecto; HUD clásico disponible en F1
+		int navAssist = 2;                 // orientacion: 0 desactivada, 1 solo marcadores de objetivo, 2 flechas en las paredes
 		float mouseSensitivity = 1.0f;     // factor relativo, independiente del tiempo y resolución
 		bool automaticUiScale = true;
 		float manualUiScale = 1.0f;
@@ -115,6 +116,7 @@ namespace retro
 			s.pattern = d.pattern;
 		s.internalHeight = std::clamp(s.internalHeight, kMinHeight, kMaxHeight);
 		s.dustBudget = std::clamp(s.dustBudget, 0, 256);
+		s.navAssist = std::clamp(s.navAssist, 0, 2);
 		s.bitsPerChannel = std::clamp(s.bitsPerChannel, 3, 8);
 		s.ditherStrength = SafeValue(s.ditherStrength, 0.0f, 1.5f, d.ditherStrength);
 		s.saturation = SafeValue(s.saturation, 0.5f, 1.5f, d.saturation);
@@ -220,6 +222,7 @@ namespace retro
 			<< "heldViewModel=" << s.heldViewModel << '\n'
 			<< "pickupNotice=" << s.pickupNotice << '\n'
 			<< "retroHudEnabled=" << s.retroHudEnabled << '\n'
+			<< "navAssist=" << s.navAssist << '\n'
 			<< "mouseSensitivity=" << s.mouseSensitivity << '\n'
 			<< "automaticUiScale=" << s.automaticUiScale << '\n'
 			<< "manualUiScale=" << s.manualUiScale << '\n';
@@ -284,6 +287,7 @@ namespace retro
 			else if (clave == "heldViewModel") s.heldViewModel = entero != 0;
 			else if (clave == "pickupNotice") s.pickupNotice = entero != 0;
 			else if (clave == "retroHudEnabled") s.retroHudEnabled = entero != 0;
+			else if (clave == "navAssist") s.navAssist = entero;
 			else if (clave == "mouseSensitivity") s.mouseSensitivity = real;
 			else if (clave == "automaticUiScale") s.automaticUiScale = entero != 0;
 			else if (clave == "manualUiScale") s.manualUiScale = real;

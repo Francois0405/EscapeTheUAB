@@ -13,6 +13,8 @@ struct GLFWwindow;
 //   press BUTTON [N]       hold BUTTON for N frames (default 4), then release it for 3 frames
 //   stick X Y [N]          hold the left stick at X,Y (-1..1) for N frames, then centre it for 3 frames
 //   shot NAME              save NAME.png after the UI of the current frame is drawn
+//   tp X Y Z YAW [PITCH]   (dev) place the player's feet at X Y Z, looking at YAW degrees (0 = +X, 90 = +Y)
+//   do ACTION [ARG]        (dev) game hook: skip_intro, clean_stain, nav_dest OBJECT_ID, nav_assist N, quests, keypad, ...
 //   quit                   close the game
 // BUTTON: up down left right cross circle square triangle options l3 r2 touchpad
 namespace app::input::script {
@@ -28,6 +30,9 @@ void Advance();
 const SimulatedPad& Current();
 // After the UI is drawn: saves a pending screenshot and honours `quit`.
 void AfterUi(GLFWwindow* window);
+// Handler for `tp` and `do`; set by the application. `values` holds X Y Z YAW PITCH for `tp`.
+using DebugHandler = void (*)(const std::string& command, const std::string& arg, const float values[5]);
+void SetDebugHandler(DebugHandler handler);
 // Pure parser used by tests: returns false and sets `error` for an unknown command or button.
 bool ValidateScript(const std::string& text, std::string& error);
 }

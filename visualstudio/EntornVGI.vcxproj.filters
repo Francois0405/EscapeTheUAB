@@ -19,6 +19,7 @@
     <Filter Include="src\gameplay\hirity" />
     <Filter Include="src\gameplay\interaction" />
     <Filter Include="src\gameplay\intro" />
+    <Filter Include="src\gameplay\navigation" />
     <Filter Include="src\gameplay\player" />
     <Filter Include="src\gameplay\run" />
     <Filter Include="src\gameplay\sanity" />
@@ -62,6 +63,9 @@
       <Filter>src\app\adapters</Filter>
     </ClCompile>
     <ClCompile Include="..\src\app\adapters\InteractionAdapters.cpp">
+      <Filter>src\app\adapters</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\app\adapters\NavigationAdapters.cpp">
       <Filter>src\app\adapters</Filter>
     </ClCompile>
     <ClCompile Include="..\src\app\adapters\PlayerAdapters.cpp">
@@ -190,6 +194,15 @@
     <ClCompile Include="..\src\gameplay\interaction\InteractionRuntime.cpp">
       <Filter>src\gameplay\interaction</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\gameplay\navigation\NavGrid.cpp">
+      <Filter>src\gameplay\navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\gameplay\navigation\NavMap.cpp">
+      <Filter>src\gameplay\navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\gameplay\navigation\SignPlanner.cpp">
+      <Filter>src\gameplay\navigation</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\gameplay\player\PlayerRuntime.cpp">
       <Filter>src\gameplay\player</Filter>
     </ClCompile>
@@ -296,6 +309,9 @@
       <Filter>src\rendering</Filter>
     </ClCompile>
     <ClCompile Include="..\src\rendering\material.cpp">
+      <Filter>src\rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\rendering\NavSigns.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
     <ClCompile Include="..\src\rendering\ObjMeshOptimization.cpp">
@@ -461,6 +477,9 @@
       <Filter>src\app\adapters</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\adapters\InteractionAdapters.h">
+      <Filter>src\app\adapters</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\app\adapters\NavigationAdapters.h">
       <Filter>src\app\adapters</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\adapters\PlayerAdapters.h">
@@ -657,6 +676,15 @@
     </ClInclude>
     <ClInclude Include="..\src\gameplay\intro\IntroSequence.h">
       <Filter>src\gameplay\intro</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\navigation\NavGrid.h">
+      <Filter>src\gameplay\navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\navigation\NavMap.h">
+      <Filter>src\gameplay\navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\navigation\SignPlanner.h">
+      <Filter>src\gameplay\navigation</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h">
       <Filter>src\gameplay\player</Filter>
@@ -908,6 +936,9 @@
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\MenuStorm.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\NavSigns.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\NightApparition.h">

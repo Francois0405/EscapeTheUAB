@@ -12,6 +12,7 @@
 #include "UniformCache.h"
 #include "WindowGlassPass.h"
 #include "BloodDecal.h"
+#include "NavSigns.h"
 #include "MenuStorm.h"
 #include "visualitzacio.h"
 #include "src/animation/DoorAnimation.h"
@@ -146,7 +147,7 @@ namespace
 	}
 }
 
-void ReleaseFlashlightShadow() { flashlightShadow.Destroy(); rendering::ReleaseBloodDecals(); }
+void ReleaseFlashlightShadow() { flashlightShadow.Destroy(); rendering::ReleaseBloodDecals(); rendering::ReleaseNavSigns(); }
 
 void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 {
@@ -568,6 +569,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 
 	// Manchas de sangre: transparentes, despues del cristal y sin escribir profundidad.
 	rendering::DrawBloodDecals(ctx.ProjectionMatrix, ctx.ViewMatrix, bloodDecals);
+	// Flechas de Hirity sobre las paredes (lista que prepara src/app/adapters/NavigationAdapters).
+	rendering::DrawNavSigns(ctx.ProjectionMatrix, ctx.ViewMatrix);
 
 	// Restore ordinary lights without touching the application light array.
 	if (ctx.menuStorm > 0.0f) {

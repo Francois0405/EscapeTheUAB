@@ -14,7 +14,8 @@
 
 namespace app::input::script {
 namespace {
-struct Command { std::string name, arg; float x = 0.0f, y = 0.0f; int frames = 0; };
+struct Command { std::string name, arg, arg2; float x = 0.0f, y = 0.0f; int frames = 0; float v[5] = {0, 0, 0, 0, 0}; };
+DebugHandler debugHandler = nullptr;
 
 bool KnownButton(const std::string& b) {
 	static const char* names[] = { "up", "down", "left", "right", "cross", "circle", "square", "triangle", "options", "l3", "r2", "touchpad" };
@@ -37,6 +38,8 @@ bool Parse(const std::string& text, std::vector<Command>& out, std::string& erro
 		else if (c.name == "press") { ok = static_cast<bool>(words >> c.arg) && KnownButton(c.arg); c.frames = 4; words >> c.frames; }
 		else if (c.name == "stick") { ok = static_cast<bool>(words >> c.x >> c.y); c.frames = 4; words >> c.frames; }
 		else if (c.name == "shot") { ok = static_cast<bool>(words >> c.arg); }
+		else if (c.name == "tp") { ok = static_cast<bool>(words >> c.v[0] >> c.v[1] >> c.v[2] >> c.v[3]); words >> c.v[4]; }
+		else if (c.name == "do") { ok = static_cast<bool>(words >> c.arg); words >> c.arg2; }
 		else if (c.name == "quit") {}
 		else ok = false;
 		if (!ok) { error = "line " + std::to_string(number) + ": " + line; return false; }
@@ -79,6 +82,7 @@ void Set(SimulatedPad& p, const std::string& b, bool value) {
 }
 }
 
+void SetDebugHandler(DebugHandler handler) { debugHandler = handler; }
 bool Active() { Load(); return loaded == 1; }
 const SimulatedPad& Current() { return pad; }
 
@@ -100,6 +104,8 @@ void Advance() {
 	else if (c.name == "press") { Set(pad, c.arg, true); busy = std::max(1, c.frames); inHold = true; }
 	else if (c.name == "stick") { pad.stickX = c.x; pad.stickY = c.y; busy = std::max(1, c.frames); inHold = true; }
 	else if (c.name == "shot") pendingShot = c.arg;
+	else if (c.name == "tp") { if (debugHandler) debugHandler("tp", "", c.v); busy = 2; }
+	else if (c.name == "do") { if (debugHandler) debugHandler(c.arg, c.arg2, c.v); busy = 2; }
 	else if (c.name == "quit") pendingQuit = true;
 }
 

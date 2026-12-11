@@ -75,6 +75,7 @@
     <ClCompile Include="..\src\app\adapters\GraphicsAdapters.cpp" />
     <ClCompile Include="..\src\app\adapters\HirityAdapters.cpp" />
     <ClCompile Include="..\src\app\adapters\InteractionAdapters.cpp" />
+    <ClCompile Include="..\src\app\adapters\NavigationAdapters.cpp" />
     <ClCompile Include="..\src\app\adapters\PlayerAdapters.cpp" />
     <ClCompile Include="..\src\app\adapters\RenderAdapters.cpp" />
     <ClCompile Include="..\src\app\adapters\SceneAdapters.cpp" />
@@ -119,6 +120,9 @@
     <ClCompile Include="..\src\gameplay\hirity\HiritiRuntime.cpp" />
     <ClCompile Include="..\src\gameplay\interaction\InteractionQueries.cpp" />
     <ClCompile Include="..\src\gameplay\interaction\InteractionRuntime.cpp" />
+    <ClCompile Include="..\src\gameplay\navigation\NavGrid.cpp" />
+    <ClCompile Include="..\src\gameplay\navigation\NavMap.cpp" />
+    <ClCompile Include="..\src\gameplay\navigation\SignPlanner.cpp" />
     <ClCompile Include="..\src\gameplay\player\PlayerRuntime.cpp" />
     <ClCompile Include="..\src\gameplay\slidingPuzzle\slidingPuzzle.cpp" />
     <ClCompile Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.cpp" />
@@ -155,6 +159,7 @@
     <ClCompile Include="..\src\rendering\LegacyVgiSceneRenderer.cpp" />
     <ClCompile Include="..\src\rendering\LegacyVgiViewControls.cpp" />
     <ClCompile Include="..\src\rendering\material.cpp" />
+    <ClCompile Include="..\src\rendering\NavSigns.cpp" />
     <ClCompile Include="..\src\rendering\ObjMeshOptimization.cpp" />
     <ClCompile Include="..\src\rendering\Ps1Framebuffer.cpp" />
     <ClCompile Include="..\src\rendering\quatern.cpp" />
@@ -214,6 +219,7 @@
     <ClInclude Include="..\src\app\adapters\GraphicsAdapters.h" />
     <ClInclude Include="..\src\app\adapters\HirityAdapters.h" />
     <ClInclude Include="..\src\app\adapters\InteractionAdapters.h" />
+    <ClInclude Include="..\src\app\adapters\NavigationAdapters.h" />
     <ClInclude Include="..\src\app\adapters\PlayerAdapters.h" />
     <ClInclude Include="..\src\app\adapters\RenderAdapters.h" />
     <ClInclude Include="..\src\app\adapters\SceneAdapters.h" />
@@ -279,6 +285,9 @@
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h" />
     <ClInclude Include="..\src\gameplay\interaction\Tutorial.h" />
     <ClInclude Include="..\src\gameplay\intro\IntroSequence.h" />
+    <ClInclude Include="..\src\gameplay\navigation\NavGrid.h" />
+    <ClInclude Include="..\src\gameplay\navigation\NavMap.h" />
+    <ClInclude Include="..\src\gameplay\navigation\SignPlanner.h" />
     <ClInclude Include="..\src\gameplay\player\FpsMovement.h" />
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h" />
     <ClInclude Include="..\src\gameplay\player\Teleport.h" />
@@ -363,6 +372,7 @@
     <ClInclude Include="..\src\rendering\LightVisibilityCache.h" />
     <ClInclude Include="..\src\rendering\material.h" />
     <ClInclude Include="..\src\rendering\MenuStorm.h" />
+    <ClInclude Include="..\src\rendering\NavSigns.h" />
     <ClInclude Include="..\src\rendering\NightApparition.h" />
     <ClInclude Include="..\src\rendering\ObjMeshOptimization.h" />
     <ClInclude Include="..\src\rendering\PhongOccluders.h" />

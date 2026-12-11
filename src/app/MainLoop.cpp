@@ -13,6 +13,7 @@
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/RenderAdapters.h"
 #include "src/app/adapters/SceneAdapters.h"
+#include "src/app/adapters/NavigationAdapters.h"
 #include "src/app/adapters/SessionAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/app/input/GamepadInput.h"
@@ -61,8 +62,29 @@ namespace
 	}
 }
 
+namespace
+{
+	// Acciones de desarrollo del script ENTORNVGI_UI_PAD_SCRIPT (`tp` y `do`). Solo existen con el script activo.
+	void ScriptDebugAction(const std::string& command, const std::string& arg, const float values[5])
+	{
+		if (command == "tp") { debugPlacePlayer(glm::vec3(values[0], values[1], values[2]), values[3], values[4]); return; }
+		if (command == "skip_intro") { debugFinishIntro(); return; }
+		if (command == "clean_stain") { if (broomPuzzle && !broomPuzzle->manchaLimpia()) broomPuzzle->limpiar(1000.0f); return; }
+		if (command == "nav_dest") { setNavigationDebugDestination(arg); return; }
+		if (command == "nav_assist") { retroSettings.navAssist = std::clamp(std::atoi(arg.c_str()), 0, 2); return; }
+		if (command == "discover_hirity") { hiritiAnimator.DiscoverByInteraction(); return; }
+		if (command == "quests") { questPanelOpen = !questPanelOpen; return; }
+		if (command == "keypad") { openCodeEntry(); return; }
+		if (command == "keys") { for (char c : arg) codeEntryPress(c); return; }
+		if (command == "submit") { codeEntrySubmit(); return; }
+		if (command == "hirity") { triggerHirityDialogue(arg, true); return; }
+	}
+}
+
 void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 {
+	app::input::script::SetDebugHandler([](const std::string& command, const std::string& arg, const float values[5])
+		{ ScriptDebugAction(command, arg, values); });
 // Entorn VGI. Timer: Variables
 	float time = elapsedTime;
 	float now;
@@ -359,6 +381,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			lampListener, delta, environmentActive && lampListenerValid);
 
 		updateCurrentInteractionTarget(currentGameState == GAME_STATE_PLAYING && !desktopIntroActive());
+		updateNavigation(static_cast<float>(delta), !desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && !fpsPaused);
 		updateGameplayTutorial(!desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && fpsInputActive() && !sceneEditor.IsEnabled());
 
 		// La linterna se ancla durante el dibujo, una vez calculada la ViewMatrix actual.

@@ -78,9 +78,13 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/rendering/GlbDrawing.cpp
 	${REPO_ROOT}/src/rendering/GpuTextureCache.cpp
 	${REPO_ROOT}/src/rendering/BloodDecal.cpp
+	${REPO_ROOT}/src/rendering/NavSigns.cpp
 	${REPO_ROOT}/src/editor/SceneEditor.cpp
 	${REPO_ROOT}/src/editor/SceneSerializer.cpp
 	${REPO_ROOT}/src/gameplay/hirity/HiritiRuntime.cpp
+	${REPO_ROOT}/src/gameplay/navigation/NavMap.cpp
+	${REPO_ROOT}/src/gameplay/navigation/NavGrid.cpp
+	${REPO_ROOT}/src/gameplay/navigation/SignPlanner.cpp
 	${REPO_ROOT}/src/gameplay/hirity/HiritiDirector.cpp
 	${REPO_ROOT}/src/gameplay/broomPuzzle/BroomPuzzleObj.cpp
 	${REPO_ROOT}/src/gameplay/chemicalPuzzle/chemicalPuzzle.cpp
@@ -111,6 +115,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/app/adapters/PlayerAdapters.cpp
 	${REPO_ROOT}/src/app/adapters/RenderAdapters.cpp
 	${REPO_ROOT}/src/app/adapters/SceneAdapters.cpp
+	${REPO_ROOT}/src/app/adapters/NavigationAdapters.cpp
 	${REPO_ROOT}/src/app/adapters/SessionAdapters.cpp
 	${REPO_ROOT}/src/app/input/CursorCapture.cpp
 	${REPO_ROOT}/src/app/input/GamepadInput.cpp

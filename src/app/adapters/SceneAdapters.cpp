@@ -5,6 +5,7 @@
 #include "src/app/state/GameplayState.h"
 #include "src/app/state/NetworkState.h"
 #include "src/app/adapters/SceneAdapters.h"
+#include "src/app/adapters/NavigationAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/SessionAdapters.h"
 #include "src/gameplay/slidingPuzzle/PuzzleReward.h"
@@ -114,6 +115,7 @@ bool loadAndApplyScene(const std::filesystem::path& ruta)
 	resetSlidingPuzzle();
 	resetChemicalPuzzle();
 	resetBroomPuzzle();
+	resetNavigation();
 	return true;
 }
 

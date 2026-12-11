@@ -10,6 +10,7 @@
 #include "src/app/VrToggle.h"
 #include "src/app/adapters/InteractionAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
+#include "src/app/adapters/NavigationAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/app/input/GamepadInput.h"
 #include "src/app/adapters/GrabTrace.h"
@@ -134,6 +135,15 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		fpsInputActive() && !io.WantTextInput && !io.WantCaptureKeyboard)
 	{
 		skipDesktopIntroCinematic();
+		return;
+	}
+
+	// H: pedir ayuda a Hirity (muestra las flechas de las paredes unos segundos aunque la ayuda este en "solo marcadores").
+	if (key == GLFW_KEY_H && action == GLFW_PRESS && mods == 0 && currentGameState == GAME_STATE_PLAYING &&
+		fpsInputActive() && !io.WantTextInput && !io.WantCaptureKeyboard && !sceneEditor.IsEnabled() &&
+		!openXrManager.IsSessionRunning() && retroSettings.navAssist >= 1)
+	{
+		requestNavigationHelp();
 		return;
 	}
 

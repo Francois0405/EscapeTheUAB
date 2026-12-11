@@ -676,3 +676,15 @@ add_executable(CodeLockTests CodeLockTests.cpp)
 target_include_directories(CodeLockTests PRIVATE "${PROJECT_SOURCE_DIR}")
 target_compile_features(CodeLockTests PRIVATE cxx_std_20)
 add_test(NAME CodeLockTests COMMAND CodeLockTests)
+
+add_executable(NavigationTests
+	NavigationTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/navigation/NavMap.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/navigation/NavGrid.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/navigation/SignPlanner.cpp
+)
+target_include_directories(NavigationTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(NavigationTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(NavigationTests PRIVATE cxx_std_20)
+target_link_libraries(NavigationTests PRIVATE EntornVGI_physics EntornVGI_scene_loader)
+add_test(NAME NavigationTests COMMAND NavigationTests)
