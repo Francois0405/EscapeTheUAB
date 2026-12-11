@@ -146,7 +146,8 @@ namespace netgame
 		kEvPuzle3Narrativa = 0x0152, // host -> clientes actuales: cue narrativo único, no snapshot
 		kEvHirityEstado = 0x0160, // host -> todos/cliente tardío: estado de presentación de Hirity
 		kEvHirityDialogo = 0x0161, // host -> clientes actuales: cue de diálogo aceptado
-		kEvHirityDialogoSolicitar = 0x0162 // cliente -> host: solicitud de un cue del catálogo
+		kEvHirityDialogoSolicitar = 0x0162, // cliente -> host: solicitud de un cue del catálogo
+		kEvPulsoCorduraPuzle = 0x0170 // host -> clientes actuales: evento de puzle, no se reconstruye de snapshots
 	};
 
 	struct BroomPuzzleState

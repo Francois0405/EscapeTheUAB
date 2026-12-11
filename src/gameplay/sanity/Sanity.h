@@ -73,16 +73,17 @@ namespace sanity
 
 		// Solo se llama durante el gameplay activo. Devuelve true al comenzar
 		// un nuevo doble latido (el sonido contiene lub-dub en una sola muestra).
-		bool Update(float delta, float deteriorationMultiplier = 1.0f)
+		bool Update(float delta, float deteriorationMultiplier = 0.0f)
 		{
 			if (!std::isfinite(delta) || !(delta > 0.0f)) return false;
 			delta = std::min(delta, kMaxFrameDelta);
-			const float effectiveDelta = delta * std::clamp(std::isfinite(deteriorationMultiplier) ? deteriorationMultiplier : 1.0f, 1.0f, 8.0f);
+			const float effectiveDelta = delta * std::clamp(std::isfinite(deteriorationMultiplier) ? deteriorationMultiplier : 0.0f, 0.0f, 8.0f);
 			const float duration = std::max(settings.degradationDuration, 0.001f);
 			elapsed_ = std::min(elapsed_ + effectiveDelta, duration);
+			pulseAge_ = std::min(pulseAge_ + delta, pulseDuration_);
 			if (!HeartbeatActive()) { SuspendHeartbeat(); return false; }
-			beatAge_ += effectiveDelta;
-			beatRemaining_ -= effectiveDelta;
+			beatAge_ += delta;
+			beatRemaining_ -= delta;
 			if (beatRemaining_ > 0.0f) return false;
 			beatRemaining_ = 60.0f / HeartbeatBpm();
 			beatAge_ = 0.0f;
@@ -99,12 +100,27 @@ namespace sanity
 			exposure_ += (target - exposure_) * (1.0f - std::exp(-dt / seconds));
 			exposure_ = Clamp01(exposure_);
 		}
-		void Reset() { elapsed_ = 0.0f; exposure_ = 0.0f; SuspendHeartbeat(); }
+		void Reset() { elapsed_ = 0.0f; exposure_ = 0.0f; pulseAge_ = pulseDuration_; pulseStrength_ = 0.0f; SuspendHeartbeat(); }
+		void TriggerPuzzleEffect(float intensity = 0.45f, float duration = 4.0f)
+		{
+			if (!std::isfinite(intensity) || !std::isfinite(duration) || duration <= 0.0f) return;
+			pulseStrength_ = std::clamp(intensity, 0.0f, 0.65f);
+			pulseDuration_ = std::clamp(duration, 3.0f, 5.0f);
+			pulseAge_ = 0.0f;
+		}
+		float PuzzleEffect() const
+		{
+			if (pulseAge_ >= pulseDuration_) return 0.0f;
+			constexpr float attackSeconds = 0.35f;
+			if (pulseAge_ < attackSeconds) return pulseStrength_ * SmoothStep(pulseAge_ / attackSeconds);
+			const float decay = (pulseAge_ - attackSeconds) / std::max(pulseDuration_ - attackSeconds, 0.001f);
+			return pulseStrength_ * (1.0f - SmoothStep(decay));
+		}
 
 		bool HeartbeatActive() const { return Fraction() < 0.90f; }
 		float HeartbeatStrength() const { return SmoothStep((0.90f - Fraction()) / 0.90f); }
-		float HeartbeatBpm() const { return 64.0f + 48.0f * HeartbeatStrength(); }
-		float HeartbeatVolume() const { return HeartbeatActive() ? 0.16f + 0.39f * HeartbeatStrength() : 0.0f; }
+		float HeartbeatBpm() const { return 58.0f + 34.0f * HeartbeatStrength(); }
+		float HeartbeatVolume() const { return HeartbeatActive() ? 0.07f + 0.18f * HeartbeatStrength() : 0.0f; }
 		float HeartbeatPulse() const
 		{
 			if (!HeartbeatActive() || beatAge_ > 0.43f) return 0.0f;
@@ -140,5 +156,6 @@ namespace sanity
 		float exposure_ = 0.0f;
 		float beatRemaining_ = 0.0f;
 		float beatAge_ = 1.0f;
+		float pulseAge_ = 5.0f, pulseDuration_ = 4.0f, pulseStrength_ = 0.0f;
 	};
 }

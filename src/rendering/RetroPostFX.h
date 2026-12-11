@@ -13,7 +13,8 @@ public:
 
 	// Dibuja sceneTexture sobre el framebuffer 0 cubriendo la ventana y restaura el estado OpenGL.
 	void Draw(unsigned int sceneTexture, retro::Size internal, int windowWidth, int windowHeight,
-		const retro::Settings& settings, float sanityPermanent = 0.0f, float sanityExposure = 0.0f) const;
+		const retro::Settings& settings, float sanityPermanent = 0.0f, float sanityExposure = 0.0f,
+		float sanityEvent = 0.0f) const;
 
 private:
 	unsigned int program = 0;

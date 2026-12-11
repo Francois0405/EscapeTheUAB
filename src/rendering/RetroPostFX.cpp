@@ -70,7 +70,7 @@ void RetroPostFX::Destroy()
 }
 
 void RetroPostFX::Draw(unsigned int sceneTexture, retro::Size internal, int windowWidth, int windowHeight,
-	const retro::Settings& settings, float sanityPermanent, float sanityExposure) const
+	const retro::Settings& settings, float sanityPermanent, float sanityExposure, float sanityEvent) const
 {
 	if (!Ready() || windowWidth <= 0 || windowHeight <= 0) return;
 
@@ -113,6 +113,7 @@ void RetroPostFX::Draw(unsigned int sceneTexture, retro::Size internal, int wind
 	glUniform1i(lugar("uLampBloom"), settings.lampBloom ? GL_TRUE : GL_FALSE);
 	glUniform1f(lugar("uSanityPermanent"), std::clamp(sanityPermanent, 0.0f, 1.0f));
 	glUniform1f(lugar("uSanityExposure"), std::clamp(sanityExposure, 0.0f, 1.0f));
+	glUniform1f(lugar("uSanityEvent"), std::clamp(sanityEvent, 0.0f, 0.65f));
 	glBindVertexArray(vao);
 	glDrawArrays(GL_TRIANGLES, 0, 3);
 

@@ -78,6 +78,8 @@ namespace netgame
 		void TakeHirityDialogueRequests(std::vector<std::string>& ids);
 		bool PublishHirityDialogue(const std::string& id);
 		void TakeHirityDialogues(std::vector<std::string>& ids);
+		bool PublishPuzzleSanityPulse(uint8_t puzzleId);
+		void TakePuzzleSanityPulses(std::vector<uint8_t>& puzzleIds);
 		// Registro de estado de escena: se llama al iniciar red y al confirmar una edicion del host.
 		bool SetSceneState(const std::vector<SceneObjectState>& estado, bool difundir);
 		void TakeSceneStates(std::vector<SceneObjectState>& salida);
@@ -160,6 +162,7 @@ namespace netgame
 		std::optional<HirityPresentationState> hirityPresentationAuthoritative_, hirityPresentationReceived_;
 		bool hirityPresentationReceivedPending_ = false;
 		std::vector<std::string> hirityDialogueRequests_, hirityDialoguesReceived_;
+		std::vector<uint8_t> puzzleSanityPulsesReceived_;
 		std::map<std::string, double> hirityDialogueRequestTimes_;
 		glm::vec3 ultimoPosAcarreo_{ 0 }, destinoAcarreo_{ 0 };
 		std::vector<net::StateEntry> recuperacionEnviada_;

@@ -726,6 +726,11 @@ int main()
 			Esperar(hostYC1, [&] { c1->red->TakeBroomPuzzleNarrative(puzzleCues); return !puzzleCues.empty(); }) &&
 			puzzleCues == std::vector<uint8_t>{ 1 },
 			"cue narrativo puntual del anfitrion llega separado del snapshot");
+		std::vector<uint8_t> sanityEvents;
+		ok(host->red->PublishPuzzleSanityPulse(3) &&
+			Esperar(hostYC1, [&] { c1->red->TakePuzzleSanityPulses(sanityEvents); return !sanityEvents.empty(); }) &&
+			sanityEvents == std::vector<uint8_t>{ 3 } && !host->red->PublishPuzzleSanityPulse(0),
+			"el pulso temporal de cordura se replica como evento validado, no como snapshot");
 		netgame::HirityPresentationState hirityState{ 1u, 12u, c1->red->LocalPeerId() }, hirityClient;
 		ok(host->red->PublishHirityPresentation(hirityState) &&
 			Esperar(hostYC1, [&] { return c1->red->TakeHirityPresentation(hirityClient); }) &&
@@ -838,6 +843,8 @@ int main()
 			"cliente tardío recibe el snapshot vigente del puzle 3");
 		c2->red->TakeBroomPuzzleNarrative(puzzleCues);
 		ok(puzzleCues.empty(), "el cliente tardío no reproduce cues narrativos pasados al sincronizar el snapshot");
+		c2->red->TakePuzzleSanityPulses(sanityEvents);
+		ok(sanityEvents.empty(), "el cliente tardío no repite pulsos visuales anteriores");
 		netgame::HirityPresentationState lateHirity;
 		ok(Esperar(todos, [&] { return c2->red->TakeHirityPresentation(lateHirity); }) &&
 			lateHirity.flags == 1u && lateHirity.faceVariant == 12u,

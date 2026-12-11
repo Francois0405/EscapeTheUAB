@@ -40,6 +40,7 @@ namespace
 	ds4::effects::Controller ds4Effects;
 	bool ds4HidInitialized = false;
 	bool puzzleWasSolved = false;
+	bool puzzle3WasSolved = false;
 
 	// Filtrado nearest solo en las texturas de material del entorno: las incrustadas en los OBJ
 	// (carteles, pistas) y las de la interfaz conservan el filtrado original. Es estado global de la
@@ -144,6 +145,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		(void)ds4VoiceOutput;
 		const auto& gamepad = app::input::CurrentGamepadFrame();
 		const bool puzzleSolved = slidingPuzzle && slidingPuzzle->estaResuelto();
+		const bool puzzle3Solved = broomPuzzle && broomPuzzle->codigoResuelto();
 		subtitles::Visible voiceSubtitle;
 		const bool voiceVisible = subtitleManager.Current(
 			[](unsigned int id) { return audioManager.isPlaying(id); },
@@ -157,7 +159,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		ds4EffectRequest.interference = !sanityEffects.Glitches().empty();
 		ds4EffectRequest.lowSanity = sanitySystem.Insanity() >= 0.72f;
 		ds4EffectRequest.heartbeat = sanitySystem.HeartbeatPulse();
-		ds4EffectRequest.puzzleCompleted = puzzleSolved && !puzzleWasSolved;
+		ds4EffectRequest.puzzleCompleted = (puzzleSolved && !puzzleWasSolved) || (puzzle3Solved && !puzzle3WasSolved);
 		{
 			const bool hapticsActive = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && windowFocused;
 			const auto room = audio::ServerRoomFromScene(sceneObjects, animatedObjects);
@@ -171,7 +173,22 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			}
 		}
 		const auto ds4Effect = ds4Effects.Update(ds4EffectRequest, static_cast<float>(delta));
+		if (puzzleSolved && !puzzleWasSolved && !networkGame.IsClient()) {
+			sanitySystem.TriggerPuzzleEffect(0.28f + 0.22f * sanitySystem.Insanity(), 4.0f);
+			if (networkGame.IsHosting()) networkGame.PublishPuzzleSanityPulse(1);
+		}
+		if (puzzle3Solved && !puzzle3WasSolved && !networkGame.IsClient()) {
+			sanitySystem.TriggerPuzzleEffect(0.28f + 0.22f * sanitySystem.Insanity(), 4.0f);
+			if (networkGame.IsHosting()) networkGame.PublishPuzzleSanityPulse(3);
+		}
+		std::vector<uint8_t> puzzleSanityPulses;
+		networkGame.TakePuzzleSanityPulses(puzzleSanityPulses);
+		for (uint8_t puzzleId : puzzleSanityPulses) {
+			if (puzzleId == 1 || puzzleId == 3)
+				sanitySystem.TriggerPuzzleEffect(0.28f + 0.22f * sanitySystem.Insanity(), 4.0f);
+		}
 		puzzleWasSolved = puzzleSolved;
+		puzzle3WasSolved = puzzle3Solved;
 		ds4Hid.setLightbar(ds4Effect.red, ds4Effect.green, ds4Effect.blue);
 		ds4Hid.setMotors(ds4Effect.smallMotor, ds4Effect.largeMotor);
 		if (gamepad.justDisconnected) cancelThrowChargeInput();
@@ -244,6 +261,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				resetGameplayTutorial();
 				sanitySystem.Reset();
 				sanityEffects.Reset();
+				puzzleWasSolved = false;
+				puzzle3WasSolved = false;
 				beginDesktopIntro();
 			}
 			estadoAnterior = currentGameState;
@@ -256,13 +275,16 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				const auto room = audio::ServerRoomFromScene(sceneObjects, animatedObjects);
 				const glm::vec3 feet = physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f);
 				const bool inCore = room && audio::server::Contains(*room, feet.x, feet.y, feet.z);
-				const float multiplier = audio::server::ExposureMultiplier(inCore, static_cast<float>(runClock.Elapsed()));
+				const float multiplier = inCore ? audio::server::ExposureMultiplier(true, static_cast<float>(runClock.Elapsed())) : 0.0f;
 				sanitySystem.UpdateCoreExposure(static_cast<float>(delta), inCore);
 				if (sanitySystem.Update(static_cast<float>(delta), multiplier))
-					audioManager.playSound("sanity_heartbeat", sanitySystem.HeartbeatVolume());
+					audioManager.playSound("sanity_heartbeat", sanitySystem.HeartbeatVolume() *
+						(voiceVisible && voiceSubtitle.speaker == "Hirity" ? 0.42f : 1.0f));
 				else if (!sanitySystem.HeartbeatActive())
 					audioManager.stopSound("sanity_heartbeat");
-				sanityEffects.Update(static_cast<float>(delta), sanitySystem.Insanity());
+				// The continuous glitch/message generator remains available for development, but low sanity no longer
+				// injects permanent visual noise into normal play.
+				sanityEffects.Update(static_cast<float>(delta), 0.0f);
 			}
 			else if (corduraActivaAntes)
 			{
@@ -544,12 +566,11 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 					{
 						const auto inicioPostFx = std::chrono::steady_clock::now();
 						beginGpuPostQuery();
-						const float permanentSanityEffect = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled()
-							? 1.0f - sanitySystem.Fraction() : 0.0f;
+						const float permanentSanityEffect = 0.0f;
 						const float coreExposureEffect = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled()
 							? sanitySystem.Exposure() : 0.0f;
 						postFx.Draw(ps1.color, { ps1.width, ps1.height }, winW, winH, retroSettings,
-							permanentSanityEffect, coreExposureEffect);
+							permanentSanityEffect, coreExposureEffect, sanitySystem.PuzzleEffect());
 						endGpuPostQuery();
 						if (renderMetrics::enabled) renderMetrics::retroPostMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicioPostFx).count();
 					}

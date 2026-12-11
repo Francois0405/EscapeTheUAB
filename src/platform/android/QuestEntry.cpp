@@ -550,9 +550,9 @@ public:
 				}
 			} else serverHapticPulseSeconds_ = 0.0f;
 			sanity_.UpdateCoreExposure(static_cast<float>(runDeltaSeconds), inCore);
-			const float multiplier = audio::server::ExposureMultiplier(inCore, static_cast<float>(runClock_.Elapsed()));
+			const float multiplier = inCore ? audio::server::ExposureMultiplier(true, static_cast<float>(runClock_.Elapsed())) : 0.0f;
 			if (sanity_.Update(static_cast<float>(runDeltaSeconds), multiplier) && audioReady_)
-				audio_.playSound("sanity_heartbeat", sanity_.HeartbeatVolume());
+				audio_.playSound("sanity_heartbeat", sanity_.HeartbeatVolume() * (hiritySpeaking_ ? 0.42f : 1.0f));
 		} else {
 			serverHapticPulseSeconds_ = 0.0f;
 			if (sanity_.HeartbeatActive() && audioReady_) audio_.stopSound("sanity_heartbeat");
@@ -616,7 +616,13 @@ public:
 						(snapshot.flags & 2) != 0, static_cast<game::run::Outcome>((snapshot.flags >> 2) & 3));
 			}
 		}
+		std::vector<uint8_t> sanityEvents;
+		networkGame_.TakePuzzleSanityPulses(sanityEvents);
+		for (uint8_t puzzleId : sanityEvents) if (puzzleId == 1 || puzzleId == 3)
+			sanity_.TriggerPuzzleEffect(0.28f + 0.22f * sanity_.Insanity(), 4.0f);
 		UpdateNetworkBroomPuzzle(runActive ? static_cast<float>(runDeltaSeconds) : 0.0f);
+		sceneRenderer_.SetAtmosphereExposure(std::clamp(
+			vr::atmosphere::Exposure(exposureLevel_) * (1.0f - 0.025f * sanity_.Exposure()) + 0.045f * sanity_.PuzzleEffect(), 0.8f, 1.15f));
 		UpdateNetworkHirity();
 		const bool environmentActive = gameplayReady_ && audioReady_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED && !pauseSim && !menuBlocking_;
@@ -1450,6 +1456,14 @@ private:
 	void UpdateNetworkBroomPuzzle(float activeDelta)
 	{
 		if (!broomPuzzle_) return;
+		if (!broomPuzzle_->codigoResuelto()) puzzle3EffectSent_ = false;
+		else if (!puzzle3EffectSent_) {
+			if (!networkGame_.IsClient()) {
+				sanity_.TriggerPuzzleEffect(0.28f + 0.22f * sanity_.Insanity(), 4.0f);
+				if (networkGame_.IsHosting()) networkGame_.PublishPuzzleSanityPulse(3);
+			}
+			puzzle3EffectSent_ = true;
+		}
 		if (networkGame_.IsClient()) {
 			netgame::BroomPuzzleState state;
 			if (networkGame_.TakeBroomPuzzleState(state)) {
@@ -1596,12 +1610,20 @@ private:
 			runClock_.MarkKey();
 			TriggerQuestHirityDialogue("progress.key");
 		}
+		if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle_ && slidingPuzzle_->estaResuelto() && !puzzle1EffectSent_) {
+			if (!networkGame_.IsClient()) {
+				sanity_.TriggerPuzzleEffect(0.28f + 0.22f * sanity_.Insanity(), 4.0f);
+				if (networkGame_.IsHosting()) networkGame_.PublishPuzzleSanityPulse(1);
+			}
+			puzzle1EffectSent_ = true;
+		}
 		if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle_ && slidingPuzzle_->estaResuelto() && hiritiAnimator_.IsDiscovered() && audioReady_)
 			TriggerQuestHirityDialogue("progress.puzzle_complete");
 	}
 
 	void ResetTutorial()
 	{
+		puzzle1EffectSent_ = false;
 		tutorialState_.Reset();
 		tutorialTurned_ = false; tutorialYawStartSet_ = tutorialFeetStartSet_ = false;
 		subtitles_.ResetDialoguePrefix("tutorial.");
@@ -3294,6 +3316,7 @@ private:
 	std::vector<std::string> subtitleLines_;
 	rendering::infection::ActivityEnvelope infectionActivity_;
 	bool hiritySpeaking_{};
+	bool puzzle1EffectSent_{}, puzzle3EffectSent_{};
 	std::string privateFilesDir_, updateNotice_;
 	static constexpr int kMenuRows = 8;
 	XrReferenceSpaceType referenceSpaceType_{XR_REFERENCE_SPACE_TYPE_LOCAL};

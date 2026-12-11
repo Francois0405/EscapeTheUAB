@@ -95,6 +95,7 @@ namespace netgame
 		hirityPresentationAuthoritative_.reset(); hirityPresentationReceived_.reset(); hirityPresentationReceivedPending_ = false;
 		hirityDialogueRequests_.clear(); hirityDialoguesReceived_.clear();
 		hirityDialogueRequestTimes_.clear();
+		puzzleSanityPulsesReceived_.clear();
 	}
 
 	void NetworkGame::PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome)
@@ -198,6 +199,17 @@ namespace netgame
 	void NetworkGame::TakeHirityDialogues(std::vector<std::string>& ids)
 	{
 		ids.clear(); ids.swap(hirityDialoguesReceived_);
+	}
+
+	bool NetworkGame::PublishPuzzleSanityPulse(uint8_t puzzleId)
+	{
+		if (cfg_.rol != net::Role::Host || puzzleId == 0 || puzzleId >= 4) return false;
+		return !IsActive() || (servicio_ && servicio_->QueueEvent(kEvPulsoCorduraPuzle, 0, { puzzleId }));
+	}
+
+	void NetworkGame::TakePuzzleSanityPulses(std::vector<uint8_t>& puzzleIds)
+	{
+		puzzleIds.clear(); puzzleIds.swap(puzzleSanityPulsesReceived_);
 	}
 
 	void NetworkGame::Stop()
@@ -568,6 +580,10 @@ namespace netgame
 		else if (ev.eventType == kEvHirityDialogo || ev.eventType == kEvHirityDialogoSolicitar) {
 			ok = ev.eventType == kEvHirityDialogo && ev.targetId == 0 && IsValidHirityDialogueId(ev.payload);
 			if (ok) hirityDialoguesReceived_.emplace_back(ev.payload.begin(), ev.payload.end());
+		}
+		else if (ev.eventType == kEvPulsoCorduraPuzle) {
+			ok = ev.targetId == 0 && ev.payload.size() == 1 && ev.payload[0] > 0 && ev.payload[0] < 4;
+			if (ok) puzzleSanityPulsesReceived_.push_back(ev.payload[0]);
 		}
 		else if (ev.eventType == kEvPuertaEstado) ok = puertas_ && sincroPuertas_.ApplyState(*puertas_, ev.targetId, ev.payload);
 		else if (ev.eventType == kEvPropEstado && ev.targetId == kObjetoPrueba) ok = vista_.ApplyState(ev.payload);
