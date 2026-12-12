@@ -221,9 +221,9 @@ namespace physics
 	{
 		for (const DynamicEntry& dinamico : dinamicos)
 			if (dinamico.objectIndex == objectIndex)
-				return mundo.IsDynamic(dinamico.cuerpo)
-					? mundo.TeleportDynamicBody(dinamico.cuerpo, centro)
-					: mundo.SetKinematicPose(dinamico.cuerpo, centro, dinamico.rotacionInicial);
+				return mundo.IsKinematic(dinamico.cuerpo)
+					? mundo.SetKinematicPose(dinamico.cuerpo, centro, dinamico.rotacionInicial)
+					: mundo.TeleportDynamicBody(dinamico.cuerpo, centro);
 		return false;
 	}
 

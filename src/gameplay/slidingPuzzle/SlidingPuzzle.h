@@ -24,7 +24,7 @@ public:
     bool estaResuelto() const;
     int getPieza(int fila, int columna) const;
     std::array<uint8_t, 16> estado() const;
-    bool aplicarEstado(const std::array<uint8_t, 16>& tiles);
+    bool aplicarEstado(const std::array<uint8_t, 16>& tiles, bool conservarHistorial = false);
     const std::vector<int>& historial() const { return m_history; }
 private:
     std::vector<int> m_history;

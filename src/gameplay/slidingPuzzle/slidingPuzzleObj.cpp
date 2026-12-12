@@ -51,7 +51,7 @@ bool SlidingPuzzleObj::iniciar(std::string* error) {
             break;
         }
     }
-	return aplicarEstado(estado(), error);
+	return aplicarEstado(estado(), error, true);
 }
 
 SlidingPuzzleObj::State SlidingPuzzleObj::estado() const
@@ -62,7 +62,7 @@ SlidingPuzzleObj::State SlidingPuzzleObj::estado() const
 	return state;
 }
 
-bool SlidingPuzzleObj::aplicarEstado(const State& state, std::string* error)
+bool SlidingPuzzleObj::aplicarEstado(const State& state, std::string* error, bool conservarHistorial)
 {
 	auto fail = [&](const std::string& reason) {
 		if (error) *error = reason;
@@ -79,7 +79,7 @@ bool SlidingPuzzleObj::aplicarEstado(const State& state, std::string* error)
 	const bool solved = state.tiles == std::array<uint8_t, 16>{ 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0 };
 	if ((state.flags & 0x03u) != 0 && !solved) return fail("reward state requires a solved board");
 	if ((state.flags & 0x01u) != 0 && m_keyIndex < 0) return fail("key marked available but no puzzle key object exists");
-	if (!m_puzzle.aplicarEstado(state.tiles)) return fail("logical puzzle rejected board snapshot");
+	if (!m_puzzle.aplicarEstado(state.tiles, conservarHistorial)) return fail("logical puzzle rejected board snapshot");
 	m_keyAvailable = (state.flags & 0x01u) != 0;
 	m_keyCollected = (state.flags & 0x02u) != 0;
 	for (int index = 0; index < 16; ++index) {

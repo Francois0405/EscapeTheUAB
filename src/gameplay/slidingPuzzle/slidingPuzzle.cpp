@@ -64,7 +64,7 @@ std::array<uint8_t, 16> SlidingPuzzle::estado() const {
     return state;
 }
 
-bool SlidingPuzzle::aplicarEstado(const std::array<uint8_t, 16>& tiles) {
+bool SlidingPuzzle::aplicarEstado(const std::array<uint8_t, 16>& tiles, bool conservarHistorial) {
     std::array<bool, 16> seen{};
     int empty = -1;
     for (int i = 0; i < 16; ++i) {
@@ -78,6 +78,6 @@ bool SlidingPuzzle::aplicarEstado(const std::array<uint8_t, 16>& tiles) {
     m_filas = m_columnas = 4;
     m_size = 16;
     m_indiceHueco = empty;
-    m_history.clear();
+	if (!conservarHistorial) m_history.clear();
     return true;
 }

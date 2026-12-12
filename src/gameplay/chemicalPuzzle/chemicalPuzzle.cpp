@@ -61,3 +61,11 @@ bool ChemicalPuzzle::mezclaPasada() const {
     }
     return false;
 }
+
+bool ChemicalPuzzle::aplicarActuales(const Dosis& actuales) {
+    for (int cantidad : actuales) {
+        if (cantidad < 0 || cantidad > 1000) return false;
+    }
+    m_actuales = actuales;
+    return true;
+}

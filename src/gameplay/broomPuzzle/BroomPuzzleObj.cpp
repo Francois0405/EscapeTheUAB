@@ -60,6 +60,17 @@ bool BroomPuzzleObj::iniciar()
     return true;
 }
 
+BroomPuzzleObj::State BroomPuzzleObj::estado() const
+{
+    return { m_progress, m_broomTaken, m_lock.Solved(), m_keyAvailable, m_keyCollected, m_lock.Failures() };
+}
+
+bool BroomPuzzleObj::aplicarEstado(const State& state)
+{
+    return aplicarEstadoReplicado(state.progress, state.broomTaken, state.solved, state.failures,
+        state.keyAvailable, state.keyCollected);
+}
+
 bool BroomPuzzleObj::posicionDispositivo(glm::vec3& out) const
 {
     if (m_deviceIndex < 0) return false;

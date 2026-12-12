@@ -16,7 +16,7 @@ public:
 
     SlidingPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& EscenaFisica);
     bool iniciar(std::string* error = nullptr);
-    bool aplicarEstado(const State& state, std::string* error = nullptr);
+	bool aplicarEstado(const State& state, std::string* error = nullptr, bool conservarHistorial = false);
     State estado() const;
     bool intentarMover(int fila, int columna, bool rewardAllowed = true);
     bool intentarMoverObjeto(int indiceObjeto, bool rewardAllowed = true);

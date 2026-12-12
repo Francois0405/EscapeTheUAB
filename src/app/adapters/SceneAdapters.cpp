@@ -126,6 +126,10 @@ bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 {
 	const std::optional<SlidingPuzzleObj::State> slidingState = slidingPuzzle
 		? std::optional<SlidingPuzzleObj::State>(slidingPuzzle->estado()) : std::nullopt;
+	const std::optional<BroomPuzzleObj::State> broomState = broomPuzzle
+		? std::optional<BroomPuzzleObj::State>(broomPuzzle->estado()) : std::nullopt;
+	const std::optional<ChemicalPuzzleObj::State> chemicalState = chemicalPuzzle
+		? std::optional<ChemicalPuzzleObj::State>(chemicalPuzzle->estado()) : std::nullopt;
 	if (!scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority)) return false;
 	applyEditorClips();
 	if (slidingState && physicsScene) {
@@ -138,6 +142,10 @@ bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 	} else resetSlidingPuzzle(physicsAuthority);
 	resetChemicalPuzzle(physicsAuthority);
 	resetBroomPuzzle(physicsAuthority);
+	if (chemicalPuzzle && chemicalState && !chemicalPuzzle->aplicarEstado(*chemicalState))
+		std::cerr << "Error al restaurar estado del puzle quimico tras reconstruir fisica\n";
+	if (broomPuzzle && broomState && !broomPuzzle->aplicarEstado(*broomState))
+		std::cerr << "Error al restaurar estado del puzle de limpieza tras reconstruir fisica\n";
 	return true;
 }
 

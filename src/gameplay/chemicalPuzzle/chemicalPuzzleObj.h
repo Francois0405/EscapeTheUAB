@@ -11,10 +11,18 @@ class ChemicalPuzzleObj {
 public:
     static constexpr int NUM_FRASCOS = ChemicalPuzzle::NUM_QUIMICOS;
     enum class ResultadoValidacion { Ninguno, Correcto, Incorrecto };
+    struct State {
+        ChemicalPuzzle::Dosis actuales{};
+        ResultadoValidacion resultado = ResultadoValidacion::Ninguno;
+        bool tarjetaDisponible = false;
+        bool tarjetaRecogida = false;
+    };
 
     ChemicalPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica);
 
     bool iniciar();
+    State estado() const;
+    bool aplicarEstado(const State& state);
     void vaciar();
 
     // Vacía el contenido del vaso sin perder los ids/índices localizados en escena.

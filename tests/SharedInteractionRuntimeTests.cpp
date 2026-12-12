@@ -78,7 +78,8 @@ int main()
 	std::swap(replicatedState.tiles[14], replicatedState.tiles[15]);
 	check(clientPuzzle.aplicarEstado(replicatedState, &error), "client applies the host sliding-puzzle snapshot");
 	glm::vec3 replicatedPiecePosition(0.0f);
-	check(clientScene->DynamicObjectPosition(15, replicatedPiecePosition) &&
+	const int replicatedPiece = replicatedState.tiles[15];
+	check(clientScene->DynamicObjectPosition(replicatedPiece, replicatedPiecePosition) &&
 		near(replicatedPiecePosition, clientPuzzle.posicionCasilla(3, 3)),
 		"client snapshot moves a piece to its authoritative board cell");
 
@@ -402,6 +403,10 @@ int main()
 		chemistry.estaResuelto() && !chemicalScene->IsObjectEnabled(glasswareIndex) &&
 		chemicalScene->IsObjectEnabled(keycardIndex) && !chemicalScene->HasGrab(),
 		"a correct validation removes the mixed vessel and reveals the green keycard");
+	const auto savedChemicalState = chemistry.estado();
+	check(chemistry.iniciar() && chemistry.aplicarEstado(savedChemicalState) && chemistry.estaResuelto() &&
+		!chemicalScene->IsObjectEnabled(glasswareIndex) && chemicalScene->IsObjectEnabled(keycardIndex),
+		"a physics rebuild restores the validated mixture and its reward without replaying the puzzle");
 	glm::vec3 keycardPosition(0.0f);
 	chemicalScene->DynamicObjectPosition(keycardIndex, keycardPosition);
 	check(glm::length(keycardPosition - keycard.position) < 0.001f,

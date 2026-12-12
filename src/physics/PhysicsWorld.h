@@ -141,6 +141,8 @@ namespace physics
 		// True si Bullet ha "dormido" el cuerpo porque lleva un rato quieto.
 		bool IsAsleep(IdCuerpo id) const;
 		bool IsBodyActive(IdCuerpo id) const;
+		// Reports the stored rigid-body type even while temporarily disabled.
+		bool IsKinematic(IdCuerpo id) const;
 		// Actualiza un cuerpo cinemático ya existente, sin reconstruir forma ni cuerpo.
 		bool SetKinematicPose(IdCuerpo id, const glm::vec3& position, const glm::quat& eulerRotation);
 

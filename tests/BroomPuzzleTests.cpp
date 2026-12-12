@@ -79,6 +79,10 @@ int main()
 		std::abs(objects[stainIndex].material.runtimeTint.x - 0.5f) < 1e-5f &&
 		std::abs(objects[codeIndex].material.runtimeTint.x - 0.5f) < 1e-5f && puzzle.escobaCogida(),
 		"an authoritative mid-clean snapshot restores progress, code visibility, and broom history");
+	const auto savedBroomState = puzzle.estado();
+	check(puzzle.iniciar() && puzzle.aplicarEstado(savedBroomState) &&
+		std::abs(puzzle.progresoLimpieza() - 0.5f) < 1e-5f && puzzle.escobaCogida(),
+		"a physics rebuild can recreate the puzzle object without losing authoritative cleaning progress");
 	check(!puzzle.aplicarEstadoReplicado(0.4f, true, true, 0, false, false),
 		"a solved remote puzzle cannot have incomplete cleaning progress");
 	check(puzzle.aplicarEstadoReplicado(0.0f, false, false, 0, false, false),

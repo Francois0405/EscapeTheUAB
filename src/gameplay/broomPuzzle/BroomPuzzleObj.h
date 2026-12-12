@@ -15,6 +15,11 @@
 
 class BroomPuzzleObj {
 public:
+    struct State {
+        float progress = 0.0f;
+        bool broomTaken = false, solved = false, keyAvailable = false, keyCollected = false;
+        int failures = 0;
+    };
     static constexpr float kCleanSeconds = 7.0f;   // segundos con las cerdas sobre la mancha para limpiarla del todo
     static constexpr float kBristleHeight = 0.45f; // m: altura maxima de las cerdas sobre la mancha para barrerla
 
@@ -22,6 +27,8 @@ public:
 
     // Devuelve false (y no hay puzzle) si la escena no tiene escoba y mancha. Llave y codigo son opcionales.
     bool iniciar();
+    State estado() const;
+    bool aplicarEstado(const State& state);
 
     bool esEscoba(int indiceObjeto) const { return m_broomIndex >= 0 && indiceObjeto == m_broomIndex; }
     bool escobaSujeta() const;

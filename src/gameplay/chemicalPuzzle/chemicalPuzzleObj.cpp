@@ -33,6 +33,44 @@ bool ChemicalPuzzleObj::iniciar() {
     return true;
 }
 
+ChemicalPuzzleObj::State ChemicalPuzzleObj::estado() const {
+    return { m_puzzle.getActuales(), m_resultadoValidacion, m_tarjetaVerdeDisponible, m_tarjetaVerdeRecogida };
+}
+
+bool ChemicalPuzzleObj::aplicarEstado(const State& state) {
+    if (state.tarjetaDisponible && state.tarjetaRecogida) return false;
+    if ((state.tarjetaDisponible || state.tarjetaRecogida) && !m_flujoRecompensaTelevision) return false;
+    if (state.resultado != ResultadoValidacion::Ninguno &&
+        state.resultado != ResultadoValidacion::Correcto && state.resultado != ResultadoValidacion::Incorrecto) return false;
+    bool mezclaCorrecta = true;
+    bool mezclaVacia = true;
+    const auto& objetivo = m_puzzle.getObjetivo();
+    for (std::size_t i = 0; i < state.actuales.size(); ++i) {
+        const int cantidad = state.actuales[i];
+        if (cantidad < 0 || cantidad > 1000) return false;
+        mezclaVacia = mezclaVacia && cantidad == 0;
+        mezclaCorrecta = mezclaCorrecta && cantidad == objetivo[i];
+    }
+    if ((state.resultado == ResultadoValidacion::Correcto && !mezclaCorrecta) ||
+        (state.resultado == ResultadoValidacion::Incorrecto && !mezclaVacia) ||
+        ((state.tarjetaDisponible || state.tarjetaRecogida) && state.resultado != ResultadoValidacion::Correcto)) return false;
+    if (!m_puzzle.aplicarActuales(state.actuales)) return false;
+    if (m_indiceTarjetaVerde >= 0 && m_flujoRecompensaTelevision) {
+        if (state.tarjetaDisponible) {
+            const SceneObject& key = m_objetosEscena[static_cast<std::size_t>(m_indiceTarjetaVerde)];
+            if (!m_escenaFisica.SetRewardPose(m_indiceTarjetaVerde, key.position)) return false;
+        }
+        if (!m_escenaFisica.SetDynamicObjectEnabled(m_indiceTarjetaVerde, state.tarjetaDisponible)) return false;
+        if (!m_escenaFisica.SetDynamicObjectEnabled(m_indiceVaso,
+            state.resultado != ResultadoValidacion::Correcto)) return false;
+    }
+    m_resultadoValidacion = state.resultado;
+    m_tarjetaVerdeDisponible = state.tarjetaDisponible;
+    m_tarjetaVerdeRecogida = state.tarjetaRecogida;
+    actualizarColorVaso();
+    return true;
+}
+
 void ChemicalPuzzleObj::vaciar() {
     m_indiceVaso = -1;
     m_indiceTelevision = -1;

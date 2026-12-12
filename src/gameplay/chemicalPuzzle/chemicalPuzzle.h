@@ -28,6 +28,10 @@ public:
     // Verdadero si algún químico supera su cantidad objetivo o no forma parte de la mezcla.
     bool mezclaPasada() const;
 
+    // Restore the authored, local runtime mixture after a physics-scene rebuild.
+    // Values are bounded to prevent corrupt state from overflowing dose arithmetic.
+    bool aplicarActuales(const Dosis& actuales);
+
 private:
     Dosis m_objetivo{ 2, 3, 1, 4, 2, 4 };
     Dosis m_actuales{ 0, 0, 0, 0, 0, 0 };

@@ -739,7 +739,7 @@ int main()
 			slidingRequests.size() == 1 && slidingRequests[0].pieceOrKey == 15 &&
 			slidingRequests[0].peer == c1->red->LocalPeerId(),
 			"host recibe solicitud de movimiento asociada al peer autenticado");
-		ok(!c1->red->RequestSlidingPuzzleMove(14) && !c1->red->RequestSlidingPuzzleMove(16),
+		ok(!c1->red->RequestSlidingPuzzleMove(13) && !c1->red->RequestSlidingPuzzleMove(16),
 			"cliente no solicita una pieza no adyacente ni un identificador fuera de rango");
 		ok(c1->red->RequestBroomPuzzleCode("4695"), "cliente con codigo revelado solicita validacion al host");
 		std::vector<NetworkGame::BroomPuzzleCodeRequest> codeRequests;

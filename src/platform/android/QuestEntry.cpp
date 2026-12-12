@@ -815,6 +815,10 @@ private:
 		if (!gameplayReady_) return true;
 		const std::optional<SlidingPuzzleObj::State> slidingState = slidingPuzzle_
 			? std::optional<SlidingPuzzleObj::State>(slidingPuzzle_->estado()) : std::nullopt;
+		const std::optional<BroomPuzzleObj::State> broomState = broomPuzzle_
+			? std::optional<BroomPuzzleObj::State>(broomPuzzle_->estado()) : std::nullopt;
+		const std::optional<ChemicalPuzzleObj::State> chemicalState = chemicalPuzzle_
+			? std::optional<ChemicalPuzzleObj::State>(chemicalPuzzle_->estado()) : std::nullopt;
 		auto replacement = std::make_unique<physics::PhysicsScene>(physicsWorld_);
 		if (!replacement->Create(sceneRenderer_.SceneForGameplay().objetos,
 			sceneRenderer_.AnimatedSceneForGameplay(), sceneRenderer_.SceneForGameplay().animados,
@@ -825,7 +829,11 @@ private:
 		physicsScene_ = std::move(replacement);
 		InitializeSlidingPuzzle(slidingState);
 		InitializeBroomPuzzle();
+		if (broomPuzzle_ && broomState && !broomPuzzle_->aplicarEstado(*broomState))
+			Log(ANDROID_LOG_WARN, "Quest broom puzzle state could not be restored after physics rebuild");
 		InitializeChemicalPuzzle(physicsAuthority);
+		if (chemicalPuzzle_ && chemicalState && !chemicalPuzzle_->aplicarEstado(*chemicalState))
+			Log(ANDROID_LOG_WARN, "Quest chemical puzzle state could not be restored after physics rebuild");
 		return true;
 	}
 

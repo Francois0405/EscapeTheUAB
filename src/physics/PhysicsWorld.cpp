@@ -475,6 +475,13 @@ namespace physics
 		return cuerpo != nullptr && cuerpo->isActive();
 	}
 
+	bool PhysicsWorld::IsKinematic(IdCuerpo id) const
+	{
+		return id >= 0 && id < static_cast<int>(impl->cuerpos.size()) &&
+			impl->cuerpos[static_cast<std::size_t>(id)].cuerpo != nullptr &&
+			impl->cuerpos[static_cast<std::size_t>(id)].tipo == BodyType::Kinematic;
+	}
+
 	bool PhysicsWorld::SetKinematicPose(IdCuerpo id, const glm::vec3& position, const glm::quat& eulerRotation)
 	{
 		btRigidBody* cuerpo = const_cast<btRigidBody*>(impl->Buscar(id));
