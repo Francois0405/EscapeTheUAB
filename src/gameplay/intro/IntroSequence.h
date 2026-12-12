@@ -10,6 +10,13 @@ namespace game::intro
 {
 	enum class Phase { NotStarted, Cinematic, AwaitPhone, StandUp, Complete };
 
+	// A joining player gets the opening only while the host has not advanced the
+	// authoritative run clock. Initial players can complete the existing intro locally.
+	inline bool ShouldPresentForSession(bool isClient, bool hasAuthoritySnapshot, double authoritativeElapsed)
+	{
+		return !isClient || !hasAuthoritySnapshot || !std::isfinite(authoritativeElapsed) || authoritativeElapsed <= 0.0;
+	}
+
 	struct GazePose { float yaw = 0.0f; float pitch = 0.0f; };
 
 	inline float SmoothStep(float t)

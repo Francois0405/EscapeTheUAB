@@ -26,7 +26,7 @@ namespace
 
 	bool IntroModeSupported()
 	{
-		return fpsModeActive() && !sceneEditor.IsEnabled() && !networkGame.IsOnline() &&
+		return fpsModeActive() && !sceneEditor.IsEnabled() &&
 			!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureEnabled();
 	}
 
@@ -234,9 +234,15 @@ void resetDesktopIntro()
 	staminaBar = {};
 }
 
-void beginDesktopIntro()
+void beginDesktopIntro(bool allowSessionIntro)
 {
 	if (intro.Current() != game::intro::Phase::NotStarted) return;
+	if (!allowSessionIntro || !game::intro::ShouldPresentForSession(networkGame.IsClient(),
+		networkGame.HasAuthoritativeRunClock(), runClock.Elapsed()))
+	{
+		intro.Begin(false);
+		return;
+	}
 	const auto desk = std::find_if(sceneObjects.begin(), sceneObjects.end(),
 		[](const SceneObject& obj) { return obj.id == "obj_desk_7"; });
 	const auto chair = std::find_if(sceneObjects.begin(), sceneObjects.end(),

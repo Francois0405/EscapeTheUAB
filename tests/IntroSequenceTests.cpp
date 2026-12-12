@@ -12,6 +12,11 @@ int main()
 	auto check = [&](bool ok, const char* message) {
 		if (!ok) { std::cerr << "FAIL: " << message << '\n'; ++failures; }
 	};
+	check(game::intro::ShouldPresentForSession(false, false, 0.0), "host and offline players can present the intro");
+	check(game::intro::ShouldPresentForSession(true, false, 0.0), "client without an authority snapshot can present the intro");
+	check(game::intro::ShouldPresentForSession(true, true, 0.0), "client can join during the opening at elapsed zero");
+	check(!game::intro::ShouldPresentForSession(true, true, 0.01), "late client skips the opening after the host has started");
+	check(!game::intro::ShouldPresentForSession(true, true, 600.0), "late client skips the opening at any progressed time");
 	auto near = [](float a, float b) { return std::abs(a - b) < 0.0001f; };
 	const CameraTrack track{ { 0.2f, -0.5f }, { 0.0f, 0.0f }, { 0.7f, 0.0f }, { -1.5f, -0.1f } };
 	check(near(track.Sample(0).pitch, -0.5f), "starts looking down");

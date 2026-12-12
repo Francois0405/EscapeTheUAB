@@ -24,7 +24,7 @@ glm::dvec3 cameraVisualOffset();
 glm::dvec3 cameraSanityLookOffset();
 
 // Classroom opening: local desktop prototype, isolated from network/OpenXR.
-void beginDesktopIntro();
+void beginDesktopIntro(bool allowSessionIntro = true);
 void resetDesktopIntro();
 void updateDesktopIntro(float delta, bool running);
 bool desktopIntroActive();

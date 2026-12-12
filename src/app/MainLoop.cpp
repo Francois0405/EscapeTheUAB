@@ -31,6 +31,7 @@
 #include "src/app/render/RetroCapture.h"
 #include "src/app/input/UiPadScript.h"
 #include "src/app/render/GpuFrameTimer.h"
+#include "src/gameplay/intro/IntroSequence.h"
 
 #include <limits>
 
@@ -255,6 +256,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			}
 			if (nuevaPartida && currentGameState == GAME_STATE_PLAYING)
 			{
+				const bool lateNetworkJoin = game::intro::ShouldPresentForSession(networkGame.IsClient(),
+					networkGame.HasAuthoritativeRunClock(), runClock.Elapsed()) == false;
 				runClock.Start();
 				audioManager.resetMusicCursor();
 				if (!reiniciarResultado && !networkGame.IsActive()) { resetSlidingPuzzle(); resetBroomPuzzle(); }
@@ -263,7 +266,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				sanityEffects.Reset();
 				puzzleWasSolved = false;
 				puzzle3WasSolved = false;
-				beginDesktopIntro();
+				beginDesktopIntro(!lateNetworkJoin);
 			}
 			estadoAnterior = currentGameState;
 			// La introduccion y pausas (incluido perder foco) no consumen cordura.
@@ -295,6 +298,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			// Include the wake-up; pause/debug/focus loss never use up play time.
 			runClock.Advance(delta, currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
 				!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureFreezesWorld() &&
+				!desktopIntroActive() &&
 				(!networkGame.IsClient() || !networkGame.HasAuthoritativeRunClock()), canUseGameplayResult());
 			if (runClock.Result() == game::run::Outcome::TimeExpired && currentGameState == GAME_STATE_PLAYING)
 				showGameplayOutcome();
