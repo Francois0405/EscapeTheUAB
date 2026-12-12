@@ -131,3 +131,38 @@ Este apartado sustituye las limitaciones antiguas de las secciones anteriores cu
 **Bloqueo de validación oficial.** `run-windows.ps1 -Configuration Debug -NoRun` configuró `build/windows-debug` con Ninja y MSVC x64, pero la compilación no avanzó ni terminó dentro del límite de observación. Ninja también se detuvo al compilar el target focalizado. Se reprodujo el bloqueo con un proyecto C++ mínimo de diagnóstico en `build/ninja-probe/build`: CMake quedó en “Detecting CXX compiler ABI info” después de generar el objeto temporal. En Release, la primera configuración intentó extraer CMake 4.4.0 en `%LOCALAPPDATA%` y recibió `Access is denied`; se encontró una copia 4.4.0 ya existente en una carpeta anidada. La configuración de `build/windows-release` terminó al reutilizar `build/windows-debug/vcpkg_installed` con `VCPKG_MANIFEST_INSTALL=OFF`, pero `run-windows.ps1 -Configuration Release -NoRun` se detuvo en `[0/2] Re-checking globbed directories` y se interrumpió tras 25 s. Esto apunta a un bloqueo del flujo CMake/Ninja/MSVC de este entorno, separado del error de sintaxis; su causa interna no quedó aislada. Los intentos se interrumpieron de forma controlada y no se ejecutó el juego antiguo.
 
 **Estado de aceptación de esta fase.** La corrección de fuente está aplicada y el test focalizado compilado/enlazado manualmente pasa. La compilación completa y CTest fresco en `build/windows-debug` y `build/windows-release`, y el arranque a través de `run-windows.cmd`, siguen sin validar. En consecuencia, no se declara superada la fase obligatoria ni se continúa con cambios funcionales hasta resolver el bloqueo del build oficial.
+
+## Continuación autónoma desde `3c06160` — 12-12-2026
+
+Esta sección continúa el trabajo posterior al checkpoint anterior y prevalece sobre la frase histórica anterior que decía detener los cambios mientras Ninja estuviera bloqueado. Rama `integration/presentation-prep`; HEAD de esta actualización: `e426438`. No se hizo push, merge a `master`, ni se retiraron ramas/worktrees.
+
+### Cambios guardados
+
+- `ead28d6` — al reconstruir Bullet, conserva el historial del puzle deslizante al inicializarlo, distingue cuerpos cinemáticos de dinámicos incluso deshabilitados y restaura estados de puzles 2/3 en la escena desktop/Quest. Se corrigieron dos expectativas erróneas en tests de movimientos.
+- `36b0bd2` — alinea el panel multijugador centrado debajo del título cinematográfico, limita su tamaño a la pantalla lógica disponible y conserva su anclaje lateral durante el juego.
+- `c556198`, `f7792e1`, `86ea4bb` — reutiliza la introducción existente del móvil para jugadores desktop de sesiones nuevas; congela el reloj durante esa secuencia; difiere la introducción de un cliente hasta recibir el reloj autoritativo y omite la secuencia para un cliente tardío con tiempo de host ya transcurrido. El cliente no controla el mundo antes de que el reloj indique inicio del host. OpenXR no recibe movimientos de cámara de escritorio.
+- `ac0a3f7` — desktop crea también el objeto lógico de escoba/código en clientes para aplicar los snapshots existentes sobre la réplica cinemática.
+- `e426438` — al salir del estado OpenXR enfocado, invalida el inicio de frame y la muestra anterior para no contar la suspensión del SO como duración de un frame.
+
+### Validación efectuada en esta continuación
+
+| Área | Código implementado | Código compilado | Pruebas ejecutadas | Resultado / límite |
+|---|---|---|---|---|
+| Puzles y Bullet | Restauración entre reconstrucciones; lógica de escoba en cliente desktop | MSBuild de `BroomPuzzleTests` y sus dependencias | `BroomPuzzleTests`, `SharedInteractionRuntimeTests`, `NetJuegoTests`, `ENetLoopbackTests` | Focalizadas: pasan. Loopback no equivale a LAN física. |
+| Inicio y reloj | Presentación inicial, cliente tardío y bloqueo hasta señal del host | MSBuild `ClCompile` Debug del proyecto desktop y `IntroSequenceTests`/`NetJuegoTests` | Ambos ejecutables focalizados | Pasan; no se ejecutó el juego ni una sesión multipuesto física. |
+| Menú multijugador | Panel alineado con el título y escalado acotado | MSBuild `ClCompile` incluye `CinematicMenu.cpp`, `NetworkPanels.cpp`, `RuntimeUi.cpp` | `EscalaUITests` recién compilado | Pasa la fórmula de escala; no se hizo captura visual 1080p/1440p/4K ni QA de navegación en pantalla. |
+| Launcher Quest | Infraestructura heredada, sin cambios nuevos | No aplica | `python tools/quest.py --self-test` (7/7); `run-quest.cmd --doctor` | Pasa; doctor confirmó SDK U:, JDK 17 local y vcpkg D:. No construyó ni tocó ADB. |
+| Rendimiento Quest | Reset de referencias temporales al perder foco OpenXR | No compilado con NDK | Sin test Android | Solo revisión de código. |
+| Validación completa | — | No se enlazó el juego completo en esta continuación | No se ejecutó CTest completo Debug/Release | MSBuild se usó como compilación focalizada alternativa; los resultados previos 57/57 pertenecen al estado documentado en la sección anterior, no a estos cambios nuevos. |
+
+### Bloqueos y P0 todavía abiertos
+
+- **Android/Quest:** `run-quest.cmd --build-only` sigue fallando antes de compilar por acceso denegado al `.lck` del wrapper Gradle en `%USERPROFILE%\.gradle\wrapper\dists\gradle-8.7-bin`. Invocar el Gradle cacheado también falla al crear `native-platform.dll.lock`. Un `GRADLE_USER_HOME` aislado arranca Gradle 8.7, pero en modo offline no encuentra Android Gradle Plugin 8.6.1 en el caché de dependencias. No se cambiaron ACL, instalaciones globales ni se reinstalaron paquetes; tampoco se instaló un APK antiguo. El cambio de temporizador Quest no está compilado ni empaquetado.
+- **Puzle químico:** sigue sin protocolo de estado/solicitudes de host; las interacciones online están deshabilitadas y los clientes desktop/Quest no tienen una réplica interactiva del puzle. La restauración local durante reconstrucción no equivale a sincronización entre jugadores.
+- **Flechas de sangre:** `NavigationAdapters` aún deshabilita su actualización en red y OpenXR. Quest sigue sin pasada GLES para las cuatro texturas; no hay colocaciones persistentes autoritativas ni prueba estereoscópica.
+- **Lobby/fin/reconexión:** el reloj autoritativo ahora impide que el cliente juegue antes del host y los clientes tardíos omiten la introducción cuando reciben tiempo transcurrido. No existe aún una fase explícita de sala de espera con botón autoritativo compartido; victoria/derrota compartida y partida LAN completa no se probaron.
+- **Físico y visual:** no hubo visor accesible durante esta continuación. No se validaron colisiones al caminar físicamente, interacción a través de puertas, reloj de muñeca, flechas, tutorial, hápticos ni modelos del menú. No se obtuvieron capturas nuevas.
+
+### Estado de aceptación
+
+Los checkpoints de escritorio descritos arriba están guardados en commits locales y sus pruebas focalizadas pasan. La misión solicitada **no está cerrada**: la sincronización del puzle químico, las flechas de sangre Quest/LAN, el APK ARM64 actualizado, la sala de espera real y la validación visual/física siguen pendientes. No se declara compilación Android, CTest completo nuevo, validación 4K visual ni partida física superadas.
