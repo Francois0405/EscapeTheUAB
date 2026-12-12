@@ -398,6 +398,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			networkGame.PublishRunClock(elapsedMs, runClock.Running(), runClock.Finished(), static_cast<uint8_t>(runClock.Result()));
 		}
 		updateNetwork(glfwGetTime(), currentGameState == GAME_STATE_PLAYING);
+		game::interaction::UpdateSlidingPuzzleNetwork(interactionBindings());
 		if (networkGame.IsClient()) {
 			netgame::RunClockState snapshot;
 			if (networkGame.TakeRunClock(snapshot))

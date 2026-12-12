@@ -1,4 +1,5 @@
 #include "src/gameplay/slidingPuzzle/SlidingPuzzle.h"
+#include <array>
 #include <cstdlib>
 
 bool SlidingPuzzle::puedeMover(int fila, int columna) const {
@@ -55,4 +56,28 @@ int SlidingPuzzle::getPieza(int fila, int columna) const {
     if (fila < 0 || fila >= m_filas || columna < 0 || columna >= m_columnas)
         return -1;
     return m_tablero[fila * m_columnas + columna];
+}
+
+std::array<uint8_t, 16> SlidingPuzzle::estado() const {
+    std::array<uint8_t, 16> state{};
+    for (int i = 0; i < 16; ++i) state[static_cast<std::size_t>(i)] = static_cast<uint8_t>(m_tablero[i]);
+    return state;
+}
+
+bool SlidingPuzzle::aplicarEstado(const std::array<uint8_t, 16>& tiles) {
+    std::array<bool, 16> seen{};
+    int empty = -1;
+    for (int i = 0; i < 16; ++i) {
+        const uint8_t tile = tiles[static_cast<std::size_t>(i)];
+        if (tile > 15 || seen[tile]) return false;
+        seen[tile] = true;
+        if (tile == 0) empty = i;
+    }
+    if (empty < 0) return false;
+    for (int i = 0; i < 16; ++i) m_tablero[i] = tiles[static_cast<std::size_t>(i)];
+    m_filas = m_columnas = 4;
+    m_size = 16;
+    m_indiceHueco = empty;
+    m_history.clear();
+    return true;
 }

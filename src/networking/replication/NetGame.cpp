@@ -96,6 +96,9 @@ namespace netgame
 		hirityDialogueRequests_.clear(); hirityDialoguesReceived_.clear();
 		hirityDialogueRequestTimes_.clear();
 		puzzleSanityPulsesReceived_.clear();
+		slidingPuzzleAuthoritative_.reset(); slidingPuzzleReceived_.reset();
+		slidingPuzzleReceivedPending_ = slidingPuzzleNeedsPublish_ = false;
+		slidingPuzzleMoveRequests_.clear();
 	}
 
 	void NetworkGame::PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome)
@@ -210,6 +213,47 @@ namespace netgame
 	void NetworkGame::TakePuzzleSanityPulses(std::vector<uint8_t>& puzzleIds)
 	{
 		puzzleIds.clear(); puzzleIds.swap(puzzleSanityPulsesReceived_);
+	}
+
+	bool NetworkGame::PublishSlidingPuzzleState(const SlidingPuzzleState& state)
+	{
+		if (cfg_.rol != net::Role::Host || !IsValidSlidingPuzzleState(state)) return false;
+		const bool changed = !slidingPuzzleAuthoritative_ || slidingPuzzleAuthoritative_->tiles != state.tiles ||
+			slidingPuzzleAuthoritative_->flags != state.flags;
+		slidingPuzzleAuthoritative_ = state;
+		slidingPuzzleNeedsPublish_ = slidingPuzzleNeedsPublish_ || changed;
+		if (!slidingPuzzleNeedsPublish_ || !IsActive()) return true;
+		const auto payload = EncodeSlidingPuzzleState(state);
+		if (payload.empty() || !servicio_ || !servicio_->QueueEvent(kEvPuzle1Estado, 0, payload)) return false;
+		slidingPuzzleNeedsPublish_ = false;
+		return true;
+	}
+
+	bool NetworkGame::TakeSlidingPuzzleState(SlidingPuzzleState& state)
+	{
+		if (!slidingPuzzleReceived_ || !slidingPuzzleReceivedPending_) return false;
+		state = *slidingPuzzleReceived_;
+		slidingPuzzleReceivedPending_ = false;
+		return true;
+	}
+
+	bool NetworkGame::RequestSlidingPuzzleMove(uint8_t pieceOrKey)
+	{
+		if (!IsClient() || pieceOrKey > 15) return false;
+		if (pieceOrKey != 0 && slidingPuzzleReceived_) {
+			const auto it = std::find(slidingPuzzleReceived_->tiles.begin(), slidingPuzzleReceived_->tiles.end(), pieceOrKey);
+			if (it == slidingPuzzleReceived_->tiles.end()) return false;
+			const int index = static_cast<int>(it - slidingPuzzleReceived_->tiles.begin());
+			const int hole = static_cast<int>(std::find(slidingPuzzleReceived_->tiles.begin(), slidingPuzzleReceived_->tiles.end(), 0) - slidingPuzzleReceived_->tiles.begin());
+			if (std::abs(index / 4 - hole / 4) + std::abs(index % 4 - hole % 4) != 1) return false;
+		}
+		return Enqueue({ kEvPuzle1Solicitud, 0, { pieceOrKey } });
+	}
+
+	void NetworkGame::TakeSlidingPuzzleMoveRequests(std::vector<SlidingPuzzleMoveRequest>& requests)
+	{
+		requests.clear();
+		requests.swap(slidingPuzzleMoveRequests_);
 	}
 
 	void NetworkGame::Stop()
@@ -466,6 +510,10 @@ namespace netgame
 					net::EventMsg puzzle; puzzle.eventType = kEvPuzle3Estado; puzzle.payload = EncodeBroomPuzzleState(*broomPuzzleAuthoritative_);
 					if (puzzle.payload.empty() || !servicio_ || !servicio_->QueueEvents({ puzzle }, e.peer)) ++ignorados_;
 				}
+				if (slidingPuzzleAuthoritative_) {
+					net::EventMsg puzzle; puzzle.eventType = kEvPuzle1Estado; puzzle.payload = EncodeSlidingPuzzleState(*slidingPuzzleAuthoritative_);
+					if (puzzle.payload.empty() || !servicio_ || !servicio_->QueueEvents({ puzzle }, e.peer)) ++ignorados_;
+				}
 				if (hirityPresentationAuthoritative_) {
 					net::EventMsg hirity; hirity.eventType = kEvHirityEstado; hirity.payload = EncodeHirityPresentationState(*hirityPresentationAuthoritative_);
 					if (hirity.payload.empty() || !servicio_ || !servicio_->QueueEvents({ hirity }, e.peer)) ++ignorados_;
@@ -544,6 +592,11 @@ namespace netgame
 				broomPuzzleCodeRequests_.push_back({ e.peer, std::string(ev.payload.begin(), ev.payload.end()) });
 			else ++ignorados_;
 			return; // Requests are consumed by host gameplay, which validates the lock and publishes a new snapshot.
+		case kEvPuzle1Solicitud:
+			if (ev.targetId == 0 && IsValidSlidingPuzzleMoveRequest(ev.payload) && e.peer != net::kHostPeerId)
+				slidingPuzzleMoveRequests_.push_back({ e.peer, ev.payload[0] });
+			else ++ignorados_;
+			return; // The gameplay host validates board adjacency, player range and key state.
 		case kEvHirityDialogoSolicitar:
 			if (ev.targetId == 0 && IsValidHirityDialogueId(ev.payload) && e.peer != net::kHostPeerId)
 				hirityDialogueRequests_.emplace_back(ev.payload.begin(), ev.payload.end());
@@ -584,6 +637,11 @@ namespace netgame
 		else if (ev.eventType == kEvPulsoCorduraPuzle) {
 			ok = ev.targetId == 0 && ev.payload.size() == 1 && ev.payload[0] > 0 && ev.payload[0] < 4;
 			if (ok) puzzleSanityPulsesReceived_.push_back(ev.payload[0]);
+		}
+		else if (ev.eventType == kEvPuzle1Estado) {
+			SlidingPuzzleState state;
+			ok = ev.targetId == 0 && DecodeSlidingPuzzleState(ev.payload, state);
+			if (ok) { slidingPuzzleReceived_ = state; slidingPuzzleReceivedPending_ = true; }
 		}
 		else if (ev.eventType == kEvPuertaEstado) ok = puertas_ && sincroPuertas_.ApplyState(*puertas_, ev.targetId, ev.payload);
 		else if (ev.eventType == kEvPropEstado && ev.targetId == kObjetoPrueba) ok = vista_.ApplyState(ev.payload);

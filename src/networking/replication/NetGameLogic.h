@@ -21,6 +21,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -147,8 +148,52 @@ namespace netgame
 		kEvHirityEstado = 0x0160, // host -> todos/cliente tardío: estado de presentación de Hirity
 		kEvHirityDialogo = 0x0161, // host -> clientes actuales: cue de diálogo aceptado
 		kEvHirityDialogoSolicitar = 0x0162, // cliente -> host: solicitud de un cue del catálogo
-		kEvPulsoCorduraPuzle = 0x0170 // host -> clientes actuales: evento de puzle, no se reconstruye de snapshots
+		kEvPulsoCorduraPuzle = 0x0170, // host -> clientes actuales: evento de puzle, no se reconstruye de snapshots
+		kEvPuzle1Estado = 0x0180, // host -> todos/cliente tardío: tablero autoritativo + estado de llave
+		kEvPuzle1Solicitud = 0x0181 // cliente -> host: pieza 1..15 o 0 para recoger la llave
 	};
+
+	struct SlidingPuzzleState
+	{
+		std::array<uint8_t, 16> tiles{ 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0 };
+		uint8_t flags = 0; // bit 0 llave disponible, bit 1 llave recogida
+	};
+
+	inline bool IsValidSlidingPuzzleState(const SlidingPuzzleState& s)
+	{
+		if ((s.flags & 0xFCu) != 0 || (s.flags & 0x03u) == 0x03u) return false;
+		std::array<bool, 16> seen{};
+		for (uint8_t tile : s.tiles) {
+			if (tile > 15 || seen[tile]) return false;
+			seen[tile] = true;
+		}
+		const bool solved = s.tiles == std::array<uint8_t, 16>{ 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0 };
+		return (s.flags & 0x03u) == 0 || solved;
+	}
+
+	inline std::vector<uint8_t> EncodeSlidingPuzzleState(const SlidingPuzzleState& s)
+	{
+		if (!IsValidSlidingPuzzleState(s)) return {};
+		std::vector<uint8_t> bytes(s.tiles.begin(), s.tiles.end());
+		bytes.push_back(s.flags);
+		return bytes;
+	}
+
+	inline bool DecodeSlidingPuzzleState(const std::vector<uint8_t>& payload, SlidingPuzzleState& out)
+	{
+		if (payload.size() != 17) return false;
+		SlidingPuzzleState state;
+		std::copy_n(payload.begin(), 16, state.tiles.begin());
+		state.flags = payload[16];
+		if (!IsValidSlidingPuzzleState(state)) return false;
+		out = state;
+		return true;
+	}
+
+	inline bool IsValidSlidingPuzzleMoveRequest(const std::vector<uint8_t>& payload)
+	{
+		return payload.size() == 1 && payload[0] <= 15;
+	}
 
 	struct BroomPuzzleState
 	{

@@ -1,4 +1,6 @@
 #pragma once
+#include <array>
+#include <cstdint>
 #include <vector>
 
 class SlidingPuzzle {
@@ -21,6 +23,8 @@ public:
     bool mover(int fila, int columna);
     bool estaResuelto() const;
     int getPieza(int fila, int columna) const;
+    std::array<uint8_t, 16> estado() const;
+    bool aplicarEstado(const std::array<uint8_t, 16>& tiles);
     const std::vector<int>& historial() const { return m_history; }
 private:
     std::vector<int> m_history;

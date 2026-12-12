@@ -79,6 +79,8 @@ namespace game::interaction
 	void HandleInteractInput(const InteractionContext& context);
 	bool HandleChemicalInteractInput(const InteractionContext& context);
 	void UpdatePlayerGrab(const InteractionContext& context, bool canPlay);
+	// Applies host-authoritative sliding-puzzle snapshots/requests after the network pump.
+	void UpdateSlidingPuzzleNetwork(const InteractionContext& context);
 	// Gamepad Square: interact/pick up, or drop a held object without throwing it (R2 charges a throw).
 	void HandleGamepadInteractInput(const InteractionContext& context);
 	// Con la escoba en la mano, pasarla sobre la mancha la va aclarando. Devuelve true el fotograma en que

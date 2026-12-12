@@ -4,6 +4,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <iostream>
+#include <algorithm>
 #include <cmath>
 
 
@@ -19,56 +20,94 @@ SlidingPuzzleObj::SlidingPuzzleObj(std::vector<SceneObject>& objetosEscena, phys
 // INICIAR
 // ------------------------------------------------------------
 
-bool SlidingPuzzleObj::iniciar() {
+bool SlidingPuzzleObj::iniciar(std::string* error) {
     vaciar();
     m_puzzle.iniciar();
     if (!localizarTablero()) {
-        std::cerr << "No se ha encontrado obj_tauler\n";
+        if (error) *error = "missing board object 'obj_tauler'";
+        std::cerr << "Sliding puzzle init: missing board object 'obj_tauler' (scene objects=" << m_objetosEscena.size() << ")\n";
         return false;
     }
 
     if (!localizarPiezas()) {
-        std::cerr << "No se han encontrado todas las piezas\n";
+        if (error && error->empty()) {
+            for (int piece = 1; piece <= 15; ++piece) {
+                const std::string expected = "obj_pieza" + std::to_string(piece);
+                if (std::none_of(m_objetosEscena.begin(), m_objetosEscena.end(), [&](const SceneObject& object) {
+                    return object.id == expected;
+                })) {
+                    *error = "missing scene object '" + expected + "'";
+                    break;
+                }
+            }
+            if (error->empty()) *error = "one or more puzzle pieces are missing";
+        }
         return false;
     }
 
     for (int i = 0; i < static_cast<int>(m_objetosEscena.size()); ++i) {
         if (game::puzzle::IsKey(m_objetosEscena[i].id)) {
             m_keyIndex = i;
-            // Hide both collider and mesh. Restore at the current board centre.
-            if (!m_escenaFisica.SetDynamicObjectEnabled(i, false)) return false;
-            if (!m_escenaFisica.SetRewardPose(i, centroFisicoDePieza(m_objetosEscena[i], m_keyPosition))) return false;
             break;
         }
     }
+	return aplicarEstado(estado(), error);
+}
 
-    // Colocar inicialmente las piezas según el estado lógico
-    // del puzzle.
-    for (int fila = 0; fila < 4; fila++) {
-        for (int columna = 0; columna < 4; columna++) {
-            int pieza = m_puzzle.getPieza(fila, columna);
+SlidingPuzzleObj::State SlidingPuzzleObj::estado() const
+{
+	State state;
+	state.tiles = m_puzzle.estado();
+	state.flags = (m_keyAvailable ? 0x01u : 0u) | (m_keyCollected ? 0x02u : 0u);
+	return state;
+}
 
-            if (pieza == 0) {
-                continue;
-            }
-            SceneObject* objeto = objetoDePieza(pieza);
-
-            if (!objeto) {
-                return false;
-            }
-            glm::vec3 posicionModelo = posicionCasilla(fila, columna);
-            glm::vec3 centro = centroFisicoDePieza(*objeto, posicionModelo);
-            int indiceObjeto = m_indicesObjetos[pieza];
-
-            if (!m_escenaFisica.SetDynamicObjectEnabled(indiceObjeto, true) ||
-                !m_escenaFisica.TeleportDynamicObject(indiceObjeto, centro)) {
-                std::cerr << "No se ha podido colocar la pieza " << pieza << '\n';
-                return false;
-            }
-        }
-    }
-
-    return true;
+bool SlidingPuzzleObj::aplicarEstado(const State& state, std::string* error)
+{
+	auto fail = [&](const std::string& reason) {
+		if (error) *error = reason;
+		std::cerr << "Sliding puzzle state rejected: " << reason << '\n';
+		return false;
+	};
+	if ((state.flags & 0xFCu) != 0 || (state.flags & 0x03u) == 0x03u)
+		return fail("invalid reward flags");
+	std::array<bool, 16> seen{};
+	for (uint8_t tile : state.tiles) {
+		if (tile > 15 || seen[tile]) return fail("board is not a unique permutation of pieces 0..15");
+		seen[tile] = true;
+	}
+	const bool solved = state.tiles == std::array<uint8_t, 16>{ 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0 };
+	if ((state.flags & 0x03u) != 0 && !solved) return fail("reward state requires a solved board");
+	if ((state.flags & 0x01u) != 0 && m_keyIndex < 0) return fail("key marked available but no puzzle key object exists");
+	if (!m_puzzle.aplicarEstado(state.tiles)) return fail("logical puzzle rejected board snapshot");
+	m_keyAvailable = (state.flags & 0x01u) != 0;
+	m_keyCollected = (state.flags & 0x02u) != 0;
+	for (int index = 0; index < 16; ++index) {
+		const int piece = m_puzzle.getPieza(index / 4, index % 4);
+		if (piece == 0) continue;
+		const int objectIndex = m_indicesObjetos[piece];
+		const SceneObject* object = objetoDePieza(piece);
+		if (!object || !object->fisica.presente || !physics::IsDynamicBody(object->fisica.tipo) ||
+			!m_escenaFisica.HasDynamicObject(objectIndex)) {
+			return fail("piece 'obj_pieza" + std::to_string(piece) + "' lacks a registered dynamic/kinematic physics body (index=" +
+				std::to_string(objectIndex) + ", bodies=" + std::to_string(m_escenaFisica.BodyCount()) +
+				", dynamicEntries=" + std::to_string(m_escenaFisica.DynamicCount()) + ")");
+		}
+		const glm::vec3 center = centroFisicoDePieza(*object, posicionCasilla(index / 4, index % 4));
+		if (!m_escenaFisica.SetDynamicObjectPose(objectIndex, center))
+			return fail("could not place '" + object->id + "' on board; authority replica pose update failed (index=" +
+				std::to_string(objectIndex) + ", kinematic client bodies are supported)");
+		if (!m_escenaFisica.SetDynamicObjectEnabled(objectIndex, !solved))
+			return fail("could not set collider enabled for '" + object->id + "' (index=" + std::to_string(objectIndex) + ")");
+	}
+	if (m_keyIndex >= 0) {
+		if (!m_escenaFisica.SetRewardPose(m_keyIndex, centroFisicoDePieza(m_objetosEscena[m_keyIndex], m_keyPosition)))
+			return fail("could not set puzzle key pose '" + m_objetosEscena[m_keyIndex].id + "' (index=" + std::to_string(m_keyIndex) + ")");
+		if (!m_escenaFisica.SetDynamicObjectEnabled(m_keyIndex, m_keyAvailable))
+			return fail("could not set puzzle key visibility '" + m_objetosEscena[m_keyIndex].id + "' (index=" + std::to_string(m_keyIndex) + ")");
+	}
+	if (error) error->clear();
+	return true;
 }
 
 
@@ -118,6 +157,9 @@ bool SlidingPuzzleObj::localizarPiezas() {
         }
 
         if (m_indicesObjetos[pieza] == -1) {
+            // Return enough context to identify scene data regressions in Quest logs.
+            // The object list is intentionally not dumped because authored scenes can be large.
+            // iniciar() adds the missing piece number to the public diagnostic.
             std::cerr << "No se ha encontrado " << id << '\n';
             return false;
         }
@@ -191,7 +233,7 @@ bool SlidingPuzzleObj::intentarMover(int fila, int columna, bool rewardAllowed)
     glm::vec3 nuevoCentro = centroFisicoDePieza(*objeto, posicionModelo);
 
     // Mover el cuerpo Bullet que ya existe.
-    if (!m_escenaFisica.TeleportDynamicObject(indiceObjeto, nuevoCentro)) {
+    if (!m_escenaFisica.SetDynamicObjectPose(indiceObjeto, nuevoCentro)) {
         std::cerr << "No se ha podido mover la pieza " << pieza << '\n';
         return false;
     }

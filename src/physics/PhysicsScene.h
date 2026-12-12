@@ -67,6 +67,9 @@ namespace physics
 		bool ApplyDynamicObjectHorizontalAcceleration(int objectIndex, const glm::vec3& aceleracion,
 			float deltaSegundos);
 		bool TeleportDynamicObject(int objectIndex, const glm::vec3& centro);
+		// Sets a registered scene-dynamic object on either authority bodies or client kinematic replicas.
+		bool SetDynamicObjectPose(int objectIndex, const glm::vec3& centro);
+		bool HasDynamicObject(int objectIndex) const;
 		bool SetDynamicObjectEnabled(int objectIndex, bool enabled);
 		bool IsObjectEnabled(int objectIndex) const;
 		bool SetRewardPose(int objectIndex, const glm::vec3& centro);

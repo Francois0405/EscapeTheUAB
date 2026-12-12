@@ -3,11 +3,41 @@
 #include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 
 #include <algorithm>
+#include <charconv>
+#include <iostream>
+#include <string_view>
 
 namespace game::interaction
 {
 	namespace
 	{
+		bool SlidingPieceNumber(std::string_view id, uint8_t& piece)
+		{
+			constexpr std::string_view prefix = "obj_pieza";
+			if (!id.starts_with(prefix) || id.size() <= prefix.size() || id.size() > prefix.size() + 2) return false;
+			unsigned value = 0;
+			const auto result = std::from_chars(id.data() + prefix.size(), id.data() + id.size(), value);
+			if (result.ec != std::errc{} || result.ptr != id.data() + id.size() || value < 1 || value > 15) return false;
+			piece = static_cast<uint8_t>(value);
+			return true;
+		}
+
+		netgame::SlidingPuzzleState NetworkPuzzleState(const SlidingPuzzleObj::State& source)
+		{
+			netgame::SlidingPuzzleState result;
+			result.tiles = source.tiles;
+			result.flags = source.flags;
+			return result;
+		}
+
+		SlidingPuzzleObj::State LocalPuzzleState(const netgame::SlidingPuzzleState& source)
+		{
+			SlidingPuzzleObj::State result;
+			result.tiles = source.tiles;
+			result.flags = source.flags;
+			return result;
+		}
+
 		bool HeldObjectAimedAtGlassware(const InteractionContext& context, int& glasswareIndex)
 		{
 			if (context.session.IsActive() || !context.chemicalPuzzle ||
@@ -256,13 +286,19 @@ namespace game::interaction
 				return;
 			}
 			if (game::puzzle::IsKey(id)) {
-				if (!networkGame.IsActive() && context.slidingPuzzle &&
+				if (context.slidingPuzzle && networkGame.IsClient()) {
+					networkGame.RequestSlidingPuzzleMove(0);
+				} else if (context.slidingPuzzle && (!networkGame.IsActive() || networkGame.IsHosting()) &&
 					context.slidingPuzzle->recogerLlave(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
 				return;
 			}
 			if (id.rfind("obj_pieza", 0) == 0) {
-				if (context.slidingPuzzle && context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico, !networkGame.IsActive()) && context.onConfirmedTutorialEvent)
+				uint8_t piece = 0;
+				if (!SlidingPieceNumber(id, piece)) return;
+				if (networkGame.IsClient()) {
+					networkGame.RequestSlidingPuzzleMove(piece);
+				} else if (context.slidingPuzzle && context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleMove);
 				return;
 			}
@@ -353,6 +389,53 @@ namespace game::interaction
 		glm::vec3 origen, direccion;
 		context.lookRay(origen, direccion);
 		context.physicsScene->UpdateGrab(origen, direccion);
+	}
+
+	void UpdateSlidingPuzzleNetwork(const InteractionContext& context)
+	{
+		if (!context.slidingPuzzle || !context.physicsScene) return;
+		auto& session = context.session;
+		if (session.IsClient()) {
+			netgame::SlidingPuzzleState snapshot;
+			if (session.TakeSlidingPuzzleState(snapshot)) {
+				std::string error;
+				if (!context.slidingPuzzle->aplicarEstado(LocalPuzzleState(snapshot), &error))
+					std::cerr << "Rejected host sliding-puzzle snapshot: " << error << '\n';
+			}
+			return;
+		}
+		if (!session.IsHosting()) return;
+
+		std::vector<netgame::NetworkGame::SlidingPuzzleMoveRequest> requests;
+		session.TakeSlidingPuzzleMoveRequests(requests);
+		for (const auto& request : requests) {
+			net::PoseEntry peerPose;
+			if (!session.PoseOfPeer(request.peer, peerPose)) continue;
+			int objectIndex = -1;
+			bool accepted = false;
+			if (request.pieceOrKey == 0) {
+				objectIndex = context.slidingPuzzle->keyObjectIndex();
+				glm::vec3 keyPosition(0.0f);
+				if (objectIndex >= 0 && context.slidingPuzzle->llaveDisponible() &&
+					context.physicsScene->DynamicObjectPosition(objectIndex, keyPosition) &&
+					glm::distance(netgame::PositionOfPose(peerPose.head), keyPosition) <= 2.5f)
+					accepted = context.slidingPuzzle->recogerLlave(objectIndex);
+			} else {
+				const std::string wanted = "obj_pieza" + std::to_string(request.pieceOrKey);
+				for (std::size_t i = 0; i < context.sceneObjects.size(); ++i)
+					if (context.sceneObjects[i].id == wanted) { objectIndex = static_cast<int>(i); break; }
+				glm::vec3 piecePosition(0.0f);
+				if (objectIndex >= 0 && context.slidingPuzzle->puedeMoverObjeto(objectIndex) &&
+					context.physicsScene->DynamicObjectPosition(objectIndex, piecePosition) &&
+					glm::distance(netgame::PositionOfPose(peerPose.head), piecePosition) <= 2.5f)
+					accepted = context.slidingPuzzle->intentarMoverObjeto(objectIndex, true);
+			}
+			if (!accepted) {
+				std::cerr << "Rejected sliding-puzzle request from peer " << request.peer
+					<< " piece/key=" << static_cast<int>(request.pieceOrKey) << " objectIndex=" << objectIndex << '\n';
+			}
+		}
+		session.PublishSlidingPuzzleState(NetworkPuzzleState(context.slidingPuzzle->estado()));
 	}
 
 	bool UpdateBroomCleaning(const InteractionContext& context, float delta)

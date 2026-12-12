@@ -80,6 +80,12 @@ namespace netgame
 		void TakeHirityDialogues(std::vector<std::string>& ids);
 		bool PublishPuzzleSanityPulse(uint8_t puzzleId);
 		void TakePuzzleSanityPulses(std::vector<uint8_t>& puzzleIds);
+		// Puzzle 1: the host owns board/key state; clients only request a legal adjacent slide or key pickup.
+		bool PublishSlidingPuzzleState(const SlidingPuzzleState& state);
+		bool TakeSlidingPuzzleState(SlidingPuzzleState& state);
+		bool RequestSlidingPuzzleMove(uint8_t pieceOrKey);
+		struct SlidingPuzzleMoveRequest { net::PeerId peer = net::kUnassignedPeerId; uint8_t pieceOrKey = 0; };
+		void TakeSlidingPuzzleMoveRequests(std::vector<SlidingPuzzleMoveRequest>& requests);
 		// Registro de estado de escena: se llama al iniciar red y al confirmar una edicion del host.
 		bool SetSceneState(const std::vector<SceneObjectState>& estado, bool difundir);
 		void TakeSceneStates(std::vector<SceneObjectState>& salida);
@@ -163,6 +169,9 @@ namespace netgame
 		bool hirityPresentationReceivedPending_ = false;
 		std::vector<std::string> hirityDialogueRequests_, hirityDialoguesReceived_;
 		std::vector<uint8_t> puzzleSanityPulsesReceived_;
+		std::optional<SlidingPuzzleState> slidingPuzzleAuthoritative_, slidingPuzzleReceived_;
+		bool slidingPuzzleReceivedPending_ = false, slidingPuzzleNeedsPublish_ = false;
+		std::vector<SlidingPuzzleMoveRequest> slidingPuzzleMoveRequests_;
 		std::map<std::string, double> hirityDialogueRequestTimes_;
 		glm::vec3 ultimoPosAcarreo_{ 0 }, destinoAcarreo_{ 0 };
 		std::vector<net::StateEntry> recuperacionEnviada_;

@@ -73,6 +73,7 @@
 #include <iterator>
 #include <memory>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -616,6 +617,10 @@ public:
 						(snapshot.flags & 2) != 0, static_cast<game::run::Outcome>((snapshot.flags >> 2) & 3));
 			}
 		}
+		if (gameplayReady_ && physicsScene_) {
+			auto interactionContext = MakeInteractionContext();
+			game::interaction::UpdateSlidingPuzzleNetwork(interactionContext);
+		}
 		std::vector<uint8_t> sanityEvents;
 		networkGame_.TakePuzzleSanityPulses(sanityEvents);
 		for (uint8_t puzzleId : sanityEvents) if (puzzleId == 1 || puzzleId == 3)
@@ -810,6 +815,8 @@ private:
 	bool RebuildQuestPhysics(std::string& error, bool physicsAuthority)
 	{
 		if (!gameplayReady_) return true;
+		const std::optional<SlidingPuzzleObj::State> slidingState = slidingPuzzle_
+			? std::optional<SlidingPuzzleObj::State>(slidingPuzzle_->estado()) : std::nullopt;
 		auto replacement = std::make_unique<physics::PhysicsScene>(physicsWorld_);
 		if (!replacement->Create(sceneRenderer_.SceneForGameplay().objetos,
 			sceneRenderer_.AnimatedSceneForGameplay(), sceneRenderer_.SceneForGameplay().animados,
@@ -818,7 +825,7 @@ private:
 		broomPuzzle_.reset();
 		chemicalPuzzle_.reset();
 		physicsScene_ = std::move(replacement);
-		InitializeSlidingPuzzle();
+		InitializeSlidingPuzzle(slidingState);
 		InitializeBroomPuzzle();
 		InitializeChemicalPuzzle(physicsAuthority);
 		return true;
@@ -863,7 +870,7 @@ private:
 		if (length > 1e-5f && std::isfinite(length)) direction /= length;
 	}
 
-	void InitializeSlidingPuzzle()
+	void InitializeSlidingPuzzle(const std::optional<SlidingPuzzleObj::State>& restore = std::nullopt)
 	{
 		slidingPuzzle_.reset();
 		if (!physicsScene_) return;
@@ -872,8 +879,16 @@ private:
 			[](const SceneObject& object) { return object.puzzle.tipo == physics::PuzzleType::SlidingPuzzle; });
 		if (!hasSlidingPuzzle) return;
 		slidingPuzzle_ = std::make_unique<SlidingPuzzleObj>(sceneRenderer_.SceneForGameplay().objetos, *physicsScene_);
-		if (!slidingPuzzle_->iniciar()) {
-			Log(ANDROID_LOG_WARN, "Quest sliding puzzle initialization failed; puzzle pieces remain non-interactive");
+		std::string error;
+		bool initialized = slidingPuzzle_->iniciar(&error);
+		if (initialized && restore) initialized = slidingPuzzle_->aplicarEstado(*restore, &error);
+		if (!initialized) {
+			char details[384];
+			std::snprintf(details, sizeof(details),
+				"Quest sliding puzzle initialization failed: %s; objects=%zu physicsBodies=%d dynamicEntries=%d role=%s",
+				error.c_str(), objects.size(), physicsScene_->BodyCount(), physicsScene_->DynamicCount(),
+				networkGame_.IsClient() ? "client/kinematic" : networkGame_.IsHosting() ? "host/authority" : "offline");
+			Log(ANDROID_LOG_WARN, details);
 			slidingPuzzle_.reset();
 		}
 	}

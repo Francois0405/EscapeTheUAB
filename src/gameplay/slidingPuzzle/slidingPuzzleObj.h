@@ -5,14 +5,19 @@
 #include "src/physics/PhysicsScene.h"
 
 #include <glm/glm.hpp>
+#include <array>
+#include <cstdint>
 #include <vector>
 #include <string>
 
 class SlidingPuzzleObj {
 public:
+	struct State { std::array<uint8_t, 16> tiles{}; uint8_t flags = 0; };
 
     SlidingPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& EscenaFisica);
-    bool iniciar();
+    bool iniciar(std::string* error = nullptr);
+    bool aplicarEstado(const State& state, std::string* error = nullptr);
+    State estado() const;
     bool intentarMover(int fila, int columna, bool rewardAllowed = true);
     bool intentarMoverObjeto(int indiceObjeto, bool rewardAllowed = true);
     bool puedeMoverObjeto(int indiceObjeto) const;

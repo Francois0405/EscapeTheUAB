@@ -63,6 +63,17 @@ int main()
 		std::cerr << "PhysicsScene::Create: " << error << '\n';
 		return failures;
 	}
+	// Quest clients rebuild scene-dynamic bodies as kinematic replicas. Puzzle
+	// initialization and snapshot application must place those bodies without
+	// granting local authority to simulate them.
+	physics::PhysicsWorld clientWorld;
+	auto clientScene = std::make_unique<physics::PhysicsScene>(clientWorld);
+	check(clientScene->Create(objects, animated, {}, error, false), "create client kinematic puzzle scene");
+	SlidingPuzzleObj clientPuzzle(objects, *clientScene);
+	check(clientPuzzle.iniciar(), "initialize sliding puzzle on a client kinematic scene");
+	check(clientScene->HasDynamicObject(6) && !clientScene->TeleportDynamicObject(6, glm::vec3(0.0f)) &&
+		clientScene->SetDynamicObjectPose(6, glm::vec3(0.0f, 0.5f, 0.0f)),
+		"client puzzle can apply an authoritative kinematic pose without acquiring physics authority");
 
 	SlidingPuzzleObj puzzle(objects, *scene);
 	check(puzzle.iniciar(), "initialise the shared sliding puzzle");

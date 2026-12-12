@@ -11,6 +11,7 @@
 #include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 
 #include <algorithm>
+#include <optional>
 #include <string_view>
 
 // Contexto prestado a src/scene/SceneRuntime: el estado sigue siendo de src/app.
@@ -39,13 +40,15 @@ void releaseSceneAnimations() { scene::runtime::ReleaseAnimatedObjects(sceneBind
 void resetSlidingPuzzle(bool physicsAuthority)
 {
 	slidingPuzzle.reset();
-	if (!physicsAuthority || !physicsScene) return;
+	(void)physicsAuthority; // Clients build the same logical puzzle over kinematic replica bodies.
+	if (!physicsScene) return;
 	const bool hasBoard = std::any_of(sceneObjects.begin(), sceneObjects.end(),
 		[](const SceneObject& obj) { return obj.id == "obj_tauler"; });
 	if (!hasBoard) return;
 	slidingPuzzle = std::make_unique<SlidingPuzzleObj>(sceneObjects, *physicsScene);
-	if (!slidingPuzzle->iniciar()) {
-		std::cerr << "Error al iniciar el sliding puzzle\n";
+	std::string error;
+	if (!slidingPuzzle->iniciar(&error)) {
+		std::cerr << "Error al iniciar el sliding puzzle: " << error << '\n';
 		slidingPuzzle.reset();
 	}
 }
@@ -121,9 +124,18 @@ bool loadAndApplyScene(const std::filesystem::path& ruta)
 
 bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 {
+	const std::optional<SlidingPuzzleObj::State> slidingState = slidingPuzzle
+		? std::optional<SlidingPuzzleObj::State>(slidingPuzzle->estado()) : std::nullopt;
 	if (!scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority)) return false;
 	applyEditorClips();
-	resetSlidingPuzzle(physicsAuthority);
+	if (slidingState && physicsScene) {
+		slidingPuzzle = std::make_unique<SlidingPuzzleObj>(sceneObjects, *physicsScene);
+		std::string puzzleError;
+		if (!slidingPuzzle->iniciar(&puzzleError) || !slidingPuzzle->aplicarEstado(*slidingState, &puzzleError)) {
+			std::cerr << "Error al restaurar sliding puzzle tras reconstruir fisica: " << puzzleError << '\n';
+			slidingPuzzle.reset();
+		}
+	} else resetSlidingPuzzle(physicsAuthority);
 	resetChemicalPuzzle(physicsAuthority);
 	resetBroomPuzzle(physicsAuthority);
 	return true;

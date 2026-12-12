@@ -217,6 +217,22 @@ namespace physics
 		return false;
 	}
 
+	bool PhysicsScene::SetDynamicObjectPose(int objectIndex, const glm::vec3& centro)
+	{
+		for (const DynamicEntry& dinamico : dinamicos)
+			if (dinamico.objectIndex == objectIndex)
+				return mundo.IsDynamic(dinamico.cuerpo)
+					? mundo.TeleportDynamicBody(dinamico.cuerpo, centro)
+					: mundo.SetKinematicPose(dinamico.cuerpo, centro, dinamico.rotacionInicial);
+		return false;
+	}
+
+	bool PhysicsScene::HasDynamicObject(int objectIndex) const
+	{
+		return std::any_of(dinamicos.begin(), dinamicos.end(), [objectIndex](const DynamicEntry& entry)
+			{ return entry.objectIndex == objectIndex; });
+	}
+
 	bool PhysicsScene::SetDynamicObjectEnabled(int objectIndex, bool enabled)
 	{
 		for (const DynamicEntry& d : dinamicos)

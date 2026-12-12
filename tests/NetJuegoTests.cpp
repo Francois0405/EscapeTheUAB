@@ -181,6 +181,17 @@ int main()
 			!DecodeBroomPuzzleState({ 1, 0, 0x20, 0 }, broomDecoded) &&
 			!DecodeBroomPuzzleState({ 1, 0, 0x02, 0 }, broomDecoded),
 			"snapshot de puzle 3 rechaza progreso fuera de rango, flags desconocidos y revelacion prematura");
+		netgame::SlidingPuzzleState sliding, slidingDecoded;
+		const auto slidingBytes = netgame::EncodeSlidingPuzzleState(sliding);
+		ok(slidingBytes.size() == 17 && netgame::DecodeSlidingPuzzleState(slidingBytes, slidingDecoded) &&
+			slidingDecoded.tiles == sliding.tiles && slidingDecoded.flags == 0,
+			"snapshot del puzle deslizante conserva una permutacion valida y flags de recompensa");
+		auto invalidSliding = sliding;
+		invalidSliding.tiles[0] = invalidSliding.tiles[1];
+		ok(netgame::EncodeSlidingPuzzleState(invalidSliding).empty() &&
+			!netgame::DecodeSlidingPuzzleState(std::vector<uint8_t>(16, 0), slidingDecoded) &&
+			!netgame::IsValidSlidingPuzzleMoveRequest({ 16 }) && netgame::IsValidSlidingPuzzleMoveRequest({ 0 }),
+			"snapshot y solicitudes del puzle deslizante rechazan permutaciones y acciones invalidas");
 		ok(IsValidBroomPuzzleCode({ '4', '6', '9', '5' }) && !IsValidBroomPuzzleCode({ '4', '6', '9', 0 }),
 			"solicitud de codigo acepta solo cuatro digitos ASCII");
 		HirityPresentationState hirity{ 1u, 12u, 3u }, hirityDecoded;
@@ -716,6 +727,20 @@ int main()
 		ok(Esperar(hostYC1, [&] { return c1->red->TakeBroomPuzzleState(puzzle3Client); }) &&
 			puzzle3Client.cleanPermille == 1000 && puzzle3Client.flags == 0x07u,
 			"cliente recibe progreso y resolucion del puzle 3 desde el host");
+		netgame::SlidingPuzzleState slidingAuthoritative, slidingClient;
+		slidingAuthoritative.tiles = { 1,2,3,4,5,6,7,8,9,10,11,12,13,14,0,15 };
+		ok(host->red->PublishSlidingPuzzleState(slidingAuthoritative) &&
+			Esperar(hostYC1, [&] { return c1->red->TakeSlidingPuzzleState(slidingClient); }) &&
+		slidingClient.tiles == slidingAuthoritative.tiles,
+			"host publica y el cliente recupera el tablero autoritativo del puzle deslizante");
+		ok(c1->red->RequestSlidingPuzzleMove(15), "cliente solicita una pieza adyacente en vez de mutar el puzle localmente");
+		std::vector<NetworkGame::SlidingPuzzleMoveRequest> slidingRequests;
+		ok(Esperar(hostYC1, [&] { host->red->TakeSlidingPuzzleMoveRequests(slidingRequests); return !slidingRequests.empty(); }) &&
+			slidingRequests.size() == 1 && slidingRequests[0].pieceOrKey == 15 &&
+			slidingRequests[0].peer == c1->red->LocalPeerId(),
+			"host recibe solicitud de movimiento asociada al peer autenticado");
+		ok(!c1->red->RequestSlidingPuzzleMove(14) && !c1->red->RequestSlidingPuzzleMove(16),
+			"cliente no solicita una pieza no adyacente ni un identificador fuera de rango");
 		ok(c1->red->RequestBroomPuzzleCode("4695"), "cliente con codigo revelado solicita validacion al host");
 		std::vector<NetworkGame::BroomPuzzleCodeRequest> codeRequests;
 		ok(Esperar(hostYC1, [&] { host->red->TakeBroomPuzzleCodeRequests(codeRequests); return !codeRequests.empty(); }) &&
@@ -841,6 +866,10 @@ int main()
 		ok(Esperar(todos, [&] { return c2->red->TakeBroomPuzzleState(lateBroom); }) &&
 			lateBroom.cleanPermille == 1000 && lateBroom.flags == 0x07u,
 			"cliente tardío recibe el snapshot vigente del puzle 3");
+		netgame::SlidingPuzzleState lateSliding;
+		ok(Esperar(todos, [&] { return c2->red->TakeSlidingPuzzleState(lateSliding); }) &&
+			lateSliding.tiles == slidingAuthoritative.tiles && lateSliding.flags == slidingAuthoritative.flags,
+			"cliente tardío recibe el mismo snapshot del puzle deslizante sin reiniciarlo");
 		c2->red->TakeBroomPuzzleNarrative(puzzleCues);
 		ok(puzzleCues.empty(), "el cliente tardío no reproduce cues narrativos pasados al sincronizar el snapshot");
 		c2->red->TakePuzzleSanityPulses(sanityEvents);
