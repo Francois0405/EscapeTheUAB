@@ -586,7 +586,7 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	if (context.network.panelVisible &&
 		(context.menu.state == GAME_STATE_PLAYING || IsMultiplayerPageOpen()))
 	{
-		DrawMultiplayerPanel(context.network, menuScale);
+		DrawMultiplayerPanel(context.network, menuScale, context.menu.state == GAME_STATE_MAIN_MENU && IsMultiplayerPageOpen());
 		if (context.menu.state == GAME_STATE_PLAYING && context.hud.isFpsMode() && context.network.panelVisible)
 			DrawDynamicObjectsPanel(context.dynamicObjects);
 	}

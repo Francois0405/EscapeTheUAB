@@ -21,24 +21,30 @@
 namespace runtimeui
 {
 // Panel de multijugador: seleccion Offline/Host/Cliente, IP y puerto, y diagnostico. Offline es el valor por defecto.
-void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale)
+void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool cinematicMenu)
 {
 	auto& networkGame = context.session;
 	auto& pendingNetworkConfig = context.pendingConfig;
 	using netgame::NetworkPhase;
 	const netgame::NetworkDiagnostics d = networkGame.GetDiagnosticInfo();
 	const ImVec2 display = ImGui::GetIO().DisplaySize;
-	const float panelScale = uiscale::FitUiScale(uiScale, display.x, display.y, 480.0f, 500.0f, 12.0f);
-	const float panelWidth = std::min(480.0f * panelScale, std::max(0.0f, display.x - 24.0f));
-	const float panelHeight = std::min(500.0f * panelScale, std::max(0.0f, display.y - 24.0f));
-	ImGui::SetNextWindowPos(ImVec2(std::max(12.0f, display.x - panelWidth - 12.0f),
-		std::max(12.0f, (display.y - panelHeight) * 0.5f)), ImGuiCond_Always);
+	const float designWidth = cinematicMenu ? 640.0f : 480.0f;
+	const float designHeight = cinematicMenu ? 570.0f : 500.0f;
+	const float top = cinematicMenu ? 148.0f * uiScale : 12.0f;
+	const float panelScale = uiscale::FitUiScale(uiScale, display.x,
+		std::max(0.0f, display.y - top), designWidth, designHeight, 12.0f);
+	const float panelWidth = std::min(designWidth * panelScale, std::max(0.0f, display.x - 24.0f));
+	const float panelHeight = std::min(designHeight * panelScale, std::max(0.0f, display.y - top - 12.0f));
+	const float panelX = cinematicMenu ? (display.x - panelWidth) * 0.5f
+		: std::max(12.0f, display.x - panelWidth - 12.0f);
+	const float panelY = cinematicMenu ? top : std::max(12.0f, (display.y - panelHeight) * 0.5f);
+	ImGui::SetNextWindowPos(ImVec2(std::max(12.0f, panelX), panelY), ImGuiCond_Always);
 	ImGui::SetNextWindowSize(ImVec2(panelWidth, panelHeight), ImGuiCond_Always);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(20.0f * panelScale, 18.0f * panelScale));
-	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(7, 16, 18, 0));
-	ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(233, 193, 110, 0));
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, IM_COL32(7, 16, 18, cinematicMenu ? 244 : 0));
+	ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(233, 193, 110, cinematicMenu ? 150 : 0));
 	ImGui::PushStyleColor(ImGuiCol_TitleBg, IM_COL32(7, 16, 18, 255));
 	ImGui::PushStyleColor(ImGuiCol_TitleBgActive, IM_COL32(13, 27, 29, 255));
 	ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(21, 31, 31, 255));

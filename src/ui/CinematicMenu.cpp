@@ -583,8 +583,12 @@ void DrawMultiplayerPage(ImVec2 position, float scale, const MultiplayerContext&
 {
 	ImDrawList* draw = ImGui::GetWindowDrawList();
 	const float x = position.x;
-	draw->AddText(ImVec2(x, position.y), kGold, "SECTOR DE RED");
-	draw->AddText(ImGui::GetFont(), 42.0f * scale, ImVec2(x, position.y + 25.0f * scale), kPaper, "MULTIJUGADOR");
+	const char* eyebrow = "SECTOR DE RED";
+	const char* title = "MULTIJUGADOR";
+	const ImVec2 eyebrowSize = ImGui::GetFont()->CalcTextSizeA(14.0f * scale, FLT_MAX, 0.0f, eyebrow);
+	const ImVec2 titleSize = ImGui::GetFont()->CalcTextSizeA(42.0f * scale, FLT_MAX, 0.0f, title);
+	draw->AddText(ImVec2(x - eyebrowSize.x * 0.5f, position.y), kGold, eyebrow);
+	draw->AddText(ImGui::GetFont(), 42.0f * scale, ImVec2(x - titleSize.x * 0.5f, position.y + 25.0f * scale), kPaper, title);
 	if (!multiplayer.panelVisible) PopPage();
 }
 }
@@ -683,7 +687,7 @@ void DrawCinematicMenu(const MenuContext& menu, const MultiplayerContext& multip
 	else if (page == Page::Credits)
 		DrawCredits(ImVec2(left, origin.y + size.y * 0.5f - 205.0f * uiScale), uiScale);
 	else if (page == Page::Multiplayer)
-		DrawMultiplayerPage(ImVec2(left, origin.y + 48.0f * uiScale), uiScale, multiplayer);
+		DrawMultiplayerPage(ImVec2(origin.x + size.x * 0.5f, origin.y + 30.0f * uiScale), uiScale, multiplayer);
 
 	if (settingsPage) rowsLastFrame = rowCursor;
 	rowDisabledLast = rowDisabled;

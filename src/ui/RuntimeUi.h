@@ -204,7 +204,7 @@ namespace runtimeui
 	// Returns true when Escape closed a menu subpage instead of changing game state.
 	bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible);
 
-	void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale);
+	void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool cinematicMenu = false);
 	void DrawDynamicObjectsPanel(const DynamicObjectsContext& context);
 	#ifdef ENTORNVGI_DEBUG_UI
 	void DrawDebugPanels(const DebugPanelsContext& context);
