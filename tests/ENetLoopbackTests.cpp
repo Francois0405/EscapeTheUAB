@@ -4,6 +4,7 @@
 // Solo se compila si CMake encontro ENet (ver tests/CMakeLists.txt).
 #include "networking/transport/ENetTransport.h"
 #include "networking/transport/NetService.h"
+#include "src/networking/replication/NetGameLogic.h"
 
 #include <chrono>
 #include <iostream>
@@ -52,6 +53,36 @@ int main()
 		std::vector<NetEvent> evs; bool visto = false;
 		Esperar([&] { host.PollEvents(evs); for (auto& e : evs) if (e.kind == NetEvent::GameEvent && e.event.targetId == 42) visto = true; return visto; }, 3000);
 		ok(visto, "el host recibe el evento fiable del cliente");
+
+		// Real ENet loopback coverage for the chemical puzzle wire contract. The
+		// higher-level in-memory tests exercise NetworkGame authority/late joins;
+		// this verifies the same snapshot and request payloads cross ENet reliably.
+		netgame::ChemicalPuzzleState solved;
+		solved.doses = { 2, 3, 1, 4, 2, 4 }; solved.result = 1; solved.flags = 1;
+		const auto snapshot = netgame::EncodeChemicalPuzzleState(solved);
+		ok(host.QueueEvent(netgame::kEvPuzle2Estado, 0, snapshot), "ENet: host queues chemical snapshot");
+		bool chemicalSnapshotReceived = false;
+		netgame::ChemicalPuzzleState decodedSnapshot;
+		ok(Esperar([&] {
+			cli.PollEvents(evs);
+			for (const auto& event : evs) if (event.kind == NetEvent::GameEvent &&
+				event.event.eventType == netgame::kEvPuzle2Estado)
+				chemicalSnapshotReceived = netgame::DecodeChemicalPuzzleState(event.event.payload, decodedSnapshot);
+			return chemicalSnapshotReceived;
+		}, 3000) && decodedSnapshot.doses == solved.doses && decodedSnapshot.flags == solved.flags,
+			"ENet: late-state chemical snapshot crosses reliably with solved reward");
+		const std::vector<uint8_t> action{ 1, 4 };
+		ok(cli.QueueEvent(netgame::kEvPuzle2Solicitud, 0, action), "ENet: client queues bounded chemical action");
+		bool chemicalActionReceived = false;
+		ok(Esperar([&] {
+			host.PollEvents(evs);
+			for (const auto& event : evs) if (event.kind == NetEvent::GameEvent &&
+				event.event.eventType == netgame::kEvPuzle2Solicitud) {
+				chemicalActionReceived = netgame::IsValidChemicalPuzzleRequest(event.event.payload) &&
+					event.event.payload[0] == 1 && event.event.payload[1] == 4;
+			}
+			return chemicalActionReceived;
+		}, 3000), "ENet: host receives the client's validated-format chemical request");
 		cli.Stop(); host.Stop();
 	}
 	{	// Un host (ENET_HOST_ANY) con dos clientes simultaneos, como LAN + Tailscale en una misma sesion:
