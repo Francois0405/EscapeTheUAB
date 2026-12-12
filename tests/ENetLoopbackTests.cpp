@@ -98,6 +98,7 @@ int main()
 			"multi: ambos clientes conectan a la misma sesion");
 		ok(a.LocalPeer() != b.LocalPeer() && a.LocalPeer() != kUnassignedPeerId && b.LocalPeer() != kUnassignedPeerId,
 			"multi: peer IDs distintos");
+		std::vector<NetEvent> multiEvents;
 		PoseEntry pa; pa.peer = a.LocalPeer(); pa.head.pos[0] = 2.5f;
 		PoseEntry pb; pb.peer = b.LocalPeer(); pb.head.pos[0] = -3.5f;
 		ok(Esperar([&] { a.SubmitLocalPose(pa); b.SubmitLocalPose(pb);
@@ -106,6 +107,42 @@ int main()
 		ok(Esperar([&] { a.SubmitLocalPose(pa); b.SubmitLocalPose(pb);
 			return a.RemotePoses().count(b.LocalPeer()) && b.RemotePoses().count(a.LocalPeer()); }, 4000),
 			"multi: cada cliente ve la pose del otro");
+		// One authoritative chemical snapshot must reach every connected peer, and
+		// independent clients may request actions without changing that state locally.
+		netgame::ChemicalPuzzleState sharedChemical;
+		sharedChemical.doses = { 2, 0, 1, 0, 0, 0 };
+		const auto sharedChemicalBytes = netgame::EncodeChemicalPuzzleState(sharedChemical);
+		ok(host.QueueEvent(netgame::kEvPuzle2Estado, 0, sharedChemicalBytes),
+			"multi: host queues one shared chemical-puzzle snapshot");
+		bool chemicalA = false, chemicalB = false;
+		netgame::ChemicalPuzzleState receivedA, receivedB;
+		ok(Esperar([&] {
+			a.PollEvents(multiEvents);
+			for (const auto& event : multiEvents) if (event.kind == NetEvent::GameEvent &&
+				event.event.eventType == netgame::kEvPuzle2Estado)
+				chemicalA = netgame::DecodeChemicalPuzzleState(event.event.payload, receivedA);
+			multiEvents.clear();
+			b.PollEvents(multiEvents);
+			for (const auto& event : multiEvents) if (event.kind == NetEvent::GameEvent &&
+				event.event.eventType == netgame::kEvPuzle2Estado)
+				chemicalB = netgame::DecodeChemicalPuzzleState(event.event.payload, receivedB);
+			return chemicalA && chemicalB;
+		}, 3000) && receivedA.doses == sharedChemical.doses && receivedB.doses == sharedChemical.doses,
+			"multi: both clients observe the same chemical state from the host");
+		ok(a.QueueEvent(netgame::kEvPuzle2Solicitud, 0, { 1, 2 }) &&
+			b.QueueEvent(netgame::kEvPuzle2Solicitud, 0, { 2, 0 }),
+			"multi: both clients queue separate chemical actions");
+		bool requestA = false, requestB = false;
+		ok(Esperar([&] {
+			host.PollEvents(multiEvents);
+			for (const auto& event : multiEvents) if (event.kind == NetEvent::GameEvent &&
+				event.event.eventType == netgame::kEvPuzle2Solicitud &&
+				netgame::IsValidChemicalPuzzleRequest(event.event.payload)) {
+				requestA = requestA || (event.peer == a.LocalPeer() && event.event.payload == std::vector<uint8_t>{ 1, 2 });
+				requestB = requestB || (event.peer == b.LocalPeer() && event.event.payload == std::vector<uint8_t>{ 2, 0 });
+			}
+			return requestA && requestB;
+		}, 3000), "multi: host distinguishes both clients' bounded chemical requests");
 		a.Stop();
 		NetService a2(ca, Fabrica(false, puerto + 2));
 		ok(a2.Start() && Esperar([&] { return a2.State() == ConnectionState::Connected; }, 5000),
