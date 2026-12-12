@@ -282,6 +282,9 @@ public:
 				const auto* changed = reinterpret_cast<const XrEventDataSessionStateChanged*>(&event);
 				sessionState_ = changed->state;
 				if (sessionState_ != XR_SESSION_STATE_FOCUSED) {
+					// Do not attribute OS/OpenXR suspension time to the next active frame.
+					perfLastFrameStart_ = {};
+					perfPrevSample_ = {};
 					if (!audioReady_) audioInitAttempted_ = false;
 					environmentAudio_.Suspend(audio_);
 					if (audioReady_) audio_.stopSound("sanity_heartbeat");
