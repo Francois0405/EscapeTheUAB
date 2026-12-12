@@ -252,7 +252,11 @@ def configure(repo: Path, home: Path, env, system: str) -> tuple[Path, Path, Pat
         env["JAVA_HOME"] = str(_path(project_home, repo))
     elif compiler.is_file() and resolved.parent.parent != Path("/usr"):
         env["JAVA_HOME"] = str(resolved.parent.parent)
-    configured_gradle_home = local_project_config(repo).get("gradle.user.home")
+    # An explicit process-level cache override is useful in restricted build
+    # environments and must win over the checkout-local default. It affects
+    # only this launcher process; the ignored project configuration remains
+    # untouched.
+    configured_gradle_home = env.get("GRADLE_USER_HOME") or local_project_config(repo).get("gradle.user.home")
     if configured_gradle_home:
         env["GRADLE_USER_HOME"] = str(_path(configured_gradle_home, repo))
     env["VCPKG_ROOT"] = str(vcpkg)

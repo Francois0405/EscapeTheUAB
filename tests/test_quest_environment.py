@@ -107,6 +107,22 @@ class QuestEnvironmentTests(unittest.TestCase):
             qe.configure(self.repo, self.home, env, "win32")
         self.assertEqual(Path(env["GRADLE_USER_HOME"]), gradle_home)
 
+    def test_explicit_gradle_cache_overrides_local_default_without_editing_it(self):
+        sdk = self.sdk(self.root / "SDK", windows=True)
+        vcpkg = self.vcpkg(self.root / "vcpkg")
+        java = self.jdk(self.root / "JDK", windows=True)
+        local_home = self.home / ".gradle-local"
+        explicit_home = self.root / "existing-cache" / "gradle"
+        (self.repo / "android/quest.local.properties").write_text(
+            "gradle.user.home=" + str(local_home).replace(" ", r"\ ") + "\n")
+        properties_before = (self.repo / "android/quest.local.properties").read_bytes()
+        self.env.update({"ANDROID_HOME": str(sdk), "VCPKG_ROOT": str(vcpkg),
+                         "JAVA_HOME": str(java), "GRADLE_USER_HOME": str(explicit_home)})
+        with patch.object(qe, "java_version", return_value=17):
+            qe.configure(self.repo, self.home, self.env, "win32")
+        self.assertEqual(Path(self.env["GRADLE_USER_HOME"]), explicit_home)
+        self.assertEqual((self.repo / "android/quest.local.properties").read_bytes(), properties_before)
+
     def test_windows_project_default_toolchain(self):
         self.env["LOCALAPPDATA"] = str(self.root / "Local")
         sdk = self.sdk(Path(self.env["LOCALAPPDATA"]) / "EscapeTheUAB/QuestNative/android-sdk")
