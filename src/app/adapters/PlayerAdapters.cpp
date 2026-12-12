@@ -223,6 +223,7 @@ glm::dvec3 cameraSanityLookOffset()
 void resetDesktopIntro()
 {
 	intro.Reset();
+	pendingNetworkIntro = false;
 	introPhoneCenter = introSeatedEyes = glm::vec3(0.0f);
 	introTrack = {};
 	phoneFlashlightEnabled = false;
