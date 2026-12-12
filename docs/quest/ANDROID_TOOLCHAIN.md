@@ -110,8 +110,8 @@ Cada compañero puede guardar rutas locales sin tocar variables globales ni aña
 sdk.dir=U:/Android/EscapeTheUAB/QuestNative/android-sdk
 jdk.home=C:/Users/usuario/.gradle/jdks/temurin-17
 vcpkg.root=D:/Visual Studio/VC/vcpkg
-# Opcional: agrupa las cachés Gradle/vcpkg fuera del repositorio.
-toolchain.root=U:/Android/EscapeTheUAB/QuestNative
+# Opcional: conserva la caché Gradle ya existente de este usuario.
+gradle.user.home=C:/Users/usuario/.gradle
 ```
 
 Si no se fija `jdk.home`, el lanzador prefiere un JDK 17–21 ya instalado. Un `JAVA_HOME` global incompatible se sustituye solo en el proceso del launcher y Gradle; el usuario puede fijar `jdk.home` para este checkout. El SDK de `android/local.properties` y las variables explícitas válidas conservan prioridad.

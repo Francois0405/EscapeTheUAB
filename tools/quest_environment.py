@@ -252,6 +252,9 @@ def configure(repo: Path, home: Path, env, system: str) -> tuple[Path, Path, Pat
         env["JAVA_HOME"] = str(_path(project_home, repo))
     elif compiler.is_file() and resolved.parent.parent != Path("/usr"):
         env["JAVA_HOME"] = str(resolved.parent.parent)
+    configured_gradle_home = local_project_config(repo).get("gradle.user.home")
+    if configured_gradle_home:
+        env["GRADLE_USER_HOME"] = str(_path(configured_gradle_home, repo))
     env["VCPKG_ROOT"] = str(vcpkg)
     roots = toolchain_roots(repo, home, env, system)
     explicit_root = env.get("ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT")

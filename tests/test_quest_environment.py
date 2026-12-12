@@ -94,11 +94,18 @@ class QuestEnvironmentTests(unittest.TestCase):
     def test_ignored_project_config_discovers_custom_sdk_and_vcpkg(self):
         sdk = self.sdk(self.root / "U Android SDK", windows=True)
         vcpkg = self.vcpkg(self.root / "D Visual Studio/VC/vcpkg")
+        gradle_home = self.home / ".gradle"
         (self.repo / "android/quest.local.properties").write_text(
             "sdk.dir=" + str(sdk).replace(" ", r"\ ") + "\n" +
-            "vcpkg.root=" + str(vcpkg).replace(" ", r"\ ") + "\n")
+            "vcpkg.root=" + str(vcpkg).replace(" ", r"\ ") + "\n" +
+            "gradle.user.home=" + str(gradle_home).replace(" ", r"\ ") + "\n")
         self.assertEqual(qe.discover_sdk(self.repo, self.home, self.env, "win32"), sdk)
         self.assertEqual(qe.discover_vcpkg(self.repo, self.home, self.env, "win32"), vcpkg)
+        env = {"ANDROID_HOME": str(sdk), "VCPKG_ROOT": str(vcpkg), "JAVA_HOME": str(self.jdk(self.root / "JDK", windows=True))}
+        (gradle_home / "wrapper/dists/gradle-8.7-bin").mkdir(parents=True)
+        with patch.object(qe, "java_version", return_value=17):
+            qe.configure(self.repo, self.home, env, "win32")
+        self.assertEqual(Path(env["GRADLE_USER_HOME"]), gradle_home)
 
     def test_windows_project_default_toolchain(self):
         self.env["LOCALAPPDATA"] = str(self.root / "Local")
