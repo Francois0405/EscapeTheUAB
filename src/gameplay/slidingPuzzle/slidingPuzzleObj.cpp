@@ -157,9 +157,6 @@ bool SlidingPuzzleObj::localizarPiezas() {
         }
 
         if (m_indicesObjetos[pieza] == -1) {
-            // Return enough context to identify scene data regressions in Quest logs.
-            // The object list is intentionally not dumped because authored scenes can be large.
-            // iniciar() adds the missing piece number to the public diagnostic.
             std::cerr << "No se ha encontrado " << id << '\n';
             return false;
         }

@@ -74,6 +74,13 @@ int main()
 	check(clientScene->HasDynamicObject(6) && !clientScene->TeleportDynamicObject(6, glm::vec3(0.0f)) &&
 		clientScene->SetDynamicObjectPose(6, glm::vec3(0.0f, 0.5f, 0.0f)),
 		"client puzzle can apply an authoritative kinematic pose without acquiring physics authority");
+	auto replicatedState = clientPuzzle.estado();
+	std::swap(replicatedState.tiles[14], replicatedState.tiles[15]);
+	check(clientPuzzle.aplicarEstado(replicatedState, &error), "client applies the host sliding-puzzle snapshot");
+	glm::vec3 replicatedPiecePosition(0.0f);
+	check(clientScene->DynamicObjectPosition(15, replicatedPiecePosition) &&
+		near(replicatedPiecePosition, clientPuzzle.posicionCasilla(3, 3)),
+		"client snapshot moves a piece to its authoritative board cell");
 
 	SlidingPuzzleObj puzzle(objects, *scene);
 	check(puzzle.iniciar(), "initialise the shared sliding puzzle");
