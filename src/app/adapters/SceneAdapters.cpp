@@ -58,7 +58,8 @@ void resetBroomPuzzle(bool physicsAuthority)
 	broomPuzzle.reset();
 	codeEntryOpen = false;
 	codeEntryMessage.clear();
-	if (!physicsAuthority || !physicsScene) return;
+	(void)physicsAuthority; // Clients need the same logical puzzle to apply host snapshots and request its code.
+	if (!physicsScene) return;
 	const auto has = [](std::string_view id) {
 		return std::any_of(sceneObjects.begin(), sceneObjects.end(),
 			[id](const SceneObject& obj) { return obj.id == id; });

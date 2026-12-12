@@ -83,6 +83,23 @@ int main()
 	check(puzzle.iniciar() && puzzle.aplicarEstado(savedBroomState) &&
 		std::abs(puzzle.progresoLimpieza() - 0.5f) < 1e-5f && puzzle.escobaCogida(),
 		"a physics rebuild can recreate the puzzle object without losing authoritative cleaning progress");
+	{
+		auto replicaObjects = objects;
+			physics::PhysicsWorld replicaWorld;
+			physics::PhysicsScene replicaScene(replicaWorld);
+			std::string replicaError;
+			glb::AnimatedScene replicaAnimated;
+			check(replicaScene.Create(replicaObjects, replicaAnimated, {}, replicaError, false),
+				"client replica physics with kinematic puzzle bodies can be constructed");
+			if (replicaScene.BodyCount() > 0) {
+				BroomPuzzleObj replicaPuzzle(replicaObjects, replicaScene);
+				const bool initializedReplicaPuzzle = replicaPuzzle.iniciar();
+				check(initializedReplicaPuzzle, "client initializes the same broom puzzle over kinematic bodies");
+				check(initializedReplicaPuzzle && replicaPuzzle.aplicarEstado(savedBroomState) &&
+					std::abs(replicaPuzzle.progresoLimpieza() - 0.5f) < 1e-5f,
+					"client applies authoritative broom snapshots");
+			}
+	}
 	check(!puzzle.aplicarEstadoReplicado(0.4f, true, true, 0, false, false),
 		"a solved remote puzzle cannot have incomplete cleaning progress");
 	check(puzzle.aplicarEstadoReplicado(0.0f, false, false, 0, false, false),
