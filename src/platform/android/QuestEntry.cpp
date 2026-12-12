@@ -1797,6 +1797,8 @@ private:
 		game::hiriti::UpdateAmbientAudio(context, headOrientationValid_, deltaSeconds);
 		UpdateTutorialCues();
 		sceneRenderer_.SetHirityPresentation(hiritiAnimator_.FaceVariant(), hiritiAnimator_.HasGaze() ? hiritiAnimator_.GazeWeight() : 0.0f, hiritiAnimator_.VisualGaze());
+		sceneRenderer_.SetBloodNavigation(gameplayReady_ && !titleMode_ && runClock_.Running() &&
+			!menuBlocking_ && hiritiAnimator_.IsDiscovered(), physicsWorld_.PlayerFeetPosition());
 		TraceHiriti(deltaSeconds);
 	}
 

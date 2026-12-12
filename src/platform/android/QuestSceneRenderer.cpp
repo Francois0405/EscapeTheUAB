@@ -18,6 +18,8 @@
 #include "QuestShaderSources.h"
 #include "src/rendering/MenuStorm.h"
 #include "src/rendering/HirityGaze.h"
+#include "src/rendering/NavSigns.h"
+#include "src/gameplay/navigation/MazeSignRoute.h"
 #include "src/vr/QuestAtmosphere.h"
 #include "src/vr/QuestClueLighting.h"
 #include "src/vr/QuestAccentLighting.h"
@@ -479,6 +481,15 @@ struct QuestSceneRenderer::Impl {
 		indirectFloorColor{-1}, indirectSkyColor{-1}, materialEmission{-1}, exposure{-1}, clueLight{-1};
 	GLuint dustProgram{}, dustVao{}, dustVbo{};
 	GLint dustViewProjection{-1};
+	GLuint mazeDecalProgram{}, mazeDecalVao{}, mazeDecalVbo{};
+	GLint mazeDecalViewProjection{-1}, mazeDecalModel{-1}, mazeDecalTexture{-1}, mazeDecalOpacity{-1},
+		mazeDecalAmbient{-1}, mazeDecalLightOn{-1}, mazeDecalLightPosition{-1}, mazeDecalLightDirection{-1},
+		mazeDecalLightColor{-1}, mazeDecalLightCone{-1}, mazeDecalLightAttenuation{-1};
+	std::array<GLuint, 4> mazeDecalTextures{};
+	game::nav::NavMap mazeNavMap;
+	game::nav::MazeSignRoute mazeNavRoute;
+	bool mazeNavigationActive{};
+	glm::vec3 mazeNavigationPosition{};
 	std::array<rendering::DustEmitter, rendering::kMaxLights - rendering::kFirstSceneLightSlot> dustEmitters{};
 	std::size_t dustEmitterCount{};
 	int dustCount{};
@@ -964,6 +975,161 @@ struct QuestSceneRenderer::Impl {
 		glBindVertexArray(0); glUseProgram(0);
 	}
 
+	bool InitializeMazeDecals(std::string& error)
+	{
+		if (mazeDecalProgram) return true;
+		static constexpr char vertexSource[] = R"(#version 300 es
+layout(location=0) in vec2 aPosition;
+layout(location=1) in vec2 aUv;
+uniform mat4 uViewProjection;
+uniform mat4 uModel;
+out vec2 vUv;
+out vec3 vWorldPosition;
+out vec3 vWorldNormal;
+void main() {
+	vec4 world = uModel * vec4(aPosition, 0.0, 1.0);
+	vWorldPosition = world.xyz;
+	vWorldNormal = normalize(mat3(uModel) * vec3(0.0, 0.0, 1.0));
+	vUv = aUv;
+	gl_Position = uViewProjection * world;
+})";
+		static constexpr char fragmentSource[] = R"(#version 300 es
+precision highp float;
+in vec2 vUv;
+in vec3 vWorldPosition;
+in vec3 vWorldNormal;
+uniform sampler2D uTexture;
+uniform float uOpacity;
+uniform float uAmbient;
+uniform int uLightOn;
+uniform vec3 uLightPosition;
+uniform vec3 uLightDirection;
+uniform vec3 uLightColor;
+uniform vec2 uLightCone;
+uniform vec3 uLightAttenuation;
+out vec4 FragColor;
+void main() {
+	vec4 mark = texture(uTexture, vUv);
+	if (mark.a < 0.025) discard;
+	float illumination = uAmbient;
+	if (uLightOn != 0) {
+		vec3 delta = uLightPosition - vWorldPosition;
+		float distanceToLight = length(delta);
+		vec3 towardLight = distanceToLight > 0.001 ? delta / distanceToLight : vec3(0.0, 0.0, 1.0);
+		float cone = smoothstep(uLightCone.x, uLightCone.y, dot(normalize(vWorldPosition - uLightPosition), normalize(uLightDirection)));
+		float attenuation = 1.0 / max(0.01, uLightAttenuation.x + uLightAttenuation.y * distanceToLight +
+			uLightAttenuation.z * distanceToLight * distanceToLight);
+		illumination += max(dot(normalize(vWorldNormal), towardLight), 0.0) * cone * attenuation * 0.65;
+	}
+	FragColor = vec4(mark.rgb * min(illumination * max(uLightColor, vec3(0.35)), vec3(1.0)), mark.a * uOpacity);
+})";
+		const GLuint vertex = Compile(GL_VERTEX_SHADER, vertexSource, error);
+		const GLuint fragment = Compile(GL_FRAGMENT_SHADER, fragmentSource, error);
+		if (!vertex || !fragment) { if (vertex) glDeleteShader(vertex); if (fragment) glDeleteShader(fragment); return false; }
+		mazeDecalProgram = glCreateProgram();
+		glAttachShader(mazeDecalProgram, vertex); glAttachShader(mazeDecalProgram, fragment);
+		glLinkProgram(mazeDecalProgram);
+		glDeleteShader(vertex); glDeleteShader(fragment);
+		GLint linked = GL_FALSE; glGetProgramiv(mazeDecalProgram, GL_LINK_STATUS, &linked);
+		if (linked != GL_TRUE) {
+			std::array<char, 2048> log{}; glGetProgramInfoLog(mazeDecalProgram, static_cast<GLsizei>(log.size()), nullptr, log.data());
+			error = std::string("Quest maze decal shader link: ") + log.data();
+			glDeleteProgram(mazeDecalProgram); mazeDecalProgram = 0; return false;
+		}
+		mazeDecalViewProjection = glGetUniformLocation(mazeDecalProgram, "uViewProjection");
+		mazeDecalModel = glGetUniformLocation(mazeDecalProgram, "uModel");
+		mazeDecalTexture = glGetUniformLocation(mazeDecalProgram, "uTexture");
+		mazeDecalOpacity = glGetUniformLocation(mazeDecalProgram, "uOpacity");
+		mazeDecalAmbient = glGetUniformLocation(mazeDecalProgram, "uAmbient");
+		mazeDecalLightOn = glGetUniformLocation(mazeDecalProgram, "uLightOn");
+		mazeDecalLightPosition = glGetUniformLocation(mazeDecalProgram, "uLightPosition");
+		mazeDecalLightDirection = glGetUniformLocation(mazeDecalProgram, "uLightDirection");
+		mazeDecalLightColor = glGetUniformLocation(mazeDecalProgram, "uLightColor");
+		mazeDecalLightCone = glGetUniformLocation(mazeDecalProgram, "uLightCone");
+		mazeDecalLightAttenuation = glGetUniformLocation(mazeDecalProgram, "uLightAttenuation");
+		const float vertices[] = {
+			-1.f,-1.f,0.f,0.f, 1.f,-1.f,1.f,0.f, 1.f,1.f,1.f,1.f,
+			-1.f,-1.f,0.f,0.f, 1.f,1.f,1.f,1.f, -1.f,1.f,0.f,1.f
+		};
+		glGenVertexArrays(1, &mazeDecalVao); glGenBuffers(1, &mazeDecalVbo);
+		glBindVertexArray(mazeDecalVao); glBindBuffer(GL_ARRAY_BUFFER, mazeDecalVbo);
+		glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+		glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), nullptr); glEnableVertexAttribArray(0);
+		glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), reinterpret_cast<void*>(2 * sizeof(float))); glEnableVertexAttribArray(1);
+		glBindVertexArray(0); glBindBuffer(GL_ARRAY_BUFFER, 0);
+		return true;
+	}
+
+	void DrawMazeDecals(const glm::mat4& viewProjectionXr, const glm::mat4& gameToXr,
+		const rendering::SceneLight& headlamp, const glm::vec3& attenuation, float ambient, RenderCounters& counters)
+	{
+		if (!mazeNavigationActive || !mazeNavRoute.valid || mazeNavRoute.plan.signs.empty() ||
+			!game::nav::InsideLabyrinthFootprint(mazeNavMap, glm::vec2(mazeNavigationPosition))) return;
+		float along = 0.0f, best = std::numeric_limits<float>::max(), walked = 0.0f;
+		for (std::size_t i = 1; i < mazeNavRoute.route.size(); ++i) {
+			const glm::vec2 a = mazeNavRoute.route[i - 1], b = mazeNavRoute.route[i], ab = b - a;
+			const float length2 = glm::dot(ab, ab), length = std::sqrt(length2);
+			const float t = length2 > 1e-8f ? std::clamp(glm::dot(glm::vec2(mazeNavigationPosition) - a, ab) / length2, 0.0f, 1.0f) : 0.0f;
+			const float distance = glm::length(a + t * ab - glm::vec2(mazeNavigationPosition));
+			if (distance < best) { best = distance; along = walked + t * length; }
+			walked += length;
+		}
+		if (best > 8.0f) return;
+		std::string error;
+		if (!InitializeMazeDecals(error)) {
+			__android_log_print(ANDROID_LOG_WARN, kTag, "%s", error.c_str());
+			return;
+		}
+		if (std::any_of(mazeDecalTextures.begin(), mazeDecalTextures.end(), [](GLuint texture) { return texture == 0; })) {
+			const auto root = sceneDirectory.parent_path() / "textures" / "navigation";
+			for (std::size_t i = 0; i < mazeDecalTextures.size(); ++i)
+				mazeDecalTextures[i] = LoadTexture(root / ("blood_arrow_0" + std::to_string(i + 1) + ".png"));
+		}
+		if (std::any_of(mazeDecalTextures.begin(), mazeDecalTextures.end(), [](GLuint texture) { return texture == 0; })) return;
+		GLint oldProgram = 0, oldVao = 0, oldActive = 0, oldTexture = 0, oldDepthFunc = GL_LESS;
+		GLfloat oldOffsetFactor = 0.0f, oldOffsetUnits = 0.0f;
+		const GLboolean oldOffset = glIsEnabled(GL_POLYGON_OFFSET_FILL);
+		glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram); glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &oldVao);
+		glGetIntegerv(GL_ACTIVE_TEXTURE, &oldActive); glGetIntegerv(GL_DEPTH_FUNC, &oldDepthFunc);
+		glGetFloatv(GL_POLYGON_OFFSET_FACTOR, &oldOffsetFactor); glGetFloatv(GL_POLYGON_OFFSET_UNITS, &oldOffsetUnits);
+		glActiveTexture(GL_TEXTURE0); glGetIntegerv(GL_TEXTURE_BINDING_2D, &oldTexture);
+		{
+			rendering::WindowGlassPass pass;
+			glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1.0f, -1.0f); glDepthFunc(GL_LEQUAL);
+			glUseProgram(mazeDecalProgram); glBindVertexArray(mazeDecalVao);
+			glUniformMatrix4fv(mazeDecalViewProjection, 1, GL_FALSE, glm::value_ptr(viewProjectionXr));
+			glUniform1i(mazeDecalTexture, 0); glUniform1f(mazeDecalAmbient, std::clamp(ambient, 0.08f, 0.34f));
+			const bool lightOn = headlamp.on;
+			const glm::vec3 lightPosition = glm::vec3(gameToXr * glm::vec4(glm::vec3(headlamp.position), 1.0f));
+			glm::vec3 lightDirection = glm::mat3(gameToXr) * headlamp.spotDirection;
+			if (glm::length(lightDirection) > 1e-4f) lightDirection = glm::normalize(lightDirection);
+			else lightDirection = glm::vec3(0.0f, -1.0f, 0.0f);
+			glUniform1i(mazeDecalLightOn, lightOn ? GL_TRUE : GL_FALSE);
+			glUniform3fv(mazeDecalLightPosition, 1, glm::value_ptr(lightPosition));
+			glUniform3fv(mazeDecalLightDirection, 1, glm::value_ptr(lightDirection));
+			glUniform3fv(mazeDecalLightColor, 1, glm::value_ptr(glm::vec3(headlamp.diffuse)));
+			glUniform2f(mazeDecalLightCone, headlamp.spotCosCutoff, headlamp.spotInnerCosCutoff);
+			glUniform3fv(mazeDecalLightAttenuation, 1, glm::value_ptr(attenuation));
+			const float total = game::nav::PathLength(mazeNavRoute.route);
+			for (const auto& sign : mazeNavRoute.plan.signs) {
+				const float ahead = sign.routeS - along;
+				if (total - along < 2.5f || ahead <= -1.0f || ahead >= 18.0f) continue;
+				rendering::NavSignDraw draw;
+				draw.position = sign.position; draw.right = sign.right; draw.normal = sign.normal;
+				draw.arrowAngle = sign.arrowAngle; draw.halfSize = 0.18f + 0.03f * static_cast<float>(sign.variant);
+				const glm::mat4 model = gameToXr * rendering::NavSignModel(draw);
+				glUniformMatrix4fv(mazeDecalModel, 1, GL_FALSE, glm::value_ptr(model));
+				glUniform1f(mazeDecalOpacity, 1.0f);
+				glBindTexture(GL_TEXTURE_2D, mazeDecalTextures[sign.variant % mazeDecalTextures.size()]);
+				glDrawArrays(GL_TRIANGLES, 0, 6); ++counters.drawCalls; ++counters.textureBinds; counters.triangles += 2;
+			}
+		}
+		glDepthFunc(static_cast<GLenum>(oldDepthFunc)); glPolygonOffset(oldOffsetFactor, oldOffsetUnits);
+		if (!oldOffset) glDisable(GL_POLYGON_OFFSET_FILL);
+		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(oldTexture)); glActiveTexture(static_cast<GLenum>(oldActive));
+		glBindVertexArray(static_cast<GLuint>(oldVao)); glUseProgram(static_cast<GLuint>(oldProgram));
+	}
+
 	void DestroyGpu()
 	{
 		for (auto& [key, obj] : models) {
@@ -987,6 +1153,10 @@ struct QuestSceneRenderer::Impl {
 		if (dustVao) glDeleteVertexArrays(1, &dustVao);
 		if (dustVbo) glDeleteBuffers(1, &dustVbo);
 		if (dustProgram) glDeleteProgram(dustProgram);
+		if (mazeDecalVao) glDeleteVertexArrays(1, &mazeDecalVao);
+		if (mazeDecalVbo) glDeleteBuffers(1, &mazeDecalVbo);
+		if (mazeDecalProgram) glDeleteProgram(mazeDecalProgram);
+		mazeDecalVao = mazeDecalVbo = mazeDecalProgram = 0;
 		headlampShadow.Destroy();
 		if (program) glDeleteProgram(program);
 		models.clear(); textures.clear(); glbTextures.clear(); glbPrimitives.clear(); program = 0;
@@ -1266,6 +1436,9 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		for (const SceneObject& object : loadedScene.objetos)
 			if (object.material.presente && !object.material.texturaNormal.empty())
 				normalTexturePaths.push_back((impl->sceneDirectory / object.material.texturaNormal).lexically_normal());
+		for (int variant = 1; variant <= 4; ++variant)
+			texturePaths.push_back(impl->sceneDirectory.parent_path() / "textures" / "navigation" /
+				("blood_arrow_0" + std::to_string(variant) + ".png"));
 		impl->PreloadTextures(texturePaths);
 		impl->PreloadTextures(normalTexturePaths, false);
 	}
@@ -1456,11 +1629,26 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 
 	gameToXr_ = vr::space::GameToXrAtSpawn(loadedScene.spawn.pies, loadedScene.spawn.direccion);
 	impl->gameToXr_ = gameToXr_;
+	const float navFloorZ = loadedScene.animados.empty() ? -3.05f : loadedScene.animados.front().position.z;
+	impl->mazeNavMap = game::nav::BuildNavMap(loadedScene, navFloorZ);
+	const auto device = std::find_if(loadedScene.objetos.begin(), loadedScene.objetos.end(),
+		[](const SceneObject& object) { return object.id == "obj_puzzle3_microondas"; });
+	if (device != loadedScene.objetos.end())
+		impl->mazeNavRoute = game::nav::BuildMazeSignRoute(impl->mazeNavMap, glm::vec2(device->position.x, device->position.y));
+	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest blood arrows: route=%s signs=%zu (scene-deterministic)",
+		impl->mazeNavRoute.valid ? "ready" : "unavailable", impl->mazeNavRoute.plan.signs.size());
 	scene_ = std::move(loadedScene);
 	scenePath_ = scenePath;
 	impl_ = std::move(impl);
 	loaded_ = true;
 	return true;
+}
+
+void QuestSceneRenderer::SetBloodNavigation(bool active, const glm::vec3& playerGamePosition)
+{
+	if (!impl_) return;
+	impl_->mazeNavigationActive = active;
+	impl_->mazeNavigationPosition = playerGamePosition;
 }
 
 void QuestSceneRenderer::UpdateMenuStorm(bool titleVisible, double deltaSeconds)
@@ -1743,6 +1931,8 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		}
 		glUniform3f(impl_->materialEmission, 0.0f, 0.0f, 0.0f);
 	}
+	impl_->DrawMazeDecals(viewProjection, gameToXr_, impl_->headlamp, impl_->headlamp.attenuation,
+		impl_->lighting.indirectAmbientBase * impl_->lighting.indirectIntensity, counters_);
 	LogCameraCullSample("native", cameraCandidates, cameraRejected);
 	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);
 }
@@ -1986,6 +2176,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		}
 		glUniform1f(ph.textureEmission, 0.0f);
 	}
+	impl_->DrawMazeDecals(projection * view, gameToXr_, impl_->headlamp, impl_->headlamp.attenuation,
+		impl_->lighting.indirectAmbientBase * impl_->lighting.indirectIntensity, counters_);
 	LogCameraCullSample("shared", cameraCandidates, cameraRejected);
 	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);
 }

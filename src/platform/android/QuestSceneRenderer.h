@@ -25,6 +25,9 @@ public:
 
 	[[nodiscard]] bool Load(const std::filesystem::path& scenePath, std::string& error);
 	void Update(float deltaSeconds);
+	// The mark layout is precomputed from the shared scene. The local pose only
+	// selects which already-authored marks are nearby; it never replans directions.
+	void SetBloodNavigation(bool active, const glm::vec3& playerGamePosition);
 	void UpdateMenuStorm(bool titleVisible, double deltaSeconds);
 	void PrepareHeadlamp(const vr::space::RigPose& head, bool active, const ::physics::PhysicsScene* physicsScene);
 	// One shared world-space dust batch per stereo frame; opaque depth hides it in both eyes.
