@@ -625,9 +625,10 @@ public:
 		}
 		std::vector<uint8_t> sanityEvents;
 		networkGame_.TakePuzzleSanityPulses(sanityEvents);
-		for (uint8_t puzzleId : sanityEvents) if (puzzleId == 1 || puzzleId == 3)
+		for (uint8_t puzzleId : sanityEvents) if (puzzleId == 1 || puzzleId == 2 || puzzleId == 3)
 			sanity_.TriggerPuzzleEffect(0.28f + 0.22f * sanity_.Insanity(), 4.0f);
 		UpdateNetworkBroomPuzzle(runActive ? static_cast<float>(runDeltaSeconds) : 0.0f);
+		UpdateNetworkChemicalPuzzle();
 		sceneRenderer_.SetAtmosphereExposure(std::clamp(
 			vr::atmosphere::Exposure(exposureLevel_) * (1.0f - 0.025f * sanity_.Exposure()) + 0.045f * sanity_.PuzzleEffect(), 0.8f, 1.15f));
 		UpdateNetworkHirity();
@@ -905,7 +906,8 @@ private:
 	void InitializeChemicalPuzzle(bool physicsAuthority)
 	{
 		chemicalPuzzle_.reset();
-		if (!physicsAuthority || !physicsScene_) return;
+		(void)physicsAuthority; // Clients keep the same logical puzzle over kinematic replica bodies.
+		if (!physicsScene_) return;
 		auto& objects = sceneRenderer_.SceneForGameplay().objetos;
 		const bool hasGlassware = std::any_of(objects.begin(), objects.end(),
 			[](const SceneObject& object) {
@@ -1555,6 +1557,89 @@ private:
 			(broomPuzzle_->llaveDisponible() ? 0x08u : 0u) | (broomPuzzle_->llaveRecogida() ? 0x10u : 0u);
 		state.failedAttempts = static_cast<uint8_t>(std::clamp(lock.Failures(), 0, 255));
 		networkGame_.PublishBroomPuzzleState(state);
+	}
+
+	void UpdateNetworkChemicalPuzzle()
+	{
+		if (!chemicalPuzzle_) return;
+		const bool solved = chemicalPuzzle_->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto;
+		if (!solved) puzzle2EffectSent_ = false;
+		else if (!puzzle2EffectSent_) {
+			if (!networkGame_.IsClient()) {
+				sanity_.TriggerPuzzleEffect(0.28f + 0.22f * sanity_.Insanity(), 4.0f);
+				if (networkGame_.IsHosting()) networkGame_.PublishPuzzleSanityPulse(2);
+			}
+			puzzle2EffectSent_ = true;
+		}
+		if (networkGame_.IsClient()) {
+			netgame::ChemicalPuzzleState state;
+			if (networkGame_.TakeChemicalPuzzleState(state)) {
+				ChemicalPuzzleObj::State local;
+				for (std::size_t i = 0; i < state.doses.size(); ++i) local.actuales[i] = state.doses[i];
+				local.resultado = state.result == 1 ? ChemicalPuzzleObj::ResultadoValidacion::Correcto :
+					state.result == 2 ? ChemicalPuzzleObj::ResultadoValidacion::Incorrecto : ChemicalPuzzleObj::ResultadoValidacion::Ninguno;
+				local.tarjetaDisponible = (state.flags & 1u) != 0;
+				local.tarjetaRecogida = (state.flags & 2u) != 0;
+				if (!chemicalPuzzle_->aplicarEstado(local))
+					Log(ANDROID_LOG_WARN, "Rejected invalid authoritative chemical-puzzle snapshot");
+			}
+			return;
+		}
+		if (!networkGame_.IsHosting()) return;
+
+		auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+		const auto findObject = [&objects](const std::string& id) {
+			for (std::size_t i = 0; i < objects.size(); ++i) if (objects[i].id == id) return static_cast<int>(i);
+			return -1;
+		};
+		const int vesselIndex = findObject("obj_Glassware");
+		const auto inRange = [this, &objects](net::PeerId peer, int index) {
+			if (index < 0 || index >= static_cast<int>(objects.size())) return false;
+			net::PoseEntry pose;
+			if (!networkGame_.PoseOfPeer(peer, pose)) return false;
+			glm::vec3 target = objects[static_cast<std::size_t>(index)].position;
+			if (physicsScene_) physicsScene_->DynamicObjectPosition(index, target);
+			return glm::distance(netgame::PositionOfPose(pose.head), target) <= 3.0f;
+		};
+		if (gameplayReady_ && runClock_.Running() && !menuBlocking_ && !runClock_.Finished()) {
+			std::vector<netgame::NetworkGame::ChemicalPuzzleActionRequest> requests;
+			networkGame_.TakeChemicalPuzzleActionRequests(requests);
+			for (const auto& request : requests) {
+				const auto current = chemicalPuzzle_->estado();
+				if (current.resultado == ChemicalPuzzleObj::ResultadoValidacion::Correcto && request.action != 3) continue;
+				bool accepted = false;
+				if (request.action == 1 && request.ingredient < ChemicalPuzzle::NUM_QUIMICOS) {
+					SceneObject* bottle = chemicalPuzzle_->objetoFrasco(request.ingredient);
+					if (vesselIndex < 0 || !inRange(request.peer, vesselIndex) || !bottle ||
+						networkGame_.DynamicOwner(netgame::HashId(bottle->id)) != request.peer) continue;
+					accepted = chemicalPuzzle_->verterQuimico(request.ingredient);
+				} else if (request.action == 2) {
+					const int target = chemicalPuzzle_->usaValidacionEnTelevision()
+						? findObject("obj_televisionVintage") : vesselIndex;
+					if (!inRange(request.peer, target)) continue;
+					if (chemicalPuzzle_->usaValidacionEnTelevision() &&
+						networkGame_.DynamicOwner(netgame::HashId("obj_Glassware")) != request.peer) continue;
+					accepted = chemicalPuzzle_->validarMezcla();
+				} else if (request.action == 3) {
+				const int keyIndex = findObject("obj_keycard");
+				if (!inRange(request.peer, keyIndex)) continue;
+					const bool wasCollected = chemicalPuzzle_->tarjetaVerdeRecogida();
+				accepted = chemicalPuzzle_->tarjetaVerdeRecogida() ||
+					(keyIndex >= 0 && chemicalPuzzle_->recogerTarjetaVerde(keyIndex));
+					if (accepted && !wasCollected && chemicalPuzzle_->tarjetaVerdeRecogida())
+						ObserveTutorial(game::tutorial::Event::PuzzleKey);
+				}
+				(void)accepted;
+			}
+		}
+		netgame::ChemicalPuzzleState state;
+		const auto local = chemicalPuzzle_->estado();
+		for (std::size_t i = 0; i < state.doses.size(); ++i)
+			state.doses[i] = static_cast<uint16_t>(std::clamp(local.actuales[i], 0, 1000));
+		state.result = local.resultado == ChemicalPuzzleObj::ResultadoValidacion::Correcto ? 1 :
+			local.resultado == ChemicalPuzzleObj::ResultadoValidacion::Incorrecto ? 2 : 0;
+		state.flags = (local.tarjetaDisponible ? 1u : 0u) | (local.tarjetaRecogida ? 2u : 0u);
+		networkGame_.PublishChemicalPuzzleState(state);
 	}
 
 	game::interaction::InteractionContext MakeInteractionContext()
@@ -3331,7 +3416,7 @@ private:
 	std::vector<std::string> subtitleLines_;
 	rendering::infection::ActivityEnvelope infectionActivity_;
 	bool hiritySpeaking_{};
-	bool puzzle1EffectSent_{}, puzzle3EffectSent_{};
+	bool puzzle1EffectSent_{}, puzzle2EffectSent_{}, puzzle3EffectSent_{};
 	std::string privateFilesDir_, updateNotice_;
 	static constexpr int kMenuRows = 8;
 	XrReferenceSpaceType referenceSpaceType_{XR_REFERENCE_SPACE_TYPE_LOCAL};

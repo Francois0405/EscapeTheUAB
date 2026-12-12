@@ -40,7 +40,7 @@ namespace game::interaction
 
 		bool HeldObjectAimedAtGlassware(const InteractionContext& context, int& glasswareIndex)
 		{
-			if (context.session.IsActive() || !context.chemicalPuzzle ||
+			if (!context.chemicalPuzzle ||
 				!context.physicsScene || !context.physicsScene->HasGrab()) return false;
 
 			glm::vec3 origin, direction;
@@ -64,7 +64,7 @@ namespace game::interaction
 
 		bool HeldMixedVesselAimedAtTelevision(const InteractionContext& context, int& televisionIndex)
 		{
-			if (context.session.IsActive() || !context.chemicalPuzzle ||
+			if (!context.chemicalPuzzle ||
 				!context.chemicalPuzzle->usaValidacionEnTelevision() ||
 				!context.physicsScene || !context.physicsScene->HasGrab()) return false;
 
@@ -113,8 +113,10 @@ namespace game::interaction
 		bool TryPourHeldChemical(const InteractionContext& context)
 		{
 			int bottleIndex = -1, glasswareIndex = -1, chemicalIndex = -1;
-			return HeldChemicalAimedAtGlassware(context, bottleIndex, glasswareIndex, chemicalIndex) &&
-				context.chemicalPuzzle->verterDesdeFrascoObjeto(bottleIndex);
+			if (!HeldChemicalAimedAtGlassware(context, bottleIndex, glasswareIndex, chemicalIndex)) return false;
+			if (context.session.IsClient())
+				return context.session.RequestChemicalPuzzleAction(1, static_cast<uint8_t>(chemicalIndex));
+			return context.chemicalPuzzle->verterDesdeFrascoObjeto(bottleIndex);
 		}
 
 		bool TryValidateHeldObjectAtGlassware(const InteractionContext& context)
@@ -128,6 +130,8 @@ namespace game::interaction
 			int glasswareIndex = -1;
 			if (!HeldObjectAimedAtGlassware(context, glasswareIndex))
 				return false;
+			if (context.session.IsClient())
+				return context.session.RequestChemicalPuzzleAction(2);
 			context.chemicalPuzzle->validarMezcla();
 			return true;
 		}
@@ -186,7 +190,7 @@ namespace game::interaction
 			if (context.broomPuzzle && context.broomPuzzle->esDispositivo(index) &&
 				context.broomPuzzle->dispositivoAbierto())
 				return { InteractionAction::EnterCode, index, nullptr, target.distance, "[E] Introducir codigo" };
-			if (!context.session.IsActive() && context.chemicalPuzzle &&
+			if (context.chemicalPuzzle &&
 				!context.chemicalPuzzle->usaValidacionEnTelevision() &&
 				index >= 0 && index < static_cast<int>(context.sceneObjects.size()) &&
 				context.sceneObjects[static_cast<std::size_t>(index)].id == "obj_Glassware" &&
@@ -254,7 +258,8 @@ namespace game::interaction
 			return;
 		}
 		if (objetivo.accion == InteractionAction::ValidateChemical) {
-			if (context.chemicalPuzzle) context.chemicalPuzzle->validarMezcla();
+			if (networkGame.IsClient()) networkGame.RequestChemicalPuzzleAction(2);
+			else if (context.chemicalPuzzle) context.chemicalPuzzle->validarMezcla();
 			return;
 		}
 		if (objetivo.accion == InteractionAction::DropBroom) {
@@ -273,7 +278,9 @@ namespace game::interaction
 			const std::string& id = sceneObjects[objetivo.indiceDinamico].id;
 			if (context.chemicalPuzzle && context.chemicalPuzzle->usaValidacionEnTelevision() &&
 				context.chemicalPuzzle->esTarjetaVerde(objetivo.indiceDinamico)) {
-				if (!networkGame.IsActive() &&
+				if (networkGame.IsClient()) {
+					networkGame.RequestChemicalPuzzleAction(3);
+				} else if (!networkGame.IsActive() &&
 					context.chemicalPuzzle->recogerTarjetaVerde(objetivo.indiceDinamico) &&
 					context.onConfirmedTutorialEvent)
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);

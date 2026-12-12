@@ -88,6 +88,12 @@ namespace netgame
 		bool RequestSlidingPuzzleMove(uint8_t pieceOrKey);
 		struct SlidingPuzzleMoveRequest { net::PeerId peer = net::kUnassignedPeerId; uint8_t pieceOrKey = 0; };
 		void TakeSlidingPuzzleMoveRequests(std::vector<SlidingPuzzleMoveRequest>& requests);
+		// Puzzle 2: authoritative mixture and reward snapshot; clients only submit bounded actions.
+		bool PublishChemicalPuzzleState(const ChemicalPuzzleState& state);
+		bool TakeChemicalPuzzleState(ChemicalPuzzleState& state);
+		bool RequestChemicalPuzzleAction(uint8_t action, uint8_t ingredient = 0);
+		struct ChemicalPuzzleActionRequest { net::PeerId peer = net::kUnassignedPeerId; uint8_t action = 0, ingredient = 0; };
+		void TakeChemicalPuzzleActionRequests(std::vector<ChemicalPuzzleActionRequest>& requests);
 		// Registro de estado de escena: se llama al iniciar red y al confirmar una edicion del host.
 		bool SetSceneState(const std::vector<SceneObjectState>& estado, bool difundir);
 		void TakeSceneStates(std::vector<SceneObjectState>& salida);
@@ -175,6 +181,10 @@ namespace netgame
 		std::optional<SlidingPuzzleState> slidingPuzzleAuthoritative_, slidingPuzzleReceived_;
 		bool slidingPuzzleReceivedPending_ = false, slidingPuzzleNeedsPublish_ = false;
 		std::vector<SlidingPuzzleMoveRequest> slidingPuzzleMoveRequests_;
+		std::optional<ChemicalPuzzleState> chemicalPuzzleAuthoritative_, chemicalPuzzleReceived_;
+		bool chemicalPuzzleReceivedPending_ = false, chemicalPuzzleNeedsPublish_ = false;
+		std::vector<ChemicalPuzzleActionRequest> chemicalPuzzleActionRequests_;
+		std::map<net::PeerId, double> chemicalPuzzleRequestTimes_;
 		std::map<std::string, double> hirityDialogueRequestTimes_;
 		glm::vec3 ultimoPosAcarreo_{ 0 }, destinoAcarreo_{ 0 };
 		std::vector<net::StateEntry> recuperacionEnviada_;

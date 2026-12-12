@@ -30,7 +30,7 @@ bool ChemicalPuzzle::puedeAnadir(int indiceQuimico) const {
 }
 
 bool ChemicalPuzzle::anadirQuimico(int indiceQuimico, int cantidad) {
-    if (!puedeAnadir(indiceQuimico) || cantidad <= 0) {
+    if (!puedeAnadir(indiceQuimico) || cantidad <= 0 || cantidad > 1000 - m_actuales[indiceQuimico]) {
         return false;
     }
     m_actuales[indiceQuimico] += cantidad;

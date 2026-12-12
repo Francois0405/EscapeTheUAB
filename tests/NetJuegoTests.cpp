@@ -205,6 +205,22 @@ int main()
 			"snapshot de Hirity valida descubrimiento, expresion y objetivo de mirada");
 		ok(IsValidHirityDialogueId({ 'p','u','z','z','l','e','3','.','s','o','l','v','e','d' }) &&
 			!IsValidHirityDialogueId({ 'x',';','r','m' }), "IDs de diálogo de Hirity rechazan payloads arbitrarios");
+		ChemicalPuzzleState chemical, chemicalDecoded;
+		chemical.doses = { 2, 3, 1, 4, 2, 4 }; chemical.result = 1; chemical.flags = 1;
+		const auto chemicalBytes = EncodeChemicalPuzzleState(chemical);
+		ok(chemicalBytes.size() == 14 && DecodeChemicalPuzzleState(chemicalBytes, chemicalDecoded) &&
+			chemicalDecoded.doses == chemical.doses && chemicalDecoded.result == 1 && chemicalDecoded.flags == 1,
+			"snapshot químico conserva mezcla correcta y recompensa disponible para clientes tardíos");
+		chemicalDecoded.flags = 2;
+		ok(IsValidChemicalPuzzleState(chemicalDecoded) &&
+			!IsValidChemicalPuzzleState(ChemicalPuzzleState{{1001,0,0,0,0,0},0,0}) &&
+			!IsValidChemicalPuzzleState(ChemicalPuzzleState{{2,3,1,4,2,4},2,0}) &&
+			!DecodeChemicalPuzzleState({ 0, 0, 0 }, chemicalDecoded),
+			"snapshot químico rechaza dosis fuera de rango, resultado contradictorio y payload truncado");
+		ok(IsValidChemicalPuzzleRequest({ 1, 5 }) && IsValidChemicalPuzzleRequest({ 2, 0 }) &&
+			IsValidChemicalPuzzleRequest({ 3, 0 }) && !IsValidChemicalPuzzleRequest({ 1, 6 }) &&
+			!IsValidChemicalPuzzleRequest({ 2, 1 }) && !IsValidChemicalPuzzleRequest({ 9, 0 }),
+			"solicitudes químicas validan operación e índice antes de llegar al gameplay host");
 	}
 	// ---------------- configuracion ----------------
 	{
@@ -744,6 +760,24 @@ int main()
 			"host recibe solicitud de movimiento asociada al peer autenticado");
 		ok(!c1->red->RequestSlidingPuzzleMove(13) && !c1->red->RequestSlidingPuzzleMove(16),
 			"cliente no solicita una pieza no adyacente ni un identificador fuera de rango");
+		netgame::ChemicalPuzzleState chemicalHost, chemicalClient;
+		ok(host->red->PublishChemicalPuzzleState(chemicalHost) &&
+			Esperar(hostYC1, [&] { return c1->red->TakeChemicalPuzzleState(chemicalClient); }) &&
+			chemicalClient.doses == chemicalHost.doses && chemicalClient.result == 0,
+			"cliente recibe el snapshot inicial autoritativo del puzle químico");
+		ok(c1->red->RequestChemicalPuzzleAction(1, 4), "cliente solicita una dosis química acotada al host");
+		std::vector<NetworkGame::ChemicalPuzzleActionRequest> chemicalRequests;
+		ok(Esperar(hostYC1, [&] { host->red->TakeChemicalPuzzleActionRequests(chemicalRequests); return !chemicalRequests.empty(); }) &&
+			chemicalRequests.size() == 1 && chemicalRequests[0].peer == c1->red->LocalPeerId() &&
+			chemicalRequests[0].action == 1 && chemicalRequests[0].ingredient == 4,
+			"host asocia la solicitud química al peer autenticado y al ingrediente validado");
+		chemicalHost.doses = { 2, 3, 1, 4, 2, 4 }; chemicalHost.result = 1; chemicalHost.flags = 1;
+		ok(host->red->PublishChemicalPuzzleState(chemicalHost) &&
+			Esperar(hostYC1, [&] { return c1->red->TakeChemicalPuzzleState(chemicalClient); }) &&
+			chemicalClient.doses == chemicalHost.doses && chemicalClient.flags == 1,
+			"host difunde la mezcla resuelta y la recompensa sin mutación local del cliente");
+		ok(!c1->red->RequestChemicalPuzzleAction(1, 0) && !c1->red->RequestChemicalPuzzleAction(9),
+			"cliente no puede cambiar la mezcla resuelta ni enviar acciones químicas desconocidas");
 		ok(c1->red->RequestBroomPuzzleCode("4695"), "cliente con codigo revelado solicita validacion al host");
 		std::vector<NetworkGame::BroomPuzzleCodeRequest> codeRequests;
 		ok(Esperar(hostYC1, [&] { host->red->TakeBroomPuzzleCodeRequests(codeRequests); return !codeRequests.empty(); }) &&
@@ -873,6 +907,10 @@ int main()
 		ok(Esperar(todos, [&] { return c2->red->TakeSlidingPuzzleState(lateSliding); }) &&
 			lateSliding.tiles == slidingAuthoritative.tiles && lateSliding.flags == slidingAuthoritative.flags,
 			"cliente tardío recibe el mismo snapshot del puzle deslizante sin reiniciarlo");
+		netgame::ChemicalPuzzleState lateChemical;
+		ok(Esperar(todos, [&] { return c2->red->TakeChemicalPuzzleState(lateChemical); }) &&
+			lateChemical.doses == chemicalHost.doses && lateChemical.result == 1 && lateChemical.flags == 1,
+			"cliente tardío recupera mezcla, resolución y recompensa química vigentes desde el host");
 		c2->red->TakeBroomPuzzleNarrative(puzzleCues);
 		ok(puzzleCues.empty(), "el cliente tardío no reproduce cues narrativos pasados al sincronizar el snapshot");
 		c2->red->TakePuzzleSanityPulses(sanityEvents);

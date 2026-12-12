@@ -150,8 +150,60 @@ namespace netgame
 		kEvHirityDialogoSolicitar = 0x0162, // cliente -> host: solicitud de un cue del catálogo
 		kEvPulsoCorduraPuzle = 0x0170, // host -> clientes actuales: evento de puzle, no se reconstruye de snapshots
 		kEvPuzle1Estado = 0x0180, // host -> todos/cliente tardío: tablero autoritativo + estado de llave
-		kEvPuzle1Solicitud = 0x0181 // cliente -> host: pieza 1..15 o 0 para recoger la llave
+		kEvPuzle1Solicitud = 0x0181, // cliente -> host: pieza 1..15 o 0 para recoger la llave
+		kEvPuzle2Estado = 0x0190, // host -> todos/cliente tardio: mezcla, validacion y recompensa
+		kEvPuzle2Solicitud = 0x0191 // cliente -> host: accion validada de mezcla/recompensa
 	};
+
+	struct ChemicalPuzzleState
+	{
+		std::array<uint16_t, 6> doses{};
+		uint8_t result = 0; // 0 sin validar, 1 correcto, 2 incorrecto
+		uint8_t flags = 0; // bit 0 tarjeta disponible, bit 1 recogida
+	};
+
+	inline bool IsValidChemicalPuzzleState(const ChemicalPuzzleState& s)
+	{
+		if (s.result > 2 || (s.flags & 0xFCu) != 0 || (s.flags & 3u) == 3u) return false;
+		bool empty = true, correct = true;
+		constexpr std::array<uint16_t, 6> expected{ 2, 3, 1, 4, 2, 4 };
+		for (size_t i = 0; i < s.doses.size(); ++i) {
+			if (s.doses[i] > 1000) return false;
+			empty = empty && s.doses[i] == 0;
+			correct = correct && s.doses[i] == expected[i];
+		}
+		if ((s.result == 1 && !correct) || (s.result == 2 && !empty)) return false;
+		return s.flags == 0 || s.result == 1;
+	}
+
+	inline std::vector<uint8_t> EncodeChemicalPuzzleState(const ChemicalPuzzleState& s)
+	{
+		if (!IsValidChemicalPuzzleState(s)) return {};
+		std::vector<uint8_t> out;
+		out.reserve(14);
+		for (uint16_t dose : s.doses) { out.push_back(uint8_t(dose)); out.push_back(uint8_t(dose >> 8)); }
+		out.push_back(s.result); out.push_back(s.flags);
+		return out;
+	}
+
+	inline bool DecodeChemicalPuzzleState(const std::vector<uint8_t>& payload, ChemicalPuzzleState& out)
+	{
+		if (payload.size() != 14) return false;
+		ChemicalPuzzleState candidate;
+		for (size_t i = 0; i < candidate.doses.size(); ++i)
+			candidate.doses[i] = uint16_t(payload[i * 2] | (uint16_t(payload[i * 2 + 1]) << 8));
+		candidate.result = payload[12]; candidate.flags = payload[13];
+		if (!IsValidChemicalPuzzleState(candidate)) return false;
+		out = candidate;
+		return true;
+	}
+
+	// 1: verter (segundo byte = indice), 2: validar, 3: recoger recompensa.
+	inline bool IsValidChemicalPuzzleRequest(const std::vector<uint8_t>& payload)
+	{
+		return payload.size() == 2 && ((payload[0] == 1 && payload[1] < 6) ||
+			((payload[0] == 2 || payload[0] == 3) && payload[1] == 0));
+	}
 
 	struct SlidingPuzzleState
 	{

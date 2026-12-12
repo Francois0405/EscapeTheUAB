@@ -99,6 +99,9 @@ namespace netgame
 		slidingPuzzleAuthoritative_.reset(); slidingPuzzleReceived_.reset();
 		slidingPuzzleReceivedPending_ = slidingPuzzleNeedsPublish_ = false;
 		slidingPuzzleMoveRequests_.clear();
+		chemicalPuzzleAuthoritative_.reset(); chemicalPuzzleReceived_.reset();
+		chemicalPuzzleReceivedPending_ = chemicalPuzzleNeedsPublish_ = false;
+		chemicalPuzzleActionRequests_.clear(); chemicalPuzzleRequestTimes_.clear();
 	}
 
 	void NetworkGame::PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome)
@@ -254,6 +257,41 @@ namespace netgame
 	{
 		requests.clear();
 		requests.swap(slidingPuzzleMoveRequests_);
+	}
+
+	bool NetworkGame::PublishChemicalPuzzleState(const ChemicalPuzzleState& state)
+	{
+		if (cfg_.rol != net::Role::Host || !IsValidChemicalPuzzleState(state)) return false;
+		const bool changed = !chemicalPuzzleAuthoritative_ ||
+			chemicalPuzzleAuthoritative_->doses != state.doses ||
+			chemicalPuzzleAuthoritative_->result != state.result || chemicalPuzzleAuthoritative_->flags != state.flags;
+		chemicalPuzzleAuthoritative_ = state;
+		chemicalPuzzleNeedsPublish_ = chemicalPuzzleNeedsPublish_ || changed;
+		if (!chemicalPuzzleNeedsPublish_ || !IsActive()) return true;
+		const auto payload = EncodeChemicalPuzzleState(state);
+		if (payload.empty() || !servicio_ || !servicio_->QueueEvent(kEvPuzle2Estado, 0, payload)) return false;
+		chemicalPuzzleNeedsPublish_ = false;
+		return true;
+	}
+
+	bool NetworkGame::TakeChemicalPuzzleState(ChemicalPuzzleState& state)
+	{
+		if (!chemicalPuzzleReceived_ || !chemicalPuzzleReceivedPending_) return false;
+		state = *chemicalPuzzleReceived_; chemicalPuzzleReceivedPending_ = false; return true;
+	}
+
+	bool NetworkGame::RequestChemicalPuzzleAction(uint8_t action, uint8_t ingredient)
+	{
+		if (!IsClient()) return false;
+		std::vector<uint8_t> payload{ action, ingredient };
+		if (!IsValidChemicalPuzzleRequest(payload)) return false;
+		if (!chemicalPuzzleReceived_ || (chemicalPuzzleReceived_->result == 1 && action != 3)) return false;
+		return Enqueue({ kEvPuzle2Solicitud, 0, std::move(payload) });
+	}
+
+	void NetworkGame::TakeChemicalPuzzleActionRequests(std::vector<ChemicalPuzzleActionRequest>& requests)
+	{
+		requests.clear(); requests.swap(chemicalPuzzleActionRequests_);
 	}
 
 	void NetworkGame::Stop()
@@ -514,6 +552,10 @@ namespace netgame
 					net::EventMsg puzzle; puzzle.eventType = kEvPuzle1Estado; puzzle.payload = EncodeSlidingPuzzleState(*slidingPuzzleAuthoritative_);
 					if (puzzle.payload.empty() || !servicio_ || !servicio_->QueueEvents({ puzzle }, e.peer)) ++ignorados_;
 				}
+				if (chemicalPuzzleAuthoritative_) {
+					net::EventMsg puzzle; puzzle.eventType = kEvPuzle2Estado; puzzle.payload = EncodeChemicalPuzzleState(*chemicalPuzzleAuthoritative_);
+					if (puzzle.payload.empty() || !servicio_ || !servicio_->QueueEvents({ puzzle }, e.peer)) ++ignorados_;
+				}
 				if (hirityPresentationAuthoritative_) {
 					net::EventMsg hirity; hirity.eventType = kEvHirityEstado; hirity.payload = EncodeHirityPresentationState(*hirityPresentationAuthoritative_);
 					if (hirity.payload.empty() || !servicio_ || !servicio_->QueueEvents({ hirity }, e.peer)) ++ignorados_;
@@ -597,6 +639,17 @@ namespace netgame
 				slidingPuzzleMoveRequests_.push_back({ e.peer, ev.payload[0] });
 			else ++ignorados_;
 			return; // The gameplay host validates board adjacency, player range and key state.
+		case kEvPuzle2Solicitud:
+		{
+			const auto previous = chemicalPuzzleRequestTimes_.find(e.peer);
+			const bool rateOk = previous == chemicalPuzzleRequestTimes_.end() || ahora - previous->second >= 0.12;
+			if (ev.targetId == 0 && IsValidChemicalPuzzleRequest(ev.payload) && e.peer != net::kHostPeerId &&
+				chemicalPuzzleAuthoritative_ && rateOk) {
+				chemicalPuzzleRequestTimes_[e.peer] = ahora;
+				chemicalPuzzleActionRequests_.push_back({ e.peer, ev.payload[0], ev.payload[1] });
+			} else ++ignorados_;
+			return; // Gameplay validates peer range, ownership and current puzzle state.
+		}
 		case kEvHirityDialogoSolicitar:
 			if (ev.targetId == 0 && IsValidHirityDialogueId(ev.payload) && e.peer != net::kHostPeerId)
 				hirityDialogueRequests_.emplace_back(ev.payload.begin(), ev.payload.end());
@@ -642,6 +695,11 @@ namespace netgame
 			SlidingPuzzleState state;
 			ok = ev.targetId == 0 && DecodeSlidingPuzzleState(ev.payload, state);
 			if (ok) { slidingPuzzleReceived_ = state; slidingPuzzleReceivedPending_ = true; }
+		}
+		else if (ev.eventType == kEvPuzle2Estado) {
+			ChemicalPuzzleState state;
+			ok = ev.targetId == 0 && DecodeChemicalPuzzleState(ev.payload, state);
+			if (ok) { chemicalPuzzleReceived_ = state; chemicalPuzzleReceivedPending_ = true; }
 		}
 		else if (ev.eventType == kEvPuertaEstado) ok = puertas_ && sincroPuertas_.ApplyState(*puertas_, ev.targetId, ev.payload);
 		else if (ev.eventType == kEvPropEstado && ev.targetId == kObjetoPrueba) ok = vista_.ApplyState(ev.payload);

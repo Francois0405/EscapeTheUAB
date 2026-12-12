@@ -407,6 +407,16 @@ int main()
 	check(chemistry.iniciar() && chemistry.aplicarEstado(savedChemicalState) && chemistry.estaResuelto() &&
 		!chemicalScene->IsObjectEnabled(glasswareIndex) && chemicalScene->IsObjectEnabled(keycardIndex),
 		"a physics rebuild restores the validated mixture and its reward without replaying the puzzle");
+	physics::PhysicsWorld clientChemicalWorld;
+	auto clientChemicalScene = std::make_unique<physics::PhysicsScene>(clientChemicalWorld);
+	std::string clientChemicalError;
+	check(clientChemicalScene->Create(chemicalObjects, chemicalAnimated, {}, clientChemicalError, false),
+		"a non-authoritative client rebuilds kinematic chemical-puzzle bodies");
+	ChemicalPuzzleObj clientChemistry(chemicalObjects, *clientChemicalScene);
+	check(clientChemistry.iniciar() && clientChemistry.aplicarEstado(savedChemicalState) &&
+		clientChemistry.estaResuelto() && clientChemicalScene->IsObjectEnabled(keycardIndex) &&
+		!clientChemicalScene->IsObjectEnabled(glasswareIndex),
+		"a late client restores the host mixture and revealed reward over kinematic bodies");
 	glm::vec3 keycardPosition(0.0f);
 	chemicalScene->DynamicObjectPosition(keycardIndex, keycardPosition);
 	check(glm::length(keycardPosition - keycard.position) < 0.001f,
@@ -425,6 +435,13 @@ int main()
 	check(chemistry.validarMezcla() && chemistry.tarjetaVerdeRecogida() &&
 		!chemicalScene->IsObjectEnabled(keycardIndex),
 		"revalidating the solved mixture does not respawn the collected green keycard");
+	check(clientChemistry.aplicarEstado(chemistry.estado()) && clientChemistry.tarjetaVerdeRecogida() &&
+		!clientChemicalScene->IsObjectEnabled(keycardIndex),
+		"a client snapshot preserves reward collection without respawning it on reconnect");
+	ChemicalPuzzle boundedChemistry;
+	check(boundedChemistry.anadirQuimico(0, 1000) && !boundedChemistry.anadirQuimico(0, 1) &&
+		!boundedChemistry.anadirQuimico(1, 1001) && boundedChemistry.getCantidad(0) == 1000,
+		"host-side chemical doses stay within the wire snapshot range under repeated requests");
 
     if (failures == 0) std::cout << "SharedInteractionRuntimeTests: PASS\n";
 	return failures;

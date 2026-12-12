@@ -350,6 +350,71 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 		state.failedAttempts = static_cast<uint8_t>(std::clamp(lock.Failures(), 0, 255));
 		networkGame.PublishBroomPuzzleState(state);
 	}
+	if (chemicalPuzzle && networkGame.IsClient()) {
+		netgame::ChemicalPuzzleState state;
+		if (networkGame.TakeChemicalPuzzleState(state)) {
+			ChemicalPuzzleObj::State local;
+			for (std::size_t i = 0; i < state.doses.size(); ++i) local.actuales[i] = state.doses[i];
+			local.resultado = state.result == 1 ? ChemicalPuzzleObj::ResultadoValidacion::Correcto :
+				state.result == 2 ? ChemicalPuzzleObj::ResultadoValidacion::Incorrecto : ChemicalPuzzleObj::ResultadoValidacion::Ninguno;
+			local.tarjetaDisponible = (state.flags & 0x01u) != 0;
+			local.tarjetaRecogida = (state.flags & 0x02u) != 0;
+			if (!chemicalPuzzle->aplicarEstado(local))
+				std::cerr << "Chemical puzzle snapshot rejected: local scene or reward physics state is incompatible\n";
+		}
+	}
+	if (chemicalPuzzle && networkGame.IsHosting()) {
+		const auto findObject = [](const std::string& id) {
+			for (std::size_t i = 0; i < sceneObjects.size(); ++i) if (sceneObjects[i].id == id) return static_cast<int>(i);
+			return -1;
+		};
+		const int vesselIndex = findObject("obj_Glassware");
+		const auto inRange = [&](net::PeerId peer, int targetIndex) {
+			net::PoseEntry pose;
+			if (targetIndex < 0 || targetIndex >= static_cast<int>(sceneObjects.size()) || !networkGame.PoseOfPeer(peer, pose)) return false;
+			glm::vec3 targetPosition = sceneObjects[static_cast<std::size_t>(targetIndex)].position;
+			if (physicsScene) physicsScene->DynamicObjectPosition(targetIndex, targetPosition);
+			return glm::distance(netgame::PositionOfPose(pose.head), targetPosition) <= 3.0f;
+		};
+		std::vector<netgame::NetworkGame::ChemicalPuzzleActionRequest> requests;
+		networkGame.TakeChemicalPuzzleActionRequests(requests);
+		for (const auto& request : requests) {
+			const auto currentState = chemicalPuzzle->estado();
+			if (currentState.resultado == ChemicalPuzzleObj::ResultadoValidacion::Correcto && request.action != 3) continue;
+			if (!runClock.Running() || currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled()) continue;
+			bool applied = false;
+			if (request.action == 1 && request.ingredient < ChemicalPuzzle::NUM_QUIMICOS) {
+				SceneObject* bottle = chemicalPuzzle->objetoFrasco(request.ingredient);
+				if (vesselIndex < 0 || !inRange(request.peer, vesselIndex) || !bottle ||
+					networkGame.DynamicOwner(netgame::HashId(bottle->id)) != request.peer) continue;
+				applied = chemicalPuzzle->verterQuimico(request.ingredient);
+			} else if (request.action == 2) {
+				const int validationTarget = chemicalPuzzle->usaValidacionEnTelevision()
+					? findObject("obj_televisionVintage") : vesselIndex;
+				if (!inRange(request.peer, validationTarget)) continue;
+				if (chemicalPuzzle->usaValidacionEnTelevision() &&
+					networkGame.DynamicOwner(netgame::HashId("obj_Glassware")) != request.peer) continue;
+				applied = chemicalPuzzle->validarMezcla();
+			} else if (request.action == 3) {
+				const int keyIndex = findObject("obj_keycard");
+				if (!inRange(request.peer, keyIndex)) continue;
+				const bool wasCollected = chemicalPuzzle->tarjetaVerdeRecogida();
+				applied = chemicalPuzzle->tarjetaVerdeRecogida() ||
+					(keyIndex >= 0 && chemicalPuzzle->recogerTarjetaVerde(keyIndex));
+				if (applied && !wasCollected && chemicalPuzzle->tarjetaVerdeRecogida())
+					observeTutorial(game::tutorial::Event::PuzzleKey);
+			}
+			if (!applied) continue;
+		}
+		const auto local = chemicalPuzzle->estado();
+		netgame::ChemicalPuzzleState state;
+		for (std::size_t i = 0; i < state.doses.size(); ++i)
+			state.doses[i] = static_cast<uint16_t>(std::clamp(local.actuales[i], 0, 1000));
+		state.result = local.resultado == ChemicalPuzzleObj::ResultadoValidacion::Correcto ? 1 :
+			local.resultado == ChemicalPuzzleObj::ResultadoValidacion::Incorrecto ? 2 : 0;
+		state.flags = (local.tarjetaDisponible ? 0x01u : 0u) | (local.tarjetaRecogida ? 0x02u : 0u);
+		networkGame.PublishChemicalPuzzleState(state);
+	}
 }
 
 void openCodeEntry()

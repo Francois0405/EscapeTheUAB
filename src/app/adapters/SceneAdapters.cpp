@@ -75,7 +75,8 @@ void resetBroomPuzzle(bool physicsAuthority)
 void resetChemicalPuzzle(bool physicsAuthority)
 {
 	chemicalPuzzle.reset();
-	if (!physicsAuthority || !physicsScene) return;
+	(void)physicsAuthority; // Clients need the same logical puzzle to apply host snapshots and request actions.
+	if (!physicsScene) return;
 	const bool hasGlassware = std::any_of(sceneObjects.begin(), sceneObjects.end(),
 		[](const SceneObject& obj) { return obj.id == "obj_Glassware" && obj.puzzle.tipo == physics::PuzzleType::chem; });
 	if (!hasGlassware) return;

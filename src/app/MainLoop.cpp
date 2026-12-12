@@ -42,6 +42,7 @@ namespace
 	bool ds4HidInitialized = false;
 	bool puzzleWasSolved = false;
 	bool puzzle3WasSolved = false;
+	bool puzzle2WasSolved = false;
 
 	// Filtrado nearest solo en las texturas de material del entorno: las incrustadas en los OBJ
 	// (carteles, pistas) y las de la interfaz conservan el filtrado original. Es estado global de la
@@ -147,6 +148,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		const auto& gamepad = app::input::CurrentGamepadFrame();
 		const bool puzzleSolved = slidingPuzzle && slidingPuzzle->estaResuelto();
 		const bool puzzle3Solved = broomPuzzle && broomPuzzle->codigoResuelto();
+		const bool puzzle2Solved = chemicalPuzzle && chemicalPuzzle->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto;
 		subtitles::Visible voiceSubtitle;
 		const bool voiceVisible = subtitleManager.Current(
 			[](unsigned int id) { return audioManager.isPlaying(id); },
@@ -160,7 +162,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		ds4EffectRequest.interference = !sanityEffects.Glitches().empty();
 		ds4EffectRequest.lowSanity = sanitySystem.Insanity() >= 0.72f;
 		ds4EffectRequest.heartbeat = sanitySystem.HeartbeatPulse();
-		ds4EffectRequest.puzzleCompleted = (puzzleSolved && !puzzleWasSolved) || (puzzle3Solved && !puzzle3WasSolved);
+		ds4EffectRequest.puzzleCompleted = (puzzleSolved && !puzzleWasSolved) ||
+			(puzzle2Solved && !puzzle2WasSolved) || (puzzle3Solved && !puzzle3WasSolved);
 		{
 			const bool hapticsActive = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && windowFocused;
 			const auto room = audio::ServerRoomFromScene(sceneObjects, animatedObjects);
@@ -182,14 +185,19 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			sanitySystem.TriggerPuzzleEffect(0.28f + 0.22f * sanitySystem.Insanity(), 4.0f);
 			if (networkGame.IsHosting()) networkGame.PublishPuzzleSanityPulse(3);
 		}
+		if (puzzle2Solved && !puzzle2WasSolved && !networkGame.IsClient()) {
+			sanitySystem.TriggerPuzzleEffect(0.28f + 0.22f * sanitySystem.Insanity(), 4.0f);
+			if (networkGame.IsHosting()) networkGame.PublishPuzzleSanityPulse(2);
+		}
 		std::vector<uint8_t> puzzleSanityPulses;
 		networkGame.TakePuzzleSanityPulses(puzzleSanityPulses);
 		for (uint8_t puzzleId : puzzleSanityPulses) {
-			if (puzzleId == 1 || puzzleId == 3)
+			if (puzzleId == 1 || puzzleId == 2 || puzzleId == 3)
 				sanitySystem.TriggerPuzzleEffect(0.28f + 0.22f * sanitySystem.Insanity(), 4.0f);
 		}
 		puzzleWasSolved = puzzleSolved;
 		puzzle3WasSolved = puzzle3Solved;
+		puzzle2WasSolved = puzzle2Solved;
 		ds4Hid.setLightbar(ds4Effect.red, ds4Effect.green, ds4Effect.blue);
 		ds4Hid.setMotors(ds4Effect.smallMotor, ds4Effect.largeMotor);
 		if (gamepad.justDisconnected) cancelThrowChargeInput();
@@ -266,6 +274,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				sanityEffects.Reset();
 				puzzleWasSolved = false;
 				puzzle3WasSolved = false;
+				puzzle2WasSolved = false;
 				beginDesktopIntro(!lateNetworkJoin);
 			}
 			estadoAnterior = currentGameState;
