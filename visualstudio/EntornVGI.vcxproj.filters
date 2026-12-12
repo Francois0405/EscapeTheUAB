@@ -599,6 +599,12 @@
     <ClInclude Include="..\src\audio\EnvironmentAudio.h">
       <Filter>src\audio</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\audio\HirityDucking.h">
+      <Filter>src\audio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\audio\ServerRoomHaptics.h">
+      <Filter>src\audio</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\audio\ServerRoomMix.h">
       <Filter>src\audio</Filter>
     </ClInclude>

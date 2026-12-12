@@ -1,11 +1,30 @@
 #pragma once
 
 #include "VrWatch.h"
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <string>
 
 namespace vr::wrist
 {
+	// HUD fallback follows effective panel visibility. Brief tracking loss keeps
+	// the current mode stable; facing the wrist away still exposes the HUD.
+	inline bool HudPanelVisible(bool enabled, bool panelVisible, bool anchorTracked,
+		float deltaSeconds, float& trackingGraceSeconds)
+	{
+		constexpr float kTrackingGraceSeconds = 0.30f;
+		if (!enabled) { trackingGraceSeconds = 0.0f; return false; }
+		if (panelVisible) { trackingGraceSeconds = kTrackingGraceSeconds; return true; }
+		if (!anchorTracked) {
+			trackingGraceSeconds = std::max(0.0f, trackingGraceSeconds -
+				(std::isfinite(deltaSeconds) ? std::max(0.0f, deltaSeconds) : 0.0f));
+			return trackingGraceSeconds > 0.0f;
+		}
+		trackingGraceSeconds = 0.0f;
+		return false;
+	}
+
 	enum class Anchor { Controller, Joint };
 	// A real hand has a defined dorsal axis (+Y) and proximal direction (+Z).
 	// Grip space is only an approximation, so retain the legible controller panel.

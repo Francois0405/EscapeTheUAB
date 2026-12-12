@@ -127,6 +127,15 @@ int main() {
 	}
 	{
 		namespace w = vr::wrist;
+		float trackingGrace = 0.0f;
+		check(w::HudPanelVisible(true, true, true, 0.016f, trackingGrace) && trackingGrace > 0.29f,
+			"wrist panel visibility suppresses the matching HUD fallback");
+		check(w::HudPanelVisible(true, false, false, 0.016f, trackingGrace),
+			"brief tracking loss keeps wrist/HUD mode stable");
+		check(!w::HudPanelVisible(true, false, true, 0.016f, trackingGrace) && trackingGrace == 0.0f,
+			"tracked but unreadable wrist immediately enables the HUD fallback");
+		check(!w::HudPanelVisible(false, true, true, 0.016f, trackingGrace) && trackingGrace == 0.0f,
+			"disabling wrist mode clears the grace and keeps the HUD available");
 		RigPose wrist{{-.10f, 1.48f, -.55f}, glm::angleAxis(1.570796f, glm::vec3(1,0,0))};
 		glm::mat4 left(1), right(1);
 		check(w::Panel(head,wrist,true,w::Anchor::Joint,false,left),"dorsal wrist raised in gaze");

@@ -9,7 +9,6 @@
 #include <glm/gtx/quaternion.hpp>
 #include "src/platform/android/QuestAssets.h"
 #include "src/platform/android/QuestHandRenderer.h"
-#include "src/platform/android/QuestControllerGuide.h"
 #include "src/platform/android/QuestAvatarRenderer.h"
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/rendering/ServerActivity.h"
@@ -597,7 +596,7 @@ public:
 		}
 		if (comfort_.seated && !autoRecentered_ && headOrientationValid_ && gameplayReady_) { autoRecentered_ = true; recenterRequested_ = true; }
 		UpdateTeleport(deltaSeconds);
-		UpdateHud();
+		UpdateHud(deltaSeconds);
 		if (!pauseSim) UpdateHirity(deltaSeconds);
 		UpdateSubtitles();
 		if (menuVisibility_ <= 0.001f) BuildSubtitleCanvas();
@@ -729,7 +728,6 @@ public:
 			physicsWorld_.RemovePlayerBody();
 			if (physicsScene_) physicsScene_->ClearBodies();
 			handRenderer_.Shutdown();
-			controllerGuide_.Release();
 			hud_.Shutdown();
 			DestroyMsaaTarget();
 			if (audioReady_) { audio_.shutdown(); audioReady_ = false; }
@@ -1822,7 +1820,7 @@ private:
 	}
 
 	// Contextual hints use the real bindings (right trigger / grip), never keyboard glyphs.
-	void UpdateHud()
+	void UpdateHud(float deltaSeconds)
 	{
 		using entornvgi::platform::android::HudLine;
 		std::vector<HudLine> lines;
@@ -1880,10 +1878,10 @@ private:
 			}
 		}
 		if (gameplayReady_ && !menuBlocking_) {
-			vr::space::RigPose pose;
-			vr::wrist::Anchor anchor{};
-			const bool watchTracked = watchOnWrist_ && WristAnchor(0,pose,anchor);
-			const bool missionTracked = missionsOnWrist_ && WristAnchor(1,pose,anchor);
+			const bool watchTracked = vr::wrist::HudPanelVisible(watchOnWrist_, wristVisible_[0],
+				wristAnchorTracked_[0], deltaSeconds, wristHudGraceSeconds_[0]);
+			const bool missionTracked = vr::wrist::HudPanelVisible(missionsOnWrist_, wristVisible_[1],
+				wristAnchorTracked_[1], deltaSeconds, wristHudGraceSeconds_[1]);
 			if (!missionTracked) lines.push_back({CurrentMission().hud, accent});
 			if (!watchTracked || watchAlertSeconds_ > 0.0) lines.push_back({runClock_.HudText(), accent});
 			if (!watchTracked)
@@ -3059,7 +3057,9 @@ private:
 		showWatch = showMission = false;
 		if (!gameplayReady_ || menuBlocking_ || menuVisibility_ > .001f ||
 			!headOrientationValid_ || !hud_.IsAvailable() || sessionState_ != XR_SESSION_STATE_FOCUSED) {
-			wristVisible_[0] = wristVisible_[1] = false; return;
+			wristVisible_[0] = wristVisible_[1] = false;
+			wristAnchorTracked_[0] = wristAnchorTracked_[1] = false;
+			return;
 		}
 		const auto& raw = lastGameHeadPose_;
 		const vr::space::RigPose head = vr::space::ApplyVirtualOrigin(
@@ -3071,12 +3071,14 @@ private:
 			vr::space::RigPose pose;
 			vr::wrist::Anchor anchor{};
 			const bool found=enabled && WristAnchor(side,pose,anchor);
+			wristAnchorTracked_[side] = found;
 			// Avoid using stale pre-recenter poses or applying virtual yaw twice.
 			wristVisible_[side] = found && vr::wrist::Panel(head,vr::space::ApplyVirtualOrigin(pose,virtualOrigin_,playerOffset),
 				true,anchor,wristVisible_[side],panel);
 		}
 		showWatch=wristVisible_[0]; showMission=wristVisible_[1];
 		vr::wrist::Separate(head,watch,mission,showWatch,showMission);
+		wristVisible_[0] = showWatch; wristVisible_[1] = showMission;
 		if (showWatch) BuildWatchCanvas();
 		if (showMission) BuildMissionCanvas();
 	}
@@ -3175,19 +3177,6 @@ private:
 						glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 					}
 					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
-					if (!tutorialDone_ && gameplayReady_ && !menuBlocking_) {
-						std::array<glm::mat4, 2> controllerWorld{glm::mat4(1.0f), glm::mat4(1.0f)};
-						std::array<bool, 2> tracked{controllerPoseValid_[0], controllerPoseValid_[1]};
-						for (std::size_t hand = 0; hand < 2; ++hand) if (tracked[hand]) {
-							const XrPosef p = WithVirtualOrigin(controllerPoses_[hand], renderOrigin, playerOffset);
-							controllerWorld[hand] = glm::translate(glm::mat4(1.0f), glm::vec3(p.position.x, p.position.y, p.position.z)) *
-								glm::mat4_cast(glm::quat(p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z));
-						}
-						int step = !tutorialState_.Has(game::tutorial::Event::Move) ? 0 :
-							(!tutorialTurned_ ? 1 : !tutorialState_.Has(game::tutorial::Event::OpenDoor) ? 2 :
-							!tutorialState_.Has(game::tutorial::Event::Grab) ? 3 : !tutorialState_.Has(game::tutorial::Event::Throw) ? 4 : 5);
-						controllerGuide_.Draw(viewProjection, controllerWorld, tracked, step);
-					}
 					handRenderer_.Draw(viewProjection, playerOffset, renderOrigin);
 					DrawRemotePlayers(viewProjection);
 					sceneRenderer_.DrawDust(viewProjection);
@@ -3410,6 +3399,8 @@ private:
 	float serverHapticPulseSeconds_{};
 	bool watchOnWrist_{true}, missionsOnWrist_{true}, watchSound_{true}, watchHaptic_{true}, hourChimeReady_{};
 	bool wristVisible_[2]{};
+	bool wristAnchorTracked_[2]{};
+	float wristHudGraceSeconds_[2]{};
 	sanity::SanitySystem sanity_;
 	netgame::NetworkGame networkGame_;
 	std::unique_ptr<netgame::GlbDoors> networkDoors_;
@@ -3449,7 +3440,6 @@ private:
 	bool simultaneousHandsExtensionEnabled_{};
 	entornvgi::platform::android::QuestSceneRenderer sceneRenderer_;
 	entornvgi::platform::android::QuestHandRenderer handRenderer_;
-	entornvgi::platform::android::QuestControllerGuide controllerGuide_;
 };
 
 void HandleCommand(android_app* app, int32_t command)

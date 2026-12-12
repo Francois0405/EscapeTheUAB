@@ -259,6 +259,8 @@
     <ClInclude Include="..\src\audio\CeilingLampMix.h" />
     <ClInclude Include="..\src\audio\EditorAudioSettings.h" />
     <ClInclude Include="..\src\audio\EnvironmentAudio.h" />
+    <ClInclude Include="..\src\audio\HirityDucking.h" />
+    <ClInclude Include="..\src\audio\ServerRoomHaptics.h" />
     <ClInclude Include="..\src\audio\ServerRoomMix.h" />
     <ClInclude Include="..\src\audio\SubtitleManager.h" />
     <ClInclude Include="..\src\diagnostics\GrabDiagnostics.h" />
