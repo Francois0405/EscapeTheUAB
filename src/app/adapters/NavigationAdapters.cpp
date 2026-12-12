@@ -10,6 +10,7 @@
 #include "src/gameplay/navigation/NavGrid.h"
 #include "src/gameplay/navigation/NavMap.h"
 #include "src/gameplay/navigation/SignPlanner.h"
+#include "src/gameplay/navigation/MazeSignRoute.h"
 #include "src/rendering/NavSigns.h"
 
 #include <algorithm>
@@ -24,6 +25,7 @@ namespace
 
 	NavMap navMap;
 	NavGrid navGrid;
+	MazeSignRoute sharedMazeRoute;
 	bool navReady = false;
 
 	struct Guide
@@ -103,14 +105,14 @@ namespace
 
 	bool NavigationAllowed()
 	{
-		return navReady && currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !networkGame.IsActive() &&
-			!networkGame.IsOnline() && !openXrManager.IsSessionRunning() && !stereoTestMode && physicsWorld.HasPlayerBody();
+		return navReady && currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() &&
+			!stereoTestMode && physicsWorld.HasPlayerBody();
 	}
 
 	void ClearSigns()
 	{
-		guide = Guide{};
 		rendering::SetNavSigns({});
+		std::fill(guide.fade.begin(), guide.fade.end(), 0.0f);
 	}
 }
 
@@ -123,6 +125,20 @@ void resetNavigation()
 	navMap = BuildNavMap(sceneObjects, sceneAnimatedData, floorZ);
 	navGrid.Build(navMap);
 	navReady = navGrid.Valid() && navGrid.CountWalkable() > 1000;
+	sharedMazeRoute = {};
+	guide = Guide{};
+	if (navReady) {
+		if (const SceneObject* device = FindObject("obj_puzzle3_microondas"))
+			sharedMazeRoute = BuildMazeSignRoute(navMap, glm::vec2(device->position.x, device->position.y));
+		if (sharedMazeRoute.valid) {
+			guide.key = "shared-maze-route";
+			guide.target = sharedMazeRoute.destination;
+			guide.route = sharedMazeRoute.route;
+			guide.plan = sharedMazeRoute.plan;
+			guide.valid = true;
+			guide.fade.assign(guide.plan.signs.size(), 0.0f);
+		}
+	}
 }
 
 void requestNavigationHelp() { helpUntil = navTime + 45.0; }
@@ -150,43 +166,47 @@ void updateNavigation(float delta, bool gameplayActive)
 	// Narrativa: las flechas son de Hirity; sin haberlo descubierto no se activa nada que revele su existencia.
 	const bool narrative = hiritiAnimator.IsDiscovered() || !debugDestination.empty();
 	if (!(gameplayActive || !debugDestination.empty()) || !showArrows || !narrative || !NavigationAllowed()) {
-		if (guide.valid || !guide.key.empty()) ClearSigns();
+		ClearSigns();
 		return;
 	}
-	std::string key;
-	glm::vec2 target;
-	if (!CurrentDestination(key, target)) {
-		if (guide.valid || !guide.key.empty()) ClearSigns();
-		return;
+	const bool debugRoute = !debugDestination.empty();
+	if (debugRoute) {
+		std::string key;
+		glm::vec2 target;
+		if (!CurrentDestination(key, target) || !InsideLabyrinthFootprint(navMap, target)) { ClearSigns(); return; }
+		bool recompute = key != guide.key;
+		if (!recompute && guide.valid) {
+			float ignored = 0.0f;
+			const glm::vec2 currentFeet(physicsWorld.PlayerFeetPosition());
+			if (Project(guide.route, currentFeet, ignored) > 1.6f || glm::length(currentFeet - guide.computedFrom) > 40.0f) recompute = true;
+		}
+		if (!recompute && !guide.valid && navTime - guide.lastAttempt > 2.0) recompute = true;
+		if (recompute && navTime - guide.lastAttempt > 0.4) {
+			guide.lastAttempt = navTime;
+			guide.key = key; guide.target = target; guide.computedFrom = glm::vec2(physicsWorld.PlayerFeetPosition());
+			guide.route = navGrid.FindPath(guide.computedFrom, target);
+			SignOptions options; options.height = 1.40f; options.standoff = 0.018f; options.size = 0.22f;
+			guide.plan = guide.route.size() >= 2 ? PlanSigns(navMap, guide.route, options) : PlanResult{};
+			guide.valid = guide.route.size() >= 2;
+			guide.fade.assign(guide.plan.signs.size(), 0.0f);
+		}
+	} else if (guide.key != "shared-maze-route") {
+		guide = Guide{};
+		if (sharedMazeRoute.valid) {
+			guide.key = "shared-maze-route"; guide.target = sharedMazeRoute.destination;
+			guide.route = sharedMazeRoute.route; guide.plan = sharedMazeRoute.plan;
+			guide.valid = true; guide.fade.assign(guide.plan.signs.size(), 0.0f);
+		}
 	}
 	const glm::vec3 feet = physicsWorld.PlayerFeetPosition();
 	const glm::vec2 here(feet.x, feet.y);
-	// These are physical maze wall marks. Never guide between university puzzles or
-	// into a different room; only show them while both ends of the route are in-maze.
-	if (!InsideLabyrinthFootprint(navMap, here) || !InsideLabyrinthFootprint(navMap, target)) {
-		if (guide.valid || !guide.key.empty()) ClearSigns();
+	// Positions and orientation come from one route computed from the shared scene at load.
+	// Only the local reveal window changes, so co-op clients do not create different graffiti.
+	if (!InsideLabyrinthFootprint(navMap, here) || !guide.valid) {
+		ClearSigns();
 		return;
 	}
-
-	bool recompute = key != guide.key;
-	if (!recompute && guide.valid) {
-		float along = 0.0f;
-		if (Project(guide.route, here, along) > 1.6f) recompute = true;                     // se ha desviado
-		if (glm::length(here - guide.computedFrom) > 40.0f) recompute = true;
-	}
-	if (!recompute && !guide.valid && navTime - guide.lastAttempt > 2.0) recompute = true;   // reintento tras un fallo
-	if (recompute && navTime - guide.lastAttempt > 0.4) {
-		guide.lastAttempt = navTime;
-		guide.key = key;
-		guide.target = target;
-		guide.computedFrom = here;
-		guide.route = navGrid.FindPath(here, target);   // todas las puertas se pueden abrir: no hay cerraduras en la escena
-		guide.valid = guide.route.size() >= 2;
-		SignOptions markOptions; markOptions.height = 1.40f; markOptions.standoff = 0.018f; markOptions.size = 0.22f;
-		guide.plan = guide.valid ? PlanSigns(navMap, guide.route, markOptions) : PlanResult{};
-		guide.fade.assign(guide.plan.signs.size(), 0.0f);
-	}
-	if (!guide.valid) { rendering::SetNavSigns({}); return; }
+	if (debugRoute && guide.route.size() < 2) { ClearSigns(); return; }
 
 	float along = 0.0f;
 	Project(guide.route, here, along);

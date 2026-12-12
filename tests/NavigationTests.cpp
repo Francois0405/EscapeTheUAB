@@ -1,6 +1,7 @@
 #include "src/gameplay/navigation/NavGrid.h"
 #include "src/gameplay/navigation/NavMap.h"
 #include "src/gameplay/navigation/SignPlanner.h"
+#include "src/gameplay/navigation/MazeSignRoute.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -102,6 +103,11 @@ static void TestRealScene()
 	const auto path = std::filesystem::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/scenes/aula_informatica_calibrada.json";
 	if (!LoadSceneDataJson(path, scene, error)) { std::cerr << "FAIL: scene load: " << error << '\n'; ++failures; return; }
 	const NavMap map = BuildNavMap(scene, -3.05f);
+	for (int i = 1; i <= 4; ++i) {
+		const auto texture = std::filesystem::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/textures/navigation" /
+			("blood_arrow_0" + std::to_string(i) + ".png");
+		CHECK(std::filesystem::is_regular_file(texture), "shared arrow texture exists for desktop and Quest packaging");
+	}
 	NavGrid grid; grid.Build(map);
 	CHECK(map.rects.size() > 80, "scene yields many static obstacles");
 	CHECK(grid.CountWalkable() > 5000, "scene has a walkable area");
@@ -116,6 +122,28 @@ static void TestRealScene()
 	const glm::vec2 spawn(scene.spawn.pies.x, scene.spawn.pies.y);
 	const glm::vec2 device = Obj(scene, "obj_puzzle3_microondas"), broom = Obj(scene, "obj_escoba"),
 		stain = Obj(scene, "obj_mancha_sangre"), board = Obj(scene, "obj_tauler");
+	const MazeSignRoute shared = BuildMazeSignRoute(map, device);
+	const MazeSignRoute sharedAgain = BuildMazeSignRoute(map, device);
+	CHECK(shared.valid && shared.route.size() >= 2 && !shared.plan.signs.empty(),
+		"shared maze route has stable wall placements from the authored scene");
+	CHECK(shared.route.size() == sharedAgain.route.size() && shared.plan.signs.size() == sharedAgain.plan.signs.size(),
+		"shared maze route is reproducible for desktop, OpenXR and late network clients");
+	if (shared.valid && sharedAgain.valid) {
+		for (std::size_t i = 0; i < shared.route.size(); ++i)
+			CHECK(glm::length(shared.route[i] - sharedAgain.route[i]) < 1e-5f && grid.Walkable(shared.route[i]),
+				"shared route nodes are deterministic and walkable");
+		for (std::size_t i = 0; i < shared.plan.signs.size(); ++i) {
+			const auto& a = shared.plan.signs[i];
+			const auto& b = sharedAgain.plan.signs[i];
+			CHECK(glm::length(a.position - b.position) < 1e-5f && glm::length(a.normal - b.normal) < 1e-5f &&
+				a.variant == b.variant && a.arrowAngle == b.arrowAngle,
+				"all clients derive identical blood-mark placement and orientation");
+			CHECK(a.hostRect >= 0 && static_cast<std::size_t>(a.hostRect) < map.rects.size() &&
+				map.rects[static_cast<std::size_t>(a.hostRect)].id.find("laberinto") != std::string::npos &&
+				InsideLabyrinthFootprint(map, glm::vec2(a.position)),
+				"shared marks are constrained to authored interior maze walls");
+		}
+	}
 	glm::vec2 mazeEnd(-6.0f, 19.4f);
 	for (const glm::vec2& candidate : { glm::vec2(-6.0f, 19.4f), glm::vec2(-3.0f, 19.4f), glm::vec2(1.5f, 19.6f) })
 		if (!grid.FindPath(spawn, candidate).empty()) { mazeEnd = candidate; break; }
