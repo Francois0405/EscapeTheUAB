@@ -270,6 +270,10 @@ namespace netgame
 	}
 
 	struct RunClockState { uint32_t elapsedMs = 0; uint8_t flags = 0; };
+	inline bool ClientMayControlWorld(bool isClient, bool hasAuthoritativeClock, bool hostRunning)
+	{
+		return !isClient || (hasAuthoritativeClock && hostRunning);
+	}
 	inline std::vector<uint8_t> EncodeRunClockState(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome)
 	{
 		if (outcome > 2 || (running && finished)) return {};

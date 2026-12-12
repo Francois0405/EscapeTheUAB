@@ -3,6 +3,7 @@
 #include "src/app/state/PlayerState.h"
 #include "src/app/state/VrState.h"
 #include "src/app/state/GameplayState.h"
+#include "src/app/state/NetworkState.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/app/adapters/PlayerAdapters.h"
 
@@ -30,5 +31,5 @@ void syncFpsCursor(GLFWwindow* window)
 bool fpsInputActive()
 {
 	return fpsModeActive() && !sceneEditor.IsEnabled() && !fpsPaused && !showDebugPanels && !questPanelOpen && !codeEntryOpen &&
-		(windowFocused || openXrManager.IsSessionRunning());
+		(windowFocused || openXrManager.IsSessionRunning()) && networkGame.MayControlWorld();
 }

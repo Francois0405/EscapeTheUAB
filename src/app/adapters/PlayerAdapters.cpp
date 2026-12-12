@@ -23,6 +23,7 @@ namespace
 	glm::vec3 introPhoneCenter(0.0f);
 	glm::vec3 introSeatedEyes(0.0f);
 	game::intro::CameraTrack introTrack;
+	bool pendingNetworkIntro = false;
 
 	bool IntroModeSupported()
 	{
@@ -237,6 +238,12 @@ void resetDesktopIntro()
 void beginDesktopIntro(bool allowSessionIntro)
 {
 	if (intro.Current() != game::intro::Phase::NotStarted) return;
+	if (networkGame.IsClient() && !networkGame.HasAuthoritativeRunClock())
+	{
+		pendingNetworkIntro = true;
+		return;
+	}
+	pendingNetworkIntro = false;
 	if (!allowSessionIntro || !game::intro::ShouldPresentForSession(networkGame.IsClient(),
 		networkGame.HasAuthoritativeRunClock(), runClock.Elapsed()))
 	{
@@ -307,6 +314,12 @@ void beginDesktopIntro(bool allowSessionIntro)
 
 void updateDesktopIntro(float delta, bool running)
 {
+	if (pendingNetworkIntro && networkGame.HasAuthoritativeRunClock())
+	{
+		pendingNetworkIntro = false;
+		const bool hostAlreadyStarted = !game::intro::ShouldPresentForSession(true, true, runClock.Elapsed());
+		beginDesktopIntro(!hostAlreadyStarted);
+	}
 	if (!intro.Active())
 	{
 		intro.Advance(delta, running, false); // expire completion notice

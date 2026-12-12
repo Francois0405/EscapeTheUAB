@@ -89,7 +89,7 @@ namespace netgame
 		recuperacionEnviada_.clear(); estadosRecibidos_.clear(); recuperacionSucia_ = true; ultimaSubida_ = -1e9; ultimoAcarreo_ = -1e9;
 		estadosFisicosHost_.clear(); estadosFisicosFiables_.clear(); solicitudesFisicas_.clear(); propietariosDinamicos_.clear();
 		estadoConexion_ = net::ConnectionState::Idle;
-		relojRecibido_.reset(); hasRunClockSnapshot_ = false; relojAutoritativo_.clear(); ultimoReloj_ = -1e9;
+		relojRecibido_.reset(); hasRunClockSnapshot_ = authoritativeRunRunning_ = false; relojAutoritativo_.clear(); ultimoReloj_ = -1e9;
 		broomPuzzleAuthoritative_.reset(); broomPuzzleReceived_.reset(); broomPuzzleReceivedPending_ = false;
 		broomPuzzleNeedsPublish_ = false; broomPuzzleCodeRequests_.clear(); broomPuzzleNarrativeEvents_.clear();
 		hirityPresentationAuthoritative_.reset(); hirityPresentationReceived_.reset(); hirityPresentationReceivedPending_ = false;
@@ -614,7 +614,7 @@ namespace netgame
 		if (ev.eventType == kEvRelojPartida) {
 			RunClockState state;
 			ok = ev.targetId == 0 && DecodeRunClockState(ev.payload, state);
-			if (ok) { relojRecibido_ = state; hasRunClockSnapshot_ = true; }
+			if (ok) { relojRecibido_ = state; hasRunClockSnapshot_ = true; authoritativeRunRunning_ = (state.flags & 1u) != 0; }
 		}
 		else if (ev.eventType == kEvPuzle3Estado) {
 			BroomPuzzleState state;

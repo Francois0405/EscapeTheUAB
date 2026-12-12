@@ -63,6 +63,8 @@ namespace netgame
 		void PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome);
 		bool TakeRunClock(netgame::RunClockState& state);
 		bool HasAuthoritativeRunClock() const { return hasRunClockSnapshot_; }
+		bool AuthoritativeRunRunning() const { return authoritativeRunRunning_; }
+		bool MayControlWorld() const { return ClientMayControlWorld(IsClient(), hasRunClockSnapshot_, authoritativeRunRunning_); }
 		// Puzzle 3: el host publica snapshots reemplazables; las solicitudes de código son validadas por el juego host.
 		bool PublishBroomPuzzleState(const BroomPuzzleState& state);
 		bool TakeBroomPuzzleState(BroomPuzzleState& state);
@@ -160,6 +162,7 @@ namespace netgame
 		std::vector<uint8_t> relojAutoritativo_;
 		std::optional<netgame::RunClockState> relojRecibido_;
 		bool hasRunClockSnapshot_ = false;
+		bool authoritativeRunRunning_ = false;
 		std::optional<BroomPuzzleState> broomPuzzleAuthoritative_, broomPuzzleReceived_;
 		bool broomPuzzleReceivedPending_ = false;
 		bool broomPuzzleNeedsPublish_ = false;

@@ -172,6 +172,9 @@ int main()
 			"el snapshot terminal replica resultado compartido");
 		ok(!DecodeRunClockState({ 0, 0, 0, 0, 0xF0 }, state) && EncodeRunClockState(0, true, true, 0).empty(),
 			"el snapshot de reloj rechaza flags reservados y estados contradictorios");
+		ok(ClientMayControlWorld(false, false, false) && !ClientMayControlWorld(true, false, true) &&
+			!ClientMayControlWorld(true, true, false) && ClientMayControlWorld(true, true, true),
+			"cliente queda en espera hasta recibir el inicio autoritativo del host");
 		BroomPuzzleState broom{ 1000, 0x03u, 2 }, broomDecoded;
 		const auto broomBytes = EncodeBroomPuzzleState(broom);
 		ok(DecodeBroomPuzzleState(broomBytes, broomDecoded) && broomDecoded.cleanPermille == 1000 &&
