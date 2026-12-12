@@ -61,7 +61,18 @@ def gradle_command(platform_name: str | None = None) -> list[str]:
 
 
 def check_build_environment() -> None:
+    requested_java_home = os.environ.get("JAVA_HOME")
+    project_config = ANDROID_DIR / "quest.local.properties"
+    project_java_home = None
+    if project_config.is_file():
+        for line in project_config.read_text(encoding="utf-8-sig").splitlines():
+            match = re.match(r"^\s*jdk\.home\s*[=:]\s*(.*?)\s*$", line)
+            if match and match.group(1):
+                project_java_home = match.group(1).replace(r"\ ", " ")
+                break
     sdk, java, vcpkg = configure(ROOT, Path.home(), os.environ, sys.platform)
+    if requested_java_home and not project_java_home and Path(requested_java_home).resolve() != java.resolve().parent.parent:
+        print(f"JAVA_HOME {requested_java_home} is incompatible; using installed project-process JDK {java.parent.parent}.", flush=True)
     print(f"Android SDK: {sdk}; Gradle: project wrapper; JDK: {java}; vcpkg: {vcpkg}", flush=True)
 
 
@@ -208,7 +219,20 @@ def execute(args, execute=run) -> None:
             raise QuestError("No authorized ADB device connected.")
         print(f"No ADB device connected; APK ready for later installation: {apk}")
         return
-    execute([adb, "-s", chosen, "install", "-r", str(apk)])
+    install = [adb, "-s", chosen, "install", "-r", str(apk)]
+    try:
+        # Capture adb's failure text so signature mismatches can be explained
+        # without attempting an uninstall as a fallback.
+        execute(install, capture=True)
+    except QuestError as error:
+        if "INSTALL_FAILED_UPDATE_INCOMPATIBLE" not in str(error):
+            raise
+        if not args.reinstall:
+            raise QuestError("Installed APK has a different signature. App data and preferences are preserved. "
+                             "If you accept losing them, rerun with --reinstall.") from error
+        print(f"WARNING: --reinstall will uninstall {app_id()} and erase its local app data/preferences.", flush=True)
+        execute([adb, "-s", chosen, "uninstall", app_id()])
+        execute(install)
     if args.install_only or args.no_run:
         print(f"Installed {apk} on {chosen}")
         return
@@ -222,11 +246,12 @@ def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     modes = result.add_mutually_exclusive_group()
     modes.add_argument("--no-install", "--build-only", action="store_true", help="Build only; do not contact ADB.")
-    modes.add_argument("--doctor", action="store_true", help="Check installed build tools only; do not build or contact ADB.")
+    modes.add_argument("--doctor", "-Doctor", dest="doctor", action="store_true", help="Check installed build tools only; do not build or contact ADB.")
     modes.add_argument("--install-only", action="store_true", help="Install an existing APK without building or launching.")
     result.add_argument("--no-run", "--no-launch", action="store_true", help="Build and install, but do not launch.")
     result.add_argument("--serial", "--device", help="ADB serial to use; required when device selection is ambiguous.")
     result.add_argument("--clean", action="store_true", help="Clean Gradle outputs before building.")
+    result.add_argument("--reinstall", action="store_true", help="On signature conflict only, uninstall first (erases this app's data/preferences).")
     result.add_argument("--logcat", action="store_true", help="Follow EntornVGI_quest Android log output after launch.")
     result.add_argument("--apk", help="APK path (default: android/app/build/outputs/apk/local/debug/app-local-debug.apk).")
     result.add_argument("--packaging-manifest", help="packaging manifest written by tools/package_quest_assets.py "
@@ -272,6 +297,43 @@ class ScriptChecks(unittest.TestCase):
         self.assertEqual(self.calls[0][-1], "devices")
         self.assertEqual(self.calls[1][-3:], ["install", "-r", str(self.apk)])
         self.assertEqual(len(self.calls), 2)
+
+    def test_windows_legacy_doctor_spelling_is_accepted(self):
+        self.assertTrue(parser().parse_args(["-Doctor"]).doctor)
+
+    def test_signature_conflict_never_uninstalls_without_explicit_reinstall(self):
+        calls = []
+
+        def fake(command, **kwargs):
+            calls.append(command)
+            if command[-1:] == ["devices"]:
+                return subprocess.CompletedProcess(command, 0, "List of devices attached\nabc\tdevice\n")
+            raise QuestError("Command failed: INSTALL_FAILED_UPDATE_INCOMPATIBLE")
+
+        with patch.object(Path, "is_file", return_value=True), patch("__main__.adb_path", return_value="adb"):
+            with self.assertRaisesRegex(QuestError, "--reinstall"):
+                execute(self.args("--install-only", "--serial", "abc"), fake)
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(any(command[-2:] == ["uninstall", app_id()] for command in calls))
+
+    def test_signature_conflict_uninstalls_only_with_explicit_flag(self):
+        calls = []
+        failed_once = False
+
+        def fake(command, **kwargs):
+            nonlocal failed_once
+            calls.append(command)
+            if command[-1:] == ["devices"]:
+                return subprocess.CompletedProcess(command, 0, "List of devices attached\nabc\tdevice\n")
+            if command[-3:-1] == ["install", "-r"] and not failed_once:
+                failed_once = True
+                raise QuestError("Command failed: INSTALL_FAILED_UPDATE_INCOMPATIBLE")
+            return subprocess.CompletedProcess(command, 0, "Success")
+
+        with patch.object(Path, "is_file", return_value=True), patch("__main__.adb_path", return_value="adb"):
+            execute(self.args("--install-only", "--reinstall", "--serial", "abc"), fake)
+        self.assertEqual(calls[2], ["adb", "-s", "abc", "uninstall", app_id()])
+        self.assertEqual(len(calls), 4)
 
 
 def main() -> int:

@@ -1,16 +1,28 @@
+import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from uuid import uuid4
 
 from tools import quest_environment as qe
 
 
 class QuestEnvironmentTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name).resolve()
+        configured_temp = os.environ.get("ESCAPETHEUAB_TEST_TMPDIR")
+        if configured_temp:
+            # Some managed Windows workspaces deny nested writes under the
+            # default tempfile ACL. Use a pre-created, isolated parent supplied
+            # by the test runner; each test still owns and removes its folder.
+            self.root = (Path(configured_temp) / ("quest-env-" + uuid4().hex)).resolve()
+            self.root.mkdir(parents=True)
+            self.addCleanup(shutil.rmtree, self.root)
+        else:
+            self.temp = tempfile.TemporaryDirectory()
+            self.addCleanup(self.temp.cleanup)
+            self.root = Path(self.temp.name).resolve()
         self.repo = self.root / "Repo with spaces"
         self.home = self.root / "Home with spaces"
         self.repo.mkdir()
@@ -79,6 +91,15 @@ class QuestEnvironmentTests(unittest.TestCase):
         sdk = self.sdk(Path(self.env["ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT"]) / "android-sdk")
         self.assertEqual(self.discover("win32"), sdk)
 
+    def test_ignored_project_config_discovers_custom_sdk_and_vcpkg(self):
+        sdk = self.sdk(self.root / "U Android SDK", windows=True)
+        vcpkg = self.vcpkg(self.root / "D Visual Studio/VC/vcpkg")
+        (self.repo / "android/quest.local.properties").write_text(
+            "sdk.dir=" + str(sdk).replace(" ", r"\ ") + "\n" +
+            "vcpkg.root=" + str(vcpkg).replace(" ", r"\ ") + "\n")
+        self.assertEqual(qe.discover_sdk(self.repo, self.home, self.env, "win32"), sdk)
+        self.assertEqual(qe.discover_vcpkg(self.repo, self.home, self.env, "win32"), vcpkg)
+
     def test_windows_project_default_toolchain(self):
         self.env["LOCALAPPDATA"] = str(self.root / "Local")
         sdk = self.sdk(Path(self.env["LOCALAPPDATA"]) / "EscapeTheUAB/QuestNative/android-sdk")
@@ -123,14 +144,26 @@ class QuestEnvironmentTests(unittest.TestCase):
         self.assertEqual(self.env["VCPKG_ROOT"], str(vcpkg))
         self.assertFalse((self.repo / "android/local.properties").exists())
 
-    def test_incompatible_explicit_java_reports_preflight_error(self):
-        self.sdk(self.home / "Library/Android/sdk")
-        self.vcpkg(self.home / "vcpkg")
-        self.env["JAVA_HOME"] = str(self.jdk(self.root / "JDK"))
+    def test_incompatible_global_java_falls_back_to_cached_jdk17_for_child_process(self):
+        sdk = self.sdk(self.root / "SDK", windows=True)
+        vcpkg = self.vcpkg(self.root / "vcpkg")
+        global_jdk = self.jdk(self.root / "JDK25", windows=True)
+        cached_jdk = self.jdk(self.home / ".gradle/jdks/adoptium-17", windows=True)
+        self.env.update({"ANDROID_HOME": str(sdk), "VCPKG_ROOT": str(vcpkg), "JAVA_HOME": str(global_jdk)})
+        with patch.object(qe, "java_version", side_effect=lambda path: 25 if str(path).startswith(str(global_jdk)) else 17):
+            _, java, _ = qe.configure(self.repo, self.home, self.env, "win32")
+        self.assertEqual(java, cached_jdk / "bin/java.exe")
+        self.assertEqual(Path(self.env["JAVA_HOME"]), cached_jdk)
+
+    def test_explicit_project_jdk_is_honored_and_checked(self):
+        sdk = self.sdk(self.root / "SDK", windows=True)
+        vcpkg = self.vcpkg(self.root / "vcpkg")
+        project_jdk = self.jdk(self.root / "Project JDK25", windows=True)
+        (self.repo / "android/quest.local.properties").write_text("jdk.home=" + str(project_jdk) + "\n")
+        self.env.update({"ANDROID_HOME": str(sdk), "VCPKG_ROOT": str(vcpkg), "JAVA_HOME": str(self.jdk(self.root / "Global JDK", windows=True))})
         with patch.object(qe, "java_version", return_value=25):
             with self.assertRaisesRegex(qe.QuestEnvironmentError, "compatible JDK 17-21"):
-                qe.configure(self.repo, self.home, self.env, "darwin")
-        self.assertNotIn("ANDROID_HOME", self.env)
+                qe.configure(self.repo, self.home, self.env, "win32")
 
     def test_missing_dependencies_fail_without_env_writes(self):
         with patch.object(qe, "discover_java", return_value=None), patch.object(qe, "discover_vcpkg", return_value=None):

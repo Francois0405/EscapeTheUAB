@@ -25,6 +25,22 @@ def _path(value: str | Path, base: Path) -> Path:
     return (path if path.is_absolute() else base / path).resolve()
 
 
+def local_project_config(repo: Path) -> dict[str, str]:
+    """Read ignored per-checkout toolchain overrides from android/quest.local.properties."""
+    path = repo / "android" / "quest.local.properties"
+    if not path.is_file():
+        return {}
+    values = {}
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith(("#", "!")):
+            continue
+        match = re.match(r"^([^:=\s]+)\s*[=:]\s*(.*?)\s*$", line)
+        if match:
+            values[match.group(1)] = re.sub(r"\\([\\:= ])", r"\1", match.group(2))
+    return values
+
+
 def _same_path(first: Path, second: Path) -> bool:
     # samefile also handles case-insensitive filesystems and symlinks.
     try:
@@ -50,6 +66,11 @@ def toolchain_roots(repo: Path, home: Path, env, system: str) -> list[Path]:
     roots = []
     if env.get("ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT"):
         roots.append(_path(env["ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT"], repo))
+    configured_root = local_project_config(repo).get("toolchain.root")
+    if configured_root:
+        configured = _path(configured_root, repo)
+        if configured not in roots:
+            roots.append(configured)
     if system == "win32":
         local = Path(env.get("LOCALAPPDATA") or home / "AppData" / "Local")
         roots.append(local / "EscapeTheUAB" / "QuestNative")
@@ -71,6 +92,7 @@ def discover_sdk(repo: Path, home: Path, env, system: str, *, build: bool = True
         if build:
             raise QuestEnvironmentError("ANDROID_HOME and ANDROID_SDK_ROOT point to different SDKs.")
     local = local_sdk(repo)
+    project_sdk = local_project_config(repo).get("sdk.dir")
     selected = configured[0] if configured else None
     if selected is None and env.get("ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT"):
         selected = _path(env["ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT"], repo) / "android-sdk"
@@ -80,6 +102,8 @@ def discover_sdk(repo: Path, home: Path, env, system: str, *, build: bool = True
         return selected
     if local is not None:
         return local
+    if project_sdk:
+        return _path(project_sdk, repo)
     candidates = []
     if system == "darwin":
         candidates.append(home / "Library" / "Android" / "sdk")
@@ -113,9 +137,18 @@ def java_version(java: Path) -> int | None:
 def discover_java(repo: Path, home: Path, env, system: str) -> Path | None:
     executable = "java.exe" if system == "win32" else "java"
     compiler = "javac.exe" if system == "win32" else "javac"
+    project_home = local_project_config(repo).get("jdk.home")
+    if project_home:
+        return _path(project_home, repo) / "bin" / executable
     explicit = env.get("JAVA_HOME")
     if explicit:
-        return _path(explicit, repo) / "bin" / executable
+        explicit_java = _path(explicit, repo) / "bin" / executable
+        if (explicit_java.parent / compiler).is_file():
+            version = java_version(explicit_java)
+            if version is not None and 17 <= version <= 21:
+                return explicit_java
+        # A global JAVA_HOME is only a preference. Continue looking for an
+        # installed compatible JDK, and override it only in this process.
     candidates = []
     if system == "darwin" and Path("/usr/libexec/java_home").is_file():
         installed = _output(["/usr/libexec/java_home", "-v", "17"]).strip()
@@ -155,6 +188,9 @@ def discover_java(repo: Path, home: Path, env, system: str) -> Path | None:
 def discover_vcpkg(repo: Path, home: Path, env, system: str) -> Path | None:
     if env.get("VCPKG_ROOT"):
         return _path(env["VCPKG_ROOT"], repo)
+    configured_root = local_project_config(repo).get("vcpkg.root")
+    if configured_root:
+        return _path(configured_root, repo)
     candidates = [repo / "vcpkg", home / "vcpkg"]
     command = shutil.which("vcpkg", path=env.get("PATH", ""))
     if command:
@@ -207,16 +243,23 @@ def configure(repo: Path, home: Path, env, system: str) -> tuple[Path, Path, Pat
     # Only the launcher process and its children get these values.
     env["ANDROID_HOME"] = env["ANDROID_SDK_ROOT"] = str(sdk)
     env["ANDROID_NDK_HOME"] = str(ndk)
-    if not env.get("JAVA_HOME"):
-        # Don't set JAVA_HOME to /usr for macOS's stub launcher.
-        resolved = java.resolve()
-        if (resolved.parent / ("javac.exe" if system == "win32" else "javac")).is_file() and resolved.parent.parent != Path("/usr"):
-            env["JAVA_HOME"] = str(resolved.parent.parent)
+    # Configure the Gradle child process with the selected JDK. This is only
+    # the current Python process environment; it never edits user/system vars.
+    resolved = java.resolve()
+    compiler = resolved.parent / ("javac.exe" if system == "win32" else "javac")
+    project_home = local_project_config(repo).get("jdk.home")
+    if project_home:
+        env["JAVA_HOME"] = str(_path(project_home, repo))
+    elif compiler.is_file() and resolved.parent.parent != Path("/usr"):
+        env["JAVA_HOME"] = str(resolved.parent.parent)
     env["VCPKG_ROOT"] = str(vcpkg)
     roots = toolchain_roots(repo, home, env, system)
     explicit_root = env.get("ESCAPETHEUAB_QUEST_TOOLCHAIN_ROOT")
+    configured_root = local_project_config(repo).get("toolchain.root")
     for root in roots:
-        if (explicit_root and _same_path(root, _path(explicit_root, repo))) or _same_path(root / "android-sdk", sdk):
+        if ((explicit_root and _same_path(root, _path(explicit_root, repo))) or
+                (configured_root and _same_path(root, _path(configured_root, repo))) or
+                _same_path(root / "android-sdk", sdk)):
             for variable, directory in (("GRADLE_USER_HOME", "gradle"), ("VCPKG_DOWNLOADS", "vcpkg-downloads"), ("VCPKG_DEFAULT_BINARY_CACHE", "vcpkg-binaries")):
                 cache = root / "caches" / directory
                 if cache.is_dir():

@@ -102,6 +102,32 @@ pwsh -NoProfile -File .\tools\quest-android-environment.ps1 -BuildApk
 
 El resultado esperado está en `android/app/build/outputs/apk/local/debug/app-local-debug.apk`. No pasar a ADB hasta tener el APK. La ejecución Gradle resuelve vcpkg `arm64-android`, ENet, Bullet y el Prefab AAR Khronos. El cliente ahora enlaza `PhysicsWorld`/`PhysicsScene` de Bullet para locomoción con colisiones; el cambio requiere una compilación ARM64 nueva. ENet aún solo se inicializa/libera y no abre una sesión de red.
 
+## Configuración persistente por checkout
+
+Cada compañero puede guardar rutas locales sin tocar variables globales ni añadirlas al repositorio en `android/quest.local.properties` (ignorado por Git):
+
+```properties
+sdk.dir=U:/Android/EscapeTheUAB/QuestNative/android-sdk
+jdk.home=C:/Users/usuario/.gradle/jdks/temurin-17
+vcpkg.root=D:/Visual Studio/VC/vcpkg
+# Opcional: agrupa las cachés Gradle/vcpkg fuera del repositorio.
+toolchain.root=U:/Android/EscapeTheUAB/QuestNative
+```
+
+Si no se fija `jdk.home`, el lanzador prefiere un JDK 17–21 ya instalado. Un `JAVA_HOME` global incompatible se sustituye solo en el proceso del launcher y Gradle; el usuario puede fijar `jdk.home` para este checkout. El SDK de `android/local.properties` y las variables explícitas válidas conservan prioridad.
+
+Comandos equivalentes de los wrappers:
+
+```powershell
+.\run-quest.cmd --doctor
+.\run-quest.cmd -Doctor
+.\run-quest.cmd --build-only
+.\run-quest.cmd --install-only --device SERIAL
+.\run-quest.cmd --no-launch --device SERIAL
+```
+
+El lanzador intenta `adb install -r`, que conserva datos y preferencias. Si Android rechaza la firma, informa y no desinstala. Solo `--reinstall` habilita desinstalar tras ese conflicto; la opción advierte que borra los datos locales de la aplicación. La prueba física actual de Carlos confirma SDK en `U:\Android\EscapeTheUAB\QuestNative\android-sdk`, JDK 17 en su caché Gradle y vcpkg en `D:\Visual Studio\VC\vcpkg`.
+
 ## Fuentes oficiales
 
 - [Adoptium Temurin releases](https://adoptium.net/temurin/releases/?arch=x64&os=windows&package=jdk&version=17) y [verificación de archivos](https://adoptium.net/installation/archives/).
