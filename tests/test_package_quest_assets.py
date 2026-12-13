@@ -81,6 +81,17 @@ class QuestAssetPackagingTests(unittest.TestCase):
         for name in names:
             self.assertEqual((output / "quest" / "assets" / name).read_bytes(), b"wav")
 
+    def test_hiro_source_wavs_are_not_packed_twice(self):
+        source = self.root / "audio/hirity/AudiosNuevosHirity/audioHirity-04.wav"
+        runtime = self.root / "audio/hirity/dialogue/intro/phone.ogg"
+        source.parent.mkdir(parents=True)
+        runtime.parent.mkdir(parents=True)
+        source.write_bytes(b"original wav")
+        runtime.write_bytes(b"OggSruntime")
+        _, assets = collect_assets(self.root, self.scene)
+        self.assertNotIn(source.resolve(), assets)
+        self.assertIn(runtime.resolve(), assets)
+
     def test_quest_blood_arrow_decals_are_packaged(self):
         navigation = self.root / "textures" / "navigation"
         navigation.mkdir(parents=True)

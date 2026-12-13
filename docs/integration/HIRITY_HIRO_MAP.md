@@ -83,4 +83,11 @@ El juego solo activa automáticamente las filas marcadas **activa**. Las 41–43
 
 ## Comprobaciones pendientes
 
-Escuchar las tomas activas frente a sus subtítulos antes de marcar `verified: true`; probar intro rápida/lenta, pausa, reinicio, DS4 y Quest; inspeccionar los OGG en el APK y la réplica de IDs en LAN. La segunda hipótesis de 41 no confirma por sí sola el contenido audible.
+Escuchar las tomas activas frente a sus subtítulos antes de marcar `verified: true`; probar intro rápida/lenta, pausa, reinicio, DS4 y Quest, y la réplica de IDs en LAN. La segunda hipótesis de 41 no confirma por sí sola el contenido audible.
+
+## Validación automática de la integración
+
+- `ffprobe` reconoce los 12 OGG como Vorbis; sus duraciones coinciden con los WAV originales y sus SHA-256 coinciden con `conversion-manifest.json`. El catálogo tiene 59 IDs y 59 rutas únicas. Los tiempos de subtítulo de respaldo se ajustaron a las duraciones medidas; los 12 textos continúan con `verified: false`.
+- `AudioPlaybackTests` e `IntroSequenceTests` recién compilados pasan en Debug y Release (2/2 por configuración). El primero carga el catálogo real y comprueba que las 12 entradas resuelven a archivos OGG. Los 14 tests Python del empaquetador pasan, incluido el caso que excluye el WAV de archivo y conserva el OGG de runtime.
+- El ejecutable Windows Debug compila con CMake/MSBuild. Android ARM64 `:app:assembleLocalDebug` terminó con Gradle 8.7 offline y cachés existentes; `verify_apk` pasa. El APK contiene los 12 OGG, el catálogo exacto de esta revisión y la biblioteca ARM64, sin ninguno de los 64 WAV originales. Bundle: 343 recursos, SHA-256 `34df8639138ba93b9bf811bde49fb46cf958441aa220336878e9fca4dd756aff`. APK: 45.930.859 bytes, SHA-256 `045E7BFCB8F5284323A53817DDC021A62DF7B2785C1A967E341414D266DAE8D7`.
+- No se ha instalado el APK ni se ha probado la reproducción en Quest o una partida LAN real. Las voces y subtítulos requieren escucha humana antes de aprobarse.

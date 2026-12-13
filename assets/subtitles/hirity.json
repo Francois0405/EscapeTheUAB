@@ -185,7 +185,7 @@
       "event": "intro.phone",
       "expression": "talking",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 3.2,
+      "subtitle_duration_seconds": 4.1,
       "once": true,
       "recording_tone": "Curioso",
       "face_sequence": {
@@ -600,7 +600,7 @@
       "event": "interaction.grab",
       "expression": "happy",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 2.0,
+      "subtitle_duration_seconds": 2.2,
       "once": false,
       "recording_tone": "Sorprendido y alegre",
       "face_sequence": {
@@ -658,7 +658,7 @@
       "event": "interaction.throw",
       "expression": "angry",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 2.0,
+      "subtitle_duration_seconds": 1.7,
       "once": false,
       "recording_tone": "Protesta fuerte",
       "face_sequence": {
@@ -811,7 +811,7 @@
       "event": "search.follow",
       "expression": "talking",
       "cooldown_seconds": 60,
-      "subtitle_duration_seconds": 2.3,
+      "subtitle_duration_seconds": 2.4,
       "once": false,
       "recording_tone": "Apresurado",
       "face_sequence": {
@@ -1395,7 +1395,7 @@
       "event": "intro.phone_reminder2",
       "expression": "talking",
       "cooldown_seconds": 0,
-      "subtitle_duration_seconds": 2.0,
+      "subtitle_duration_seconds": 2.5,
       "once": true,
       "face_sequence": {
         "stages": [
@@ -1424,7 +1424,7 @@
       "event": "intro.phone_reminder3",
       "expression": "angry",
       "cooldown_seconds": 0,
-      "subtitle_duration_seconds": 2.1,
+      "subtitle_duration_seconds": 3.1,
       "once": true,
       "face_sequence": {
         "stages": [
@@ -1454,7 +1454,7 @@
       "event": "intro.flashlight_generic",
       "expression": "talking",
       "cooldown_seconds": 0,
-      "subtitle_duration_seconds": 2.6,
+      "subtitle_duration_seconds": 3.8,
       "once": true,
       "face_sequence": {
         "stages": [
@@ -1483,7 +1483,7 @@
       "event": "terror.sequence_41",
       "expression": "happy",
       "cooldown_seconds": 0,
-      "subtitle_duration_seconds": 2.0,
+      "subtitle_duration_seconds": 1.6,
       "once": true,
       "face_sequence": {
         "stages": [
@@ -1512,7 +1512,7 @@
       "event": "terror.sequence_42",
       "expression": "disturbing",
       "cooldown_seconds": 0,
-      "subtitle_duration_seconds": 3.0,
+      "subtitle_duration_seconds": 5.7,
       "once": true,
       "face_sequence": {
         "stages": [
@@ -1541,7 +1541,7 @@
       "event": "terror.sequence_43",
       "expression": "disturbing",
       "cooldown_seconds": 0,
-      "subtitle_duration_seconds": 2.2,
+      "subtitle_duration_seconds": 1.8,
       "once": true,
       "face_sequence": {
         "stages": [
@@ -1570,13 +1570,16 @@
       "event": "intro.awake_new",
       "expression": "talking",
       "cooldown_seconds": 0,
-      "subtitle_duration_seconds": 2.5,
+      "subtitle_duration_seconds": 3.0,
       "once": true,
       "face_sequence": {
         "stages": [
           {
             "at": 0.0,
-            "variants": [10, 12],
+            "variants": [
+              10,
+              12
+            ],
             "interval": 0.7
           }
         ],

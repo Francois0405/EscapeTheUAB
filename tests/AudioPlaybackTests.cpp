@@ -6,7 +6,10 @@
 #include "src/audio/EnvironmentAudio.h"
 #include "src/audio/SubtitleManager.h"
 
+#include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -77,6 +80,28 @@ int main()
 		"{\"id\":\"missing\",\"audio\":\"absent.ogg\",\"text\":\"Sin grabar\",\"priority\":20,"
 		"\"subtitle_duration_seconds\":3,\"face_sequence\":{\"stages\":[{\"at\":0,\"variants\":[10,12],\"interval\":0.7}]}}]}";
 	Check(subtitles.LoadJson(catalog, error), "test dialogue catalogue loads");
+	// The real Hiro entries must parse through the runtime loader and resolve to
+	// shipped Ogg files. This does not claim that anyone has listened to them.
+	subtitles::Manager hiroCatalog;
+	error.clear();
+	Check(hiroCatalog.LoadFile(ENTORNVGI_SOURCE_ASSETS_DIR "/subtitles/hirity.json", error),
+		"real Hirity subtitle catalogue loads");
+	const auto realLines = hiroCatalog.DialogueLines();
+	for (const char* id : {"intro.awake_new", "intro.phone", "intro.phone_reminder2",
+		"intro.phone_reminder3", "intro.flashlight_generic", "interaction.grab",
+		"interaction.throw", "search.lost", "search.follow", "terror.sequence_41",
+		"terror.sequence_42", "terror.sequence_43"})
+	{
+		const auto found = std::find_if(realLines.begin(), realLines.end(),
+			[id](const subtitles::Line& line) { return line.id == id; });
+		Check(found != realLines.end(), "Hiro dialogue ID is present");
+		if (found == realLines.end()) continue;
+		Check(!found->verified && !found->text.empty(), "unreviewed Hiro subtitle stays unverified and readable");
+		std::ifstream ogg(std::string(ENTORNVGI_SOURCE_ASSETS_DIR "/../") + found->audio, std::ios::binary);
+		char magic[4]{};
+		ogg.read(magic, 4);
+		Check(ogg.gcount() == 4 && std::string(magic, 4) == "OggS", "Hiro dialogue points to an Ogg file");
+	}
 	manager.setPlaybackListener([&](const std::string& path, unsigned int id, float) { subtitles.OnPlay(path, id); });
 	const auto playing = [&](unsigned int id) { return manager.isPlaying(id); };
 	const auto cursor = [&](unsigned int id) { return manager.playbackCursorSeconds(id); };
