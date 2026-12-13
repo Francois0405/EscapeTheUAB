@@ -109,6 +109,7 @@ namespace runtimeui
 		netgame::NetworkConfig& pendingConfig;
 		bool& panelVisible;
 		std::function<void(const netgame::NetworkConfig&)> startNetwork;
+		std::function<void()> startGameplay;
 		std::function<void()> stopNetwork;
 	};
 

@@ -45,12 +45,27 @@ int main()
 		ok(cli.Start(), "cliente arranca");
 		ok(Esperar([&] { return cli.State() == ConnectionState::Connected; }, 5000), "cliente conecta por ENet");
 		ok(cli.LocalPeer() != kUnassignedPeerId && cli.LocalPeer() != kHostPeerId, "cliente recibe peer ID");
+		std::vector<NetEvent> evs;
+
+		// Real ENet loopback: a reliable host phase snapshot reaches an initial peer.
+		const auto introPhase = netgame::EncodeSessionPhase(netgame::SessionPhase::Intro);
+		ok(host.QueueEvent(netgame::kEvFaseSesion, 0, introPhase), "ENet: host queues session intro phase");
+		bool phaseReceived = false;
+		netgame::SessionPhase decodedPhase = netgame::SessionPhase::Waiting;
+		ok(Esperar([&] {
+			cli.PollEvents(evs);
+			for (const auto& event : evs) if (event.kind == NetEvent::GameEvent &&
+				event.event.eventType == netgame::kEvFaseSesion)
+				phaseReceived = netgame::DecodeSessionPhase(event.event.payload, decodedPhase);
+			return phaseReceived;
+		}, 3000) && decodedPhase == netgame::SessionPhase::Intro,
+			"ENet: initial session phase crosses reliably to the client");
 
 		PoseEntry p; p.peer = cli.LocalPeer(); p.head.pos[0] = 1.5f;
 		ok(Esperar([&] { cli.SubmitLocalPose(p); return host.RemotePoses().count(cli.LocalPeer()) != 0; }, 3000), "el host recibe la pose del cliente");
 
 		cli.QueueEvent(0x0100, 42, {1});
-		std::vector<NetEvent> evs; bool visto = false;
+		bool visto = false;
 		Esperar([&] { host.PollEvents(evs); for (auto& e : evs) if (e.kind == NetEvent::GameEvent && e.event.targetId == 42) visto = true; return visto; }, 3000);
 		ok(visto, "el host recibe el evento fiable del cliente");
 

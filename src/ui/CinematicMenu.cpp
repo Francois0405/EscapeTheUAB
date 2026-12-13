@@ -351,9 +351,12 @@ void DrawMain(const MenuContext& menu, const MultiplayerContext& multiplayer, Im
 	const float startY = origin.y + 174.0f * scale;
 	if (MenuRow("JUGAR", nullptr, 0, 5, ImVec2(origin.x, startY), width, scale, dt))
 	{
-		menu.state = GAME_STATE_PLAYING;
-		menu.resetMouseLook();
-		ResetNavigation(Page::Main);
+		// Online sessions start only from the host's explicit lobby action.
+		if (!multiplayer.session.IsOnline()) {
+			menu.state = GAME_STATE_PLAYING;
+			menu.resetMouseLook();
+			ResetNavigation(Page::Main);
+		}
 	}
 	if (MenuRow("MULTIJUGADOR", nullptr, 1, 5,
 		ImVec2(origin.x, startY + 52.0f * scale), width, scale, dt))
@@ -370,6 +373,11 @@ void DrawMain(const MenuContext& menu, const MultiplayerContext& multiplayer, Im
 	{
 		confirmAction = ConfirmAction::QuitGame;
 		PushPage(Page::Confirm);
+	}
+	if (multiplayer.session.IsOnline() && multiplayer.session.HasSessionPhase() &&
+		multiplayer.session.CurrentSessionPhase() == netgame::SessionPhase::Waiting) {
+		draw->AddText(ImGui::GetFont(), 13.0f * scale, ImVec2(origin.x, startY + 249.0f * scale), kMuted,
+			"La partida online comienza desde la sala de espera.");
 	}
 }
 

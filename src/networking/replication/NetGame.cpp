@@ -56,6 +56,9 @@ namespace netgame
 		cfg_ = cfg; escena_ = escenaId; puertas_ = puertas; mensaje_.clear();
 		cfg_.nombre = cfg.nombre.substr(0, net::kMaxNameLength);
 		ResetRemoteState();
+		sessionPhase_ = SessionPhase::Waiting;
+		hasSessionPhase_ = cfg_.rol == net::Role::Host;
+		clientSawWaitingPhase_ = sessionPhaseReceivedPending_ = false;
 		errorPuertas_.clear();
 		if (puertas_ && !sincroPuertas_.RebuildScene(*puertas_, errorPuertas_)) std::fprintf(stderr, "Red: %s\n", errorPuertas_.c_str());
 		if (cfg_.rol == net::Role::Host)
@@ -90,6 +93,7 @@ namespace netgame
 		estadosFisicosHost_.clear(); estadosFisicosFiables_.clear(); solicitudesFisicas_.clear(); propietariosDinamicos_.clear();
 		estadoConexion_ = net::ConnectionState::Idle;
 		relojRecibido_.reset(); hasRunClockSnapshot_ = authoritativeRunRunning_ = false; relojAutoritativo_.clear(); ultimoReloj_ = -1e9;
+		sessionPhase_ = SessionPhase::Waiting; hasSessionPhase_ = sessionPhaseReceivedPending_ = clientSawWaitingPhase_ = false;
 		broomPuzzleAuthoritative_.reset(); broomPuzzleReceived_.reset(); broomPuzzleReceivedPending_ = false;
 		broomPuzzleNeedsPublish_ = false; broomPuzzleCodeRequests_.clear(); broomPuzzleNarrativeEvents_.clear();
 		hirityPresentationAuthoritative_.reset(); hirityPresentationReceived_.reset(); hirityPresentationReceivedPending_ = false;
@@ -115,6 +119,30 @@ namespace netgame
 	{
 		if (!relojRecibido_) return false;
 		state = *relojRecibido_; relojRecibido_.reset(); return true;
+	}
+
+	bool NetworkGame::PublishSessionPhase(SessionPhase phase)
+	{
+		if (cfg_.rol != net::Role::Host || !IsActive() || !IsValidSessionPhase(phase)) return false;
+		const bool allowed =
+			(sessionPhase_ == SessionPhase::Waiting && phase == SessionPhase::Intro) ||
+			(sessionPhase_ == SessionPhase::Intro && (phase == SessionPhase::Active || phase == SessionPhase::Finished)) ||
+			(sessionPhase_ == SessionPhase::Active && phase == SessionPhase::Finished) ||
+			(sessionPhase_ == SessionPhase::Finished && phase == SessionPhase::Waiting);
+		if (!allowed) return phase == sessionPhase_;
+		const auto payload = EncodeSessionPhase(phase);
+		if (payload.empty() || !Enqueue({kEvFaseSesion, 0, payload})) return false;
+		sessionPhase_ = phase;
+		hasSessionPhase_ = true;
+		return true;
+	}
+
+	bool NetworkGame::TakeSessionPhase(SessionPhase& phase)
+	{
+		if (!sessionPhaseReceivedPending_) return false;
+		phase = sessionPhase_;
+		sessionPhaseReceivedPending_ = false;
+		return true;
 	}
 
 	bool NetworkGame::PublishBroomPuzzleState(const BroomPuzzleState& state)
@@ -544,6 +572,10 @@ namespace netgame
 					net::EventMsg reloj; reloj.eventType = kEvRelojPartida; reloj.payload = relojAutoritativo_;
 					if (!servicio_ || !servicio_->QueueEvents({ reloj }, e.peer)) ++ignorados_;
 				}
+				if (hasSessionPhase_) {
+					net::EventMsg phase; phase.eventType = kEvFaseSesion; phase.payload = EncodeSessionPhase(sessionPhase_);
+					if (phase.payload.empty() || !servicio_ || !servicio_->QueueEvents({phase}, e.peer)) ++ignorados_;
+				}
 				if (broomPuzzleAuthoritative_) {
 					net::EventMsg puzzle; puzzle.eventType = kEvPuzle3Estado; puzzle.payload = EncodeBroomPuzzleState(*broomPuzzleAuthoritative_);
 					if (puzzle.payload.empty() || !servicio_ || !servicio_->QueueEvents({ puzzle }, e.peer)) ++ignorados_;
@@ -668,6 +700,14 @@ namespace netgame
 			RunClockState state;
 			ok = ev.targetId == 0 && DecodeRunClockState(ev.payload, state);
 			if (ok) { relojRecibido_ = state; hasRunClockSnapshot_ = true; authoritativeRunRunning_ = (state.flags & 1u) != 0; }
+		}
+		else if (ev.eventType == kEvFaseSesion) {
+			SessionPhase phase;
+			ok = ev.targetId == 0 && DecodeSessionPhase(ev.payload, phase);
+			if (ok) {
+				sessionPhase_ = phase; hasSessionPhase_ = true; sessionPhaseReceivedPending_ = true;
+				clientSawWaitingPhase_ = clientSawWaitingPhase_ || phase == SessionPhase::Waiting;
+			}
 		}
 		else if (ev.eventType == kEvPuzle3Estado) {
 			BroomPuzzleState state;

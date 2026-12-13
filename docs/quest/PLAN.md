@@ -51,7 +51,7 @@ Los estados PASS se limitan a evidencia explícita; “implemented”, “compil
 1. **Q-100:** Android y Windows Debug/Release compilados; suites solicitadas pasan y el proyecto VS está sincronizado. Instalar este APK actual cuando ADB detecte una Quest autorizada y realizar el checklist físico.
 2. **Q-110:** corregir renderer GLES frente al desktop por materiales/UV/luces/GLB; validar APK con escena actual y headset cuando esté conectado. No distribuir recursos con derechos unresolved.
 3. **Q-120–140:** entrada OpenXR con estados activos/tracking y bindings; adaptar movimiento e interacción a las mecánicas compartidas; manos/modelos autorizados, física, puertas, puzles, linterna y audio. Priorizar el recorrido local de un jugador antes de LAN.
-4. **Q-150:** cliente ENet Android usando protocolo v2, autoridad host y UI mínima; Mac–Quest LAN Wi-Fi y luego Windows–Quest. ADB USB no cuenta como prueba LAN.
+4. **Q-150:** cliente ENet Android usando protocolo v3, autoridad host y UI mínima; Mac–Quest LAN Wi-Fi y luego Windows–Quest. ADB USB no cuenta como prueba LAN.
 5. **Q-160:** build reproducible y metadatos/checksum; CI y diseño de actualización tolerante a falta de Internet sin publicar APK ni credenciales.
 6. **P8:** freeze SHA, matriz de tres partidas de 5 min y soak de 15–20 min; QA manual en Quest antes del GO de entrega.
 
@@ -67,7 +67,7 @@ Los estados PASS se limitan a evidencia explícita; “implemented”, “compil
 - **B-003 base Git:** integración local de la referencia `origin/master=731506f` completada en `b0d8671`. El proxy impidió verificar si esa referencia local coincide todavía con el servidor remoto.
 - **B-004 derechos y puzle:** ver [assets/licenses/README.md](../../assets/licenses/README.md); varios modelos/audio no tienen derechos determinados. El equipo debe elegir escena y contenido redistribuible.
 - **Q-003 evidencia preliminar:** `python -c` leyendo `assets/scenes/aula_informatica_calibrada.json` encontró cuatro entradas animadas tipo puerta y 58 objetos; `docs/MULTIJUGADOR_LAN.md` y `NetGameLogic.h` describen puertas sincronizadas por el host. Eso prueba mecanismo replicable, no un puzle cooperativo verificado ni derechos de distribución. No se cambió la escena.
-- **B-005 protocolo/semántica:** `sceneId` no garantiza hash semántico de escena; misma build y mismo `gameplayContentHash` requeridos en demo. No cambiar protocolo v2 para resolverlo en esta fase.
+- **B-005 protocolo/semántica:** `sceneId` no garantiza hash semántico de escena; misma build y mismo `gameplayContentHash` requeridos en demo. La fase cooperativa v3 añade únicamente el estado de sala/introducción/partida; no cambia el fingerprint ni resuelve la equivalencia semántica de escenas.
 - **Nota histórica Q-011:** el auto-review rechazó limpiar tres directorios temporales del worktree de aquel worker. El propietario retiró después los worktrees antiguos; no se intentó limpiar ni inspeccionar sus restos desde este checkout.
 - **B-007 Windows build (cerrada para HEAD registrado):** Debug y Release compilaron; CTest 26/26 en ambos. El fallo vcpkg fue de un preflight anterior y no describe el estado actual. Ver [VALIDATION.md](VALIDATION.md).
 

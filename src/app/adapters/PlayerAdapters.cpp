@@ -255,14 +255,16 @@ void resetDesktopIntro()
 void beginDesktopIntro(bool allowSessionIntro)
 {
 	if (intro.Current() != game::intro::Phase::NotStarted) return;
-	if (networkGame.IsClient() && !networkGame.HasAuthoritativeRunClock())
+	if (networkGame.IsClient() && !networkGame.HasAuthoritativeRunClock() && !networkGame.HasSessionPhase())
 	{
 		pendingNetworkIntro = true;
 		return;
 	}
 	pendingNetworkIntro = false;
-	if (!allowSessionIntro || !game::intro::ShouldPresentForSession(networkGame.IsClient(),
-		networkGame.HasAuthoritativeRunClock(), runClock.Elapsed()))
+	const bool sessionSaysShowIntro = !networkGame.IsClient() ||
+		(networkGame.HasSessionPhase() ? networkGame.JoinedWhileWaiting() :
+			game::intro::ShouldPresentForSession(true, networkGame.HasAuthoritativeRunClock(), runClock.Elapsed()));
+	if (!allowSessionIntro || !sessionSaysShowIntro)
 	{
 		intro.Begin(false);
 		return;
@@ -331,10 +333,12 @@ void beginDesktopIntro(bool allowSessionIntro)
 
 void updateDesktopIntro(float delta, bool running)
 {
-	if (pendingNetworkIntro && networkGame.HasAuthoritativeRunClock())
+	if (pendingNetworkIntro && (networkGame.HasAuthoritativeRunClock() || networkGame.HasSessionPhase()))
 	{
 		pendingNetworkIntro = false;
-		const bool hostAlreadyStarted = !game::intro::ShouldPresentForSession(true, true, runClock.Elapsed());
+		const bool hostAlreadyStarted = networkGame.HasSessionPhase()
+			? !networkGame.JoinedWhileWaiting()
+			: !game::intro::ShouldPresentForSession(true, true, runClock.Elapsed());
 		beginDesktopIntro(!hostAlreadyStarted);
 	}
 	if (!intro.Active())

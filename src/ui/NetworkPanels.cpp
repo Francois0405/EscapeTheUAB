@@ -104,7 +104,7 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool
 			if (!enet) ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "ENet no incluido en esta compilacion.");
 			if (!errorEntrada.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", errorEntrada.c_str());
 			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(233, 193, 110, 255));
-			if (ImGui::Button("INICIAR PARTIDA"))
+			if (ImGui::Button(modo == 1 ? "CREAR SALA" : "CONECTAR"))
 			{
 				errorEntrada.clear();
 				netgame::NetworkConfig cfg;
@@ -131,6 +131,21 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool
 	if (d.fase == NetworkPhase::Active)
 	{
 		ImGui::Separator();
+		if (networkGame.HasSessionPhase()) {
+			const auto phase = networkGame.CurrentSessionPhase();
+			if (phase == netgame::SessionPhase::Waiting) {
+				if (networkGame.IsHosting()) {
+					ImGui::Text("Sala de espera | jugadores: %zu / 5", d.remotos + 1);
+					ImGui::TextUnformatted("La partida y el reloj comenzaran cuando el anfitrion inicie.");
+					if (ImGui::Button("INICIAR PARTIDA")) context.startGameplay();
+				} else {
+					ImGui::Text("Sala de espera | conectados: %zu", d.remotos);
+					ImGui::TextUnformatted("Esperando que el anfitrion inicie la partida...");
+				}
+			} else if (phase == netgame::SessionPhase::Intro) ImGui::TextUnformatted("Introduccion en curso");
+			else if (phase == netgame::SessionPhase::Active) ImGui::TextUnformatted("Partida activa");
+			else ImGui::TextUnformatted("Partida finalizada");
+		}
 		ImGui::Text("Escena: %s | peer local: %u", d.escena.c_str(), static_cast<unsigned>(d.peerLocal));
 		ImGui::Text("Remotos: %zu | puertas en red: %zu", d.remotos, d.puertasEnRed);
 		ImGui::Text("Eventos ignorados: %zu | descartados: %zu", d.eventosIgnorados, d.eventosDescartados);

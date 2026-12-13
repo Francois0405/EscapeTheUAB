@@ -214,7 +214,11 @@ void draw_Menu_ImGui()
 			app::input::ControllerStatus().c_str() },
 		// Multijugador
 		{ networkGame, pendingNetworkConfig, showNetworkPanel,
-			[](const netgame::NetworkConfig& cfg) { startNetwork(cfg); }, [] { stopNetwork(); } },
+			[](const netgame::NetworkConfig& cfg) { startNetwork(cfg); },
+			[] {
+				if (networkGame.IsHosting() && networkGame.PublishSessionPhase(netgame::SessionPhase::Intro))
+					currentGameState = GAME_STATE_PLAYING;
+			}, [] { stopNetwork(); } },
 		// Objetos dinamicos (F4)
 		{ networkGame, physicsScene, sceneObjects, hiritiFollowPlayerEnabled, hiritiAnimator },
 		#ifdef ENTORNVGI_DEBUG_UI

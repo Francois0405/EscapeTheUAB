@@ -62,9 +62,22 @@ namespace netgame
 		// Host clock is broadcast reliably for shared infection/timer progression.
 		void PublishRunClock(uint32_t elapsedMs, bool running, bool finished, uint8_t outcome);
 		bool TakeRunClock(netgame::RunClockState& state);
+		bool PublishSessionPhase(SessionPhase phase);
+		bool TakeSessionPhase(SessionPhase& phase);
+		SessionPhase CurrentSessionPhase() const { return sessionPhase_; }
+		bool HasSessionPhase() const { return hasSessionPhase_; }
+		bool JoinedWhileWaiting() const { return clientSawWaitingPhase_; }
 		bool HasAuthoritativeRunClock() const { return hasRunClockSnapshot_; }
 		bool AuthoritativeRunRunning() const { return authoritativeRunRunning_; }
-		bool MayControlWorld() const { return ClientMayControlWorld(IsClient(), hasRunClockSnapshot_, authoritativeRunRunning_); }
+		bool MayControlWorld() const
+		{
+			// Initial peers may control only the existing local phone intro while the
+			// host has frozen the authoritative run clock. Late joiners never receive
+			// this allowance because they did not observe the Waiting snapshot.
+			if (IsClient() && hasSessionPhase_ && sessionPhase_ == SessionPhase::Intro && clientSawWaitingPhase_)
+				return true;
+			return ClientMayControlWorld(IsClient(), hasRunClockSnapshot_, authoritativeRunRunning_);
+		}
 		// Puzzle 3: el host publica snapshots reemplazables; las solicitudes de código son validadas por el juego host.
 		bool PublishBroomPuzzleState(const BroomPuzzleState& state);
 		bool TakeBroomPuzzleState(BroomPuzzleState& state);
@@ -169,6 +182,8 @@ namespace netgame
 		std::optional<netgame::RunClockState> relojRecibido_;
 		bool hasRunClockSnapshot_ = false;
 		bool authoritativeRunRunning_ = false;
+		SessionPhase sessionPhase_ = SessionPhase::Waiting;
+		bool hasSessionPhase_ = false, sessionPhaseReceivedPending_ = false, clientSawWaitingPhase_ = false;
 		std::optional<BroomPuzzleState> broomPuzzleAuthoritative_, broomPuzzleReceived_;
 		bool broomPuzzleReceivedPending_ = false;
 		bool broomPuzzleNeedsPublish_ = false;

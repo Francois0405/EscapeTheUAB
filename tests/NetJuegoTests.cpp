@@ -163,6 +163,55 @@ namespace
 int main()
 {
 	{
+		std::vector<uint8_t> phaseBytes = EncodeSessionPhase(SessionPhase::Waiting);
+		SessionPhase phase = SessionPhase::Finished;
+		ok(phaseBytes == std::vector<uint8_t>{ 0 } && DecodeSessionPhase(phaseBytes, phase) && phase == SessionPhase::Waiting,
+			"la fase de sala se serializa como snapshot versionado de un byte");
+		for (const auto expected : { SessionPhase::Intro, SessionPhase::Active, SessionPhase::Finished }) {
+			phaseBytes = EncodeSessionPhase(expected);
+			ok(DecodeSessionPhase(phaseBytes, phase) && phase == expected, "la fase de sesión completa conserva su valor");
+		}
+		ok(!DecodeSessionPhase({}, phase) && !DecodeSessionPhase({ 4 }, phase) && EncodeSessionPhase(static_cast<SessionPhase>(4)).empty(),
+			"la fase de sesión rechaza payloads truncados o desconocidos");
+	}
+	{
+		auto hub = std::make_shared<Hub>();
+		auto host = Create(hub, Role::Host, "demo", glm::vec3(0, 0, 1));
+		auto initial = Create(hub, Role::Client, "demo", glm::vec3(0, 0, 1));
+		bool sawWaiting = false;
+		Esperar({ host.get(), initial.get() }, [&] {
+			SessionPhase phase;
+			if (initial->red->TakeSessionPhase(phase) && phase == SessionPhase::Waiting) sawWaiting = true;
+			return sawWaiting;
+		});
+		ok(sawWaiting && initial->red->JoinedWhileWaiting(), "el jugador inicial recibe el snapshot de sala de espera");
+		ok(host->red->PublishSessionPhase(SessionPhase::Intro), "el host avanza a introducción");
+		bool sawIntro = false;
+		Esperar({ host.get(), initial.get() }, [&] {
+			SessionPhase phase;
+			if (initial->red->TakeSessionPhase(phase) && phase == SessionPhase::Intro) sawIntro = true;
+			return sawIntro;
+		});
+		ok(sawIntro && initial->red->JoinedWhileWaiting(), "el jugador inicial conserva permiso de introducción local");
+		auto late = Create(hub, Role::Client, "demo", glm::vec3(0, 0, 1));
+		bool lateSawIntro = false;
+		Esperar({ host.get(), late.get() }, [&] {
+			SessionPhase phase;
+			if (late->red->TakeSessionPhase(phase) && phase == SessionPhase::Intro) lateSawIntro = true;
+			return lateSawIntro;
+		});
+		ok(lateSawIntro && !late->red->JoinedWhileWaiting(), "el cliente tardío recupera fase actual sin repetir introducción");
+		ok(host->red->PublishSessionPhase(SessionPhase::Active), "solo el host puede iniciar la fase activa");
+		bool lateSawActive = false;
+		Esperar({ host.get(), initial.get(), late.get() }, [&] {
+			SessionPhase phase;
+			if (late->red->TakeSessionPhase(phase) && phase == SessionPhase::Active) lateSawActive = true;
+			return lateSawActive;
+		});
+		ok(lateSawActive && late->red->CurrentSessionPhase() == SessionPhase::Active,
+			"la transición autoritativa a partida activa llega al cliente tardío");
+	}
+	{
 		auto bytes = EncodeRunClockState(0x12345678u, true, false, 0);
 		RunClockState state;
 		ok(bytes.size() == 5 && DecodeRunClockState(bytes, state) && state.elapsedMs == 0x12345678u && (state.flags & 1),

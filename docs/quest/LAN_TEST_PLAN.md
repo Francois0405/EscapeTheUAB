@@ -29,7 +29,7 @@ Estado: **preparada, sin ejecutar**. Ninguna prueba automática (ENet en bucle l
 ## Riesgos conocidos a vigilar
 
 - Quest como host no se ha ejercitado nunca; la autoridad física es de código compartido pero el rendimiento de Bullet + red en la Quest está sin medir.
-- Si el anfitrión y la Quest tienen versiones de protocolo distintas, la conexión debe rechazarse con mensaje claro (protocolo v2 compartido).
+- Si el anfitrión y la Quest tienen versiones de protocolo distintas, la conexión debe rechazarse con mensaje claro (protocolo v3 compartido; ambos deben actualizarse juntos).
 - El teclado del menú solo permite dígitos, `.` y `:`; los nombres de host no están soportados (IPv4 literal).
 
 ## Añadido 2026-12-02 — laberinto nuevo y Hirity compartido (`integration/quest-hirity`)

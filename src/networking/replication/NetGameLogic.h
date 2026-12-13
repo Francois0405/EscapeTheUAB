@@ -142,6 +142,7 @@ namespace netgame
 		kEvPropiedadDinamica = 0x0132, // host -> todos: u16 propietario, 0xFFFF = libre
 		kEvEstadoFisicoFinal = 0x0133, // host -> todos/cliente tardío: estado fiable y vigente
 		kEvRelojPartida = 0x0140, // host -> todos: milisegundos u32 + flags running/finished/outcome
+		kEvFaseSesion = 0x0141, // host -> todos/cliente tardio: fase autoritativa (1 byte)
 		kEvPuzle3Estado = 0x0150, // host -> todos/cliente tardío: progreso y flags autoritativos
 		kEvPuzle3EnviarCodigo = 0x0151, // cliente -> host: candidato ASCII de cuatro dígitos
 		kEvPuzle3Narrativa = 0x0152, // host -> clientes actuales: cue narrativo único, no snapshot
@@ -322,6 +323,21 @@ namespace netgame
 	}
 
 	struct RunClockState { uint32_t elapsedMs = 0; uint8_t flags = 0; };
+	enum class SessionPhase : uint8_t { Waiting = 0, Intro = 1, Active = 2, Finished = 3 };
+	inline bool IsValidSessionPhase(SessionPhase phase)
+	{
+		return static_cast<uint8_t>(phase) <= static_cast<uint8_t>(SessionPhase::Finished);
+	}
+	inline std::vector<uint8_t> EncodeSessionPhase(SessionPhase phase)
+	{
+		return IsValidSessionPhase(phase) ? std::vector<uint8_t>{static_cast<uint8_t>(phase)} : std::vector<uint8_t>{};
+	}
+	inline bool DecodeSessionPhase(const std::vector<uint8_t>& payload, SessionPhase& phase)
+	{
+		if (payload.size() != 1 || payload[0] > static_cast<uint8_t>(SessionPhase::Finished)) return false;
+		phase = static_cast<SessionPhase>(payload[0]);
+		return true;
+	}
 	inline bool ClientMayControlWorld(bool isClient, bool hasAuthoritativeClock, bool hostRunning)
 	{
 		return !isClient || (hasAuthoritativeClock && hostRunning);

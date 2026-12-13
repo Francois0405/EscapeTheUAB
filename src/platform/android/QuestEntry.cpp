@@ -511,8 +511,11 @@ public:
 		sceneRenderer_.UpdateMenuStorm(titleMode_ && titleRigReady_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED, deltaSeconds);
 		const bool pauseSim = menuBlocking_ && !networkGame_.IsOnline();
+		const bool sessionAllowsPlay = !networkGame_.IsClient() ||
+			(networkGame_.HasSessionPhase() && networkGame_.CurrentSessionPhase() == netgame::SessionPhase::Active &&
+				networkGame_.AuthoritativeRunRunning());
 		const bool runActive = gameplayReady_ && !titleMode_ && !menuBlocking_ && headOrientationValid_ &&
-			sessionState_ == XR_SESSION_STATE_FOCUSED;
+			sessionState_ == XR_SESSION_STATE_FOCUSED && sessionAllowsPlay;
 		const double runDeltaSeconds = watchDelta_.Step(rawRunDeltaSeconds, runActive);
 		const int previousHour = runClock_.NightHour();
 		runClock_.Advance(runDeltaSeconds, runActive &&
@@ -616,6 +619,9 @@ public:
 			}
 			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
 			if (networkGame_.IsClient()) {
+				netgame::SessionPhase phase;
+				if (networkGame_.TakeSessionPhase(phase) && phase != netgame::SessionPhase::Waiting && titleMode_)
+					BeginPlay();
 				netgame::RunClockState snapshot;
 				if (networkGame_.TakeRunClock(snapshot))
 					runClock_.ApplyAuthority(snapshot.elapsedMs / 1000.0, (snapshot.flags & 1) != 0,
@@ -2613,6 +2619,12 @@ private:
 		const bool first = !runClock_.Running() && !runClock_.Finished();
 		if (first) {
 			runClock_.Start();
+			if (networkGame_.IsHosting() && networkGame_.HasSessionPhase() &&
+				networkGame_.CurrentSessionPhase() == netgame::SessionPhase::Waiting) {
+				networkGame_.PublishSessionPhase(netgame::SessionPhase::Intro);
+				// Quest has no forced camera or phone cinematic; its host explicitly starts directly into play.
+				networkGame_.PublishSessionPhase(netgame::SessionPhase::Active);
+			}
 			if (audioReady_) audio_.resetMusicCursor();
 			// Align the real gaze to the level spawn only on the first play.
 			spawnHeadingAligned_ = vr::space::AlignSpawnHeading(virtualOrigin_, RawHead());

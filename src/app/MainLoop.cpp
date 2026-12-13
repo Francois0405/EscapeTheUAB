@@ -264,8 +264,10 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			}
 			if (nuevaPartida && currentGameState == GAME_STATE_PLAYING)
 			{
-				const bool lateNetworkJoin = game::intro::ShouldPresentForSession(networkGame.IsClient(),
-					networkGame.HasAuthoritativeRunClock(), runClock.Elapsed()) == false;
+				const bool hasSessionPhase = networkGame.IsClient() && networkGame.HasSessionPhase();
+				const bool lateNetworkJoin = hasSessionPhase ? !networkGame.JoinedWhileWaiting() :
+					(game::intro::ShouldPresentForSession(networkGame.IsClient(),
+						networkGame.HasAuthoritativeRunClock(), runClock.Elapsed()) == false);
 				runClock.Start();
 				audioManager.resetMusicCursor();
 				if (!reiniciarResultado && !networkGame.IsActive()) { resetSlidingPuzzle(); resetBroomPuzzle(); }
@@ -312,9 +314,15 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				(!networkGame.IsClient() || !networkGame.HasAuthoritativeRunClock()), canUseGameplayResult());
 			if (runClock.Result() == game::run::Outcome::TimeExpired && currentGameState == GAME_STATE_PLAYING)
 				showGameplayOutcome();
+			if (networkGame.IsHosting() && runClock.Finished() &&
+				networkGame.CurrentSessionPhase() != netgame::SessionPhase::Finished)
+				networkGame.PublishSessionPhase(netgame::SessionPhase::Finished);
 		}
 		updateGameplayEnding(delta);
 		updateDesktopIntro(static_cast<float>(delta), currentGameState == GAME_STATE_PLAYING && fpsInputActive());
+		if (networkGame.IsHosting() && networkGame.CurrentSessionPhase() == netgame::SessionPhase::Intro &&
+			!desktopIntroActive())
+			networkGame.PublishSessionPhase(netgame::SessionPhase::Active);
 		if (currentGameState == GAME_STATE_PLAYING)
 		{
 			if (fpsModeActive() && fpsInputActive() && openXrManager.IsFocused())
@@ -409,15 +417,22 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		// Red: los mensajes se aplican aqui (hilo de juego). Offline: no hace nada.
 		if (networkGame.IsHosting()) {
 			const auto elapsedMs = static_cast<uint32_t>(std::clamp(runClock.Elapsed() * 1000.0, 0.0, 4294967.0));
-			networkGame.PublishRunClock(elapsedMs, runClock.Running(), runClock.Finished(), static_cast<uint8_t>(runClock.Result()));
+			const bool clockActive = networkGame.CurrentSessionPhase() == netgame::SessionPhase::Active;
+			networkGame.PublishRunClock(elapsedMs, runClock.Running() && clockActive, runClock.Finished(), static_cast<uint8_t>(runClock.Result()));
 		}
 		updateNetwork(glfwGetTime(), currentGameState == GAME_STATE_PLAYING);
 		game::interaction::UpdateSlidingPuzzleNetwork(interactionBindings());
 		if (networkGame.IsClient()) {
+			netgame::SessionPhase phase;
+			const bool hasNewSessionPhase = networkGame.TakeSessionPhase(phase);
 			netgame::RunClockState snapshot;
 			if (networkGame.TakeRunClock(snapshot))
 				runClock.ApplyAuthority(snapshot.elapsedMs / 1000.0, (snapshot.flags & 1) != 0,
 					(snapshot.flags & 2) != 0, static_cast<game::run::Outcome>((snapshot.flags >> 2) & 3));
+			if (hasNewSessionPhase && currentGameState != GAME_STATE_RESULT) {
+				if (phase == netgame::SessionPhase::Finished) showGameplayOutcome();
+				else if (phase != netgame::SessionPhase::Waiting) currentGameState = GAME_STATE_PLAYING;
+			}
 		}
 
 		// Una sola consulta de Bullet por fotograma; el HUD y E consumen el mismo objetivo.
