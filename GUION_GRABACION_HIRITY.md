@@ -34,6 +34,8 @@ Copiar cada archivo Ogg Vorbis a su carpeta bajo `assets/audio/hirity/dialogue/`
 | `search.lost` | ¿Te has perdido tú o me he perdido yo? | `search/lost.ogg` | `search.lost` | scared | Inquieto | 0.0 s: 1; 1.5 s: 0; final 10 | Baja |
 | `progress.puzzle_complete` | ¡Chupi fantástico! No tenía ninguna duda. Bueno, alguna sí. | `progress/puzzle_complete.ogg` | `progress.puzzle_complete` | happy | Celebración tímida | 0.0 s: 10/12; final 10 | Media |
 | `progress.key` | ¡Una llave! Eso sí que es progreso. | `progress/key.ogg` | `progress.key` | happy | Animado | 0.0 s: 10/12; final 10 | Media |
+| `puzzle3.code_found` | Ya tenemos el código. Introdúcelo en el dispositivo del laboratorio, el que parece un microondas, en la mesa de muestras. | `puzzle3/code_found.ogg` | `puzzle3.code_found` | focused | Decidido | 0.0 s: 2; final 10 | Alta |
+| `puzzle3.solved` | Código aceptado. Buen trabajo. Sigue adelante: aún queda mucha universidad por recorrer. | `puzzle3/solved.ogg` | `puzzle3.solved` | happy | Aliviado | 0.0 s: 10/12; final 10 | Alta |
 | `progress.lab` | Este sitio no me da ninguna confianza. | `progress/lab.ogg` | `progress.lab` | scared | Susurrado, inquieto | 0.0 s: 1; 1.5 s: 0; final 10 | Media |
 | `progress.maze` | Genial. Justo lo que nos faltaba. | `progress/maze.ogg` | `progress.maze` | bored | Sarcástico | 0.0 s: 9; final 10 | Media |
 | `progress.escape` | ¡Somos libres! Bueno, hasta el próximo parcial. | `progress/escape.ogg` | `progress.escape` | happy | Aliviado | 0.0 s: 10/12; final 10 | Media |

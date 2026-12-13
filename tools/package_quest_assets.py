@@ -119,6 +119,10 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
         if base.is_dir():
             for extra in sorted(base.rglob("*")):
                 # Android's asset packager drops dot-files (e.g. .gitkeep placeholders), so never index them.
+                # Hiro's WAV folder is archival source material. Runtime dialogue uses
+                # the converted Ogg files, so never ship both copies in the APK.
+                if "AudiosNuevosHirity" in extra.parts:
+                    continue
                 if extra.is_file() and not extra.name.startswith("."):
                     seen.add(extra.resolve(strict=True))
 

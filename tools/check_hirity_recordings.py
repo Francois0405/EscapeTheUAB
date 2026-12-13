@@ -13,8 +13,10 @@ def main() -> int:
     entries = [line for line in catalog['lines'] if 'recording_tone' in line]
     ids = [line['id'] for line in entries]
     paths = [line['audio'] for line in entries]
-    if len(entries) != 37 or len(ids) != len(set(ids)) or len(paths) != len(set(paths)):
-        print('INVALID CATALOG: expected 37 distinct dialogue IDs and audio paths')
+    # The catalogue has gained puzzle 3 lines; validate its live contract
+    # instead of freezing a historical count of 37 recordings.
+    if not entries or len(ids) != len(set(ids)) or len(paths) != len(set(paths)):
+        print('INVALID CATALOG: dialogue IDs and audio paths must be distinct')
         return 2
     guide = (ROOT / 'GUION_GRABACION_HIRITY.md').read_text(encoding='utf-8')
     for line in entries:

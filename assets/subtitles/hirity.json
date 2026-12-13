@@ -177,7 +177,7 @@
       "id": "intro.phone",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/dialogue/intro/phone.ogg",
-      "text": "Creo que ese móvil es tuyo. ¿Por qué no lo coges?",
+      "text": "Deberías recoger tu móvil, creo que lo vas a necesitar.",
       "language": "es",
       "priority": 40,
       "category": "dialogue",
@@ -185,7 +185,7 @@
       "event": "intro.phone",
       "expression": "talking",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 3.3,
+      "subtitle_duration_seconds": 3.2,
       "once": true,
       "recording_tone": "Curioso",
       "face_sequence": {
@@ -592,7 +592,7 @@
       "id": "interaction.grab",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/dialogue/interaction/grab.ogg",
-      "text": "¡Hola! ¿Me llevas de excursión?",
+      "text": "¡Hola otra vez!",
       "language": "es",
       "priority": 20,
       "category": "dialogue",
@@ -600,7 +600,7 @@
       "event": "interaction.grab",
       "expression": "happy",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 3.0,
+      "subtitle_duration_seconds": 2.0,
       "once": false,
       "recording_tone": "Sorprendido y alegre",
       "face_sequence": {
@@ -650,7 +650,7 @@
       "id": "interaction.throw",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/dialogue/interaction/throw.ogg",
-      "text": "¡YO NO SOY UNA PELOTA!",
+      "text": "¡No me tires!",
       "language": "es",
       "priority": 20,
       "category": "dialogue",
@@ -658,7 +658,7 @@
       "event": "interaction.throw",
       "expression": "angry",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 3.0,
+      "subtitle_duration_seconds": 2.0,
       "once": false,
       "recording_tone": "Protesta fuerte",
       "face_sequence": {
@@ -803,7 +803,7 @@
       "id": "search.follow",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/dialogue/search/follow.ogg",
-      "text": "Un momento, que voy.",
+      "text": "¡Te he encontrado!",
       "language": "es",
       "priority": 10,
       "category": "dialogue",
@@ -811,7 +811,7 @@
       "event": "search.follow",
       "expression": "talking",
       "cooldown_seconds": 60,
-      "subtitle_duration_seconds": 3.0,
+      "subtitle_duration_seconds": 2.3,
       "once": false,
       "recording_tone": "Apresurado",
       "face_sequence": {
@@ -833,7 +833,7 @@
       "id": "search.lost",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/dialogue/search/lost.ogg",
-      "text": "¿Te has perdido tú o me he perdido yo?",
+      "text": "No me dejes aquí solo.",
       "language": "es",
       "priority": 10,
       "category": "dialogue",
@@ -841,7 +841,7 @@
       "event": "search.lost",
       "expression": "scared",
       "cooldown_seconds": 60,
-      "subtitle_duration_seconds": 3.0,
+      "subtitle_duration_seconds": 2.5,
       "once": false,
       "recording_tone": "Inquieto",
       "face_sequence": {
@@ -1376,6 +1376,207 @@
               10,
               12
             ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "intro.phone_reminder2",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/intro/phone_reminder_2.ogg",
+      "text": "Venga va, recoge el móvil.",
+      "language": "es",
+      "priority": 41,
+      "category": "dialogue",
+      "verified": false,
+      "event": "intro.phone_reminder2",
+      "expression": "talking",
+      "cooldown_seconds": 0,
+      "subtitle_duration_seconds": 2.0,
+      "once": true,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "intro.phone_reminder3",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/intro/phone_reminder_3.ogg",
+      "text": "¡He dicho que recojas el móvil!",
+      "language": "es",
+      "priority": 42,
+      "category": "dialogue",
+      "verified": false,
+      "event": "intro.phone_reminder3",
+      "expression": "angry",
+      "cooldown_seconds": 0,
+      "subtitle_duration_seconds": 2.1,
+      "once": true,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              0,
+              2,
+              3
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "intro.flashlight_generic",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/intro/flashlight_generic.ogg",
+      "text": "Está un poquito oscuro aquí, ¿no crees?",
+      "language": "es",
+      "priority": 45,
+      "category": "dialogue",
+      "verified": false,
+      "event": "intro.flashlight_generic",
+      "expression": "talking",
+      "cooldown_seconds": 0,
+      "subtitle_duration_seconds": 2.6,
+      "once": true,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "terror.sequence_41",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/terror/sequence_41.ogg",
+      "text": "¡Hey! ¡Felicidades!",
+      "language": "es",
+      "priority": 25,
+      "category": "dialogue",
+      "verified": false,
+      "event": "terror.sequence_41",
+      "expression": "happy",
+      "cooldown_seconds": 0,
+      "subtitle_duration_seconds": 2.0,
+      "once": true,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "terror.sequence_42",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/terror/sequence_42.ogg",
+      "text": "Pero, ¿de verdad crees que vas a salir de aquí?",
+      "language": "es",
+      "priority": 30,
+      "category": "dialogue",
+      "verified": false,
+      "event": "terror.sequence_42",
+      "expression": "disturbing",
+      "cooldown_seconds": 0,
+      "subtitle_duration_seconds": 3.0,
+      "once": true,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "terror.sequence_43",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/terror/sequence_43.ogg",
+      "text": "¡Bueno, sigamos jugando!",
+      "language": "es",
+      "priority": 30,
+      "category": "dialogue",
+      "verified": false,
+      "event": "terror.sequence_43",
+      "expression": "disturbing",
+      "cooldown_seconds": 0,
+      "subtitle_duration_seconds": 2.2,
+      "once": true,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      }
+    },
+    {
+      "id": "intro.awake_new",
+      "speaker": "Hirity",
+      "audio": "assets/audio/hirity/dialogue/intro/awake_new.ogg",
+      "text": "¡Hey! ¡Por fin te has despertado!",
+      "language": "es",
+      "priority": 40,
+      "category": "dialogue",
+      "verified": false,
+      "event": "intro.awake_new",
+      "expression": "talking",
+      "cooldown_seconds": 0,
+      "subtitle_duration_seconds": 2.5,
+      "once": true,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [10, 12],
             "interval": 0.7
           }
         ],

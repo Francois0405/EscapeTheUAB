@@ -2,10 +2,12 @@
 #include "src/app/state/SceneState.h"
 #include "src/app/state/GameplayState.h"
 #include "src/app/state/NetworkState.h"
+#include "src/app/state/VrState.h"
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/GrabTrace.h"
 #include "src/gameplay/hirity/HiritiDirector.h"
+#include "src/app/input/GamepadInput.h"
 #include <filesystem>
 
 // State used only by this file.
@@ -53,7 +55,13 @@ const game::hiriti::HiritiContext& hiritiBindings()
 		[](const char* evento, uint32_t id, net::PeerId peer, net::PeerId propietario,
 			const glm::vec3& position, const glm::vec3& punto, const char* detalle)
 			{ traceGrab(evento, id, peer, propietario, position, punto, detalle); },
-		[](const std::string& path, float volume) { director().PlayVoiceCue(path, volume); }
+		[](const std::string& path, float volume) {
+			// The approved old take says "tecla E". Keep it for keyboard users,
+			// but never give that spoken instruction to a pad or OpenXR player.
+			if (path == "assets/audio/hirity/story/agarrame.ogg" &&
+				(app::input::LastInputWasGamepad() || openXrManager.IsSessionRunning())) return;
+			director().PlayVoiceCue(path, volume);
+		}
 	};
 	return contexto;
 }

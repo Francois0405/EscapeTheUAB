@@ -469,6 +469,11 @@ foreach(source_file IN LISTS resource_files)
 		"${resource_source}"
 		"${source_file}"
 	)
+	# Hiro's original WAV takes are archival sources; the game loads the Ogg
+	# conversions. Keep the originals in Git without duplicating runtime assets.
+	if(resource_relative_path MATCHES "^audio/hirity/AudiosNuevosHirity/")
+		continue()
+	endif()
 	set(destination_file "${CMAKE_BINARY_DIR}/bin/${resource}/${resource_relative_path}")
 	get_filename_component(destination_directory "${destination_file}" DIRECTORY)
 	add_custom_command(OUTPUT "${destination_file}"

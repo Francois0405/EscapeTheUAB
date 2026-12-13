@@ -1716,7 +1716,11 @@ private:
 					event, position.x, position.y, position.z, point.x, point.y, point.z, detail ? detail : "");
 				Log(ANDROID_LOG_INFO, line);
 			},
-			[this](const std::string& path, float volume) { hiritiDirector_.PlayVoiceCue(path, volume); }
+			[this](const std::string& path, float volume) {
+				// This legacy voice explicitly says "tecla E"; Quest uses Touch controls.
+				if (path == "assets/audio/hirity/story/agarrame.ogg") return;
+				hiritiDirector_.PlayVoiceCue(path, volume);
+			}
 		};
 	}
 

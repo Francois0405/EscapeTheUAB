@@ -25,6 +25,8 @@ namespace
 	glm::vec3 introSeatedEyes(0.0f);
 	game::intro::CameraTrack introTrack;
 	bool pendingNetworkIntro = false;
+	float phoneReminderSeconds = 0.0f;
+	unsigned phoneReminderStage = 0;
 
 	bool IntroModeSupported()
 	{
@@ -60,14 +62,22 @@ namespace
 		// Scripted introduction records the discovery without the normal
 		// first-look impulse or duplicate wakeup dialogue.
 		hiritiAnimator.DiscoverByInteraction();
+		phoneReminderSeconds = 0.0f;
+		phoneReminderStage = 0;
 		triggerHirityDialogue("intro.phone", true);
 	}
 
 	bool collectIntroPhone(bool confirmedHit)
 	{
 		if (!intro.CollectPhone(confirmedHit)) return false;
+		phoneReminderStage = 2; // Pending reminders belong to the uncollected phone only.
+		phoneReminderSeconds = 0.0f;
 		playerSpawnCrouchPending = false;
 		audioManager.playSound("phone_vibration", 0.58f);
+		// This line has no button name, so it remains correct with keyboard or DS4.
+		// Multiplayer introductions are individual; avoid broadcasting a local pickup cue.
+		if (!networkGame.IsHosting() && !networkGame.IsClient())
+			triggerHirityDialogue("intro.flashlight_generic", true);
 		return true;
 	}
 
@@ -240,6 +250,8 @@ void resetDesktopIntro()
 {
 	intro.Reset();
 	pendingNetworkIntro = false;
+	phoneReminderSeconds = 0.0f;
+	phoneReminderStage = 0;
 	introPhoneCenter = introSeatedEyes = glm::vec3(0.0f);
 	introTrack = {};
 	phoneFlashlightEnabled = false;
@@ -323,6 +335,8 @@ void beginDesktopIntro(bool allowSessionIntro)
 	introTrack.hirity = IntroGaze(hirityPosition - eyes);
 	if (intro.Begin(true))
 	{
+		// One host event for the initial players; clients joining later do not replay it.
+		if (!networkGame.IsClient()) triggerHirityDialogue("intro.awake_new");
 		introSeatedEyes = eyes;
 		phoneFlashlightEnabled = false;
 		playerSpawnCrouchPending = true;
@@ -353,6 +367,18 @@ void updateDesktopIntro(float delta, bool running)
 		return;
 	}
 	if (!running) return;
+	if (intro.Current() == game::intro::Phase::AwaitPhone &&
+		!networkGame.IsHosting() && !networkGame.IsClient() && phoneReminderStage < 2)
+	{
+		phoneReminderSeconds += (std::min)(delta, 0.25f);
+		const float delay = phoneReminderStage == 0 ? 8.0f : 12.0f;
+		if (phoneReminderSeconds >= delay &&
+			triggerHirityDialogue(phoneReminderStage == 0 ? "intro.phone_reminder2" : "intro.phone_reminder3"))
+		{
+			++phoneReminderStage;
+			phoneReminderSeconds = 0.0f;
+		}
+	}
 	const bool wasCinematic = intro.CameraControlled();
 	const bool reachedHirity = intro.Advance(delta, true, !physicsWorld.IsPlayerCrouched());
 	if (wasCinematic)
