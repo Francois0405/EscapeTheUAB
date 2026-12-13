@@ -422,13 +422,13 @@ int main()
         if (objeto.luz.presente) intensidadesLuminarias.push_back(objeto.luz.intensidad);
     std::sort(intensidadesLuminarias.begin(), intensidadesLuminarias.end());
     const std::vector<float> intensidadesEsperadas = {
-        1.6f, 1.6f, 1.6f, 2.6f, 3.7f, 5.2f, 5.5f, 5.5f, 5.5f,
+        1.6f, 1.6f, 1.6f, 2.6f, 3.7f, 5.0f, 5.2f, 5.5f, 5.5f, 5.5f,
         6.0f, 6.0f, 6.0f, 6.0f, 6.0f, 7.2f, 7.2f
     };
     comprobar(intensidadesLuminarias.size() == intensidadesEsperadas.size() &&
         std::equal(intensidadesLuminarias.begin(), intensidadesLuminarias.end(), intensidadesEsperadas.begin(),
             [](float actual, float esperado) { return std::abs(actual - esperado) < 1e-6f; }),
-        "el ajuste del laberinto solo eleva dos luminarias periféricas y mantiene las restantes");
+        "el ajuste del laberinto solo eleva dos luminarias periféricas y la pizarra suma una luminaria blanca");
     const auto lightIntensity = [&](const char* id) {
         const auto it = std::find_if(laboratorio.objetos.begin(), laboratorio.objetos.end(),
             [id](const SceneObject& objeto) { return objeto.id == id; });

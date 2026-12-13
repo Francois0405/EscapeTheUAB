@@ -7,6 +7,7 @@
 
 #include "src/physics/PhysicsScene.h"
 #include "src/rendering/RetroSettings.h"
+#include "src/rendering/ServerActivity.h"
 #include "src/scene/SceneLoader.h"
 
 #include <glm/glm.hpp>
@@ -142,7 +143,23 @@ namespace rendering
 				std::vector<SceneLight> kept;
 				for (const std::size_t i : order) kept.push_back(lights[i]);
 				lights = std::move(kept);
-			} else lights.resize(capacity);
+			} else {
+				// Lamps that change over time (flicker, hue) always keep a slot; the static ones fill the rest, the
+				// brightest first (scene order breaks ties), and the survivors go back to scene order. Static light
+				// is the part that would be baked; only the dynamic lamps need the live slot.
+				std::vector<std::size_t> order(lights.size());
+				for (std::size_t i = 0; i < order.size(); ++i) order[i] = i;
+				const auto dynamic = [&](std::size_t i) { return server_activity::IsDynamicLamp(lights[i].id); };
+				const auto strength = [&](std::size_t i) { return lights[i].diffuse.r + lights[i].diffuse.g + lights[i].diffuse.b; };
+				std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
+					if (dynamic(a) != dynamic(b)) return dynamic(a);
+					return strength(a) > strength(b); });
+				order.resize(capacity);
+				std::sort(order.begin(), order.end());
+				std::vector<SceneLight> kept;
+				for (const std::size_t i : order) kept.push_back(lights[i]);
+				lights = std::move(kept);
+			}
 		}
 		return lights;
 	}

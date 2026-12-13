@@ -8,6 +8,10 @@
 
 namespace rendering::server_activity {
 inline constexpr std::string_view FixtureId = "hirity_core_violet_light";
+// White fluorescent over the classroom blackboard: same dip-based flicker as the server fixture, faster and deeper.
+inline constexpr std::string_view BoardLampId = "lab_v2_blackboard_light";
+// Lamps whose level changes over time. They are guaranteed a Phong slot (see BuildSceneLights).
+inline constexpr bool IsDynamicLamp(std::string_view id) { return id == FixtureId || id == BoardLampId; }
 using LedLevels = std::array<float, 3>;
 inline constexpr LedLevels Steady{1.0f, 1.0f, 1.0f};
 inline double visualSeconds = 0.0; // render thread only, not the bake worker
@@ -27,6 +31,11 @@ inline float Dip(double t, double start, double duration, float floor) {
     return 1.0f-(1.0f-floor)*Smooth(std::min(u,1.0f-u)*4.0f);
 }
 inline float FixtureScale(std::string_view id, double seconds) {
+    if (id == BoardLampId && std::isfinite(seconds) && seconds >= 0.0) {
+        const double t = std::fmod(seconds, 23.0);
+        return std::min({Dip(t,2.0,0.45,0.10f), Dip(t,2.7,0.30,0.35f), Dip(t,9.4,0.55,0.15f),
+            Dip(t,15.8,0.40,0.08f), Dip(t,16.4,0.35,0.30f), Dip(t,20.6,0.7,0.20f)});
+    }
     if (id != FixtureId || !std::isfinite(seconds) || seconds < 0.0) return 1.0f;
     const double t = std::fmod(seconds, 31.0);
     return std::min({Dip(t,3.8,0.75,0.24f), Dip(t,11.1,0.95,0.36f),

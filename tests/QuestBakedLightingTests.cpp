@@ -5,6 +5,7 @@
 #include "src/rendering/BakedLightingController.h"
 #include "src/rendering/GlesPhongPatch.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -189,7 +190,13 @@ int main()
 		const auto movedTable = controller.ChannelTable(movedLit);
 		int onGrid = 0, exact = 0;
 		for (std::size_t j = 0; j < movedLit.size(); ++j) (movedTable[kFirstSceneLightSlot + j] >= 0 ? onGrid : exact)++;
-		check(exact == 1 && onGrid == static_cast<int>(movedLit.size()) - 1, "exactly the moved lamp takes the exact path");
+		// Lamps beyond the 16 baked channels (the blackboard lamp is the 17th) always use the exact path.
+		const int beyondChannels = static_cast<int>(std::count_if(declared.begin(), declared.end(), [&](const rendering::SceneLight& lamp) {
+			const auto index = static_cast<std::size_t>(&lamp - declared.data());
+			if (index < static_cast<std::size_t>(kBakedLampChannels)) return false;
+			return std::any_of(movedLit.begin(), movedLit.end(), [&](const rendering::SceneLight& l) { return l.id == lamp.id; }); }));
+		check(exact == 1 + beyondChannels && onGrid == static_cast<int>(movedLit.size()) - 1 - beyondChannels,
+			"exactly the moved lamp and the lamps beyond the baked channels take the exact path");
 		// 4. a static occluder moved: the whole grid is dropped
 		std::vector<SceneObject> shifted = objects;
 		const std::uint64_t before = LightVisibilityOccluderKey(occluders);

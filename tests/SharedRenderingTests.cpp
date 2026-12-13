@@ -7,6 +7,7 @@
 #include "src/rendering/MenuStorm.h"
 #include "src/vr/QuestHeadlamp.h"
 #include "src/rendering/FrustumCulling.h"
+#include <algorithm>
 #include <limits>
 
 #include <chrono>
@@ -56,22 +57,42 @@ int main()
 		check(std::abs(glm::length(l.spotDirection) - 1.0f) < 1e-3f, "unit spot direction");
 	}
 	// The dimmed corridor lamp must retain its authored colour and intensity scale.
-	std::size_t lampIndex = 0;
 	bool correctedLampFound = false;
-	for (const auto& object : scene.objetos) {
-		if (!object.luz.presente || !object.luz.encendida || lampIndex >= lights.size()) continue;
-		const bool dimmed = object.id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
-		const glm::vec3 expected = object.luz.color * object.luz.intensidad * (dimmed ? .42f : 1.0f);
-		check(glm::length(glm::vec3(lights[lampIndex].diffuse) - expected) < 1e-4f,
-			"authored white tint and unchanged brightness: " + object.id);
-		correctedLampFound |= dimmed;
-		++lampIndex;
+	for (const auto& object : scene.objetos) correctedLampFound |= object.luz.presente && object.id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
+	// Every uploaded lamp keeps its authored colour and brightness (looked up by id: slots follow scene order).
+	for (const auto& light : lights) {
+		const SceneObject* object = nullptr;
+		for (const auto& candidate : scene.objetos) if (candidate.luz.presente && candidate.id == light.id) object = &candidate;
+		check(object != nullptr, "an uploaded lamp belongs to a scene object: " + light.id);
+		if (!object) continue;
+		const bool dimmed = object->id == "obj_Prop_Light_Wide_mesa_copy_copy_copy";
+		const glm::vec3 expected = object->luz.color * object->luz.intensidad * (dimmed ? .42f : 1.0f);
+		check(glm::length(glm::vec3(light.diffuse) - expected) < 1e-4f,
+			"authored white tint and unchanged brightness: " + object->id);
+	}
+	{
+		// Lamps that change over time are never the ones left without a slot; the dimmest static lamps are.
+		const auto has = [&](std::string_view id) { for (const auto& l : lights) if (l.id == id) return true; return false; };
+		check(has("hirity_core_violet_light") && has("lab_v2_blackboard_light"), "the flickering lamps always keep a slot");
+		check(!has("lab_v2_main_door_light") && !has("lab_v2_storage_door_light") && !has("lab_v2_botany_door_light"),
+			"the dim warm door lights are the first to lose a slot");
+		check(has("lab_v2_puzzle_light"), "the puzzle lamp keeps its slot");
 	}
 	check(correctedLampFound, "corrected corridor lamp present in the real scene");
 
 	namespace server = rendering::server_activity;
 	check(near(server::FixtureScale(server::FixtureId,0),1) && near(server::FixtureScale(server::FixtureId,4.15),.24f), "SERVER fixture has isolated dimming");
 	check(near(server::FixtureScale("other_lamp",4.15),1), "other lamps remain unchanged");
+	{
+		float lowest = 1.0f, highest = 0.0f;
+		for (int i = 0; i < 4600; ++i) {
+			const float level = server::FixtureScale(server::BoardLampId, i * 0.01);
+			lowest = std::min(lowest, level); highest = std::max(highest, level);
+			check(level >= 0.05f && level <= 1.0f, "blackboard lamp bounded");
+		}
+		check(lowest < 0.2f && highest == 1.0f, "the blackboard lamp visibly flickers and recovers");
+		check(near(server::FixtureScale(server::BoardLampId, -1.0), 1.0f), "invalid time leaves the blackboard lamp steady");
+	}
 	check(server::RackLevels("obj_servers",.5) != server::RackLevels("obj_servers_1",.5), "rack phases differ");
 	check(server::RackLevels("obj_servers",.5) != server::RackLevels("obj_servers",1.0), "rack LEDs change with time");
 	check(server::RackLevels("other",.5) == server::Steady, "other models remain unchanged");
@@ -401,7 +422,7 @@ int main()
 		check(key != LightVisibilityKey(occluders, moved), "cache key changes when a lamp moves");
 		auto renamed = lights; renamed[1].id += "_x";
 		check(key != LightVisibilityKey(occluders, renamed), "cache key changes when a lamp is renamed");
-		auto fewer = lights; fewer.pop_back();
+		auto fewer = lights; fewer.erase(fewer.begin() + 3);   // a baked channel (the 17th lamp has none)
 		check(key != LightVisibilityKey(occluders, fewer), "cache key changes when a lamp is removed");
 		OccluderSet shifted = occluders; shifted.block.direct[0].half[0] += 0.1f;
 		check(key != LightVisibilityKey(shifted, lights), "cache key changes with the geometry");

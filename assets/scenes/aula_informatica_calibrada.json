@@ -9379,6 +9379,20 @@
       "position": [7.635, -16.01, -1.55],
       "rotation": [0.0, 0.0, 0.0],
       "scale": [1.0, 1.0, 1.0]
+    },
+    {
+      "id": "lab_v2_blackboard_light",
+      "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "position": [-2.15, -7.85, -0.24],
+      "rotation": [90.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
+      "light": {
+        "areaSize": [2.4, 0.38],
+        "color": [1.0, 1.0, 1.0],
+        "enabled": true,
+        "intensity": 5.0,
+        "offset": [0.0, -0.054, 0.0]
+      }
     }
   ],
   "playerSpawn": {

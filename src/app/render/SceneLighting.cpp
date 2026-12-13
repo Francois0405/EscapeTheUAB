@@ -204,12 +204,14 @@ void updateSceneLights()
 		ultimoAviso = lucesSinSlot;
 		if (lucesSinSlot != 0)
 			std::cerr << "Iluminacion Phong limitada a " << (NUM_MAX_LLUMS - primerSlot)
-				<< " lamparas de escena; quedan " << lucesSinSlot << " sin slot (orden de escena): " << [&] {
-					std::string ids; std::size_t visto = 0;
+				<< " lamparas de escena; quedan " << lucesSinSlot << " sin slot (las dinamicas conservan slot; despues las mas intensas): " << [&] {
+					std::string ids;
 					for (const SceneObject& o : sceneObjects)
 					{
 						if (!o.luz.presente || !o.luz.encendida) continue;
-						if (visto++ >= static_cast<std::size_t>(NUM_MAX_LLUMS - primerSlot)) ids += (ids.empty() ? "" : ", ") + o.id;
+						const std::uint64_t key = rendering::LampGeometryKey(rendering::MakeSceneLight(o));
+						if (std::find(uploadedSlotKeys.begin(), uploadedSlotKeys.end(), key) == uploadedSlotKeys.end())
+							ids += (ids.empty() ? "" : ", ") + o.id;
 					}
 					return ids; }() << ".\n";
 	}
