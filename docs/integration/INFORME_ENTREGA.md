@@ -295,3 +295,32 @@ Si vuelve a aparecer error de firma, detenerse: no desinstalar ni borrar datos p
 Pasos para que Carlos lo compruebe: (1) MULTIJUGADOR → CREAR SALA → debe aparecer «Host / Escuchando» y «Sala de espera»; DESCONECTAR y repetir; stderr muestra `Red: host activo en UDP 47614`. (2) JUGAR, avanzar la intro, coger el móvil (banner abajo), moverse, pausa → MENU PRINCIPAL → JUGAR: debe empezar en la mesa con la intro y sin puzles resueltos. (3) Con mando, pulsar un botón y mirar la consola: línea `Mando: primera entrada...`.
 
 Límites: flujo de ratón simulado en proceso (no ratón físico); Quest sin compilar/probar; la política de «reinicio global» multijugador no se ha ampliado (solo host inicia; cliente no reinicia a otros); un cliente tardío no se probó con dos partidas consecutivas.
+
+## Merge de puertas e integración final (13-12-2026)
+
+Rama `integration/presentation-prep`; merge de `origin/LLAVES-INVENTARIO` (2 commits de Albert, base `a491d37`).
+
+**Conflictos resueltos a mano (19 ficheros):** AppState, MainLoop, UiFrame, RuntimeUi (.h/.cpp), InteractionRuntime (.h/.cpp),
+InteractionAdapters, SceneAdapters, slidingPuzzleObj (se mantiene nuestro `estado()/aplicarEstado()`; el `rebindPhysics`
+de Albert queda sustituido), teclado/ratón, GameplayState, EnvironmentAudio, tests/CMakeLists, QuestPanelModelTests,
+proyecto VS (regenerado con `tools/generate_vs_project.py`). Se conserva todo lo nuestro (protocolo v3, lobby, reinicio
+completo, puzle sincronizado, V9, cordura, DS4, flechas, Quest) y todo lo de Albert (inventario, panel Tab, avisos,
+sonidos, assets/licencias, tests).
+
+**Puerta del laboratorio en LAN y Quest:** el estado del puzle deslizante es el registro compartido (flag `0x04`
+= puerta desbloqueada; exige `0x02` llave recogida). El host valida (`ISceneDoors::MayOpen`, `RequestResult::Locked`),
+gasta la llave una vez y publica; cada par refleja el estado cada fotograma (`KeyInventory::SyncShared`; el primer
+snapshot de un cliente tardío no repite avisos). Nueva partida, reconstrucción de física y reinicio restauran
+inventario y candado a la vez. Quest usa el mismo inventario/avisos; la navegación trata la puerta bloqueada como tapón.
+El panel Tab funciona también en LAN. No se han añadido otras puertas bloqueadas (no hay requisito de progresión definido).
+
+**Posteriores:** pulso de mando DS4 al aparecer el aviso del móvil (luz + vibración, se restaura solo); lámpara blanca con
+parpadeo sobre la pizarra del aula inicial (luz real; las lámparas dinámicas reservan slot Phong; las puertas cálidas
+siguen sin slot, y también la lámpara ya atenuada del pasillo).
+
+**Pruebas:** Debug 59/59 CTest; Release compila; APK ARM64 `app-local-debug.apk` compilado con `run-quest.ps1 -NoInstall -NoRun`
+(SHA-256 `61195cfd42c5f249459b8d16a42bbc2442296103586be173ec33d54725454826`). Capturas de la pizarra en escritorio.
+
+**Límites:** sin probar con mando físico, visor Quest ni dos PC reales (la lógica de host/cliente se prueba con ENet en
+memoria y bucle local); el parpadeo de la pizarra se verificó por captura en el escritorio y con test unitario (Quest
+comparte `FixtureScale`, no se ha visto en visor). El audio de desbloqueo remoto no suena en clientes (solo el aviso).
