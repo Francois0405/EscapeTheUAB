@@ -23,6 +23,9 @@ struct Snapshot {
     bool broomTaken = false;
     bool stainCleaned = false;
     bool codeSolved = false;
+    // The escape objective is shown only after the approved progression unlocks a real exit.
+    // Solving the current final puzzle does not by itself prove that an exit exists.
+    bool escapeAvailable = false;
     bool escaped = false;
     std::uint64_t generation = 0;
 };
@@ -54,7 +57,7 @@ inline Rows Build(const Snapshot& s) {
         if (s.stainCleaned)
             add(Id::Code, "Introduce el codigo en el dispositivo del laboratorio [E]", s.codeSolved);
     }
-    add(Id::Escape, "Encuentra la salida", s.escaped);
+    if (s.escapeAvailable || s.escaped) add(Id::Escape, "Encuentra la salida", s.escaped);
     return result;
 }
 // Do not replay old completions on first display, pause, or after a reset.

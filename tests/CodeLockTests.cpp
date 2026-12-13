@@ -32,23 +32,28 @@ int main()
 	Snapshot s;
 	s.enabled = true; s.phoneRequired = true; s.phoneCollected = true; s.moved = true; s.doorOpened = true;
 	auto rows = Build(s);
-	CHECK(rows.count == 4, "without puzzle 3 the rows are unchanged (phone, move, door, exit)");
+	CHECK(rows.count == 3, "without puzzle 3, only phone, movement, and door rows are known");
 	s.broomAvailable = true;
 	rows = Build(s);
 	bool hasCode = false;
 	for (unsigned i = 0; i < rows.count; ++i) hasCode |= rows.items[i].id == Id::Code;
-	CHECK(rows.count == 6 && !hasCode, "broom and stain rows appear, the device row does not (no spoiler)");
+	CHECK(rows.count == 5 && !hasCode, "broom and stain rows appear, the device row does not (no spoiler)");
 	CHECK(rows.items[rows.current].id == Id::Broom, "the broom is the current objective");
 	s.broomTaken = true;
 	rows = Build(s);
 	CHECK(rows.items[rows.current].id == Id::Stain, "taking the broom moves the objective to the stain");
 	s.stainCleaned = true;
 	rows = Build(s);
-	CHECK(rows.count == 7 && rows.items[rows.current].id == Id::Code &&
+	CHECK(rows.count == 6 && rows.items[rows.current].id == Id::Code &&
 		std::strstr(rows.items[rows.current].label, "dispositivo"), "cleaning the stain makes the device the objective");
 	s.codeSolved = true;
 	rows = Build(s);
-	CHECK(rows.items[rows.current].id == Id::Escape, "solving the code leaves the exit as the next objective");
+	CHECK(rows.current == kMaxRows && rows.count == 6,
+		"do not direct the player to an unavailable exit after the final known puzzle");
+	s.escapeAvailable = true;
+	rows = Build(s);
+	CHECK(rows.count == 7 && rows.items[rows.current].id == Id::Escape,
+		"show the exit objective only after progression unlocks a real exit");
 	QuestPanelInput in; in.rows = rows;
 	CHECK(BuildQuestPanelModel(in).completed.size() >= 5, "the panel lists the puzzle 3 steps as completed");
 
