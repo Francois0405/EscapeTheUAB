@@ -44,6 +44,15 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
                     if material.get(key):
                         pending.append(_safe_asset(root, scene.parent, material[key]))
 
+    # QuestSceneRenderer loads these world decals by path at runtime. They are
+    # deliberately not scene materials, so scene-reference collection alone
+    # would silently omit them from the APK.
+    navigation_textures = root / "textures" / "navigation"
+    if navigation_textures.is_dir():
+        for index in range(1, 5):
+            pending.append(_safe_asset(root, root,
+                f"textures/navigation/blood_arrow_{index:02d}.png"))
+
     if any(instance.get("id") == "hiriti" for instance in data.get("objects", [])):
         for index in range(13):
             pending.append(_safe_asset(root, root, f"models/hirity/face_{index:02d}.obj"))

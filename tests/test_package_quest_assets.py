@@ -81,6 +81,23 @@ class QuestAssetPackagingTests(unittest.TestCase):
         for name in names:
             self.assertEqual((output / "quest" / "assets" / name).read_bytes(), b"wav")
 
+    def test_quest_blood_arrow_decals_are_packaged(self):
+        navigation = self.root / "textures" / "navigation"
+        navigation.mkdir(parents=True)
+        names = [f"blood_arrow_{index:02d}.png" for index in range(1, 5)]
+        for name in names:
+            (navigation / name).write_bytes(name.encode("ascii"))
+
+        output = self.temp / "generated-arrows"
+        package(self.root, self.scene, output)
+
+        bundled = output / "quest" / "assets" / "textures" / "navigation"
+        for name in names:
+            self.assertEqual((bundled / name).read_bytes(), name.encode("ascii"))
+        index = json.loads((output / "quest" / "asset-index.json").read_text(encoding="utf-8"))
+        self.assertTrue({"textures/navigation/" + name for name in names}.issubset(
+            {entry["path"] for entry in index["assets"]}))
+
     def test_custom_audio_mix_and_heartbeat_are_packaged(self):
         names = ["custom/steps/a.ogg", "custom/steps/b.ogg", "custom/steps/c.ogg",
                  "custom/wind.wav", "custom/open.wav", "custom/close.wav",
