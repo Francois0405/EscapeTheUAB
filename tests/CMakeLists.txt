@@ -246,6 +246,7 @@ add_executable(SceneDoorsTests
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/broomPuzzle/BroomPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/networking/session/NetworkSessionRuntime.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
 	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzle.cpp
@@ -477,6 +478,17 @@ target_include_directories(RuntimeUiTests PRIVATE ${PROJECT_SOURCE_DIR} ${PROJEC
 target_link_libraries(RuntimeUiTests PRIVATE ${TEST_GLEW_TARGET} EntornVGI_network_game)
 target_compile_features(RuntimeUiTests PRIVATE cxx_std_20)
 add_test(NAME RuntimeUiTests COMMAND RuntimeUiTests)
+
+# Door/key messages, Tab panel rules and inventory layout (pure logic, no window or OpenGL).
+add_executable(FeedbackMessagesTests FeedbackMessagesTests.cpp)
+target_include_directories(FeedbackMessagesTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_features(FeedbackMessagesTests PRIVATE cxx_std_20)
+if(TARGET glm::glm)
+	target_link_libraries(FeedbackMessagesTests PRIVATE glm::glm)
+else()
+	target_link_libraries(FeedbackMessagesTests PRIVATE glm)
+endif()
+add_test(NAME FeedbackMessagesTests COMMAND FeedbackMessagesTests)
 
 # Descubrimiento por mirada y animacion de Hiriti (sin ventana ni fisica).
 add_executable(AnimacionHiritiTests

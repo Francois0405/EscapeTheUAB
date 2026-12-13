@@ -1,7 +1,9 @@
 // MovimientoFPSTests.cpp
 // Pruebas de velocidad, sprint, estamina y balanceo (MovimientoFPS.h) sin ventana ni fisica.
+#include "src/app/PlayerInputGate.h"
 #include "src/gameplay/player/FpsMovement.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 
@@ -281,6 +283,46 @@ int main()
 		bar.exhaustion.Update(0.05f,true,true);
 		bar={};
 		comprobar(bar.exhaustion.Strength()==0.0f,"reinicio de jugador elimina efecto");
+	}
+
+	// 10) Panel Tab abierto: el mundo sigue, los controles no. La estamina agotada se recupera en reposo.
+	{
+		PlayerMovement m;
+		Simular(m, corriendo(), 5.2f, 60);
+		comprobar(m.IsExhausted() && m.StaminaValue() == 0.0f, "Tab: se parte de la estamina agotada");
+
+		// Mantener W + Shift con el panel abierto: la entrada se anula, pero la actualizacion sigue (activo = true).
+		MovementInput conPanel = app::GateMovementInput(corriendo(), false);
+		comprobar(conPanel.activo && !conPanel.wantsToMove && !conPanel.sprintRequested,
+			"Tab: el panel anula caminar y correr pero no el estado del jugador");
+		float velocidad = 0.0f;
+		for (int i = 0; i < 600; ++i)   // 10 s a 60 FPS
+		{
+			velocidad = m.Update(1.0f / 60.0f, conPanel);
+			comprobar(!m.IsSprinting(), "Tab: nunca corre con el panel abierto");
+		}
+		comprobar(m.StaminaValue() > 99.0f && !m.IsExhausted(), "Tab: tras 10 s con el panel abierto la estamina se ha recuperado");
+		// Update devuelve la velocidad objetivo; el bucle principal solo desplaza al jugador si hay control (no con Tab).
+		comprobar(velocidad <= m.parametros.walkSpeed + 0.01f, "Tab: la velocidad devuelta nunca es la de correr");
+
+		// Sin el panel el gate no cambia nada.
+		const MovementInput libre = app::GateMovementInput(corriendo(), true);
+		comprobar(libre.wantsToMove && libre.sprintRequested && libre.activo, "Tab cerrado: la entrada pasa intacta");
+
+		// Contraste: congelar la actualizacion (el fallo anterior) deja la estamina agotada.
+		PlayerMovement congelado;
+		Simular(congelado, corriendo(), 5.2f, 60);
+		MovementInput apagado = corriendo();
+		apagado.activo = false;
+		Simular(congelado, apagado, 10.0f, 60);
+		comprobar(congelado.IsExhausted() && congelado.StaminaValue() == 0.0f, "desactivar la actualizacion congela la recuperacion");
+
+		// Salida del panel: puede volver a correr cuando supera el minimo.
+		PlayerMovement salida;
+		Simular(salida, corriendo(), 5.2f, 60);
+		Simular(salida, app::GateMovementInput(corriendo(), false), 3.0f, 60);
+		Simular(salida, corriendo(), 0.1f, 60);
+		comprobar(salida.IsSprinting(), "al cerrar el panel con estamina recuperada vuelve a poder correr");
 	}
 
 	if (fallos == 0) std::cout << "MovimientoFPSTests: todo correcto\n";

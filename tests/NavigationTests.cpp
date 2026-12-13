@@ -96,6 +96,12 @@ static glm::vec2 Obj(const SceneData& scene, const char* id)
 	return {};
 }
 
+static glm::vec2 DoorPos(const NavMap& map, const char* id)
+{
+	for (const auto& d : map.doors) if (d.id == id) return d.position;
+	return glm::vec2(0.0f);
+}
+
 static void TestRealScene()
 {
 	SceneData scene;
@@ -142,6 +148,19 @@ static void TestRealScene()
 				map.rects[static_cast<std::size_t>(a.hostRect)].id.find("laberinto") != std::string::npos &&
 				InsideLabyrinthFootprint(map, glm::vec2(a.position)),
 				"shared marks are constrained to authored interior maze walls");
+		}
+	}
+	{
+		// The lab door starts locked: guidance must never send the player through a plugged door.
+		const glm::vec2 labDoor = DoorPos(map, "Puerta_Lab_3");
+		CHECK(labDoor != glm::vec2(0.0f), "the scene has the locked lab door");
+		const MazeSignRoute locked = BuildMazeSignRoute(map, device, {labDoor});
+		CHECK(locked.valid, "the maze route exists with the lab door locked");
+		for (const glm::vec2& p : locked.route)
+			CHECK(glm::length(p - labDoor) >= 0.9f, "a locked door is never part of the shared route");
+		for (const glm::vec2& target : {device, broom, stain, board}) {
+			const auto path = grid.FindPath(spawn, target, {labDoor});
+			for (const glm::vec2& p : path) CHECK(glm::length(p - labDoor) >= 0.9f, "guidance routes avoid the locked door");
 		}
 	}
 	glm::vec2 mazeEnd(-6.0f, 19.4f);

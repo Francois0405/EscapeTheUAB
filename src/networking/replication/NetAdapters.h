@@ -3,6 +3,8 @@
 // Solo usa ObjetosAnimadosGLB.h (sin OpenGL): el ID de red de cada puerta es el hash de su id de escena.
 #pragma once
 
+#include <functional>
+
 #include "src/networking/replication/NetGameLogic.h"
 #include "src/animation/GlbAnimatedObjects.h"
 
@@ -28,6 +30,13 @@ namespace netgame
 		{
 			return i < escena_.objetos.size() ? glb::InteractionPoint(escena_.objetos[i]) : glm::vec3(0.0f);
 		}
+		// Solo el host pregunta aqui al abrir una puerta cerrada pedida por un cliente (ver ISceneDoors::MayOpen).
+		using OpenGate = std::function<bool(const glb::AnimatedObject&)>;
+		void SetOpenGate(OpenGate gate) { openGate_ = std::move(gate); }
+		bool MayOpen(size_t i) override
+		{
+			return !openGate_ || i >= escena_.objetos.size() || openGate_(escena_.objetos[i]);
+		}
 		// Posicion de una puerta en la lista del motor a partir del puntero que devuelve la busqueda de interaccion.
 		bool IndexOf(const glb::AnimatedObject* o, size_t& idx) const
 		{
@@ -36,5 +45,6 @@ namespace netgame
 		}
 	private:
 		glb::AnimatedScene& escena_;
+		OpenGate openGate_;
 	};
 }

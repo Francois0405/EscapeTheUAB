@@ -153,6 +153,7 @@ float hiritiFollowMaxSpeed = 2.4f;
 bool animatedObjectsReady = false;   // true cuando los modelos ya están en la GPU
 
 GLuint interactionHandTexture = 0;
+GLuint inventoryKeyTexture = 0;
 
 bool throwChargeActive = false;
 

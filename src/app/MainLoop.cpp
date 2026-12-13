@@ -6,6 +6,8 @@
 #include "src/app/state/NetworkState.h"
 #include "src/app/state/VrState.h"
 #include "src/app/MainLoop.h"
+#include "src/app/GameplayRun.h"
+#include "src/app/PlayerInputGate.h"
 #include "src/gameplay/run/NewGamePolicy.h"
 #include "src/audio/EnvironmentAudio.h"
 #include "src/audio/ServerRoomHaptics.h"
@@ -238,7 +240,11 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			if (gamepad.throwReleased && throwChargeActive && fpsInputActive()) throwHeldObject();
 			if (gamepad.flashlightPressed && fpsInputActive() && !desktopIntroPhoneOnDesk())
 				phoneFlashlightEnabled = !phoneFlashlightEnabled;
-			if (gamepad.questsPressed && fpsInputActive()) questPanelOpen = !questPanelOpen;
+			if (gamepad.questsPressed)
+			{
+				if (questPanelOpen) setInventoryPanelOpen(false);
+				else if (inventoryPanelAllowed(false)) setInventoryPanelOpen(true);
+			}
 			if (gamepad.connected && fpsInputActive() && !desktopIntroCameraControlled()) {
 				const float yaw = ds4::input::StickCameraDelta(gamepad.lookX, app::input::Settings().cameraSensitivity,
 					static_cast<float>(delta)) * 1.8f;
@@ -261,11 +267,10 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		fps::StepState stepState = fps::StepState::Idle;
 		// 3. Movimiento, física y VR (solo cuando estamos jugando)
 		{
-			// Reintentar desde resultado (o menu despues del resultado) recarga el mundo.
 			static GameState estadoAnterior = currentGameState;
-			const bool nuevaPartida = (estadoAnterior == GAME_STATE_MAIN_MENU || estadoAnterior == GAME_STATE_RESULT) &&
-				currentGameState == GAME_STATE_PLAYING;
-			const bool volverMenu = estadoAnterior == GAME_STATE_RESULT && currentGameState == GAME_STATE_MAIN_MENU;
+			const auto transition = app::GameplayMenuTransition(estadoAnterior, currentGameState, runClock, false);
+			const bool nuevaPartida = transition.startsRun;
+			const bool volverMenu = transition.returnsFromResult;
 			// JUGAR in the main menu is always a NEW game: any world that has been played (result screen or an
 			// abandoned run through the pause menu) is rebuilt from the saved scene. REANUDAR never gets here
 			// (PAUSED -> PLAYING is not a new game). Online sessions never reach this: JUGAR is blocked there and
@@ -284,11 +289,11 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				} else {
 					worldPlayed = false;
 					// A return to the menu also leaves a clean world for the next LAN or local game.
-					if (volverMenu) runClock = {};
+					if (transition.returnsFromResult) runClock = {};
 					previous = static_cast<float>(glfwGetTime()); delta = 0.0f;
 				}
 			}
-			if (nuevaPartida && currentGameState == GAME_STATE_PLAYING)
+			if (transition.startsRun && currentGameState == GAME_STATE_PLAYING)
 			{
 				const bool hasSessionPhase = networkGame.IsClient() && networkGame.HasSessionPhase();
 				const bool lateNetworkJoin = hasSessionPhase ? !networkGame.JoinedWhileWaiting() :
@@ -297,6 +302,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				runClock.Start();
 				audioManager.resetMusicCursor();
 				if (!reiniciarResultado && !networkGame.IsActive()) { resetSlidingPuzzle(); resetBroomPuzzle(); }
+				if (!reiniciarResultado) resetGameplayInventory();
 				resetGameplayTutorial();
 				resetDesktopIntro();
 				sanitySystem.Reset();
@@ -357,7 +363,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			const bool ctrlPulsado = glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS ||
 				glfwGetKey(window, GLFW_KEY_RIGHT_CONTROL) == GLFW_PRESS ||
 				(gamepad.connected && gamepad.crouch > 0.0f && !openXrManager.IsSessionRunning());
-			const bool controlPosturaActivo = fpsModeActive() && fpsInputActive();
+			const bool controlPosturaActivo = fpsModeActive() && fpsControlActive();
 			const float deltaPostura = (sceneEditor.IsEnabled() || (fpsModeActive() && !fpsInputActive()))
 				? 0.0f : fps::ClampDelta(static_cast<float>(delta));
 			if (!desktopIntroActive() && playerSpawnCrouchPending && controlPosturaActivo && ctrlPulsado)
@@ -389,6 +395,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				const bool analogMovePressed = (stickX * stickX + stickY * stickY) > 0.0001f;
 
 				fps::MovementInput entrada;
+				// The world runs while the Tab panel is open: the player state keeps updating (stamina recovers)
+				// and only the requested input is zeroed.
 				entrada.activo = !desktopIntroActive() && !sceneEditor.IsEnabled() && fpsInputActive() && physicsWorld.HasPlayerBody();
 				entrada.wantsToMove = entrada.activo && (movementKeyPressed(window) || analogMovePressed);
 				entrada.sprintRequested = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
@@ -396,8 +404,9 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 					(gamepad.connected && gamepad.sprint && !openXrManager.IsSessionRunning());
 				entrada.enSuelo = physicsWorld.IsPlayerGrounded();
 				entrada.crouchRatio = physicsWorld.CrouchFraction();
+				entrada = app::GateMovementInput(entrada, fpsControlActive());
 				const float speed = playerMovement.Update(static_cast<float>(delta), entrada);
-				if (entrada.activo)
+				if (entrada.activo && fpsControlActive())
 					moveFirstPersonPlayer(window, speed, stickX, stickY, stickForwardOverride);
 				if (entrada.wantsToMove) {
 					stepState = entrada.crouchRatio > 0.5f ? fps::StepState::Crouched :
@@ -490,11 +499,16 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		environmentAudio.Update(audioManager, animatedObjects, delta, environmentActive,
 			physicsWorld.HasPlayerBody() && physicsWorld.IsPlayerGrounded(),
 			desktopIntroActive() ? fps::StepState::Idle : stepState,
-			physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f));
+			physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f),
+			game::inventory::kLockedDoorId, takeGameplayDoorUnlockPlayback());
 		audioManager.updateLampHum(environmentActive && lampListenerValid ? audio::CeilingLampSources(sceneObjects) : std::vector<CeilingLampSource>{},
 			lampListener, delta, environmentActive && lampListenerValid);
 		audio::UpdateServerAmbience(audioManager, sceneObjects, animatedObjects,
 			lampListener, delta, environmentActive && lampListenerValid, static_cast<float>(runClock.Elapsed()));
+
+		// Tab panel: closes when the game is no longer a local desktop session. Door/key messages follow the run.
+		updateInventoryPanel();
+		updateGameplayFeedback(static_cast<float>(delta), currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled());
 
 		updateCurrentInteractionTarget(currentGameState == GAME_STATE_PLAYING && !desktopIntroActive());
 		updateNavigation(static_cast<float>(delta), !desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && !fpsPaused);

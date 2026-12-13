@@ -216,6 +216,7 @@
     <ClInclude Include="..\src\animation\EditorClip.h" />
     <ClInclude Include="..\src\animation\GlbAnimatedObjects.h" />
     <ClInclude Include="..\src\animation\GlbAnimation.h" />
+    <ClInclude Include="..\src\app\adapters\EditedPhysics.h" />
     <ClInclude Include="..\src\app\adapters\GrabTrace.h" />
     <ClInclude Include="..\src\app\adapters\GraphicsAdapters.h" />
     <ClInclude Include="..\src\app\adapters\HirityAdapters.h" />
@@ -228,6 +229,7 @@
     <ClInclude Include="..\src\app\AppIncludes.h" />
     <ClInclude Include="..\src\app\Application.h" />
     <ClInclude Include="..\src\app\DemoDoor.h" />
+    <ClInclude Include="..\src\app\GameplayRun.h" />
     <ClInclude Include="..\src\app\input\CursorCapture.h" />
     <ClInclude Include="..\src\app\input\GamepadImGui.h" />
     <ClInclude Include="..\src\app\input\GamepadInput.h" />
@@ -237,6 +239,7 @@
     <ClInclude Include="..\src\app\input\UiPadScript.h" />
     <ClInclude Include="..\src\app\input\UiPadState.h" />
     <ClInclude Include="..\src\app\MainLoop.h" />
+    <ClInclude Include="..\src\app\PlayerInputGate.h" />
     <ClInclude Include="..\src\app\render\GpuFrameTimer.h" />
     <ClInclude Include="..\src\app\render\HandheldDevices.h" />
     <ClInclude Include="..\src\app\render\MaterialTextures.h" />
@@ -282,12 +285,16 @@
     <ClInclude Include="..\src\gameplay\hirity\HiritiRuntime.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiSoundVolume.h" />
     <ClInclude Include="..\src\gameplay\interaction\DesktopObjectives.h" />
+    <ClInclude Include="..\src\gameplay\interaction\FeedbackMessages.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionRuntime.h" />
+    <ClInclude Include="..\src\gameplay\interaction\InventoryPanelRules.h" />
     <ClInclude Include="..\src\gameplay\interaction\QuestPanelModel.h" />
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h" />
     <ClInclude Include="..\src\gameplay\interaction\Tutorial.h" />
     <ClInclude Include="..\src\gameplay\intro\IntroSequence.h" />
+    <ClInclude Include="..\src\gameplay\inventory\KeyInventory.h" />
+    <ClInclude Include="..\src\gameplay\navigation\MazeSignRoute.h" />
     <ClInclude Include="..\src\gameplay\navigation\NavGrid.h" />
     <ClInclude Include="..\src\gameplay\navigation\NavMap.h" />
     <ClInclude Include="..\src\gameplay\navigation\SignPlanner.h" />
@@ -295,6 +302,7 @@
     <ClInclude Include="..\src\gameplay\player\PlayerRuntime.h" />
     <ClInclude Include="..\src\gameplay\player\Teleport.h" />
     <ClInclude Include="..\src\gameplay\player\VrMovement.h" />
+    <ClInclude Include="..\src\gameplay\run\NewGamePolicy.h" />
     <ClInclude Include="..\src\gameplay\run\RunClock.h" />
     <ClInclude Include="..\src\gameplay\sanity\Sanity.h" />
     <ClInclude Include="..\src\gameplay\sanity\SanityEffects.h" />
@@ -413,7 +421,10 @@
     <ClInclude Include="..\src\ui\DesktopEscape.h" />
     <ClInclude Include="..\src\ui\DualShockGuide.h" />
     <ClInclude Include="..\src\ui\DualShockImage.h" />
+    <ClInclude Include="..\src\ui\FeedbackHud.h" />
     <ClInclude Include="..\src\ui\FpsOverlay.h" />
+    <ClInclude Include="..\src\ui\InventoryLayout.h" />
+    <ClInclude Include="..\src\ui\InventoryPanel.h" />
     <ClInclude Include="..\src\ui\MenuNavigation.h" />
     <ClInclude Include="..\src\ui\PlayStationGlyphs.h" />
     <ClInclude Include="..\src\ui\QuestPanel.h" />

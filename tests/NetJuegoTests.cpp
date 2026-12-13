@@ -10,6 +10,7 @@
 #include "src/networking/replication/Game/SceneNetworkState.h"
 #include "src/networking/session/SessionRules.h"
 
+#include <functional>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -111,6 +112,9 @@ namespace
 		bool IsOpen(size_t i) const override { return v[i].abierta; }
 		void SetOpen(size_t i, bool a) override { v[i].abierta = a; }
 		glm::vec3 Point(size_t i) const override { return v[i].punto; }
+		std::function<bool(size_t)> candado;   // host: false = bloqueada (falta la llave)
+		int consultas = 0;
+		bool MayOpen(size_t i) override { ++consultas; return !candado || candado(i); }
 	};
 	std::unique_ptr<PuertasFalsas> NuevasPuertas()
 	{
@@ -244,6 +248,20 @@ int main()
 			!netgame::DecodeSlidingPuzzleState(std::vector<uint8_t>(16, 0), slidingDecoded) &&
 			!netgame::IsValidSlidingPuzzleMoveRequest({ 16 }) && netgame::IsValidSlidingPuzzleMoveRequest({ 0 }),
 			"snapshot y solicitudes del puzle deslizante rechazan permutaciones y acciones invalidas");
+		{
+			netgame::SlidingPuzzleState lock, decoded;
+			lock.flags = 0x04;
+			ok(netgame::EncodeSlidingPuzzleState(lock).empty(), "no hay puerta desbloqueada sin llave recogida");
+			lock.flags = 0x06;
+			ok(netgame::DecodeSlidingPuzzleState(netgame::EncodeSlidingPuzzleState(lock), decoded) && decoded.flags == 0x06,
+				"llave recogida y puerta desbloqueada es un estado valido y viaja intacto");
+			lock.flags = 0x0E;
+			ok(netgame::EncodeSlidingPuzzleState(lock).empty(), "bits de flags no definidos siguen rechazados");
+			lock.flags = 0x05;
+			ok(netgame::EncodeSlidingPuzzleState(lock).empty(), "llave disponible y puerta desbloqueada a la vez es invalido");
+			lock.flags = 0x06; lock.tiles[0] = 2; lock.tiles[1] = 1;
+			ok(netgame::EncodeSlidingPuzzleState(lock).empty(), "recompensa y puerta exigen el tablero resuelto");
+		}
 		ok(IsValidBroomPuzzleCode({ '4', '6', '9', '5' }) && !IsValidBroomPuzzleCode({ '4', '6', '9', 0 }),
 			"solicitud de codigo acepta solo cuatro digitos ASCII");
 		HirityPresentationState hirity{ 1u, 12u, 3u }, hirityDecoded;
@@ -713,6 +731,24 @@ int main()
 		ok(sp.HostHandleRequest(*pu, idE, nullptr) == RequestResult::NoPose, "sin pose: rechazada");
 		ok(sp.HostHandleRequest(*pu, 0xDEADBEEF, &cerca1) == RequestResult::UnknownId, "id desconocido rechazado");
 		ok(sp.HostHandleRequest(*pu, idL, &cerca1) == RequestResult::OutOfReach && !pu->v[1].abierta, "otra puerta lejana: rechazada");
+		{
+			// Puerta con candado: el host la rechaza sin abrirla, deja cerrar una puerta ya abierta y abre cuando se libera.
+			auto cerrada = NuevasPuertas(); DoorSync candado; std::string e2;
+			bool llave = false;
+			cerrada->candado = [&](size_t i) { return i != 0 || llave; };
+			ok(candado.RebuildScene(*cerrada, e2), "tabla de puertas con candado");
+			ok(candado.HostHandleRequest(*cerrada, idE, &cerca1) == RequestResult::Locked && !cerrada->v[0].abierta,
+				"peticion de cliente sobre puerta bloqueada: rechazada y sigue cerrada");
+			std::vector<OutputEvent> sinCambios; candado.HostDetectChanges(*cerrada, sinCambios);
+			ok(sinCambios.empty(), "una puerta rechazada no difunde ningun estado");
+			llave = true;
+			ok(candado.HostHandleRequest(*cerrada, idE, &cerca1) == RequestResult::Applied && cerrada->v[0].abierta,
+				"con la llave compartida el host abre la puerta");
+			llave = false;
+			const int antes = cerrada->consultas;
+			ok(candado.HostHandleRequest(*cerrada, idE, &cerca1) == RequestResult::Applied && !cerrada->v[0].abierta &&
+				cerrada->consultas == antes, "cerrar una puerta abierta no consulta el candado");
+		}
 		std::vector<OutputEvent> ev; sp.HostDetectChanges(*pu, ev);
 		ok(ev.size() == 1 && ev[0].tipo == kEvPuertaEstado && ev[0].objetivo == idE && ev[0].payload == std::vector<uint8_t>{ 1 }, "cambio difundido una vez");
 		ev.clear(); sp.HostDetectChanges(*pu, ev);
@@ -809,6 +845,15 @@ int main()
 			"host recibe solicitud de movimiento asociada al peer autenticado");
 		ok(!c1->red->RequestSlidingPuzzleMove(13) && !c1->red->RequestSlidingPuzzleMove(16),
 			"cliente no solicita una pieza no adyacente ni un identificador fuera de rango");
+		{
+			// La llave recogida y la puerta del laboratorio desbloqueada viajan con el puzle (cliente y cliente tardio).
+			slidingAuthoritative.tiles = { 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0 };
+			slidingAuthoritative.flags = 0x06;
+			netgame::SlidingPuzzleState unlocked;
+			ok(host->red->PublishSlidingPuzzleState(slidingAuthoritative) &&
+				Esperar(hostYC1, [&] { return c1->red->TakeSlidingPuzzleState(unlocked); }) && unlocked.flags == 0x06,
+				"el cliente recibe llave recogida y puerta desbloqueada desde el host");
+		}
 		netgame::ChemicalPuzzleState chemicalHost, chemicalClient;
 		ok(host->red->PublishChemicalPuzzleState(chemicalHost) &&
 			Esperar(hostYC1, [&] { return c1->red->TakeChemicalPuzzleState(chemicalClient); }) &&

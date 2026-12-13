@@ -119,3 +119,14 @@ Sin autor, origen o licencia comprobables. **No publicar ni distribuir sin resol
   **El contenido no se ha escuchado ni identificado**; si es esa grabación, no hay derecho a distribuirla.
 - El juego lo usa: Hirity elige al azar cualquier `.ogg` de `appear/`. No se ha cambiado. Recomendación: que el
   equipo lo escuche y, antes de publicar, lo sustituya o lo borre (basta quitar el fichero; el código no lo nombra).
+
+## Fuente y foto del inventario (mensajes de puerta y llave)
+
+Añadido el 2026-12-11. Solo se usan en los textos flotantes, los mensajes de esquina y el inventario; el resto del juego conserva la fuente de ImGui.
+
+| Recurso | Origen | Licencia |
+|---|---|---|
+| `assets/fonts/PixelifySans.ttf` | **Pixelify Sans** (Stefie Justprince), <https://github.com/google/fonts/tree/main/ofl/pixelifysans>, fichero `PixelifySans[wght].ttf` renombrado; SHA-256 `9ba86cd010a4de309d263ceff8e8044092c9db7efda869620cb9ff1c4389e8a5`. Cubre tildes, `ñ`, `¡` y `¿`. | SIL Open Font License 1.1; texto en `assets/fonts/PixelifySans-OFL.txt` (copyright: The Pixelify Sans Project Authors, <https://github.com/eifetx/Pixelify-Sans>). La licencia no declara nombre reservado. |
+| `assets/ui/key_topdown.png` | Render cenital generado por `tools/generate_key_icon.py` a partir de `models/items/3dexter/key.obj` y `key.png` (3Dexter3D). | CC0 1.0 (igual que el modelo, ver arriba). |
+
+Pixel Operator (CC0), la primera opción, no se pudo descargar: su web responde con un desafío de Cloudflare y no se ha evitado. No se usa ninguna fuente de otros videojuegos.

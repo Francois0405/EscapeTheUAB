@@ -21,24 +21,28 @@
 namespace
 {
 	float masterVolumePercent = 50.0f;
-    // Proyecta un punto del mundo con la misma camara y proyeccion que el pase de escena (movil y dispositivo).
-    // `degenerate` se devuelve cuando la camara mira exactamente a lo largo del vector "arriba".
-    game::objectives::ObjectiveMarker projectWorldPointToHud(const glm::vec3& world)
+    // Projects a world point with the first-person camera (same matrices as the scene pass). visible=false
+    // when it is outside the view; active=false when the camera cannot be evaluated.
+    // Clip-space position of a world point for the first-person camera. Returns false when the camera cannot be
+    // evaluated; `degenerate` is set when the view direction is parallel to up (the point cannot be projected).
+    bool desktopClipPoint(const glm::vec3& point, glm::vec4& clip, bool& degenerate)
     {
-        if (!window) return {};
+        degenerate = false;
+        if (currentGameState != GAME_STATE_PLAYING || desktopIntroCameraControlled() || camera != CAM_NAVEGA || !window)
+            return false;
         int fbW = 0, fbH = 0;
         glfwGetFramebufferSize(window, &fbW, &fbH);
-        if (fbW <= 0 || fbH <= 0) return {};
+        if (fbW <= 0 || fbH <= 0) return false;
         const auto size = retro::InternalSize(retroSettings,
             retro::IsActive(retroSettings, false, false, false), fbW, fbH);
-        if (size.width <= 0 || size.height <= 0) return {};
+        if (size.width <= 0 || size.height <= 0) return false;
         const glm::dvec3 offset = cameraVisualOffset();
         const glm::dvec3 shake = cameraSanityLookOffset();
         const glm::vec3 eye(glm::dvec3(opvN.x, opvN.y, opvN.z) + offset);
         const glm::vec3 aim(glm::dvec3(n[0], n[1], n[2]) + offset + shake);
         const glm::vec3 up = Vis_Polar == POLARY ? glm::vec3(0,1,0) :
             Vis_Polar == POLARX ? glm::vec3(1,0,0) : glm::vec3(0,0,1);
-        if (glm::length(glm::cross(aim - eye, up)) < 0.0001f) return {true};
+        if (glm::length(glm::cross(aim - eye, up)) < 0.0001f) { degenerate = true; return true; }
         glm::mat4 translation(1.0f);
         if (pan) translation = glm::translate(translation, glm::vec3(tr_cpv.x,tr_cpv.y,tr_cpv.z));
         translation = glm::translate(translation, glm::vec3(tr_cpvF.x,tr_cpvF.y,tr_cpvF.z));
@@ -46,16 +50,39 @@ namespace
         const glm::mat4 projection = glm::perspective(glm::radians(60.0f),
             static_cast<float>(size.width) / static_cast<float>(size.height),
             static_cast<float>(p_near), static_cast<float>(p_far));
-        const glm::vec4 clip = projection * view * glm::vec4(world, 1.0f);
+        clip = projection * view * glm::vec4(point, 1.0f);
+        return true;
+    }
+
+    // Same result as before the split: visible only inside the frustum; active=false without a camera.
+    game::objectives::PhoneMarker projectDesktopWorldPoint(const glm::vec3& point)
+    {
+        glm::vec4 clip;
+        bool degenerate = false;
+        if (!desktopClipPoint(point, clip, degenerate)) return {};
+        if (degenerate) return {true};
         return game::objectives::ProjectPhone(clip.x, clip.y, clip.z, clip.w);
+    }
+
+    // Door label: the anchor is kept inside the safe area of the screen (see ProjectLabelAnchor).
+    game::objectives::PhoneMarker projectDoorLabel(const glm::vec3& point)
+    {
+        glm::vec4 clip;
+        bool degenerate = false;
+        if (!desktopClipPoint(point, clip, degenerate) || degenerate) return {};
+        const auto anchor = game::feedback::ProjectLabelAnchor(clip.x, clip.y, clip.z, clip.w);
+        game::objectives::PhoneMarker marker;
+        marker.active = true;
+        marker.visible = anchor.valid;
+        marker.x = anchor.x;
+        marker.y = anchor.y;
+        return marker;
     }
 
     game::objectives::PhoneMarker desktopPhoneMarker()
     {
-        if (currentGameState != GAME_STATE_PLAYING || !desktopIntroPhoneOnDesk() ||
-            desktopIntroCameraControlled() || camera != CAM_NAVEGA || !window)
-            return {};
-        return projectWorldPointToHud(glm::vec3(desktopIntroPhoneWorldMatrix()[3]));
+        if (!desktopIntroPhoneOnDesk()) return {};
+        return projectDesktopWorldPoint(glm::vec3(desktopIntroPhoneWorldMatrix()[3]));
     }
 
     // Dispositivo del puzle 3. Si hay una pared de por medio no se dibuja el localizador sobre la pared:
@@ -63,10 +90,8 @@ namespace
     game::objectives::ObjectiveMarker desktopDeviceMarker()
     {
         glm::vec3 target(0.0f);
-        if (currentGameState != GAME_STATE_PLAYING || desktopIntroCameraControlled() || camera != CAM_NAVEGA ||
-            !window || !puzzle3DeviceMarkerTarget(target))
-            return {};
-        auto marker = projectWorldPointToHud(target);
+        if (!puzzle3DeviceMarkerTarget(target)) return {};
+        auto marker = projectDesktopWorldPoint(target);
         if (marker.visible && broomPuzzle) {
             glm::vec3 origin(0.0f), direction(0.0f);
             gazeOriginAndDirection(origin, direction);
@@ -207,7 +232,11 @@ void draw_Menu_ImGui()
 			{ [] { return codeEntryOpen; }, [] { return broomPuzzle ? broomPuzzle->cerradura().Entry() : std::string(); },
 				[] { return codeEntryMessage; }, [](char digit) { codeEntryPress(digit); }, [] { codeEntryBackspace(); },
 				[] { codeEntrySubmit(); }, [] { closeCodeEntry(); } },
-			[] { return desktopIntroNotice(); } },
+			[] { return desktopIntroNotice(); },
+			&gameplayFeedback(),
+			[](const glm::vec3& point) { return projectDoorLabel(point); },
+			[] { return gameplayInventoryItems(); }, &inventoryKeyTexture,
+			[] { return inventoryPanelShowsInventory(); } },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str(),
@@ -250,10 +279,8 @@ void draw_Menu_ImGui()
                 const auto bindings = interactionBindings();
                 if (!solvedBefore && bindings.onConfirmedTutorialEvent)
                     bindings.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleMove);
-                if (collect && !slidingPuzzle->llaveRecogida()) {
-                    if (!slidingPuzzle->recogerLlave(slidingPuzzle->keyObjectIndex())) return false;
-                    if (bindings.onConfirmedTutorialEvent) bindings.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
-                }
+                if (collect && !slidingPuzzle->llaveRecogida())
+                    return game::interaction::CollectSlidingPuzzleKey(bindings, slidingPuzzle->keyObjectIndex());
                 return true;
             } },
 		#endif

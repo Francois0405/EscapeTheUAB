@@ -1,6 +1,7 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/state/PlayerState.h"
+#include "src/app/state/GameplayState.h"
 #include "src/app/state/RenderState.h"
 #include "src/app/state/GameplayState.h"
 #include "src/app/input/MouseInput.h"

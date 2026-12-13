@@ -7,6 +7,9 @@
 #include "src/ui/QuestPanel.h"
 #include "src/ui/CodeEntryPanel.h"
 #include "src/ui/RunResultScreen.h"
+#include "src/ui/FeedbackHud.h"
+#include "src/ui/InventoryPanel.h"
+#include "src/ui/QuestPanel.h"
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
@@ -19,9 +22,12 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
 
 #include "src/audio/AudioManager.h"
 #include "src/gameplay/player/FpsMovement.h"
+#include "src/gameplay/interaction/FeedbackMessages.h"
+#include "src/gameplay/interaction/InventoryPanelRules.h"
 #include "src/gameplay/sanity/Sanity.h"
 #include "src/gameplay/sanity/SanityEffects.h"
 #include "src/gameplay/run/RunClock.h"
@@ -37,6 +43,7 @@ namespace runtimeui
 namespace
 {
 float uiScale = 1.0f;
+ImFont* pixelFont = nullptr;
 platform::SystemUsageSampler systemUsageSampler;
 
 const char* GetGpuRendererName()
@@ -463,6 +470,78 @@ void DrawInteractionHud(const HudContext& context)
 	dl->AddText(ImVec2(x + tamanoIcono + 6.0f * escala, y + 10.0f * escala), IM_COL32(245, 248, 240, 255), prompt);
 }
 
+// Door/key messages (world label + lower-left corner) drawn with the pixel font.
+void DrawFeedback(const HudContext& context)
+{
+	if (!context.feedback || context.feedback->Empty()) return;
+	FeedbackProjection projection;
+	if (const auto world = context.feedback->World(); world && context.projectWorldPoint)
+	{
+		const auto marker = context.projectWorldPoint(world->anchor);
+		projection = {marker.visible, marker.x, marker.y};
+	}
+	DrawFeedbackMessages(*context.feedback, pixelFont ? pixelFont : ImGui::GetFont(), uiScale, projection);
+}
+
+// Tab panel: missions and sanity (QuestPanel.h, shared with the presentation branch) plus the inventory grid.
+void DrawQuestAndInventory(const HudContext& context)
+{
+	if (!context.questPanelOpen || !context.questPanelOpen() || !context.objectives) return;
+	game::objectives::QuestPanelInput input;
+	input.rows = game::objectives::Build(context.objectives());
+	input.sanityPercent = context.sanitySystem.Percent();
+	input.interference = !context.sanityEffects.Glitches().empty();
+	if (context.clock)
+	{
+		input.timerRunning = context.clock->Running();
+		input.remainingSeconds = context.clock->Remaining();
+	}
+	auto model = game::objectives::BuildQuestPanelModel(input);
+	// The grid never covers the missions sheet: it goes beside it, or under it with a smaller sheet.
+	const ImGuiViewport* viewport = ImGui::GetMainViewport();
+	const TabLayout layout = ComputeTabLayout(viewport->Size.x, viewport->Size.y, uiScale,
+		{static_cast<int>(model.pending.size()), static_cast<int>(model.completed.size()),
+		static_cast<int>(model.warnings.size())}, ImGui::GetFontSize());
+	// Windows too small for both panels show them as two pages (key I); everywhere else both are on screen.
+	const bool exclusive = layout.mode == TabMode::Exclusive;
+	// The exclusive pages are the last resort and always work: both sections stay reachable with I. When even the
+	// smallest sheet would be cut by the window, the oldest rows are left out instead (see ComputeTabLayout).
+	model.completed.resize(std::min(model.completed.size(), static_cast<std::size_t>(layout.sheetCounts.completed)));
+	model.pending.resize(std::min(model.pending.size(), static_cast<std::size_t>(layout.sheetCounts.pending)));
+	model.warnings.resize(std::min(model.warnings.size(), static_cast<std::size_t>(layout.sheetCounts.warnings)));
+	const bool inventoryPage = exclusive && context.inventoryPage && context.inventoryPage();
+	if (!inventoryPage)
+		DrawQuestPanel(model, app::input::LastInputWasGamepad(), layout.sheetScale, context.formatPrompt);
+	else
+		ImGui::GetForegroundDrawList()->AddRectFilled(viewport->Pos,
+			ImVec2(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + viewport->Size.y), IM_COL32(2, 6, 8, 170));
+	if (exclusive && !inventoryPage)
+	{
+		ImFont* font = ImGui::GetFont();
+		const char* hint = "[I] Inventario";
+		const float px = std::min(layout.hint.h, 16.0f * layout.sheetScale + 4.0f);
+		const float width = std::min(layout.hint.w, font->CalcTextSizeA(px, FLT_MAX, 0.0f, hint).x);
+		const float fitted = font->CalcTextSizeA(px, FLT_MAX, 0.0f, hint).x > width ?
+			px * width / font->CalcTextSizeA(px, FLT_MAX, 0.0f, hint).x : px;
+		const ImVec2 pos(viewport->Pos.x + layout.hint.x + (layout.hint.w - width) * 0.5f,
+			viewport->Pos.y + layout.hint.y + (layout.hint.h - fitted) * 0.5f);
+		ImDrawList* dl = ImGui::GetForegroundDrawList();
+		dl->AddText(font, fitted, ImVec2(pos.x + 1.0f, pos.y + 1.0f), IM_COL32(0, 0, 0, 240), hint);
+		dl->AddText(font, fitted, pos, IM_COL32(240, 202, 101, 255), hint);
+	}
+
+	std::vector<InventoryItemView> items;
+	if (context.inventoryItems)
+		for (const std::string_view id : context.inventoryItems())
+			if (const char* name = game::interaction::InventoryItemName(id))
+			{
+				const unsigned int texture = id == game::puzzle::kKeyId && context.keyIconTexture ? *context.keyIconTexture : 0u;
+				items.push_back({name, texture ? reinterpret_cast<ImTextureID>(static_cast<intptr_t>(texture)) : nullptr});
+			}
+	if (!exclusive || inventoryPage)
+		DrawInventoryPanel(items, pixelFont, layout.inventory, exclusive ? "[I] Misiones" : nullptr);
+}
+
 // Escala UI en unidades lógicas de GLFW. La resolución lógica y el DPI determinan el diseño;
 // el framebuffer nativo solo aporta densidad de píxel a ImGui y el FBO PS1 solo dibuja la escena.
 float UpdateUiScale(GLFWwindow* ventana, const retro::Settings& settings)
@@ -575,20 +654,8 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 		DrawSanityBar(context.hud);
 		DrawRunClock(context.hud);
 		DrawInteractionHud(context.hud);
-		if (context.hud.questPanelOpen && context.hud.questPanelOpen() && context.hud.objectives)
-		{
-			game::objectives::QuestPanelInput input;
-			input.rows = game::objectives::Build(context.hud.objectives());
-			input.sanityPercent = context.hud.sanitySystem.Percent();
-			input.interference = !context.hud.sanityEffects.Glitches().empty();
-			if (context.hud.clock)
-			{
-				input.timerRunning = context.hud.clock->Running();
-				input.remainingSeconds = context.hud.clock->Remaining();
-			}
-			DrawQuestPanel(game::objectives::BuildQuestPanelModel(input), app::input::LastInputWasGamepad(), menuScale,
-				context.hud.formatPrompt);
-		}
+		DrawFeedback(context.hud);
+		DrawQuestAndInventory(context.hud);
 		DrawCodeEntryPanel(context.hud.codeEntry, menuScale, app::input::LastInputWasGamepad());
 		if ((!context.hud.isEditorActive || !context.hud.isEditorActive()) && !codeEntryOpen)
 			DrawSanityOverlay(context.hud.sanityEffects, menuScale);
@@ -677,6 +744,28 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 
 	// Rendering ImGui Menus (src/app submits the draw data after the PS1 scene pass).
 	ImGui::Render();
+}
+
+void SetPixelFont(ImFont* font) { pixelFont = font; }
+
+ImFont* LoadPixelFont(float rasterScale)
+{
+	// ImGui asserts on a missing file, so look first. The rest of the game keeps the default font.
+	const std::filesystem::path path = "assets/fonts/PixelifySans.ttf";
+	std::error_code error;
+	if (!std::filesystem::is_regular_file(path, error))
+	{
+		std::fprintf(stderr, "No se encuentra %s: los mensajes usan la fuente por defecto.\n", path.string().c_str());
+		return nullptr;
+	}
+	ImFontConfig config;
+	config.OversampleH = 1;
+	config.OversampleV = 1;
+	config.PixelSnapH = false;
+	ImFont* font = ImGui::GetIO().Fonts->AddFontFromFileTTF(path.string().c_str(), 64.0f * std::max(1.0f, rasterScale), &config);
+	if (!font) std::fprintf(stderr, "No se pudo cargar %s.\n", path.string().c_str());
+	pixelFont = font;
+	return font;
 }
 
 bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible)

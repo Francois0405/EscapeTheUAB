@@ -21,6 +21,10 @@ Recursos originales sintetizados para EscapeTheUAB por el generador
 Incluye `door_open.wav`, `door_close.wav` y `wind.wav` (bucle con fundido circular).
 PCM mono 16 bits, 22.05 kHz. El generador ya no sobrescribe las pisadas reales.
 
+`door_locked.wav` (115 ms) y `door_unlock.wav` (165 ms) son efectos originales
+sintetizados para EscapeTheUAB con `tools/generate_door_lock_audio.py`, que usa
+la biblioteca estándar de Python. PCM mono de 16 bits a 22,05 kHz.
+
 ## Reloj de noche (Quest)
 
 `hourly_chime.wav`: aviso original de dos tonos sintetizados (740 y 1040 Hz),

@@ -209,19 +209,20 @@ namespace netgame
 	struct SlidingPuzzleState
 	{
 		std::array<uint8_t, 16> tiles{ 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0 };
-		uint8_t flags = 0; // bit 0 llave disponible, bit 1 llave recogida
+		uint8_t flags = 0; // bit 0 llave disponible, bit 1 llave recogida, bit 2 puerta del laboratorio desbloqueada (gasta la llave)
 	};
 
 	inline bool IsValidSlidingPuzzleState(const SlidingPuzzleState& s)
 	{
-		if ((s.flags & 0xFCu) != 0 || (s.flags & 0x03u) == 0x03u) return false;
+		if ((s.flags & 0xF8u) != 0 || (s.flags & 0x03u) == 0x03u) return false;
+		if ((s.flags & 0x04u) != 0 && (s.flags & 0x02u) == 0) return false;   // sin llave recogida no hay puerta que desbloquear
 		std::array<bool, 16> seen{};
 		for (uint8_t tile : s.tiles) {
 			if (tile > 15 || seen[tile]) return false;
 			seen[tile] = true;
 		}
 		const bool solved = s.tiles == std::array<uint8_t, 16>{ 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0 };
-		return (s.flags & 0x03u) == 0 || solved;
+		return (s.flags & 0x07u) == 0 || solved;
 	}
 
 	inline std::vector<uint8_t> EncodeSlidingPuzzleState(const SlidingPuzzleState& s)
@@ -781,9 +782,12 @@ namespace netgame
 		virtual bool IsOpen(size_t i) const = 0;                // abierta o abriendose
 		virtual void SetOpen(size_t i, bool abrir) = 0;     // idempotente
 		virtual glm::vec3 Point(size_t i) const = 0;             // punto de interaccion (mundo, Z arriba)
+		// Solo el host: false si la puerta cerrada esta bloqueada y no puede abrirse ahora (p. ej. falta la llave).
+		// Si la puerta se desbloquea con esta peticion, quien implementa consume la llave aqui, una sola vez.
+		virtual bool MayOpen(size_t) { return true; }
 	};
 
-	enum class RequestResult { Applied, UnknownId, OutOfReach, NoPose, NotOwner, Busy, Invalid };
+	enum class RequestResult { Applied, UnknownId, OutOfReach, NoPose, NotOwner, Busy, Invalid, Locked };
 
 	class DoorSync
 	{
@@ -827,6 +831,7 @@ namespace netgame
 			size_t i; if (!IndexOf(id, i) || i >= p.Count()) return RequestResult::UnknownId;
 			if (!cabeza) return RequestResult::NoPose;
 			if (glm::distance(*cabeza, p.Point(i)) > kAlcanceHost) return RequestResult::OutOfReach;
+			if (!p.IsOpen(i) && !p.MayOpen(i)) return RequestResult::Locked;
 			p.SetOpen(i, !p.IsOpen(i));
 			return RequestResult::Applied;
 		}

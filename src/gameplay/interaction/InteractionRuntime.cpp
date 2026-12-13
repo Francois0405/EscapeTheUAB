@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <iostream>
 #include <string_view>
 
@@ -36,6 +37,22 @@ namespace game::interaction
 			result.tiles = source.tiles;
 			result.flags = source.flags;
 			return result;
+		}
+
+		// Point of the door leaf reached by the ray of the query that identified it; null when it is not finite.
+		std::optional<glm::vec3> RayHitPoint(const glm::vec3& origin, const glm::vec3& direction, float distance)
+		{
+			const float length = glm::length(direction);
+			if (!std::isfinite(length) || length <= 1.0e-6f || !std::isfinite(distance) || distance < 0.0f)
+				return std::nullopt;
+			const glm::vec3 hit = origin + direction / length * distance;
+			if (!std::isfinite(hit.x) || !std::isfinite(hit.y) || !std::isfinite(hit.z)) return std::nullopt;
+			return hit;
+		}
+
+		bool UsesDoorLock(const InteractionContext& context)
+		{
+			return context.keyInventory != nullptr;
 		}
 
 		bool HeldObjectAimedAtGlassware(const InteractionContext& context, int& glasswareIndex)
@@ -218,8 +235,16 @@ namespace game::interaction
 		const InteractionAction accion =
 			(target.animatedObject->estado == glb::DoorState::Closed || target.animatedObject->estado == glb::DoorState::Closing)
 			? InteractionAction::Open : InteractionAction::Close;
+		if (accion == InteractionAction::Open && UsesDoorLock(context)) {
+			const auto access = context.keyInventory->Access(target.animatedObject->id);
+			if (access != inventory::DoorAccess::Normal)
+				return { InteractionAction::UseLockedDoor, -1, target.animatedObject, target.distance,
+					access == inventory::DoorAccess::Locked ? "[E] Puerta cerrada con llave" : "[E] Usar llave",
+					RayHitPoint(origen, direccion, target.distance) };
+		}
 		return { accion, -1, target.animatedObject, target.distance,
-			accion == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar" };
+			accion == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar",
+			RayHitPoint(origen, direccion, target.distance) };
 	}
 
 	void UpdateInteractionTarget(const InteractionContext& context, bool allowed)
@@ -228,6 +253,19 @@ namespace game::interaction
 		if (!allowed || !context.fpsInputActive() || context.editorActive() ||
 			context.debugPanelsVisible || context.xrSessionRunning()) return;
 		context.currentTarget = FindInteractionTarget(context);
+	}
+
+	bool CollectSlidingPuzzleKey(const InteractionContext& context, int index)
+	{
+		if (context.session.IsClient() || !context.slidingPuzzle || index < 0 ||
+			index >= static_cast<int>(context.sceneObjects.size()) || index != context.slidingPuzzle->keyObjectIndex())
+			return false;
+		glm::vec3 position = context.sceneObjects[index].position;
+		if (context.keyInventory) context.physicsScene->DynamicObjectPosition(index, position);
+		if (!context.slidingPuzzle->recogerLlave(index)) return false;
+		if (context.keyInventory) context.keyInventory->CollectKey(position);
+		if (context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
+		return true;
 	}
 
 	// Accion "interactuar" (tecla E). Prioridad:
@@ -295,9 +333,9 @@ namespace game::interaction
 			if (game::puzzle::IsKey(id)) {
 				if (context.slidingPuzzle && networkGame.IsClient()) {
 					networkGame.RequestSlidingPuzzleMove(0);
-				} else if (context.slidingPuzzle && (!networkGame.IsActive() || networkGame.IsHosting()) &&
-					context.slidingPuzzle->recogerLlave(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
-					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
+				} else if (!networkGame.IsActive() || networkGame.IsHosting()) {
+					CollectSlidingPuzzleKey(context, objetivo.indiceDinamico);
+				}
 				return;
 			}
 			if (id.rfind("obj_pieza", 0) == 0) {
@@ -355,14 +393,44 @@ namespace game::interaction
 					networkGame.IsHosting() ? "authoritative-host-dynamic" : "offline-dynamic");
 			}
 		}
-		else if ((objetivo.accion == InteractionAction::Open || objetivo.accion == InteractionAction::Close) &&
+		else if ((objetivo.accion == InteractionAction::Open || objetivo.accion == InteractionAction::Close ||
+			objetivo.accion == InteractionAction::UseLockedDoor) &&
 			objetivo.objetoAnimado != nullptr)
 		{
-			// Cliente: la puerta la decide el host (se envia la solicitud y se espera su estado).
+			auto& door = *objetivo.objetoAnimado;
+			const bool opening = door.estado == glb::DoorState::Closed || door.estado == glb::DoorState::Closing;
+			const bool lockApplies = opening && UsesDoorLock(context);
+			// Cliente: la puerta la decide el host (se envia la solicitud y se espera su estado). Una puerta que
+			// el estado compartido ya da por bloqueada ni se pide: el aviso es local y el host no se entera.
 			size_t indicePuerta = 0;
-			if (networkDoors && networkDoors->IndexOf(objetivo.objetoAnimado, indicePuerta) && networkGame.InterceptDoor(indicePuerta)) return;
-			glb::ToggleDoor(*objetivo.objetoAnimado);
-			if (objetivo.accion == InteractionAction::Open && context.onConfirmedTutorialEvent)
+			if (networkGame.IsClient() && networkDoors && networkDoors->IndexOf(objetivo.objetoAnimado, indicePuerta))
+			{
+				if (lockApplies) {
+					const auto access = context.keyInventory->Access(door.id);
+					if (access != inventory::DoorAccess::Normal) {
+						if (context.onDoorHitPoint)
+							context.onDoorHitPoint(objetivo.impacto ? *objetivo.impacto : glb::InteractionPoint(door));
+						if (access == inventory::DoorAccess::Locked) context.keyInventory->TryOpen(door.id, glb::InteractionPoint(door));
+						if (context.onDoorLockFeedback)
+							context.onDoorLockFeedback(access == inventory::DoorAccess::Locked ?
+								inventory::EventType::DoorDenied : inventory::EventType::DoorUnlocked);
+						if (access == inventory::DoorAccess::Locked) return;
+					}
+				}
+				if (networkGame.InterceptDoor(indicePuerta)) return;
+			}
+			if (!glb::ActiveAnimation(door)) return;
+			if (lockApplies) {
+				const auto access = context.keyInventory->TryOpen(door.id, glb::InteractionPoint(door));
+				if (access != inventory::DoorAccess::Normal && context.onDoorHitPoint)
+					context.onDoorHitPoint(objetivo.impacto ? *objetivo.impacto : glb::InteractionPoint(door));
+				if (access != inventory::DoorAccess::Normal && context.onDoorLockFeedback)
+					context.onDoorLockFeedback(access == inventory::DoorAccess::Locked ?
+						inventory::EventType::DoorDenied : inventory::EventType::DoorUnlocked);
+				if (access == inventory::DoorAccess::Locked) return;
+			}
+			glb::ToggleDoor(door);
+			if (opening && context.onConfirmedTutorialEvent)
 				context.onConfirmedTutorialEvent(game::tutorial::Event::OpenDoor);
 		}
 	}
@@ -398,20 +466,51 @@ namespace game::interaction
 		context.physicsScene->UpdateGrab(origen, direccion);
 	}
 
+	namespace
+	{
+		// The sliding-puzzle state is the single shared record of "key collected" and "lab door unlocked". The
+		// inventory mirrors it every frame on every peer; the peer that owns the rules (host or offline) also
+		// writes the unlock back, because the door itself spends the key through the inventory.
+		void SyncInventoryWithPuzzle(const InteractionContext& context, bool announce)
+		{
+			if (!context.keyInventory || !context.slidingPuzzle) return;
+			if (!context.session.IsClient() && context.keyInventory->DoorUnlocked() && context.slidingPuzzle->llaveRecogida())
+				context.slidingPuzzle->desbloquearPuerta();
+			context.keyInventory->SyncShared(context.slidingPuzzle->llaveRecogida(),
+				context.slidingPuzzle->puertaDesbloqueada(), announce);
+		}
+	}
+
 	void UpdateSlidingPuzzleNetwork(const InteractionContext& context)
 	{
 		if (!context.slidingPuzzle || !context.physicsScene) return;
 		auto& session = context.session;
+		// The first snapshot after joining is history, not news: no "key collected" message for a late joiner.
+		static bool clientPrimed = false;
+		if (!session.IsClient()) clientPrimed = false;
 		if (session.IsClient()) {
 			netgame::SlidingPuzzleState snapshot;
-			if (session.TakeSlidingPuzzleState(snapshot)) {
+			const bool received = session.TakeSlidingPuzzleState(snapshot);
+			if (received) {
 				std::string error;
 				if (!context.slidingPuzzle->aplicarEstado(LocalPuzzleState(snapshot), &error))
 					std::cerr << "Rejected host sliding-puzzle snapshot: " << error << '\n';
 			}
+			SyncInventoryWithPuzzle(context, clientPrimed);
+			if (received) clientPrimed = true;
 			return;
 		}
+		SyncInventoryWithPuzzle(context, true);
 		if (!session.IsHosting()) return;
+		// Host: a client's request to open a locked door is checked against the shared inventory and, if the key
+		// is held, spends it exactly once (the unlock then travels with the puzzle state).
+		if (context.networkDoors && context.keyInventory)
+			context.networkDoors->SetOpenGate([keys = context.keyInventory](const glb::AnimatedObject& door) {
+				const auto access = keys->Access(door.id);
+				if (access == inventory::DoorAccess::Locked) return false;
+				if (access == inventory::DoorAccess::Unlockable) keys->TryOpen(door.id, glb::InteractionPoint(door));
+				return true;
+			});
 
 		std::vector<netgame::NetworkGame::SlidingPuzzleMoveRequest> requests;
 		session.TakeSlidingPuzzleMoveRequests(requests);
@@ -442,6 +541,7 @@ namespace game::interaction
 					<< " piece/key=" << static_cast<int>(request.pieceOrKey) << " objectIndex=" << objectIndex << '\n';
 			}
 		}
+		SyncInventoryWithPuzzle(context, true);
 		session.PublishSlidingPuzzleState(NetworkPuzzleState(context.slidingPuzzle->estado()));
 	}
 

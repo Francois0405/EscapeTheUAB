@@ -1,6 +1,7 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/state/PlayerState.h"
+#include "src/app/state/GameplayState.h"
 #include "src/app/state/VrState.h"
 #include "src/app/state/GameplayState.h"
 #include "src/app/state/NetworkState.h"
@@ -32,4 +33,9 @@ bool fpsInputActive()
 {
 	return fpsModeActive() && !sceneEditor.IsEnabled() && !fpsPaused && !showDebugPanels && !questPanelOpen && !codeEntryOpen &&
 		(windowFocused || openXrManager.IsSessionRunning()) && networkGame.MayControlWorld();
+}
+
+bool fpsControlActive()
+{
+	return fpsInputActive() && !questPanelOpen;
 }

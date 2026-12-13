@@ -24,6 +24,11 @@ void ShutdownApplication(Ps1Framebuffer& ps1)
 		glDeleteTextures(1, &interactionHandTexture);
 		interactionHandTexture = 0;
 	}
+	if (inventoryKeyTexture != 0)
+	{
+		glDeleteTextures(1, &inventoryKeyTexture);
+		inventoryKeyTexture = 0;
+	}
 
 // RESET RECURSOS PS1
 	ps1.Destroy();

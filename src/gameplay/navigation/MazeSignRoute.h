@@ -16,8 +16,9 @@ struct MazeSignRoute {
 
 // Build one scene-authored, deterministic route through the maze. It is computed
 // once from the shared scene geometry; player position and network role never
-// affect mark placement. Candidates match the authored maze's interior exit bays.
-inline MazeSignRoute BuildMazeSignRoute(const NavMap& map, const glm::vec2& source)
+// affect mark placement. `plugs` are doors that stay shut (locked): the route never crosses them. Candidates match the authored maze's interior exit bays.
+inline MazeSignRoute BuildMazeSignRoute(const NavMap& map, const glm::vec2& source,
+	const std::vector<glm::vec2>& plugs = {})
 {
 	MazeSignRoute result;
 	NavGrid grid;
@@ -29,7 +30,7 @@ inline MazeSignRoute BuildMazeSignRoute(const NavMap& map, const glm::vec2& sour
 	float longest = -1.0f;
 	for (const glm::vec2& exit : exits) {
 		if (!InsideLabyrinthFootprint(map, exit)) continue;
-		auto route = grid.FindPath(source, exit);
+		auto route = grid.FindPath(source, exit, plugs);
 		if (route.size() < 2) continue;
 		const float length = PathLength(route);
 		if (length > longest) {

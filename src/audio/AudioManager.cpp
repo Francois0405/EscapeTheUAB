@@ -611,19 +611,39 @@ bool AudioManager::isSoundPlaying(const std::string& id) const {
         ma_sound_is_playing(it->second) && !ma_sound_at_end(it->second);
 }
 
-void AudioManager::playDoorSound(bool opening, float x, float y, float z) {
+void AudioManager::playDoorSound(bool opening, float x, float y, float z, unsigned int afterPlayback) {
     if (!m_initialized || !m_environmentActive || !std::isfinite(x) ||
         !std::isfinite(y) || !std::isfinite(z)) return;
     const std::string prefix = opening ? "door_open_" : "door_close_";
     std::string selected;
     for (int i = 0; i < kDoorVoices; ++i) {
         const std::string id = prefix + std::to_string(i);
-        if (!m_sounds.contains(id)) continue;
+        const auto voice = m_sounds.find(id);
+        if (voice == m_sounds.end()) continue;
         if (selected.empty()) selected = id;
-        if (!isSoundPlaying(id)) { selected = id; break; }
+        if (ma_node_get_state(voice->second) != ma_node_state_started || ma_sound_at_end(voice->second)) {
+            selected = id;
+            break;
+        }
     }
     if (selected.empty()) return;
-    ma_sound_set_position(m_sounds.at(selected), x, y, z);
+    ma_uint64 startFrame = 0;
+    if (afterPlayback != 0) {
+        const auto cue = std::find_if(m_oneShotSounds.begin(), m_oneShotSounds.end(),
+            [afterPlayback](const OneShot& sound) { return sound.id == afterPlayback; });
+        float duration = 0.0f;
+        float cursor = 0.0f;
+        if (cue != m_oneShotSounds.end() && ma_sound_is_playing(cue->sound) &&
+            ma_sound_get_length_in_seconds(cue->sound, &duration) == MA_SUCCESS &&
+            ma_sound_get_cursor_in_seconds(cue->sound, &cursor) == MA_SUCCESS) {
+            const float remaining = std::max(0.0f, duration - cursor);
+            startFrame = ma_engine_get_time_in_pcm_frames(m_engine) +
+                static_cast<ma_uint64>(std::ceil(remaining * ma_engine_get_sample_rate(m_engine)));
+        }
+    }
+    auto* sound = m_sounds.at(selected);
+    ma_sound_set_position(sound, x, y, z);
+    ma_sound_set_start_time_in_pcm_frames(sound, startFrame);
     playSound(selected, 0.88f * m_sfxVolume);
 }
 

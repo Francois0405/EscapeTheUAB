@@ -55,7 +55,7 @@ public:
     float masterVolume() const { return m_masterVolume; }
 
     void playFootstep(fps::StepState estado);
-    void playDoorSound(bool opening, float x, float y, float z);
+    void playDoorSound(bool opening, float x, float y, float z, unsigned int afterPlayback = 0);
     void setEnvironmentActive(bool active);
     // EscapeUAB ceiling lamp hum v1: local 3D ambience, one continuous spatial voice.
     void updateLampHum(const std::vector<CeilingLampSource>& sources, const glm::vec3& listener, float delta, bool active);

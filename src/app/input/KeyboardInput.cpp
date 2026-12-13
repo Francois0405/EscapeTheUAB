@@ -58,13 +58,14 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		if (key == GLFW_KEY_BACKSPACE) { codeEntryBackspace(); return; }
 		if (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER) { codeEntrySubmit(); return; }
 	}
-	// Escape is handled before FPS/camera and ImGui capture gates. A submenu
-	// gets first refusal; the editor keeps its own cancel shortcut.
+	// Esc closes the Tab panel (inventory and missions) before it can open the pause menu.
 	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS && questPanelOpen)
 	{
-		questPanelOpen = false; // Esc closes the missions panel before it can open the pause menu
+		setInventoryPanelOpen(false);
 		return;
 	}
+	// Escape is handled before FPS/camera and ImGui capture gates. A submenu
+	// gets first refusal; the editor keeps its own cancel shortcut.
 	if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
 	{
 		if (!app::input::TryDispatchAction(app::input::GameplayAction::Pause)) return;
@@ -90,7 +91,7 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 	}
 	if (key == GLFW_KEY_E && action == GLFW_RELEASE && throwChargeActive)
 	{
-		if (fpsInputActive() && !io.WantTextInput && !io.WantCaptureKeyboard &&
+		if (fpsControlActive() && !io.WantTextInput && !io.WantCaptureKeyboard &&
 			!io.WantCaptureMouse && !openXrManager.IsSessionRunning())
 			throwHeldObject();
 		else
@@ -130,6 +131,28 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		return;
 	}
 
+	// Tab: inventory with the missions and sanity sheet. It opens and closes with the same key and does not
+	// pause the game; only local desktop play may use it (inventoryPanelAllowed checks menu, editor, VR, LAN).
+	if (key == GLFW_KEY_TAB && action == GLFW_PRESS && !(mods & GLFW_MOD_ALT) &&
+		!io.WantTextInput && !io.WantCaptureKeyboard)
+	{
+		if (questPanelOpen) { setInventoryPanelOpen(false); return; }
+		if (inventoryPanelAllowed(io.WantTextInput))
+		{
+			// Same dispatcher gate as the touchpad so a held pad button and the key never toggle twice.
+			if (app::input::TryDispatchAction(app::input::GameplayAction::Quests)) setInventoryPanelOpen(true);
+			return;
+		}
+	}
+
+	// I: switches between missions and inventory when the window is too small to show both (Tab panel open).
+	if (key == GLFW_KEY_I && action == GLFW_PRESS && questPanelOpen && mods == 0 &&
+		!io.WantTextInput && !io.WantCaptureKeyboard)
+	{
+		toggleInventoryPage();
+		return;
+	}
+
 	// Skip only the camera animation; the phone remains a mandatory objective.
 	if (key == GLFW_KEY_SPACE && action == GLFW_PRESS && desktopIntroActive() &&
 		fpsInputActive() && !io.WantTextInput && !io.WantCaptureKeyboard)
@@ -147,21 +170,11 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		return;
 	}
 
-	// Tab: panel de misiones y cordura (equivalente al panel tactil del mando).
-	if (key == GLFW_KEY_TAB && action == GLFW_PRESS && !(mods & GLFW_MOD_ALT) &&
-		currentGameState == GAME_STATE_PLAYING && (fpsInputActive() || questPanelOpen) &&
-		!io.WantTextInput && !io.WantCaptureKeyboard && !sceneEditor.IsEnabled() && !openXrManager.IsSessionRunning())
-	{
-		if (!app::input::TryDispatchAction(app::input::GameplayAction::Quests)) return;
-		questPanelOpen = !questPanelOpen;
-		return;
-	}
-
 	// F: encender/apagar linterna solo durante el juego.
 	if (key == GLFW_KEY_F && !desktopIntroPhoneOnDesk() &&
 		action == GLFW_PRESS &&
 		currentGameState == GAME_STATE_PLAYING &&
-		fpsInputActive() &&
+		fpsControlActive() &&
 		!io.WantTextInput &&
 		!io.WantCaptureKeyboard)
 	{
@@ -201,7 +214,7 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 	// Mantener E carga el lanzamiento; soltarla lanza el objeto sujeto.
 	if (key == GLFW_KEY_E && action == GLFW_PRESS)
 	{
-		const bool gateJuego = glb::CanInteract(fpsPaused, windowFocused, io.WantTextInput);
+		const bool gateJuego = glb::CanInteract(fpsPaused, windowFocused, io.WantTextInput) && !questPanelOpen;
 		const bool gateInterfaz = !showDebugPanels && !io.WantCaptureKeyboard &&
 			!io.WantCaptureMouse && !openXrManager.IsSessionRunning();
 		if (grabTraceEnabled())

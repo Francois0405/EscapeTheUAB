@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <string_view>
 #include <unordered_map>
 
 namespace audio
@@ -104,7 +105,8 @@ namespace audio
     {
     public:
         void Update(AudioManager& manager, const glb::AnimatedScene& doors, float delta,
-            bool active, bool grounded, fps::StepState step, const glm::vec3& feet)
+            bool active, bool grounded, fps::StepState step, const glm::vec3& feet,
+            std::string_view unlockedDoor = {}, unsigned int unlockPlayback = 0)
         {
             manager.setEnvironmentActive(active);
             const float distance = previousFeetValid_ && active
@@ -118,7 +120,9 @@ namespace audio
                 manager.playFootstep(step);
             doors_.Update(doors, active, [&](const glb::AnimatedObject& door) {
                 const glm::vec3 point = glb::InteractionPoint(door);
-                manager.playDoorSound(door.estado == glb::DoorState::Opening, point.x, point.y, point.z);
+                const bool opening = door.estado == glb::DoorState::Opening;
+                const auto precedingCue = opening && door.id == unlockedDoor ? unlockPlayback : 0;
+                manager.playDoorSound(opening, point.x, point.y, point.z, precedingCue);
             });
         }
         void Suspend(AudioManager& manager)

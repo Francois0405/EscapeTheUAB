@@ -26,6 +26,7 @@
 #include "src/vr/QuestAudioPreferences.h"
 #include "src/gameplay/player/VrMovement.h"
 #include "src/gameplay/interaction/InteractionRuntime.h"
+#include "src/gameplay/inventory/KeyInventory.h"
 #include "src/platform/android/PlatformPaths.h"
 #include "src/platform/android/QuestPerf.h"
 #include "src/platform/SystemUsageMetrics.h"
@@ -1390,7 +1391,8 @@ private:
 					IsSlidingPuzzlePiece(interactionTarget_.indiceDinamico)) || reward;
 				// Grip only grabs loose objects; the trigger also toggles doors and moves puzzle pieces.
 				if (triggerPressed || (pickUp && !puzzlePiece)) {
-					const bool doorTarget = interactionTarget_.accion == gi::InteractionAction::Open || interactionTarget_.accion == gi::InteractionAction::Close;
+					const bool doorTarget = interactionTarget_.accion == gi::InteractionAction::Open || interactionTarget_.accion == gi::InteractionAction::Close ||
+						interactionTarget_.accion == gi::InteractionAction::UseLockedDoor;
 					if (triggerPressed && doorTarget) {
 						Log(ANDROID_LOG_INFO, interactionTarget_.accion == gi::InteractionAction::Open ? "Interaction: trigger -> open door" : "Interaction: trigger -> close door");
 					}
@@ -1680,7 +1682,15 @@ private:
 			},
 			[this](game::tutorial::Event event) { ObserveTutorial(event); },
 			broomPuzzle_.get(),
-			[this] { puzzleCodeEntryOpen_ = true; puzzleCodeMessage_.clear(); broomPuzzle_->cerradura().Clear(); }
+			[this] { puzzleCodeEntryOpen_ = true; puzzleCodeMessage_.clear(); broomPuzzle_->cerradura().Clear(); },
+			&keyInventory_,
+			[this](game::inventory::EventType event) {
+				// Same door and key rules as the desktop build; here the notice goes to the controller hint panel.
+				doorNotice_ = event == game::inventory::EventType::DoorDenied ? "Puerta cerrada con llave"
+					: "Llave usada: puerta desbloqueada";
+				doorNoticeUntil_ = gameClockSeconds_ + 2.5;
+				if (event == game::inventory::EventType::DoorDenied) PulseHaptic(0.5f, 0.06f);
+			}
 		};
 	}
 
@@ -1953,6 +1963,11 @@ private:
 			else
 				lines.push_back({"Grip: soltar", accent});
 			lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
+		} else if (doorNoticeUntil_ > gameClockSeconds_ && !doorNotice_.empty()) {
+			lines.push_back({doorNotice_, accent});
+		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::UseLockedDoor) {
+			lines.push_back({keyInventory_.Access(hintTarget_.objetoAnimado ? hintTarget_.objetoAnimado->id : std::string()) ==
+				game::inventory::DoorAccess::Locked ? "Puerta cerrada: falta la llave" : "Gatillo derecho: usar llave", accent});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Open) {
 			lines.push_back({"Gatillo derecho: abrir puerta", accent});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Close) {
@@ -3517,6 +3532,9 @@ private:
 	sanity::SanitySystem sanity_;
 	netgame::NetworkGame networkGame_;
 	std::unique_ptr<netgame::GlbDoors> networkDoors_;
+	game::inventory::KeyInventory keyInventory_;   // mirrors the shared sliding-puzzle state (see UpdateSlidingPuzzleNetwork)
+	std::string doorNotice_;
+	double doorNoticeUntil_{};
 	netgame::session::SessionRuntimeState networkSessionState_;
 	std::unique_ptr<netgame::session::SessionContext> networkContext_;
 	glm::vec3 spawnFeet_{};

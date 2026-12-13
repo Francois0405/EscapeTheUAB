@@ -26,7 +26,7 @@ extern bool hiritiFollowPlayerEnabled;
 extern float hiritiFollowStopDistance;
 extern float hiritiFollowMaxSpeed;
 extern bool throwChargeActive;
-// Missions and sanity overlay (touchpad / Tab). The world input is paused while it is open.
+// Tab panel (inventory + missions and sanity). The world keeps running; only the player controls are held.
 extern bool questPanelOpen;
 // Teclado numerico del dispositivo del puzle 3 (mientras esta abierto el juego no recibe entrada).
 extern bool codeEntryOpen;

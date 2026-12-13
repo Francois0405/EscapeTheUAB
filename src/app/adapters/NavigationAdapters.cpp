@@ -38,6 +38,7 @@ namespace
 		glm::vec2 computedFrom{0.0f};
 		double lastAttempt = -100.0;
 		bool valid = false;
+		size_t plugCount = 0;            // puertas bloqueadas cuando se calculo la ruta
 	} guide;
 
 	double navTime = 0.0;
@@ -48,6 +49,15 @@ namespace
 	{
 		for (const SceneObject& o : sceneObjects) if (o.id == id) return &o;
 		return nullptr;
+	}
+
+	// Doors that still need their key are impassable for guidance: the route plans around them.
+	std::vector<glm::vec2> LockedDoorPlugs()
+	{
+		std::vector<glm::vec2> plugs;
+		for (const DoorPoint& door : navMap.doors)
+			if (gameplayDoorLocked(door.id)) plugs.push_back(door.position);
+		return plugs;
 	}
 
 	// Distancia de un punto a la polilinea y posicion proyectada a lo largo de ella.
@@ -129,7 +139,7 @@ void resetNavigation()
 	guide = Guide{};
 	if (navReady) {
 		if (const SceneObject* device = FindObject("obj_puzzle3_microondas"))
-			sharedMazeRoute = BuildMazeSignRoute(navMap, glm::vec2(device->position.x, device->position.y));
+			sharedMazeRoute = BuildMazeSignRoute(navMap, glm::vec2(device->position.x, device->position.y), LockedDoorPlugs());
 		if (sharedMazeRoute.valid) {
 			guide.key = "shared-maze-route";
 			guide.target = sharedMazeRoute.destination;
@@ -174,7 +184,7 @@ void updateNavigation(float delta, bool gameplayActive)
 		std::string key;
 		glm::vec2 target;
 		if (!CurrentDestination(key, target) || !InsideLabyrinthFootprint(navMap, target)) { ClearSigns(); return; }
-		bool recompute = key != guide.key;
+		bool recompute = key != guide.key || LockedDoorPlugs().size() != guide.plugCount;
 		if (!recompute && guide.valid) {
 			float ignored = 0.0f;
 			const glm::vec2 currentFeet(physicsWorld.PlayerFeetPosition());
@@ -184,7 +194,9 @@ void updateNavigation(float delta, bool gameplayActive)
 		if (recompute && navTime - guide.lastAttempt > 0.4) {
 			guide.lastAttempt = navTime;
 			guide.key = key; guide.target = target; guide.computedFrom = glm::vec2(physicsWorld.PlayerFeetPosition());
-			guide.route = navGrid.FindPath(guide.computedFrom, target);
+			const auto plugs = LockedDoorPlugs();
+			guide.plugCount = plugs.size();
+			guide.route = navGrid.FindPath(guide.computedFrom, target, plugs);
 			SignOptions options; options.height = 1.40f; options.standoff = 0.018f; options.size = 0.22f;
 			guide.plan = guide.route.size() >= 2 ? PlanSigns(navMap, guide.route, options) : PlanResult{};
 			guide.valid = guide.route.size() >= 2;

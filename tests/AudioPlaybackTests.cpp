@@ -135,6 +135,21 @@ int main()
 	Check(manager.isSoundPlaying("wind") && !manager.isSoundPlaying("door_close_0"), "resume does not replay a stale door event");
 	environment.Suspend(manager);
 	Check(!manager.isSoundPlaying("wind"), "XR session suspension stops ambience");
+	step(11.2f, true, fps::StepState::Idle);
+	const std::string effects = ENTORNVGI_SOURCE_ASSETS_DIR "/audio/sfx/";
+	const auto denied = manager.playOneShot(effects + "door_locked.wav");
+	Check(manager.isPlaying(denied), "the denial cue decodes and plays");
+	manager.advanceWithoutDevice(48000 / 4);
+	Check(!manager.isPlaying(denied), "the denial cue is short");
+	const auto unlock = manager.playOneShot(effects + "door_unlock.wav");
+	doors.objetos.back().estado = glb::DoorState::Opening;
+	environment.Update(manager, doors, 0.05f, true, true, fps::StepState::Idle,
+		{11.2f, 0.0f, 0.0f}, "test_door", unlock);
+	manager.advanceWithoutDevice(48000 / 10);
+	Check(manager.isPlaying(unlock) && !manager.isSoundPlaying("door_open_0"), "the unlock plays before the opening cue");
+	manager.advanceWithoutDevice(48000 / 10);
+	Check(!manager.isPlaying(unlock) && manager.isSoundPlaying("door_open_0"), "the opening plays when the unlock cue ends");
+	environment.Suspend(manager);
 
 
     // Lamp mixer regression: one actual looping voice, even for coincident fixtures.

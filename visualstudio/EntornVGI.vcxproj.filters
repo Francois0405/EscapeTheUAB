@@ -19,6 +19,7 @@
     <Filter Include="src\gameplay\hirity" />
     <Filter Include="src\gameplay\interaction" />
     <Filter Include="src\gameplay\intro" />
+    <Filter Include="src\gameplay\inventory" />
     <Filter Include="src\gameplay\navigation" />
     <Filter Include="src\gameplay\player" />
     <Filter Include="src\gameplay\run" />
@@ -470,6 +471,9 @@
     <ClInclude Include="..\src\animation\GlbAnimation.h">
       <Filter>src\animation</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\app\adapters\EditedPhysics.h">
+      <Filter>src\app\adapters</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\app\adapters\GrabTrace.h">
       <Filter>src\app\adapters</Filter>
     </ClInclude>
@@ -506,6 +510,9 @@
     <ClInclude Include="..\src\app\DemoDoor.h">
       <Filter>src\app</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\app\GameplayRun.h">
+      <Filter>src\app</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\app\input\CursorCapture.h">
       <Filter>src\app\input</Filter>
     </ClInclude>
@@ -531,6 +538,9 @@
       <Filter>src\app\input</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\MainLoop.h">
+      <Filter>src\app</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\app\PlayerInputGate.h">
       <Filter>src\app</Filter>
     </ClInclude>
     <ClInclude Include="..\src\app\render\GpuFrameTimer.h">
@@ -668,10 +678,16 @@
     <ClInclude Include="..\src\gameplay\interaction\DesktopObjectives.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\interaction\FeedbackMessages.h">
+      <Filter>src\gameplay\interaction</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\InteractionRuntime.h">
+      <Filter>src\gameplay\interaction</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\interaction\InventoryPanelRules.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\QuestPanelModel.h">
@@ -685,6 +701,12 @@
     </ClInclude>
     <ClInclude Include="..\src\gameplay\intro\IntroSequence.h">
       <Filter>src\gameplay\intro</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\inventory\KeyInventory.h">
+      <Filter>src\gameplay\inventory</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\navigation\MazeSignRoute.h">
+      <Filter>src\gameplay\navigation</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\navigation\NavGrid.h">
       <Filter>src\gameplay\navigation</Filter>
@@ -706,6 +728,9 @@
     </ClInclude>
     <ClInclude Include="..\src\gameplay\player\VrMovement.h">
       <Filter>src\gameplay\player</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\run\NewGamePolicy.h">
+      <Filter>src\gameplay\run</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\run\RunClock.h">
       <Filter>src\gameplay\run</Filter>
@@ -1061,7 +1086,16 @@
     <ClInclude Include="..\src\ui\DualShockImage.h">
       <Filter>src\ui</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\ui\FeedbackHud.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\ui\FpsOverlay.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\InventoryLayout.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\InventoryPanel.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\MenuNavigation.h">
