@@ -3,6 +3,7 @@
 #include "src/gameplay/navigation/SignPlanner.h"
 #include "src/gameplay/navigation/MazeSignRoute.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -224,7 +225,7 @@ static void TestRealScene()
 	const auto doorIt = std::find_if(map.doors.begin(), map.doors.end(), [](const DoorPoint& d) { return d.id == "puerta_acceso_laboratorio"; });
 	CHECK(doorIt != map.doors.end(), "access door exists");
 	if (doorIt != map.doors.end()) {
-		const auto blocked = grid.FindPath(spawn, stain, { doorIt->position });
+		const auto blocked = grid.FindPath(spawn, stain, std::vector<glm::vec2>{doorIt->position});
 		const auto open = grid.FindPath(spawn, stain);
 		CHECK(!open.empty(), "stain room reachable with the door open");
 		CHECK(blocked.empty() || PathLength(blocked) > PathLength(open) - 0.01f, "locked access door is never crossed");
