@@ -37,6 +37,8 @@ int main() {
 	const std::string use = FormatPrompt("Pulsa E para interactuar");
 	Check(Contains(use, Binding(PadControl::Square).prompt), "interaction prompt names Square");
 	Check(Contains(FormatPrompt("[F] linterna"), Binding(PadControl::Triangle).prompt), "flashlight prompt names Triangle");
+	Check(Contains(FormatPrompt("MOVIL RECOGIDO | Pulsa F para encender la linterna"),
+		Binding(PadControl::Triangle).prompt), "phone pickup notification adapts flashlight hint to DS4");
 	Check(Contains(FormatPrompt("Mantén E: cargar | Suelta E: lanzar"), Binding(PadControl::R2).prompt), "throw prompt names R2");
 	Check(!Contains(FormatPrompt("Mantén E: cargar | Suelta E: lanzar"), "Xbox"), "never Xbox names");
 

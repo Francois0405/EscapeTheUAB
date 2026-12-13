@@ -7,6 +7,7 @@
 #include "src/app/state/NetworkState.h"
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/render/RetroCapture.h"
+#include "src/app/input/GamepadInput.h"
 #include "src/gameplay/intro/IntroSequence.h"
 #include <algorithm>
 #include <cmath>
@@ -61,6 +62,21 @@ namespace
 		hiritiAnimator.DiscoverByInteraction();
 		triggerHirityDialogue("intro.phone", true);
 	}
+
+	bool collectIntroPhone(bool confirmedHit)
+	{
+		if (!intro.CollectPhone(confirmedHit)) return false;
+		playerSpawnCrouchPending = false;
+		audioManager.playSound("phone_vibration", 0.58f);
+		return true;
+	}
+
+	const char* phonePickupPrompt()
+	{
+		static std::string prompt;
+		prompt = app::input::FormatPrompt("MOVIL RECOGIDO | Pulsa F para encender la linterna");
+		return prompt.c_str();
+	}
 }
 
 gameplay::player::PlayerContext& playerBindings()
@@ -94,7 +110,7 @@ void debugFinishIntro()
 {
 	if (!IntroModeSupported()) return;
 	if (intro.SkipCinematic()) IntroPhoneInstruction();
-	if (intro.Current() == game::intro::Phase::AwaitPhone && intro.CollectPhone(true)) playerSpawnCrouchPending = false;
+	if (intro.Current() == game::intro::Phase::AwaitPhone) collectIntroPhone(true);
 }
 
 void debugPlacePlayer(const glm::vec3& feet, float yawDegrees, float pitchDegrees)
@@ -370,7 +386,7 @@ void interactDesktopIntro()
 	const float along = glm::dot(toPhone, direction);
 	const bool hit = along > 0.0f && along <= 1.2f &&
 		glm::length(toPhone - along * direction) <= 0.16f;
-	if (intro.CollectPhone(hit)) playerSpawnCrouchPending = false;
+	collectIntroPhone(hit);
 }
 
 const char* desktopIntroPrompt()
@@ -379,7 +395,10 @@ const char* desktopIntroPrompt()
 	{
 	case game::intro::Phase::Cinematic: return "Despertando... [Espacio] Saltar animacion";
 	case game::intro::Phase::AwaitPhone: return "OBJETIVO: Recoge el movil [E]";
-	case game::intro::Phase::StandUp: return "OBJETIVO COMPLETADO: Movil recogido";
-	default: return intro.CompletionNotice() ? "OBJETIVO COMPLETADO: Movil recogido" : nullptr;
+	case game::intro::Phase::StandUp:
+		return phonePickupPrompt();
+	default:
+		if (!intro.CompletionNotice()) return nullptr;
+		return phonePickupPrompt();
 	}
 }

@@ -51,7 +51,7 @@ int main()
 	intro.Advance(0.1f, true, true);
 	check(!intro.Active() && intro.Current() == Phase::Complete, "standing releases movement");
 	check(!intro.Begin(true), "return from menu cannot restart intro accidentally");
-	for (int i = 0; i < 12; ++i) intro.Advance(0.25f, true, true);
+	for (int i = 0; i < 16; ++i) intro.Advance(0.25f, true, true);
 	check(!intro.CompletionNotice() && intro.PhoneCollected(), "notice expires, objective remains completed");
 	intro.Reset();
 	check(intro.Begin(true) && intro.SkipCinematic(), "skip cinematic works");

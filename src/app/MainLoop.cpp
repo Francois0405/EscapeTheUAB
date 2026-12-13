@@ -270,6 +270,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				audioManager.resetMusicCursor();
 				if (!reiniciarResultado && !networkGame.IsActive()) { resetSlidingPuzzle(); resetBroomPuzzle(); }
 				resetGameplayTutorial();
+				resetDesktopIntro();
 				sanitySystem.Reset();
 				sanityEffects.Reset();
 				puzzleWasSolved = false;

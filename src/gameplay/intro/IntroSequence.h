@@ -106,7 +106,7 @@ namespace game::intro
 			collected = true;
 			phase = Phase::StandUp;
 			elapsed = 0.0f;
-			notice = 2.5f;
+			notice = 4.0f;
 			return true;
 		}
 

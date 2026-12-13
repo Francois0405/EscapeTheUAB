@@ -33,8 +33,10 @@ int main(int argc, char** argv)
     if (std::filesystem::is_regular_file(sourceAudio / "editor_mix.json", ec))
         audioRoot = sourceAudio.string();
 #endif
-    if (audioManager.init(false, audioRoot))
+	if (audioManager.init(false, audioRoot)) {
 		audioManager.loadSound("sanity_heartbeat", "assets/audio/sanity/heartbeat.wav", false, false);
+		audioManager.loadSound("phone_vibration", "assets/audio/sfx/phone_vibration.wav", false, false);
+	}
 	{
 		std::string error;
 		if (!subtitleManager.LoadFile("assets/subtitles/hirity.json", error))
