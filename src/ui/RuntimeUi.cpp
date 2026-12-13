@@ -1,4 +1,5 @@
 #include "src/ui/RuntimeUi.h"
+#include "src/app/input/UiPadScript.h"
 #include "src/ui/SanityOverlay.h"
 #include "src/ui/CinematicMenu.h"
 #include "src/app/input/GamepadImGui.h"
@@ -524,6 +525,11 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	// The backend would read GLFW joystick 1 only; the game selects one pad itself and feeds ImGui's gamepad keys.
 	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
 	ImGui_ImplGlfw_NewFrame();
+	if (const auto& scriptMouse = app::input::script::CurrentMouse(); scriptMouse.active) {
+		// Script coordinates are fractions of the window (0..1): independent of DPI scaling.
+		ImGui::GetIO().AddMousePosEvent(scriptMouse.x * ImGui::GetIO().DisplaySize.x, scriptMouse.y * ImGui::GetIO().DisplaySize.y);
+		ImGui::GetIO().AddMouseButtonEvent(0, scriptMouse.down);
+	}
 	const bool codeEntryOpen = context.menu.state == GAME_STATE_PLAYING && context.hud.codeEntry.open &&
 		context.hud.codeEntry.open();
 	app::input::FeedImGuiGamepad(app::input::CurrentUiPadState(), context.menu.state != GAME_STATE_PLAYING || codeEntryOpen,

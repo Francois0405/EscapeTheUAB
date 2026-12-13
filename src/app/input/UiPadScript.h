@@ -12,6 +12,8 @@ struct GLFWwindow;
 //   wait N                 do nothing for N frames
 //   press BUTTON [N]       hold BUTTON for N frames (default 4), then release it for 3 frames
 //   stick X Y [N]          hold the left stick at X,Y (-1..1) for N frames, then centre it for 3 frames
+//   mouse X Y              move the in-process mouse (fractions 0..1 of the window) used by ImGui; `click` presses+releases it
+//   click [N]              hold the left mouse button for N frames (default 3) at the last `mouse` position
 //   shot NAME              save NAME.png after the UI of the current frame is drawn
 //   tp X Y Z YAW [PITCH]   (dev) place the player's feet at X Y Z, looking at YAW degrees (0 = +X, 90 = +Y)
 //   do ACTION [ARG]        (dev) game hook: skip_intro, clean_stain, nav_dest OBJECT_ID, nav_assist N, quests, keypad, ...
@@ -25,6 +27,9 @@ struct SimulatedPad {
 	float stickX = 0.0f, stickY = 0.0f;
 };
 bool Active();
+// In-process mouse driven by `mouse`/`click` (ImGui only; never sent to the OS). active=false when no script uses it.
+struct ScriptMouse { bool active = false; float x = 0.0f, y = 0.0f; bool down = false; };
+const ScriptMouse& CurrentMouse();
 // Advances the script by one frame; call once per frame before reading Current().
 void Advance();
 const SimulatedPad& Current();

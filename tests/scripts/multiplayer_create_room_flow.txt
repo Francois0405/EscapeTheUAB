@@ -1,0 +1,31 @@
+wait 150
+press down
+wait 10
+press cross
+wait 40
+mouse 0.4095 0.2106
+wait 5
+click
+wait 20
+mouse 0.3599 0.2905
+wait 5
+click
+wait 90
+mouse 0.36 0.2305
+wait 5
+click
+wait 60
+shot mp_after_disc
+mouse 0.3599 0.2905
+wait 5
+click
+wait 90
+shot mp_host2
+mouse 0.378 0.404
+wait 5
+click
+wait 40
+shot mp_menu_back
+press cross
+wait 5
+quit

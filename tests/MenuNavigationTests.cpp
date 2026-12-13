@@ -207,6 +207,7 @@ void TestDuplicateLabelButton() {
 void TestScriptParser() {
 	std::string error;
 	Check(app::input::script::ValidateScript("wait 30\npress down\npress cross 6 # confirm\nshot main\nstick 0 1 5\nquit\n", error), "valid script");
+	Check(app::input::script::ValidateScript("mouse 0.4 0.2\nclick\nclick 5\n", error), "mouse and click commands parse");
 	Check(!app::input::script::ValidateScript("press banana\n", error), "unknown button rejected");
 	Check(!app::input::script::ValidateScript("dance 4\n", error), "unknown command rejected");
 }

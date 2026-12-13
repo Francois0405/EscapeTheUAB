@@ -38,6 +38,8 @@ bool Parse(const std::string& text, std::vector<Command>& out, std::string& erro
 		else if (c.name == "press") { ok = static_cast<bool>(words >> c.arg) && KnownButton(c.arg); c.frames = 4; words >> c.frames; }
 		else if (c.name == "stick") { ok = static_cast<bool>(words >> c.x >> c.y); c.frames = 4; words >> c.frames; }
 		else if (c.name == "shot") { ok = static_cast<bool>(words >> c.arg); }
+		else if (c.name == "mouse") { ok = static_cast<bool>(words >> c.x >> c.y); }
+		else if (c.name == "click") { c.frames = 3; words >> c.frames; }
 		else if (c.name == "tp") { ok = static_cast<bool>(words >> c.v[0] >> c.v[1] >> c.v[2] >> c.v[3]); words >> c.v[4]; }
 		else if (c.name == "do") { ok = static_cast<bool>(words >> c.arg); words >> c.arg2; }
 		else if (c.name == "quit") {}
@@ -54,6 +56,8 @@ int busy = 0;             // frames left on the current command
 bool inHold = false;      // the current command holds a button/stick
 bool finished = false;
 SimulatedPad pad;
+ScriptMouse mouse;
+bool mouseHold = false;
 std::string pendingShot;
 bool pendingQuit = false;
 int loaded = -1;          // -1 unknown, 0 inactive, 1 active
@@ -85,6 +89,7 @@ void Set(SimulatedPad& p, const std::string& b, bool value) {
 void SetDebugHandler(DebugHandler handler) { debugHandler = handler; }
 bool Active() { Load(); return loaded == 1; }
 const SimulatedPad& Current() { return pad; }
+const ScriptMouse& CurrentMouse() { return mouse; }
 
 bool ValidateScript(const std::string& text, std::string& error) {
 	std::vector<Command> parsed;
@@ -96,6 +101,7 @@ void Advance() {
 	if (loaded != 1) return;
 	if (busy > 0) {
 		if (--busy == 0 && inHold) { pad = SimulatedPad{}; inHold = false; busy = 3; }  // release, then 3 idle frames
+		if (busy == 0 && mouseHold) { mouse.down = false; mouseHold = false; busy = 3; }
 		return;
 	}
 	if (index >= commands.size()) { finished = true; return; }
@@ -104,6 +110,8 @@ void Advance() {
 	else if (c.name == "press") { Set(pad, c.arg, true); busy = std::max(1, c.frames); inHold = true; }
 	else if (c.name == "stick") { pad.stickX = c.x; pad.stickY = c.y; busy = std::max(1, c.frames); inHold = true; }
 	else if (c.name == "shot") pendingShot = c.arg;
+	else if (c.name == "mouse") { mouse.active = true; mouse.x = c.x; mouse.y = c.y; busy = 2; }
+	else if (c.name == "click") { mouse.active = true; mouse.down = true; mouseHold = true; busy = std::max(1, c.frames); }
 	else if (c.name == "tp") { if (debugHandler) debugHandler("tp", "", c.v); busy = 2; }
 	else if (c.name == "do") { if (debugHandler) debugHandler(c.arg, c.arg2, c.v); busy = 2; }
 	else if (c.name == "quit") pendingQuit = true;
