@@ -535,13 +535,16 @@ public:
 		}
 		if (runActive && !runClock_.Finished()) {
 			const auto room = audio::ServerRoomFromScene(sceneRenderer_.Scene().objetos, sceneRenderer_.AnimatedScene());
-			const bool inCore = room && audio::server::Contains(*room, lastHeadGamePosition_.x,
-				lastHeadGamePosition_.y, lastHeadGamePosition_.z);
+			// Match desktop exposure and the room's authored floor/ceiling bounds:
+			// head tracking may place the headset above the room ceiling plane.
+			const glm::vec3 playerFeet = physicsWorld_.PlayerFeetPosition();
+			const bool inCore = room && audio::server::Contains(*room, playerFeet.x,
+				playerFeet.y, playerFeet.z);
 			float nearestRack = std::numeric_limits<float>::max();
 			for (const auto& object : sceneRenderer_.Scene().objetos) if (rendering::server_activity::IsRack(object.id))
-				nearestRack = std::min(nearestRack, glm::length(glm::vec2(lastHeadGamePosition_.x - object.position.x,
-					lastHeadGamePosition_.y - object.position.y)));
-			const float serverHaptic = room ? audio::server::HapticLevel(*room, lastHeadGamePosition_, nearestRack,
+				nearestRack = std::min(nearestRack, glm::length(glm::vec2(playerFeet.x - object.position.x,
+					playerFeet.y - object.position.y)));
+			const float serverHaptic = room ? audio::server::HapticLevel(*room, playerFeet, nearestRack,
 				static_cast<float>(runClock_.Elapsed()), watchHaptic_) : 0.0f;
 			if (serverHaptic > 0.0f) {
 				serverHapticPulseSeconds_ += static_cast<float>(runDeltaSeconds);

@@ -68,6 +68,10 @@ int main()
 	CHECK(audio::server::Contains(testRoom, 2, 4, 0) && !audio::server::Contains(testRoom, 4.1f, 4, 0),
 		"exposure uses room bounds and cannot cross an adjacent wall by radial distance");
 	const glm::vec3 player(2.0f, 4.0f, 0.0f);
+	const glm::vec3 trackedHead(2.0f, 4.0f, 3.2f);
+	CHECK(audio::server::Contains(testRoom, player.x, player.y, player.z) &&
+		!audio::server::Contains(testRoom, trackedHead.x, trackedHead.y, trackedHead.z),
+		"server exposure must use capsule feet rather than head pose which can exceed ceiling bounds");
 	CHECK(audio::server::HapticLevel(testRoom, player, 0.5f, 0.0f, true) > 0.0f &&
 		audio::server::HapticLevel(testRoom, player, 0.5f, 600.0f, true) > audio::server::HapticLevel(testRoom, player, 0.5f, 0.0f, true),
 		"server haptics remain subtle and scale with the infection clock");
