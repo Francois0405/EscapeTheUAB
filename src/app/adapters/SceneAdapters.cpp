@@ -87,15 +87,21 @@ void applyEditorClips()
 }
 bool loadAndApplyScene(const std::filesystem::path& ruta)
 {
+	slidingPuzzle.reset();
+    chemicalPuzzle.reset();
+
 	if (!scene::runtime::LoadAndApplyScene(sceneBindings(), ruta)) return false;
 	applyEditorClips();
-	resetSlidingPuzzle();
-	resetChemicalPuzzle();
+	resetSlidingPuzzle(true);
+	resetChemicalPuzzle(true);
 	return true;
 }
 
 bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 {
+	slidingPuzzle.reset();
+    chemicalPuzzle.reset();
+
 	if (!scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority)) return false;
 	applyEditorClips();
 	resetSlidingPuzzle(physicsAuthority);

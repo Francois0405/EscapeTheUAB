@@ -7,7 +7,9 @@
 #include <glm/glm.hpp>
 #include <vector>
 #include <string>
-
+ // LOS OBJETOS PUZZLE ESTAN ESCONDIDOS. LOS QUE SON REALES QUE SON SU CONTRAPARTE DEBERAN VERSE CON TRANSPARENCIA
+ // LOS OBJETOS ESCONDIDOS TRANSPARENTES NO DEBERAN SER INTERACTUABLES, O QUE EL PUZZLE EN GENERAL ES UNINTERACTUABLE
+ // CUANDO CONSIGUES UNA PIEZA SE VUELVE NORMAL SIN TRANSPARENCIA
 class SlidingPuzzleObj {
 public:
 
@@ -26,6 +28,9 @@ public:
     glm::vec3 posicionCasilla(int fila, int columna) const;
     void vaciar();
 
+    bool recogerPiezaEscondida(int indiceObjeto);
+    bool todasLasPiezasEncontradas() const;
+    void actualizar(float delta);
 private:
     SlidingPuzzle m_puzzle;
     std::vector<SceneObject>& m_objetosEscena;
@@ -44,4 +49,15 @@ private:
     bool localizarPiezas();
     bool localizarTablero();
     glm::vec3 centroFisicoDePieza(const SceneObject& objeto, const glm::vec3& posicionModelo) const;
+    
+    static constexpr int PIEZAS_NECESARIAS = 2;
+    int m_indicesCopias[PIEZAS_NECESARIAS] = {-1, -1};
+    bool m_copiasRecogidas[PIEZAS_NECESARIAS] = {false, false};
+    bool m_puzzleDesbloqueado = false;
+    bool localizarEscondidas();
+
+    glm::vec3 m_escalaOriginal[PIEZAS_NECESARIAS];
+    float m_tiempoAnimacion[PIEZAS_NECESARIAS] = {0.0f, 0.0f};
+    float m_duracion = 0.4f;
+    bool m_animando[PIEZAS_NECESARIAS] = {false, false};
 };

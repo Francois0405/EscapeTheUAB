@@ -192,10 +192,12 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			}
 
 			updatePhoneMotion(window, retroCaptureFreezesWorld() ? 0.0f : static_cast<float>(delta));
-
 			const bool animacionPausada = retroCaptureFreezesWorld() || netgame::ShouldPauseGameWorld(
 				currentGameState == GAME_STATE_PLAYING, sceneEditor.IsEnabled(), fpsPaused,
 				windowFocused, openXrManager.IsSessionRunning(), networkGame.IsHosting());
+			if (slidingPuzzle) { 
+				slidingPuzzle->actualizar(animacionPausada ? 0.0f : static_cast<float>(delta));
+			}
 			updateDemoDoor(animacionPausada ? 0.0f : static_cast<float>(delta));
 			const auto inicioAnimacion = std::chrono::steady_clock::now();
 			glb::UpdateAnimatedObjects(animatedObjects, animacionPausada ? 0.0f : static_cast<float>(delta));

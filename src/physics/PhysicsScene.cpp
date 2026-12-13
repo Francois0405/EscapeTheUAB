@@ -332,7 +332,7 @@ namespace physics
 			// La rotación de una esfera no cambia su hitbox y no debe desplazar el modelo respecto al offset.
 			const glm::quat eulerRotation = d.forma == BodyShape::Sphere ? d.rotacionInicial : pose.eulerRotation;
 			return glm::translate(glm::mat4(1.0f), pose.position) * glm::mat4_cast(eulerRotation) *
-				glm::translate(glm::mat4(1.0f), -d.desplazamientoEscalado) * glm::scale(glm::mat4(1.0f), d.escala);
+				glm::translate(glm::mat4(1.0f), -d.desplazamientoEscalado) * glm::scale(glm::mat4(1.0f), objeto.escala);
 		}
 		return ObjectMatrix(objeto);
 	}
