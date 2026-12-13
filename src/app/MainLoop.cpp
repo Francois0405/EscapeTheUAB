@@ -6,6 +6,7 @@
 #include "src/app/state/NetworkState.h"
 #include "src/app/state/VrState.h"
 #include "src/app/MainLoop.h"
+#include "src/gameplay/run/NewGamePolicy.h"
 #include "src/audio/EnvironmentAudio.h"
 #include "src/audio/ServerRoomHaptics.h"
 #include "src/app/DemoDoor.h"
@@ -76,6 +77,21 @@ namespace
 	{
 		if (command == "tp") { debugPlacePlayer(glm::vec3(values[0], values[1], values[2]), values[3], values[4]); return; }
 		if (command == "skip_intro") { debugFinishIntro(); return; }
+		// Development dump of the state a NEW game must restore (used by the regression scripts).
+		if (command == "dump") {
+			const glm::vec3 feet = physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f);
+			double dynamicSum = 0.0; int dynamicCount = 0;
+			if (physicsScene) for (std::size_t i = 0; i < sceneObjects.size(); ++i) {
+				glm::vec3 p;
+				if (physicsScene->DynamicObjectPosition(static_cast<int>(i), p)) { dynamicSum += p.x * 1.0 + p.y * 3.0 + p.z * 7.0; ++dynamicCount; }
+			}
+			std::fprintf(stderr, "DUMP %s | state=%d feet=(%.2f,%.2f,%.2f) run=%.1f outcome=%d intro=%d hirityFound=%d flashlight=%d sliding=%d/%d broomStain=%d dynamics=%d checksum=%.3f\n",
+				arg.c_str(), static_cast<int>(currentGameState), feet.x, feet.y, feet.z, runClock.Elapsed(), static_cast<int>(runClock.Result()),
+				static_cast<int>(desktopIntroPhoneCollected() ? 1 : 0), hiritiAnimator.IsDiscovered() ? 1 : 0, phoneFlashlightEnabled ? 1 : 0,
+				slidingPuzzle ? (slidingPuzzle->estaResuelto() ? 1 : 0) : -1, slidingPuzzle ? (slidingPuzzle->llaveRecogida() ? 1 : 0) : -1,
+				broomPuzzle ? (broomPuzzle->manchaLimpia() ? 1 : 0) : -1, dynamicCount, dynamicSum);
+			return;
+		}
 		if (command == "clean_stain") { if (broomPuzzle && !broomPuzzle->manchaLimpia()) broomPuzzle->limpiar(1000.0f); return; }
 		if (command == "nav_dest") { setNavigationDebugDestination(arg); return; }
 		if (command == "nav_assist") { retroSettings.navAssist = std::clamp(std::atoi(arg.c_str()), 0, 2); return; }
@@ -250,13 +266,23 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			const bool nuevaPartida = (estadoAnterior == GAME_STATE_MAIN_MENU || estadoAnterior == GAME_STATE_RESULT) &&
 				currentGameState == GAME_STATE_PLAYING;
 			const bool volverMenu = estadoAnterior == GAME_STATE_RESULT && currentGameState == GAME_STATE_MAIN_MENU;
-			const bool reiniciarResultado = (nuevaPartida || volverMenu) && runClock.Result() != game::run::Outcome::None;
-			if (reiniciarResultado) {
+			// JUGAR in the main menu is always a NEW game: any world that has been played (result screen or an
+			// abandoned run through the pause menu) is rebuilt from the saved scene. REANUDAR never gets here
+			// (PAUSED -> PLAYING is not a new game). Online sessions never reach this: JUGAR is blocked there and
+			// the host owns restarts.
+			static bool worldPlayed = false;
+			const bool resultadoPendiente = runClock.Result() != game::run::Outcome::None;
+			const bool reiniciarMundo = game::run::ShouldRebuildWorld({ nuevaPartida, volverMenu, resultadoPendiente, worldPlayed,
+				networkGame.IsOnline() || networkGame.IsActive() });
+			const bool reiniciarResultado = reiniciarMundo;
+			if (nuevaPartida) std::fprintf(stderr, "Nueva partida: resultado=%d mundo_jugado=%d reinicio=%d\n", resultadoPendiente ? 1 : 0, worldPlayed ? 1 : 0, reiniciarMundo ? 1 : 0);
+			if (reiniciarMundo) {
 				if (!restartCompletedGameplayRun()) {
-					currentGameState = GAME_STATE_RESULT;
+					currentGameState = resultadoPendiente ? GAME_STATE_RESULT : GAME_STATE_MAIN_MENU;
 					fpsPaused = true;
 					syncFpsCursor(window);
 				} else {
+					worldPlayed = false;
 					// A return to the menu also leaves a clean world for the next LAN or local game.
 					if (volverMenu) runClock = {};
 					previous = static_cast<float>(glfwGetTime()); delta = 0.0f;
@@ -280,6 +306,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				puzzle2WasSolved = false;
 				beginDesktopIntro(!lateNetworkJoin);
 			}
+			if (currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled()) worldPlayed = true;
 			estadoAnterior = currentGameState;
 			// La introduccion y pausas (incluido perder foco) no consumen cordura.
 			static bool corduraActivaAntes = false;

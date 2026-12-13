@@ -140,6 +140,7 @@ bool restartCompletedGameplayRun()
 		return false;
 	}
 	audioManager.stopAllOneShots();
+	resetHirityForNewRun();
 	subtitleManager.ResetDialogue();
 	subtitleManager.Clear();
 	resetDesktopIntro();

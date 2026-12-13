@@ -11,4 +11,6 @@ void updateHiritiNetwork();
 bool& hirityAmbientEnabled();
 float& hirityVoiceVolume();
 int consumeHirityAnomalyEvents();
+// New run: Hirity is undiscovered again, no pending faces/behaviour, no leftover infection events.
+void resetHirityForNewRun();
 float& hirityAmbientInterval();

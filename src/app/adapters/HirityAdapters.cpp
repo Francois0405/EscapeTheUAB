@@ -28,6 +28,14 @@ namespace
 
 bool& hirityAmbientEnabled() { return ambientEnabled; }
 int consumeHirityAnomalyEvents() { return director().ConsumeAnomalyEvents(); }
+void resetHirityForNewRun()
+{
+	hiritiAnimator.Reset();
+	hiritiFollowPlayerEnabled = false;
+	director().ResetBehaviour();
+	director().ResetFaceSequence();
+	director().ConsumeAnomalyEvents();
+}
 float& hirityVoiceVolume() { return director().VoiceVolume(); }
 float& hirityAmbientInterval() { return ambientInterval; }
 

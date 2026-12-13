@@ -628,6 +628,11 @@ target_include_directories(IntroSequenceTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(IntroSequenceTests PRIVATE cxx_std_20)
 add_test(NAME IntroSequenceTests COMMAND IntroSequenceTests)
 
+add_executable(NewGamePolicyTests NewGamePolicyTests.cpp)
+target_include_directories(NewGamePolicyTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(NewGamePolicyTests PRIVATE cxx_std_20)
+add_test(NAME NewGamePolicyTests COMMAND NewGamePolicyTests)
+
 add_executable(StudioTests StudioTests.cpp)
 target_include_directories(StudioTests PRIVATE ${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/third_party)
 target_compile_features(StudioTests PRIVATE cxx_std_20)

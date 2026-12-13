@@ -1,0 +1,34 @@
+wait 120
+press cross
+wait 200
+do dump A_inicio
+do skip_intro
+wait 150
+do skip_intro
+wait 60
+do skip_intro
+wait 60
+do dump B_tras_intro
+tp 3.0 -10.0 -3.05 10
+do clean_stain
+do discover_hirity
+wait 60
+do dump C_jugado
+press options
+wait 40
+press down
+wait 10
+press down
+wait 10
+press cross
+wait 30
+press down
+wait 10
+press cross
+wait 60
+do dump D_menu
+press cross
+wait 200
+do dump E_nueva
+shot nueva
+quit
