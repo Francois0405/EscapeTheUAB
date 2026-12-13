@@ -2332,7 +2332,9 @@ private:
 		if (id == "net.disconnect") return networkGame_.IsOnline();
 		if (id == "net.join") return !networkGame_.IsOnline();
 		if (id == "gfx.exposure") return !sceneRenderer_.SharedShaderActive();
-		if (id == "audio.music") return audioReady_ && audio_.hasSound("editor_music");
+		if (id == "audio.music") return audioReady_ && (audio_.hasSound("editor_music") ||
+			audio_.hasSound("editor_music_start") || audio_.hasSound("editor_music_middle") ||
+			audio_.hasSound("editor_music_end"));
 		if (id == "acc.tutorial.reset") return true;
 		return true;
 	}

@@ -414,6 +414,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		updateHiritiNetwork();
 		updateAmbientSound(currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled(),
 			static_cast<float>(delta));
+		audioManager.updateMusic();
 		// The ambience starts during the wake-up; walking remains blocked by the intro.
 		const bool environmentActive = currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
 			!retroCaptureFreezesWorld() && !stereoTestMode && !openXrManager.IsSessionRunning() && physicsWorld.HasPlayerBody();

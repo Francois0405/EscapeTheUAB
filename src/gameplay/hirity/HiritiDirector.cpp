@@ -41,6 +41,13 @@ namespace game::hiriti
 		return true;
 	}
 
+	bool HiritiDirector::TriggerSequence(const std::string& firstId, const std::string& nextId, bool force)
+	{
+		if (!m_queuedDialogue.empty() || !Trigger(firstId, force)) return false;
+		m_queuedDialogue = nextId;
+		return true;
+	}
+
 	void HiritiDirector::PlayVoiceCue(const std::string& path, float volume)
 	{
 		const auto id = m_subtitles.IdForAudio(path);
@@ -61,6 +68,13 @@ namespace game::hiriti
 	{
 		if (!active) return;
 		m_subtitles.Advance(delta);
+		if (!m_queuedDialogue.empty() && !m_subtitles.DialogueInProgress(
+			[this](unsigned int id) { return m_audio.isPlaying(id); }))
+		{
+			const std::string next = std::move(m_queuedDialogue);
+			m_queuedDialogue.clear();
+			Trigger(next, true);
+		}
 		m_animator.AdvanceFace(delta);
 		int face = 10;
 		if (!m_animator.AutomaticExpressions()) m_faceSequenceActive = false;

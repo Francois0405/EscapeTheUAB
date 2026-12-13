@@ -72,6 +72,7 @@ namespace subtitles
 			const std::function<bool(unsigned int)>& isPlaying,
 			const std::function<void(unsigned int)>& stop, bool force = false,
 			const std::function<bool(const std::string&)>& recordingExists = {});
+		bool DialogueInProgress(const std::function<bool(unsigned int)>& isPlaying) const;
 		void Advance(float delta);
 		std::vector<Line> DialogueLines() const;
 		std::string IdForAudio(const std::string& path) const;

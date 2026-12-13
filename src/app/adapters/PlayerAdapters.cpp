@@ -58,7 +58,7 @@ namespace
 		// Scripted introduction records the discovery without the normal
 		// first-look impulse or duplicate wakeup dialogue.
 		hiritiAnimator.DiscoverByInteraction();
-		triggerHirityDialogue("intro.phone", true);
+		triggerHirityDialogueSequence("intro.wakeup", "intro.phone");
 	}
 }
 

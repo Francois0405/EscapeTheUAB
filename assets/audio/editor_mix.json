@@ -1,0 +1,19 @@
+{
+  "ambience": 1.0,
+  "chemical_bottle_pickup": "sfx/clink eq actually fix maybe.wav",
+  "door_close": "sfx/door close level fix.wav",
+  "door_open": "sfx/door open level fix.wav",
+  "effects": 1.0,
+  "footsteps": [
+    "paso_1.wav",
+    "paso_2.wav",
+    "paso_3.wav"
+  ],
+  "glassware_pickup": "sfx/clonk eq fix.wav",
+  "music": "music/loop-02.ogg",
+  "music_end": "music/loop-03.ogg",
+  "music_gain": 0.3499999940395355,
+  "music_middle": "music/loop-02.ogg",
+  "music_start": "music/loop-01.ogg",
+  "wind": "sfx/wind.wav"
+}

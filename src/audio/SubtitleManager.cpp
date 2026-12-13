@@ -177,6 +177,13 @@ namespace subtitles
 		return true;
 	}
 
+	bool Manager::DialogueInProgress(const std::function<bool(unsigned int)>& isPlaying) const
+	{
+		if (dialoguePlayback) return isPlaying(dialoguePlayback);
+		const auto line = lines.find(Normalize(dialogueKey));
+		return line != lines.end() && elapsed - dialogueStarted < line->second.silentDuration;
+	}
+
 	bool Manager::DialogueFace(const std::function<bool(unsigned int)>& isPlaying,
 		const std::function<float(unsigned int)>& cursorSeconds, int& face)
 	{

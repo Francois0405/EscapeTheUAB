@@ -26,6 +26,7 @@ namespace game::hiriti
 
 		// Dispara una entrada del catalogo (voz + subtitulos + expresion). Devuelve si fue aceptada.
 		bool Trigger(const std::string& id, bool force = false);
+		bool TriggerSequence(const std::string& firstId, const std::string& nextId, bool force = false);
 		// Voz de un evento ya existente (ruta de audio): la registra en el catalogo y reacciona con la cara.
 		void PlayVoiceCue(const std::string& path, float volume);
 		// Avanza subtitulos y la secuencia facial del dialogo activo. Sin `active` solo mantiene la ultima pose.
@@ -44,6 +45,7 @@ namespace game::hiriti
 		HiritiAnimator& m_animator;
 		float m_voiceVolume = 1.0f;
 		bool m_faceSequenceActive = false;
+		std::string m_queuedDialogue;
 		float m_lostSeconds = 0.0f;
 		bool m_wasLost = false;
 		int m_anomalyEvents = 0;

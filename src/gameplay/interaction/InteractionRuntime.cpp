@@ -339,6 +339,12 @@ namespace game::interaction
 				context.onHiritiGrabbed();
 			if (agarrado)
 			{
+				if (context.chemicalPuzzle && context.onChemicalPuzzlePickup) {
+					if (context.chemicalPuzzle->indiceQuimicoDeObjeto(objetivo.indiceDinamico) >= 0)
+						context.onChemicalPuzzlePickup(false);
+					else if (context.chemicalPuzzle->esVasoPrincipal(objetivo.indiceDinamico))
+						context.onChemicalPuzzlePickup(true);
+				}
 				if (context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::Grab);
 				glm::vec3 position(0.0f);
 				physicsScene->DynamicObjectPosition(objetivo.indiceDinamico, position);

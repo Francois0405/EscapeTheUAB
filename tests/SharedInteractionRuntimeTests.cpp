@@ -237,6 +237,7 @@ int main()
 	game::interaction::InteractionTarget chemicalTarget;
 	bool chemicalCharging = false;
 	bool greenKeycardCollectedEvent = false;
+	std::vector<bool> chemicalPickupEvents;
 	float chemicalChargeSeconds = 0.0f;
 	const bool chemicalDebugPanels = false;
 	glm::vec3 chemicalRayOrigin(0.0f), chemicalRayDirection(0.0f, 1.0f, 0.0f);
@@ -252,7 +253,8 @@ int main()
 		[&](game::tutorial::Event event)
 		{
 			if (event == game::tutorial::Event::PuzzleKey) greenKeycardCollectedEvent = true;
-		}
+		},
+		nullptr, {}, [&](bool glasswarePickup) { chemicalPickupEvents.push_back(glasswarePickup); }
 	};
 	auto aimAtChemicalObject = [&](int objectIndex) {
 		glm::vec3 position = chemicalObjects[objectIndex].position;
@@ -272,6 +274,8 @@ int main()
 			chemicalTarget.indiceDinamico == color, "each chem bottle can be targeted for pickup");
 		game::interaction::Interact(chemicalContext);
 		check(chemicalScene->GrabbedObject() == color, "E-style interaction holds the targeted chem bottle");
+		check(chemicalPickupEvents.size() == static_cast<std::size_t>(color + 1) &&
+			!chemicalPickupEvents.back(), "each chemical bottle uses the bottle-pickup cue");
 		chemicalScene->ReleaseGrab();
 	}
 	chemicalScene->SetDynamicObjectEnabled(0, false);
@@ -338,6 +342,7 @@ int main()
 	game::interaction::Interact(chemicalContext);
 	check(chemicalScene->GrabbedObject() == glasswareIndex,
 		"the filled glassware can be carried as the mixed vessel");
+	check(chemicalPickupEvents.back(), "Glassware uses its distinct pickup cue");
 	chemicalRayOrigin = television.position - glm::vec3(0.0f, 1.0f, 0.0f);
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	check(chemicalTarget.accion == game::interaction::InteractionAction::ValidateChemical,

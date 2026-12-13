@@ -14,6 +14,7 @@
 #include "src/app/adapters/GrabTrace.h"
 #include "src/rendering/NightApparition.h"
 #include <filesystem>
+#include <random>
 
 namespace
 {
@@ -21,6 +22,18 @@ namespace
 	std::uint64_t objectivesGeneration = 0;
 	std::string restartError;
 	glm::vec2 defeatStartLook(0.0f), defeatTargetLook(0.0f);
+	std::minstd_rand chemicalPickupPitchRng{20261213};
+
+	void playChemicalPuzzlePickup(bool glassware)
+	{
+		const auto& settings = audioManager.editorSettings();
+		const std::string& relativePath = glassware ? settings.glasswarePickup : settings.chemicalBottlePickup;
+		if (relativePath.empty()) return;
+		const std::string path = (std::filesystem::path("assets/audio") / relativePath).string();
+		const float pitch = std::uniform_real_distribution<float>(0.96f, 1.04f)(chemicalPickupPitchRng);
+		audioManager.playOneShot(path, settings.effects, pitch);
+	}
+
 	glm::vec2 LookAngles(const glm::vec3& direction)
 	{
 		return {std::atan2(direction.y, direction.x),
@@ -84,6 +97,7 @@ void showGameplayOutcome()
 	audioManager.stopSound("sanity_heartbeat");
 	audioManager.setEnvironmentActive(false);
 	audioManager.stopAllOneShots();
+	audioManager.finishMusic();
 	sanitySystem.SuspendHeartbeat();
 	subtitleManager.Clear();
 	syncFpsCursor(window);
@@ -232,7 +246,8 @@ game::interaction::InteractionContext interactionBindings()
 				triggerHirityDialogue("progress.puzzle_complete");
 		},
 		broomPuzzle.get(),
-		[] { openCodeEntry(); }
+		[] { openCodeEntry(); },
+		[](bool glassware) { playChemicalPuzzlePickup(glassware); }
 	};
 	return contexto;
 }

@@ -70,6 +70,12 @@ bool triggerHirityDialogue(const std::string& id, bool force)
 	return director().Trigger(id, force);
 }
 
+bool triggerHirityDialogueSequence(const std::string& firstId, const std::string& nextId)
+{
+	if (networkGame.IsClient()) return false;
+	return director().TriggerSequence(firstId, nextId, true);
+}
+
 void updateHiritiNetwork()
 {
 	if (networkGame.IsClient()) {

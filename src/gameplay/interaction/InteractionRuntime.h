@@ -69,6 +69,7 @@ namespace game::interaction
 		BroomPuzzleObj* broomPuzzle = nullptr;
 		// Abre el teclado numerico del dispositivo del puzle 3 (la app lo dibuja y bloquea el juego).
 		std::function<void()> onOpenCodeEntry;
+		std::function<void(bool glassware)> onChemicalPuzzlePickup;
 	};
 
 	bool PlayerHasGrab(const InteractionContext& context);
