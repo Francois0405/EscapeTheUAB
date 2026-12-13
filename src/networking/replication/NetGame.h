@@ -55,6 +55,8 @@ namespace netgame
 		// 'posObjetoCompartido' solo lo usa el host: donde nace el objeto de prueba.
 		bool Start(const NetworkConfig& cfg, const std::string& escenaId, ISceneDoors* puertas, const glm::vec3& posObjetoCompartido);
 		void Stop();
+		// Visible, logged failure raised by the caller before the transport starts (invalid scene, etc.).
+		void ReportStartFailure(const std::string& message) { FailSession(message); }
 		void ChangedDoors();   // tras recargar la escena: reconstruye la tabla de IDs
 
 		// Una vez por fotograma. 'poseLocal' = pose del jugador local (nullptr si no hay): solo se LEE.

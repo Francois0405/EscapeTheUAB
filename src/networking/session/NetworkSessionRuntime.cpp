@@ -4,6 +4,7 @@
 #include "src/networking/replication/Game/SceneNetworkState.h"
 #include "src/networking/session/SessionRules.h"
 
+#include <cstdio>
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -95,19 +96,32 @@ namespace netgame::session
 			if (eraCliente || fisicaRedEnModoReplica) { std::string error; rebuildPhysicsAfterEditing(error, true); fisicaRedEnModoReplica = false; }
 			return;
 		}
-		if (networkGame.IsOnline()) return;
+		std::fprintf(stderr, "Red: solicitud de %s (puerto UDP %u, nombre '%s', fase actual %d).\n",
+			cfg.rol == net::Role::Host ? "crear sala" : "conectar", static_cast<unsigned>(cfg.puerto), cfg.nombre.c_str(),
+			static_cast<int>(networkGame.GetDiagnosticInfo().fase));
+		if (networkGame.IsOnline())
+		{
+			std::fprintf(stderr, "Red: solicitud ignorada, ya hay una sesion en marcha; se debe detener antes.\n");
+			return;
+		}
 		bufferFisicaRemota.clear(); objetosDormidosAntes.clear();
 		networkDoors = std::make_unique<netgame::GlbDoors>(animatedObjects);
 		const std::string nombreEscena = context.sceneName();
 		std::vector<netgame::SceneObjectState> estadoEscena;
 		if (!CaptureSceneState(context, estadoEscena) || !networkGame.SetSceneState(estadoEscena, false))
 		{
-			std::cerr << "Red: la escena tiene IDs duplicados o propiedades no validas; no se inicia la sesion.\n";
+			networkGame.ReportStartFailure("La escena tiene IDs duplicados o propiedades no validas: no se inicia la sesion.");
 			return;
 		}
 		const std::string escena = netgame::SceneNetworkFingerprint(nombreEscena, estadoEscena);
 		const glm::vec3 posicionObjetoPrueba = SharedObjectSpawnPosition(context.eyePosition(), context.viewForward());
-		if (!networkGame.Start(cfg, escena, networkDoors.get(), posicionObjetoPrueba)) return;
+		if (!networkGame.Start(cfg, escena, networkDoors.get(), posicionObjetoPrueba))
+		{
+			std::fprintf(stderr, "Red: NetworkGame::Start rechazo la solicitud (estado %s).\n", networkGame.GetDiagnosticInfo().estado.c_str());
+			return;
+		}
+		std::fprintf(stderr, "Red: arrancando %s en UDP %u (ENet se inicializa y abre el socket en un hilo aparte).\n",
+			cfg.rol == net::Role::Host ? "host" : "cliente", static_cast<unsigned>(cfg.puerto));
 		std::string errorFisica;
 		if (!rebuildPhysicsAfterEditing(errorFisica, cfg.rol != net::Role::Client))
 		{

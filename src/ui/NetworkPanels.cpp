@@ -91,9 +91,9 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool
 			if (ImGui::Selectable(label, modo == valor, ImGuiSelectableFlags_None, ImVec2(90.0f * panelScale, 28.0f * panelScale))) modo = valor;
 			ImGui::PopStyleColor();
 		};
-		modoTexto("SIN RED", 0); ImGui::SameLine();
-		modoTexto("CREAR SALA", 1); ImGui::SameLine();
-		modoTexto("CONECTAR", 2);
+		modoTexto("SIN RED##modo", 0); ImGui::SameLine();
+		modoTexto("CREAR SALA##modo", 1); ImGui::SameLine();
+		modoTexto("CONECTAR##modo", 2);
 		if (modo == 2) ImGui::InputText("IP del host", ip, sizeof ip);
 		if (modo != 0)
 		{
@@ -104,9 +104,10 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool
 			if (!enet) ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "ENet no incluido en esta compilacion.");
 			if (!errorEntrada.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", errorEntrada.c_str());
 			ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(233, 193, 110, 255));
-			if (ImGui::Button(modo == 1 ? "CREAR SALA" : "CONECTAR"))
+			if (ImGui::Button(modo == 1 ? "CREAR SALA##accion" : "CONECTAR##accion"))
 			{
 				errorEntrada.clear();
+				std::fprintf(stderr, "Menu multijugador: boton %s pulsado (modo %d, puerto %d).\n", modo == 1 ? "CREAR SALA" : "CONECTAR", modo, puerto);
 				netgame::NetworkConfig cfg;
 				if (BuildNetworkStartRequest(modo, nombre, ip, puerto, cfg, errorEntrada))
 				{
@@ -118,6 +119,7 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool
 					}
 					pendingNetworkConfig = cfg; context.startNetwork(cfg);
 				}
+				else std::fprintf(stderr, "Menu multijugador: configuracion rechazada: %s\n", errorEntrada.c_str());
 			}
 			ImGui::PopStyleColor();
 		}

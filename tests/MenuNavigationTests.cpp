@@ -166,6 +166,44 @@ void TestImGuiGamepadKeys() {
 	ImGui::DestroyContext();
 }
 
+
+// Regression (Crear sala): the multiplayer panel drew a Selectable "CREAR SALA" and a Button "CREAR SALA" in the same
+// window. Equal labels = equal ImGui ID, so the button never reported a click. Reproduces with real mouse events.
+bool ClickLabelledButton(const char* selectableLabel, const char* buttonLabel) {
+	IMGUI_CHECKVERSION();
+	ImGui::CreateContext();
+	ImGuiIO& io = ImGui::GetIO();
+	io.DisplaySize = ImVec2(800.0f, 600.0f);
+	io.DeltaTime = kFrame;
+	io.IniFilename = nullptr;
+	unsigned char* pixels = nullptr; int w = 0, h = 0;
+	io.Fonts->GetTexDataAsRGBA32(&pixels, &w, &h);
+	bool clicked = false;
+	ImVec2 target(0, 0);
+	for (int frame = 0; frame < 8; ++frame) {
+		if (frame == 3) { io.AddMousePosEvent(target.x, target.y); }
+		if (frame == 4) io.AddMouseButtonEvent(0, true);
+		if (frame == 5) io.AddMouseButtonEvent(0, false);
+		ImGui::NewFrame();
+		ImGui::SetNextWindowPos(ImVec2(0, 0));
+		ImGui::SetNextWindowSize(ImVec2(500, 300));
+		ImGui::Begin("w", nullptr, ImGuiWindowFlags_NoDecoration);
+		ImGui::Selectable(selectableLabel, true, 0, ImVec2(90, 28));
+		if (ImGui::Button(buttonLabel)) clicked = true;
+		const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
+		target = ImVec2((mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f);
+		ImGui::End();
+		ImGui::EndFrame();
+	}
+	ImGui::DestroyContext();
+	return clicked;
+}
+
+void TestDuplicateLabelButton() {
+	Check(ClickLabelledButton("CREAR SALA##modo", "CREAR SALA##crear"), "button with its own ID receives the click");
+	Check(!ClickLabelledButton("CREAR SALA", "CREAR SALA"), "documents the bug: identical labels swallow the click");
+}
+
 void TestScriptParser() {
 	std::string error;
 	Check(app::input::script::ValidateScript("wait 30\npress down\npress cross 6 # confirm\nshot main\nstick 0 1 5\nquit\n", error), "valid script");
@@ -185,6 +223,7 @@ int main() {
 	TestMenuWalkthrough();
 	TestImGuiGamepadKeys();
 	TestScriptParser();
+	TestDuplicateLabelButton();
 	if (failures == 0) std::cout << "MenuNavigationTests passed\n";
 	return failures == 0 ? 0 : 1;
 }

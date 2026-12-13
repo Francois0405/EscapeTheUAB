@@ -504,6 +504,7 @@ namespace netgame
 				return;
 			}
 			fase_ = NetworkPhase::Active; recuperacionSucia_ = true;
+			std::fprintf(stderr, "Red: %s activo en UDP %u (socket abierto).\n", cfg_.rol == net::Role::Host ? "host" : "cliente", static_cast<unsigned>(cfg_.puerto));
 		}
 
 		// 1) Subida de la pose local (solo se LEE: la red nunca escribe en la camara ni en el jugador).
