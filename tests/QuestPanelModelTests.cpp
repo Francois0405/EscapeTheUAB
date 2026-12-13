@@ -16,15 +16,20 @@ int main() {
 	auto model = BuildQuestPanelModel(in);
 	CHECK(model.completed.size() == 2, "phone and movement are completed");
 	CHECK(model.current && std::strstr(model.current, "puerta"), "the door is the current objective");
-	CHECK(model.pending.size() == 1, "only the exit is pending before the puzzle appears");
+	CHECK(model.pending.empty(), "no exit objective is invented before an exit is available");
 	CHECK(model.band == SanityBand::Stable && model.warnings.empty(), "healthy sanity raises no warning");
 
 	s.puzzleAvailable = true;
 	in.rows = Build(s);
 	model = BuildQuestPanelModel(in);
-	CHECK(model.pending.size() == 3, "puzzle objectives appear once the game exposes them");
+	CHECK(model.pending.size() == 2, "puzzle objectives appear once the game exposes them");
 	int total = static_cast<int>(model.completed.size() + model.pending.size() + (model.current ? 1 : 0));
 	CHECK(total == static_cast<int>(in.rows.count), "the panel never adds or hides rows relative to the HUD");
+
+	s.escapeAvailable = true;
+	in.rows = Build(s);
+	model = BuildQuestPanelModel(in);
+	CHECK(model.pending.size() == 3, "the exit objective appears only when the game exposes a real exit");
 
 	in.sanityPercent = 20.0f; in.interference = true; in.timerRunning = true; in.remainingSeconds = 42.2;
 	model = BuildQuestPanelModel(in);
