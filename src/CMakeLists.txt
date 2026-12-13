@@ -488,6 +488,18 @@ endforeach()
 add_custom_target(EntornVGI_runtime_resources ALL
 	DEPENDS ${ENTORNVGI_RUNTIME_RESOURCE_OUTPUTS}
 )
+# Older build directories may still contain these copies after their tracked
+# source files were retired. Remove only the generated runtime copies.
+foreach(retired_voice IN ITEMS
+	appear/anotopat.ogg appear/heehee.ogg appear/rickroll.ogg
+	damage/damagehirity.ogg searching/heydondeestashirity.ogg
+	searching/venaquihirity.ogg story/agarrame.ogg
+	story/holahirity.ogg story/lohashechobien.ogg)
+	add_custom_command(TARGET EntornVGI_runtime_resources POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E rm -f
+			"${CMAKE_BINARY_DIR}/bin/assets/audio/hirity/${retired_voice}"
+		VERBATIM)
+endforeach()
 add_dependencies(EntornVGI EntornVGI_runtime_resources)
 
 # Texture optimization of the runtime copy (never touches assets/). Falls back to the

@@ -230,7 +230,7 @@ namespace
 		std::string error;
 		Check(manager.LoadFile(ESCAPETHEUAB_SOURCE_DIR "/assets/subtitles/hirity.json", error), "catalogue loads");
 		const auto loadedLines = manager.LineCount();
-		Check(loadedLines == 52, "existing recordings and planned Hirity dialogue load (50 + puzzle3.code_found + puzzle3.solved)");
+		Check(loadedLines == 94, "Hirity catalogue includes the approved Hiro replacements and staged lines");
 		Check(!manager.LoadFile("no/existe.json", error) && manager.LineCount() == loadedLines, "missing file keeps catalogue");
 		Check(!manager.LoadJson("{ roto", error) && manager.LineCount() == loadedLines, "invalid JSON keeps catalogue");
 		Check(!manager.LoadJson(R"({"lines":[{"audio":"a","text":"b","segments":[{"start":2,"end":1,"text":"c"}]}]})", error),
@@ -268,7 +268,7 @@ namespace
 		cursor = 1.0f;
 		manager.Clear();
 		Check(!actual(), "clear drops active lines");
-		manager.OnPlay("assets/audio/hirity/story/holahirity.ogg", 0);
+		manager.OnPlay("assets/audio/hirity/dialogue/story/hello_51.ogg", 0);
 		Check(!actual(), "failed playback adds nothing");
 
 		const auto noAudio = [](const std::string&) { return 0u; };
@@ -285,7 +285,7 @@ namespace
 		Check(manager.DialogueFace(suena, posicion, face) && face == 10, "facial sequence returns to normal");
 		manager.ResetDialogue();
 		Check(manager.Trigger("interaction.grab", noAudio, suena, stop, false, missing), "missing recording triggers dialogue");
-		Check(actual() && linea.text == "¡Hola! ¿Me llevas de excursión?" && !linea.verified,
+		Check(actual() && linea.text == "¡Hola otra vez!" && !linea.verified,
 			"missing recording displays its unverified subtitle");
 		Check(actual({true, false}) && linea.recordingPending, "written dialogue remains visible when unverified transcripts are hidden");
 		manager.ResetDialogue();

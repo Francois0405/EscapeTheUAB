@@ -1,15 +1,33 @@
 {
-  "note": "Doce entradas están verificadas tras escucha humana; story.hello_gl, el saludo en gallego, sigue pendiente. No marcar verified=true sin escuchar el audio.",
+  "note": "Las tomas nuevas de Hiro se priorizan; sus textos siguen pendientes de escucha humana. Los subtítulos verificados de tomas anteriores no transfieren su verificación a la nueva voz.",
   "lines": [
     {
       "id": "story.hello",
       "speaker": "Hirity",
-      "audio": "assets/audio/hirity/story/holahirity.ogg",
+      "audio": "assets/audio/hirity/dialogue/story/hello_51.ogg",
       "text": "Hola, soy Hirity, tu asistente personal.",
       "language": "es",
       "priority": 30,
       "category": "dialogue",
-      "verified": true
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 3.17,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
     },
     {
       "id": "story.hello_gl",
@@ -36,52 +54,142 @@
     {
       "id": "story.grab_me",
       "speaker": "Hirity",
-      "audio": "assets/audio/hirity/story/agarrame.ogg",
+      "audio": "assets/audio/hirity/dialogue/story/grab_me_keyboard_52.ogg",
       "text": "¿Sabías que si pulsas la tecla E puedes agarrarme? ¡Pruébalo!",
       "language": "es",
       "priority": 30,
       "category": "dialogue",
-      "verified": true
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 4.01,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
     },
     {
       "id": "story.well_done",
       "speaker": "Hirity",
-      "audio": "assets/audio/hirity/story/lohashechobien.ogg",
+      "audio": "assets/audio/hirity/dialogue/story/well_done_53.ogg",
       "text": "¡Lo has hecho chupi fantástico!",
       "language": "es",
       "priority": 30,
       "category": "dialogue",
-      "verified": true
+      "verified": false,
+      "expression": "happy",
+      "subtitle_duration_seconds": 2.53,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
     },
     {
       "id": "search.where",
       "speaker": "Voz",
-      "audio": "assets/audio/hirity/searching/heydondeestashirity.ogg",
-      "text": "Hey, ¿dónde estás?",
+      "audio": "assets/audio/hirity/dialogue/search/where_54.ogg",
+      "text": "¡Hey! ¿Dónde estás?",
       "language": "es",
       "priority": 20,
       "category": "dialogue",
-      "verified": true
+      "verified": false,
+      "expression": "scared",
+      "subtitle_duration_seconds": 2.09,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
     },
     {
       "id": "search.come",
       "speaker": "Voz",
-      "audio": "assets/audio/hirity/searching/venaquihirity.ogg",
+      "audio": "assets/audio/hirity/dialogue/search/come_55.ogg",
       "text": "Ven aquí.",
       "language": "es",
       "priority": 20,
       "category": "dialogue",
-      "verified": true
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 2.41,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
     },
     {
       "id": "damage.short",
-      "speaker": "Hirity",
-      "audio": "assets/audio/hirity/damage/damagehirity.ogg",
-      "text": "¡Au!",
+      "speaker": "",
+      "audio": "assets/audio/hirity/dialogue/interaction/damage_short_56.ogg",
+      "text": "[Hirity se queja]",
       "language": "es",
       "priority": 10,
-      "category": "dialogue",
-      "verified": true
+      "category": "caption",
+      "verified": false,
+      "expression": "pain",
+      "subtitle_duration_seconds": 1.28,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
     },
     {
       "id": "damage.long",
@@ -116,32 +224,30 @@
     {
       "id": "appear.voice",
       "speaker": "",
-      "audio": "assets/audio/hirity/appear/anotopat.ogg",
-      "text": "Anotop At.",
-      "language": "ca",
+      "audio": "assets/audio/hirity/dialogue/appear/anotop_50.ogg",
+      "text": "Anotop AT.",
+      "language": "und",
       "priority": 10,
       "category": "dialogue",
-      "verified": true
-    },
-    {
-      "id": "appear.giggle",
-      "speaker": "",
-      "audio": "assets/audio/hirity/appear/heehee.ogg",
-      "text": "[hee hee]",
-      "language": "es",
-      "priority": 5,
-      "category": "caption",
-      "verified": true
-    },
-    {
-      "id": "appear.music",
-      "speaker": "",
-      "audio": "assets/audio/hirity/appear/rickroll.ogg",
-      "text": "[Rickrolled]",
-      "language": "es",
-      "priority": 5,
-      "category": "caption",
-      "verified": true
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 2.15,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
     },
     {
       "id": "intro.wakeup",
@@ -381,8 +487,8 @@
     {
       "id": "tutorial.complete",
       "speaker": "Hirity",
-      "audio": "assets/audio/hirity/dialogue/tutorial/complete.ogg",
-      "text": "¡Perfecto! Ya sabes lo suficiente como para sobrevivir. Creo.",
+      "audio": "assets/audio/hirity/dialogue/intro/lets_go.ogg",
+      "text": "¡Vamos! ¡Tenemos muchas cosas que hacer!",
       "language": "es",
       "priority": 40,
       "category": "dialogue",
@@ -390,7 +496,7 @@
       "event": "tutorial.complete",
       "expression": "happy",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 4.1,
+      "subtitle_duration_seconds": 3.33,
       "once": true,
       "recording_tone": "Entusiasta, inseguro",
       "face_sequence": {
@@ -866,17 +972,17 @@
     {
       "id": "progress.puzzle_complete",
       "speaker": "Hirity",
-      "audio": "assets/audio/hirity/dialogue/progress/puzzle_complete.ogg",
-      "text": "¡Chupi fantástico! No tenía ninguna duda. Bueno, alguna sí.",
+      "audio": "assets/audio/hirity/dialogue/progress/success_36.ogg",
+      "text": "¡Eso es! ¡Lo has conseguido!",
       "language": "es",
-      "priority": 20,
+      "priority": 30,
       "category": "dialogue",
       "verified": false,
       "event": "progress.puzzle_complete",
       "expression": "happy",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 3.9,
-      "once": true,
+      "subtitle_duration_seconds": 3.15,
+      "once": false,
       "recording_tone": "Celebración tímida",
       "face_sequence": {
         "stages": [
@@ -1586,6 +1692,1045 @@
         "final": 10,
         "return_delay": 0.3
       }
+    },
+    {
+      "id": "intro.stand_up",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 40,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/intro/stand_up.ogg",
+      "text": "¿Qué haces todavía sentado? ¡Levántate!",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 3.62,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": true,
+      "cooldown_seconds": 15
+    },
+    {
+      "id": "hiro.ambient.11",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 8,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/strange_11.ogg",
+      "text": "¿No te parece extraño que no haya nadie?",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 3.68,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.ambient.12",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 8,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/silence_12.ogg",
+      "text": "¡Qué silencio!",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 2.54,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.ambient.14",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 8,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/search_14.ogg",
+      "text": "Creo que deberíamos seguir buscando.",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 3.24,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.ambient.15",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 8,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/door_15.ogg",
+      "text": "¿Estás seguro de que quieres entrar ahí?",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 3.94,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.ambient.16",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 8,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/closed_16.ogg",
+      "text": "No recuerdo que esta puerta estuviera cerrada.",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 3.75,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.ambient.17",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 8,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/appearances_17.ogg",
+      "text": "A veces las cosas no son lo que parecen.",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 4.83,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.ambient.18",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 8,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/behind_18.ogg",
+      "text": "No mires detrás de ti.",
+      "verified": false,
+      "expression": "disturbing",
+      "subtitle_duration_seconds": 3.62,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.terror.19",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 18,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/forever_19.ogg",
+      "text": "Me encanta este sitio. Podría quedarme aquí para siempre.",
+      "verified": false,
+      "expression": "disturbing",
+      "subtitle_duration_seconds": 5.43,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": true,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.terror.20",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 18,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/forever_20.ogg",
+      "text": "Y sí, tú también te quedarás aquí para siempre.",
+      "verified": false,
+      "expression": "disturbing",
+      "subtitle_duration_seconds": 5.58,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": true,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.interaction.22",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 15,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/interaction/held_22.ogg",
+      "text": "¡Qué bien se está aquí arriba!",
+      "verified": false,
+      "expression": "happy",
+      "subtitle_duration_seconds": 2.61,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.interaction.23",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 15,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/interaction/carried_23.ogg",
+      "text": "¿A dónde me llevas?",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 2.59,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.interaction.25",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 15,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/interaction/throw_25.ogg",
+      "text": "¡Yuju!",
+      "verified": false,
+      "expression": "happy",
+      "subtitle_duration_seconds": 2.34,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.interaction.26",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 18,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/interaction/impact_26.ogg",
+      "text": "¿Pero tú qué haces?",
+      "verified": false,
+      "expression": "angry",
+      "subtitle_duration_seconds": 2.6,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              0,
+              2,
+              3
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.interaction.27",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 18,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/interaction/impact_27.ogg",
+      "text": "Eso no ha tenido ninguna gracia.",
+      "verified": false,
+      "expression": "angry",
+      "subtitle_duration_seconds": 2.57,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              0,
+              2,
+              3
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.interaction.28",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 18,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/interaction/impact_28.ogg",
+      "text": "Te estoy empezando a coger un poquito de manía.",
+      "verified": false,
+      "expression": "angry",
+      "subtitle_duration_seconds": 4.27,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              0,
+              2,
+              3
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.search.29",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 12,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/search/wait_29.ogg",
+      "text": "¡Espérame!",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 2.3,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.search.31",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 12,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/search/ignored_31.ogg",
+      "text": "¿Me estás ignorando?",
+      "verified": false,
+      "expression": "sad",
+      "subtitle_duration_seconds": 3.06,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.search.32",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 12,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/search/hidden_32.ogg",
+      "text": "No puedes esconderte de mí.",
+      "verified": false,
+      "expression": "disturbing",
+      "subtitle_duration_seconds": 4.07,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.hint.34",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 25,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/progress/painting_34.ogg",
+      "text": "Quizás ese cuadro tenga algo que ver.",
+      "verified": false,
+      "expression": "focused",
+      "subtitle_duration_seconds": 2.79,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
+    },
+    {
+      "id": "hiro.hint.35",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 25,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/progress/order_35.ogg",
+      "text": "Creo que ese no es el orden correcto.",
+      "verified": false,
+      "expression": "focused",
+      "subtitle_duration_seconds": 3.3,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
+    },
+    {
+      "id": "hiro.hint.37",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 25,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/progress/clean_37.ogg",
+      "text": "Menudo desastre, ¿no deberíamos limpiarlo?",
+      "verified": false,
+      "expression": "focused",
+      "subtitle_duration_seconds": 4.37,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
+    },
+    {
+      "id": "hiro.hint.38",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 25,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/progress/lamp_38.ogg",
+      "text": "¿Y si intentas golpear esa lámpara?",
+      "verified": false,
+      "expression": "focused",
+      "subtitle_duration_seconds": 3.21,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
+    },
+    {
+      "id": "hiro.hint.39",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 25,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/progress/exit_39.ogg",
+      "text": "Parece que ya tienes todo lo necesario para salir.",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 3.4,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
+    },
+    {
+      "id": "hiro.terror.40",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 12,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/terror/escape_40.ogg",
+      "text": "¿Pero de verdad quieres salir?",
+      "verified": false,
+      "expression": "disturbing",
+      "subtitle_duration_seconds": 3.76,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.terror.44",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 12,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/terror/rescue_44.ogg",
+      "text": "¿De verdad crees que alguien va a venir a buscarte?",
+      "verified": false,
+      "expression": "disturbing",
+      "subtitle_duration_seconds": 4.15,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              6,
+              7
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.joke.01",
+      "speaker": "",
+      "language": "es",
+      "priority": 5,
+      "category": "caption",
+      "audio": "assets/audio/hirity/dialogue/ambient/joke_01.ogg",
+      "text": "[Hirity hace una broma]",
+      "verified": false,
+      "expression": "happy",
+      "subtitle_duration_seconds": 7.51,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.joke.61",
+      "speaker": "Hirity",
+      "language": "en",
+      "priority": 5,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/ambient/joke_61.ogg",
+      "text": "Excuse me, sir.",
+      "verified": false,
+      "expression": "happy",
+      "subtitle_duration_seconds": 1.64,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.joke.63",
+      "speaker": "",
+      "language": "es",
+      "priority": 5,
+      "category": "caption",
+      "audio": "assets/audio/hirity/dialogue/ambient/joke_63.ogg",
+      "text": "[Hirity imita el final de un vídeo]",
+      "verified": false,
+      "expression": "happy",
+      "subtitle_duration_seconds": 2.67,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.song.64",
+      "speaker": "",
+      "language": "es",
+      "priority": 5,
+      "category": "caption",
+      "audio": "assets/audio/hirity/dialogue/ambient/song_64.ogg",
+      "text": "[Hirity canta sobre sí mismo]",
+      "verified": false,
+      "expression": "happy",
+      "subtitle_duration_seconds": 10.6,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.keyboard.08",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 25,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/intro/flashlight_keyboard_08.ogg",
+      "text": "Si quieres puedes encender la linterna para ver mejor. Hácelo con la tecla F.",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 5.07,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
+    },
+    {
+      "id": "hiro.keyboard.09",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 25,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/intro/throw_keyboard_09.ogg",
+      "text": "Si mantienes pulsado la tecla E, puedes lanzarlos.",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 3.76,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 15
+    },
+    {
+      "id": "hiro.reaction.45",
+      "speaker": "",
+      "language": "es",
+      "priority": 8,
+      "category": "caption",
+      "audio": "assets/audio/hirity/dialogue/reaction/voice_45.ogg",
+      "text": "[Reacción vocal de Hirity]",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 1.66,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.reaction.46",
+      "speaker": "",
+      "language": "es",
+      "priority": 8,
+      "category": "caption",
+      "audio": "assets/audio/hirity/dialogue/reaction/voice_46.ogg",
+      "text": "[Reacción vocal de Hirity]",
+      "verified": false,
+      "expression": "talking",
+      "subtitle_duration_seconds": 1.44,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.reaction.47",
+      "speaker": "",
+      "language": "es",
+      "priority": 8,
+      "category": "caption",
+      "audio": "assets/audio/hirity/dialogue/reaction/voice_47.ogg",
+      "text": "[Hirity se queja]",
+      "verified": false,
+      "expression": "pain",
+      "subtitle_duration_seconds": 1.21,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.reaction.48",
+      "speaker": "",
+      "language": "es",
+      "priority": 8,
+      "category": "caption",
+      "audio": "assets/audio/hirity/dialogue/reaction/voice_48.ogg",
+      "text": "[Hirity se queja]",
+      "verified": false,
+      "expression": "pain",
+      "subtitle_duration_seconds": 1.21,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.reaction.49",
+      "speaker": "Hirity",
+      "language": "es",
+      "priority": 8,
+      "category": "dialogue",
+      "audio": "assets/audio/hirity/dialogue/reaction/voice_49.ogg",
+      "text": "¡Yuju!",
+      "verified": false,
+      "expression": "happy",
+      "subtitle_duration_seconds": 1.49,
+      "face_sequence": {
+        "stages": [
+          {
+            "at": 0.0,
+            "variants": [
+              10,
+              12
+            ],
+            "interval": 0.7
+          }
+        ],
+        "final": 10,
+        "return_delay": 0.3
+      },
+      "once": false,
+      "cooldown_seconds": 45
     }
   ]
 }

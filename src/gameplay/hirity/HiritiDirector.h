@@ -9,11 +9,18 @@
 #include "src/gameplay/hirity/HiritiRuntime.h"
 
 #include <functional>
+#include <random>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace game::hiriti
 {
+	inline bool IsKeyboardOnlyDialogue(std::string_view id)
+	{
+		return id == "story.grab_me" || id == "hiro.keyboard.08" || id == "hiro.keyboard.09";
+	}
+
 	class HiritiDirector
 	{
 	public:
@@ -30,12 +37,15 @@ namespace game::hiriti
 		void PlayVoiceCue(const std::string& path, float volume);
 		// Avanza subtitulos y la secuencia facial del dialogo activo. Sin `active` solo mantiene la ultima pose.
 		void UpdateFaces(bool active, float delta);
+		// Only the authoritative host/offline game calls this during active play.
+		void UpdateSilence(bool active, bool allowSongs, float delta);
 		// Llama a UpdateHiriti y emite los dialogos de comportamiento.
 		void UpdateBehaviour(const HiritiContext& context, bool canDiscover, bool canProcessCollisions, float delta);
 		// Real distress events accepted since the last call (hurt/scared/disturbing/angry lines, damage cues).
 		// Presentation-only consumers (server infection pulses) read this; it never affects gameplay.
 		int ConsumeAnomalyEvents() { const int n = m_anomalyEvents; m_anomalyEvents = 0; return n; }
-		void ResetBehaviour() { m_lostSeconds = 0.0f; m_wasLost = false; }
+		void ResetBehaviour() { m_lostSeconds = 0.0f; m_wasLost = false;
+			m_sinceDialogue = m_sinceImportant = 0.0f; m_lastSilenceId.clear(); m_revealed = false; }
 		void ResetFaceSequence() { m_faceSequenceActive = false; }
 
 	private:
@@ -47,6 +57,11 @@ namespace game::hiriti
 		float m_lostSeconds = 0.0f;
 		bool m_wasLost = false;
 		int m_anomalyEvents = 0;
+		float m_sinceDialogue = 0.0f;
+		float m_sinceImportant = 0.0f;
+		bool m_revealed = false;
+		std::string m_lastSilenceId;
+		std::mt19937 m_random{std::random_device{}()};
 		std::function<void(const std::string&)> m_acceptedDialogue;
 	};
 

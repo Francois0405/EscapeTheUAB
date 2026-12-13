@@ -180,7 +180,7 @@ void updateGameplayEnding(float delta)
     if (runClock.AdvanceEnding(delta, glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_TRUE)) {
         // Original recorded line already listed in the project's verified audio catalog.
         // Subtitle still appears if the recording is missing from this installation.
-        const char* path = "assets/audio/hirity/searching/venaquihirity.ogg";
+        const char* path = "assets/audio/hirity/dialogue/search/come_55.ogg";
         if (std::filesystem::exists(path)) audioManager.playOneShot(path, hirityVoiceVolume());
     }
     if (runClock.Result() != game::run::Outcome::TimeExpired) return;
@@ -273,6 +273,10 @@ const char* gameplayTutorialPrompt()
 		if (tutorialState.Has(game::tutorial::Event::Move)) return "OBJETIVO: Completa el puzle del laboratorio";
 	}
 	return tutorialState.Prompt(game::tutorial::Platform::Desktop);
+}
+bool gameplayTutorialComplete()
+{
+	return tutorialState.Prompt(game::tutorial::Platform::Desktop) == nullptr;
 }
 void updateGameplayTutorial(bool active)
 {

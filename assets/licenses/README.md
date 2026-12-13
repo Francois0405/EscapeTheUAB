@@ -99,9 +99,9 @@ Sin autor, origen o licencia comprobables. **No publicar ni distribuir sin resol
 
 | Assets | Lo único que se sabe |
 |---|---|
-| `audio/hirity/appear/rickroll.ogg` | Ver abajo |
-| `audio/hirity/appear/anotopat.ogg` | Metadato "Trimmed by HappyScribe": recorte de una grabación sin identificar |
+| Antiguos `audio/hirity/appear/rickroll.ogg` y `anotopat.ogg` | Retirados del árbol de trabajo de la integración de Hiro; su procedencia histórica consta abajo y en Git |
 | Resto de `audio/hirity/` | Sin autor en los metadatos. Preguntar al equipo quién los grabó |
+| `audio/hirity/AudiosNuevosHirity/` y sus OGG de `dialogue/` | 64 tomas WAV aportadas por Hiro para el proyecto; los OGG son conversiones de esas tomas. El archivo WAV se conserva en Git y se excluye del APK |
 | `models/escape_pack/lab/` (67 ficheros) | Los OBJ llevan la cabecera de la biblioteca `trimesh`, que no indica autor |
 | `models/escape_pack/extended/` y `models/escape_pack/variants/` | Los 79 registros `origen.json` presentes en el checkpoint `284cf8c` identificaban su procedencia como una exportación de CHERNOZEM. El commit `b5b8de6` eliminó esos registros; no consta licencia de redistribución ni una atribución de autor comprobada. No se añaden nuevos recursos de este origen en la revisión de transformaciones. |
 | `models/escape_pack/arquitectura/industrial_*.png` | Entraron en los commits de assets del equipo, sin fuente anotada |
@@ -111,6 +111,8 @@ Sin autor, origen o licencia comprobables. **No publicar ni distribuir sin resol
 | `archive/legacy/vgi-samples/` (no se distribuye con el juego) | Modelos y texturas de la base VGI, de terceros |
 
 ## `rickroll.ogg`
+
+La integración de las tomas de Hiro retira este archivo del runtime y del APK. Las notas siguientes documentan el archivo histórico, no una autorización de distribución.
 
 - Añadido por Francois0405 en `d2e55e8` (2026-11-24); antes existió como `rickroll.opus` desde `d594df3`.
 - 2,1 s, Vorbis estéreo 48 kHz. Metadato: "Trimmed by HappyScribe · https://www.happyscribe.com", es decir, un

@@ -1454,6 +1454,7 @@ private:
 
 	bool TriggerQuestHirityDialogue(const std::string& id, bool force = false)
 	{
+		if (game::hiriti::IsKeyboardOnlyDialogue(id)) return false;
 		if (networkGame_.IsClient()) return networkGame_.RequestHirityDialogue(id);
 		if (!audioReady_) return false;
 		return hiritiDirector_.Trigger(id, force);
@@ -1470,7 +1471,10 @@ private:
 			}
 			std::vector<std::string> dialogues;
 			networkGame_.TakeHirityDialogues(dialogues);
-			for (const std::string& id : dialogues) hiritiDirector_.Trigger(id, true);
+			for (const std::string& id : dialogues) {
+				if (game::hiriti::IsKeyboardOnlyDialogue(id)) continue;
+				hiritiDirector_.Trigger(id, true);
+			}
 			return;
 		}
 		if (!networkGame_.IsHosting()) return;
@@ -1718,7 +1722,7 @@ private:
 			},
 			[this](const std::string& path, float volume) {
 				// This legacy voice explicitly says "tecla E"; Quest uses Touch controls.
-				if (path == "assets/audio/hirity/story/agarrame.ogg") return;
+				if (path == "assets/audio/hirity/dialogue/story/grab_me_keyboard_52.ogg") return;
 				hiritiDirector_.PlayVoiceCue(path, volume);
 			}
 		};
@@ -1817,7 +1821,11 @@ private:
 		if (networkGame_.IsClient()) game::hiriti::UpdateHiriti(context, false, false, deltaSeconds);
 		else hiritiDirector_.UpdateBehaviour(context, headOrientationValid_, true, deltaSeconds);
 		hiritiDirector_.UpdateFaces(audioReady_, deltaSeconds);
-		game::hiriti::UpdateAmbientAudio(context, headOrientationValid_, deltaSeconds);
+		hiritiDirector_.UpdateSilence(audioReady_ && !networkGame_.IsClient() && !titleMode_ &&
+			!menuBlocking_ && runClock_.Running() && !runClock_.Finished() &&
+			headOrientationValid_, tutorialDone_, deltaSeconds);
+		game::hiriti::UpdateAmbientAudio(context, audioReady_ && headOrientationValid_ &&
+			!networkGame_.IsClient() && !menuBlocking_ && runClock_.Running(), deltaSeconds);
 		UpdateTutorialCues();
 		sceneRenderer_.SetHirityPresentation(hiritiAnimator_.FaceVariant(), hiritiAnimator_.HasGaze() ? hiritiAnimator_.GazeWeight() : 0.0f, hiritiAnimator_.VisualGaze());
 		sceneRenderer_.SetBloodNavigation(gameplayReady_ && !titleMode_ && runClock_.Running() &&

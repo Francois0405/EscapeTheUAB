@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <iterator>
+#include <cmath>
+#include <vector>
 
 namespace game::hiriti
 {
@@ -27,6 +29,11 @@ namespace game::hiriti
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, force,
 			[](const std::string& path) { std::error_code error; return std::filesystem::is_regular_file(path, error); });
 		if (!triggered) return false;
+		m_sinceDialogue = 0.0f;
+		if (id.rfind("hiro.ambient.", 0) != 0 && id.rfind("hiro.joke.", 0) != 0 &&
+			id.rfind("hiro.song.", 0) != 0 && id.rfind("hiro.terror.", 0) != 0)
+			m_sinceImportant = 0.0f;
+		if (id == "terror.sequence_43") m_revealed = true;
 		if (m_acceptedDialogue) m_acceptedDialogue(id);
 		m_faceSequenceActive = false;
 		for (const auto& line : m_subtitles.DialogueLines())
@@ -51,10 +58,35 @@ namespace game::hiriti
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, false,
 			[](const std::string& file) { std::error_code error; return std::filesystem::is_regular_file(file, error); });
 		if (!accepted) return;
+		m_sinceDialogue = m_sinceImportant = 0.0f;
 		if (m_acceptedDialogue) m_acceptedDialogue(id);
 		if (m_faceSequenceActive) m_animator.SetFaceVariant(10);
 		m_faceSequenceActive = false;
 		if (id == "damage.short" || id == "damage.long") { m_animator.ReactFace(1, 2.0f); ++m_anomalyEvents; }
+	}
+
+	void HiritiDirector::UpdateSilence(bool active, bool allowSongs, float delta)
+	{
+		if (!active || !m_animator.IsDiscovered() || !std::isfinite(delta) || delta <= 0.0f) return;
+		m_sinceDialogue += delta;
+		m_sinceImportant += delta;
+		if (m_sinceDialogue < 45.0f) return;
+		static const std::vector<std::string> comments{
+			"hiro.ambient.11", "hiro.ambient.12", "hiro.ambient.14",
+			"hiro.ambient.17", "hiro.ambient.18"};
+		static const std::vector<std::string> unsettling{
+			"hiro.ambient.18", "hiro.terror.40", "hiro.terror.44"};
+		static const std::vector<std::string> jokes{
+			"hiro.joke.01", "hiro.joke.61", "hiro.joke.63", "hiro.song.64"};
+		const bool joke = allowSongs && m_sinceImportant >= 75.0f &&
+			std::uniform_int_distribution<int>(0, 3)(m_random) == 0;
+		const bool scary = m_revealed && std::uniform_int_distribution<int>(0, 2)(m_random) != 0;
+		const auto& pool = joke ? jokes : scary ? unsettling : comments;
+		std::vector<std::string> choices;
+		for (const auto& id : pool) if (id != m_lastSilenceId) choices.push_back(id);
+		if (choices.empty()) return;
+		const auto& id = choices[std::uniform_int_distribution<size_t>(0, choices.size() - 1)(m_random)];
+		if (Trigger(id)) m_lastSilenceId = id;
 	}
 
 	void HiritiDirector::UpdateFaces(bool active, float delta)

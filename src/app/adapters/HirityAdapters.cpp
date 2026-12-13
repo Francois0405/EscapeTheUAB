@@ -6,6 +6,7 @@
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/GrabTrace.h"
+#include "src/app/adapters/InteractionAdapters.h"
 #include "src/gameplay/hirity/HiritiDirector.h"
 #include "src/app/input/GamepadInput.h"
 #include <filesystem>
@@ -58,8 +59,8 @@ const game::hiriti::HiritiContext& hiritiBindings()
 		[](const std::string& path, float volume) {
 			// The approved old take says "tecla E". Keep it for keyboard users,
 			// but never give that spoken instruction to a pad or OpenXR player.
-			if (path == "assets/audio/hirity/story/agarrame.ogg" &&
-				(app::input::LastInputWasGamepad() || openXrManager.IsSessionRunning())) return;
+			if (path == "assets/audio/hirity/dialogue/story/grab_me_keyboard_52.ogg" &&
+				(networkGame.IsActive() || app::input::LastInputWasGamepad() || openXrManager.IsSessionRunning())) return;
 			director().PlayVoiceCue(path, volume);
 		}
 	};
@@ -82,6 +83,8 @@ void updateHiritiBehaviour(bool puedeDescubrir, bool puedeProcesarColisiones, fl
 
 bool triggerHirityDialogue(const std::string& id, bool force)
 {
+	if (game::hiriti::IsKeyboardOnlyDialogue(id) &&
+		(networkGame.IsActive() || app::input::LastInputWasGamepad() || openXrManager.IsSessionRunning())) return false;
 	if (networkGame.IsClient()) return networkGame.RequestHirityDialogue(id);
 	return director().Trigger(id, force);
 }
@@ -97,13 +100,17 @@ void updateHiritiNetwork()
 		}
 		std::vector<std::string> dialogues;
 		networkGame.TakeHirityDialogues(dialogues);
-		for (const std::string& id : dialogues) director().Trigger(id, true);
+		for (const std::string& id : dialogues) {
+			if (game::hiriti::IsKeyboardOnlyDialogue(id)) continue;
+			director().Trigger(id, true);
+		}
 		return;
 	}
 	if (!networkGame.IsHosting()) return;
 	std::vector<std::string> requests;
 	networkGame.TakeHirityDialogueRequests(requests);
 	for (const std::string& id : requests) {
+		if (game::hiriti::IsKeyboardOnlyDialogue(id)) continue;
 		if (id == "interaction.grab") hiritiAnimator.ApplyNetworkDiscovery(true), hiritiAnimator.MarkGrabbed();
 		else if (id == "interaction.throw") hiritiAnimator.MarkThrownByPlayer(1.0f);
 		director().Trigger(id);
@@ -119,5 +126,8 @@ void updateAmbientSound(bool activo, float delta)
 {
 	hiritiAudioTimer.SetInterval(ambientInterval);
 	director().UpdateFaces(activo, delta);
-	game::hiriti::UpdateAmbientAudio(hiritiBindings(), activo && ambientEnabled, delta);
+	director().UpdateSilence(activo && !networkGame.IsClient() && !desktopIntroActive() &&
+		runClock.Running() && !runClock.Finished(), gameplayTutorialComplete(), delta);
+	game::hiriti::UpdateAmbientAudio(hiritiBindings(), activo && ambientEnabled &&
+		!networkGame.IsClient() && !desktopIntroActive() && runClock.Running(), delta);
 }

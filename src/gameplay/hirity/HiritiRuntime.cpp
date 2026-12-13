@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <filesystem>
 #include <iostream>
 #include <random>
 #include <sstream>
@@ -43,29 +42,9 @@ namespace game::hiriti
 
 		void reproducirSonidoAparicionHiriti(const HiritiContext& context)
 		{
-			static const std::vector<std::string> sonidos = []
-			{
-				std::vector<std::string> encontrados;
-				const std::filesystem::path carpeta("assets/audio/hirity/appear");
-				std::error_code error;
-				for (std::filesystem::directory_iterator entrada(carpeta, error), fin;
-					!error && entrada != fin; entrada.increment(error))
-				{
-					if (entrada->is_regular_file(error) && entrada->path().extension() == ".ogg")
-						encontrados.push_back(entrada->path().string());
-				}
-				if (error)
-					std::cerr << "No se pudieron enumerar los sonidos de aparicion de Hiriti: "
-						<< error.message() << '\n';
-				if (encontrados.empty())
-					encontrados.push_back("assets/audio/hirity/appear/anotopat.ogg");
-				std::sort(encontrados.begin(), encontrados.end());
-				return encontrados;
-			}();
-
-			static std::mt19937 generador(std::random_device{}());
-			std::uniform_int_distribution<std::size_t> elegir(0, sonidos.size() - 1);
-			PlayHiritiSound(context, sonidos[elegir(generador)], 1.6f);
+			// Use the approved Hiro cue. Directory enumeration could select retired
+			// takes (including the old musical joke) from a stale runtime directory.
+			PlayHiritiSound(context, "assets/audio/hirity/dialogue/appear/anotop_50.ogg", 1.0f);
 		}
 
 		bool reaparecerHiritiDetrasDelJugador(const HiritiContext& context, int indice, const SceneObject& objeto,
@@ -136,7 +115,7 @@ namespace game::hiriti
 		hiritiFollowPlayerEnabled = hiritiAnimator.IsDiscovered();
 
 		if (puedeDescubrir && hiritiAnimator.UpdateGrabMe(delta))
-			PlayHiritiSound(context, "assets/audio/hirity/story/agarrame.ogg");
+			PlayHiritiSound(context, "assets/audio/hirity/dialogue/story/grab_me_keyboard_52.ogg");
 
 		glm::vec3 origen(0.0f), direccion(0.0f);
 		if (puedeDescubrir) gazeOriginAndDirection(origen, direccion);
@@ -158,7 +137,7 @@ namespace game::hiriti
 				networkGame.DynamicOwner(idHiriti), hiriti->position, velocidadHiriti,
 				varianteDanio == 0 ? "contact-damage-audio" : "contact-damage-audio-long");
 			PlayHiritiSound(context, varianteDanio == 0
-				? "assets/audio/hirity/damage/damagehirity.ogg"
+				? "assets/audio/hirity/dialogue/interaction/damage_short_56.ogg"
 				: "assets/audio/hirity/damage/damegehiritylong.ogg");
 		}
 

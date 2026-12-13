@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -87,6 +88,42 @@ int main()
 	Check(hiroCatalog.LoadFile(ENTORNVGI_SOURCE_ASSETS_DIR "/subtitles/hirity.json", error),
 		"real Hirity subtitle catalogue loads");
 	const auto realLines = hiroCatalog.DialogueLines();
+	std::set<std::string> runtimeAudioPaths;
+	for (const auto& line : realLines)
+	{
+		Check(runtimeAudioPaths.insert(line.audio).second, "one catalogue line per runtime voice file");
+		Check(line.audio.find("AudiosNuevosHirity") == std::string::npos, "original WAV archive is not used at runtime");
+		Check(line.audio.find("heehee.ogg") == std::string::npos &&
+			line.audio.find("rickroll.ogg") == std::string::npos, "retired appearance voices are not catalogued");
+	}
+	for (const auto& expected : std::vector<std::pair<std::string, std::string>>{
+		{"story.hello", "story/hello_51.ogg"},
+		{"story.grab_me", "story/grab_me_keyboard_52.ogg"},
+		{"story.well_done", "story/well_done_53.ogg"},
+		{"search.where", "search/where_54.ogg"},
+		{"search.come", "search/come_55.ogg"},
+		{"damage.short", "interaction/damage_short_56.ogg"},
+		{"appear.voice", "appear/anotop_50.ogg"},
+		{"tutorial.complete", "intro/lets_go.ogg"},
+		{"progress.puzzle_complete", "progress/success_36.ogg"}})
+	{
+		const auto found = std::find_if(realLines.begin(), realLines.end(),
+			[&](const subtitles::Line& line) { return line.id == expected.first; });
+		Check(found != realLines.end(), "replacement keeps the established dialogue ID");
+		if (found == realLines.end()) continue;
+		Check(found->audio.find(expected.second) != std::string::npos && !found->verified,
+			"new Hiro recording replaces the old voice without inherited human verification");
+	}
+	for (const auto& line : realLines)
+	{
+		if (line.id.rfind("hiro.", 0) != 0) continue;
+		Check(!line.verified, "new Hiro ambient line remains unverified");
+		std::ifstream ogg(std::string(ENTORNVGI_SOURCE_ASSETS_DIR "/../") + line.audio, std::ios::binary);
+		char magic[4]{};
+		ogg.read(magic, 4);
+		Check(ogg.gcount() == 4 && std::string(magic, 4) == "OggS",
+			"new Hiro ambient line resolves to an Ogg container");
+	}
 	for (const char* id : {"intro.awake_new", "intro.phone", "intro.phone_reminder2",
 		"intro.phone_reminder3", "intro.flashlight_generic", "interaction.grab",
 		"interaction.throw", "search.lost", "search.follow", "terror.sequence_41",

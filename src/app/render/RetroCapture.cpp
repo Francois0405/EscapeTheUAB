@@ -316,7 +316,7 @@ void retroCaptureBeforeUi(GLFWwindow* window)
 		throwChargeActive = physicsScene->HasGrab();
 		throwChargeTime = actual.charge;
 		if (actual.viewModel && frame == kWarmup + kMeasured - 3)
-			playHiritiSoundCue("assets/audio/hirity/story/agarrame.ogg", 1.0f);
+			playHiritiSoundCue("assets/audio/hirity/dialogue/story/grab_me_keyboard_52.ogg", 1.0f);
 	}
 	else throwChargeActive = false;
 }

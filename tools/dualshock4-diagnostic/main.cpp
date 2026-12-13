@@ -439,8 +439,8 @@ int main(int argc, char** argv) {
 	// Locate the repository assets relative to this executable, with cwd as a convenient development fallback.
 	const auto executableDir = executablePath().parent_path();
 	for (auto candidate : {executableDir / "assets", executableDir.parent_path().parent_path().parent_path() / "assets", repo / "assets"})
-		if (std::filesystem::exists(candidate / "audio/hirity/story/holahirity.ogg")) { repo = candidate.parent_path(); break; }
-	const auto voice = repo / "assets/audio/hirity/story/holahirity.ogg";
+		if (std::filesystem::exists(candidate / "audio/hirity/dialogue/story/hello_51.ogg")) { repo = candidate.parent_path(); break; }
+	const auto voice = repo / "assets/audio/hirity/dialogue/story/hello_51.ogg";
 	std::cout << "\nVoice sample: " << voice.string() << '\n';
 	std::cout << "Audio routing uses the selected playback endpoint; Windows default output is never changed.\n";
 	bool running = true;

@@ -19,6 +19,7 @@ void throwHeldObject();
 void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld = false);
 void updateGameplayTutorial(bool active);
 const char* gameplayTutorialPrompt();
+bool gameplayTutorialComplete();
 game::objectives::Snapshot gameplayObjectives();
 // Puzle 3: teclado numerico del dispositivo. Solo existe sin red (no hay sincronizacion multijugador del puzle).
 void openCodeEntry();
