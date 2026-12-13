@@ -6,7 +6,7 @@
 
 namespace ds4::effects {
 
-enum class Kind { Off, Explore, Hirity, Warning, Interference, LowSanity, PuzzleComplete, ServerLoad };
+enum class Kind { Off, Explore, Hirity, Warning, Interference, LowSanity, PuzzleComplete, ServerLoad, PhoneNotice };
 
 struct Request {
 	bool connected = false;
@@ -16,6 +16,7 @@ struct Request {
 	bool interference = false;
 	bool lowSanity = false;
 	bool puzzleCompleted = false; // edge/event pulse
+	bool phoneNotice = false;     // level: the "phone picked up, press Triangle for the flashlight" notice is on screen
 	float heartbeat = 0.0f;
 	float voiceIntensity = 0.65f;
 	float serverLoad = 0.0f;
@@ -35,12 +36,28 @@ public:
 		if (request.puzzleCompleted && !puzzleWasCompleted_) puzzlePulse_ = 0.9f;
 		puzzleWasCompleted_ = request.puzzleCompleted;
 		puzzlePulse_ = std::max(0.0f, puzzlePulse_ - dt);
+		if (request.phoneNotice && !phoneWasShown_) phonePulse_ = kPhonePulseSeconds;
+		phoneWasShown_ = request.phoneNotice;
+		phonePulse_ = std::max(0.0f, phonePulse_ - dt);
 		Output out;
 		if (!request.connected || request.paused) return out;
 		if (puzzlePulse_ > 0.0f) {
 			out.kind = Kind::PuzzleComplete;
 			out.red = 3; out.green = 150; out.blue = 18;
 			if (puzzlePulse_ > 0.72f) out.smallMotor = 90;
+			return out;
+		}
+		if (phonePulse_ > 0.0f) {
+			// A short warm-white double pulse (like a phone buzzing). When it ends the next frame falls back to the
+			// state below, so the previous colour and effects come back without storing anything.
+			out.kind = Kind::PhoneNotice;
+			const float elapsed = kPhonePulseSeconds - phonePulse_;
+			const bool buzz = elapsed < 0.22f || (elapsed >= 0.38f && elapsed < 0.60f);
+			const float glow = buzz ? 1.0f : 0.35f;
+			out.red = static_cast<std::uint8_t>(235.0f * glow);
+			out.green = static_cast<std::uint8_t>(225.0f * glow);
+			out.blue = static_cast<std::uint8_t>(190.0f * glow);
+			if (buzz) out.smallMotor = 140;
 			return out;
 		}
 		if (request.lowSanity) {
@@ -79,7 +96,10 @@ public:
 	}
 
 private:
+	static constexpr float kPhonePulseSeconds = 0.9f;
 	float time_ = 0.0f;
+	float phonePulse_ = 0.0f;
+	bool phoneWasShown_ = false;
 	float puzzlePulse_ = 0.0f;
 	bool puzzleWasCompleted_ = false;
 };

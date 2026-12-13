@@ -19,6 +19,32 @@ int main() {
 	request.puzzleCompleted = true;
 	const auto solved = controller.Update(request, 1.0f / 60.0f);
 	assert(solved.kind == ds4::effects::Kind::PuzzleComplete && solved.green > solved.red && solved.smallMotor > 0);
+	request.puzzleCompleted = false;
+	request.lowSanity = false;
+	request.interference = false;
+	for (int i = 0; i < 90; ++i) controller.Update(request, 1.0f / 60.0f);
+	{
+		// Phone notice: one pulse per appearance, then the previous light comes back by itself.
+		const auto before = controller.Update(request, 1.0f / 60.0f);
+		request.phoneNotice = true;
+		const auto buzz = controller.Update(request, 1.0f / 60.0f);
+		assert(buzz.kind == ds4::effects::Kind::PhoneNotice && buzz.smallMotor > 0 && buzz.red > 150 && buzz.green > 150);
+		bool silent = false;
+		for (int i = 0; i < 60; ++i) {
+			const auto step = controller.Update(request, 1.0f / 60.0f);
+			if (step.kind == ds4::effects::Kind::PhoneNotice && step.smallMotor == 0) silent = true;
+		}
+		assert(silent);   // it pauses between the two buzzes
+		const auto after = controller.Update(request, 1.0f / 60.0f);
+		assert(after.kind == before.kind && after.red == before.red && after.green == before.green && after.blue == before.blue);
+		assert(after.smallMotor == 0 && after.largeMotor == 0);   // the notice staying on screen never re-triggers
+		request.phoneNotice = false;
+		controller.Update(request, 1.0f / 60.0f);
+		request.phoneNotice = true;
+		assert(controller.Update(request, 1.0f / 60.0f).kind == ds4::effects::Kind::PhoneNotice);
+		request.phoneNotice = false;
+		for (int i = 0; i < 70; ++i) controller.Update(request, 1.0f / 60.0f);
+	}
 	request.paused = true;
 	const auto paused = controller.Update(request, 1.0f / 60.0f);
 	assert(paused.smallMotor == 0 && paused.largeMotor == 0 && paused.red == 0 && paused.green == 0 && paused.blue == 0);
