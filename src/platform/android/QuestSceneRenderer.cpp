@@ -1811,8 +1811,13 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
-		const glm::vec3 runtimeTint = object.material.runtimeTintEnabled
+		glm::vec3 runtimeTint = object.material.runtimeTintEnabled
 			? object.material.runtimeTint : glm::vec3(1.0f);
+		if (object.id == "hiriti") {
+			const auto corruption = rendering::infection::HirityTint(
+				rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
+			runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
+		}
 		glm::mat4 gameModel = physicsScene
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
 			: ObjectMatrix(object);
@@ -2052,8 +2057,13 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
-		const glm::vec3 runtimeTint = object.material.runtimeTintEnabled
+		glm::vec3 runtimeTint = object.material.runtimeTintEnabled
 			? object.material.runtimeTint : glm::vec3(1.0f);
+		if (object.id == "hiriti") {
+			const auto corruption = rendering::infection::HirityTint(
+				rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
+			runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
+		}
 		glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
 		const ObjModel* drawModel = item.model;
 		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {

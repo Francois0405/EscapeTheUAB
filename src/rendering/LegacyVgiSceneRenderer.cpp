@@ -373,8 +373,13 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			const GLuint mapaNormal = ctx.materialNormalTexture(obj.material);
 			const float rugosidad = std::clamp(obj.material.roughness, 0.0f, 1.0f);
 			const float brilloPhong = 4.0f + std::pow(1.0f - rugosidad, 4.0f) * 124.0f;
-			model->SetInstanceMaterialOverride(texturaOverride, obj.material.presente ? brilloPhong : -1.0f,
-				obj.material.runtimeTintEnabled ? obj.material.runtimeTint : glm::vec3(1.0f));
+			glm::vec3 runtimeTint = obj.material.runtimeTintEnabled ? obj.material.runtimeTint : glm::vec3(1.0f);
+			if (obj.id == "hiriti") {
+				const auto corruption = rendering::infection::HirityTint(
+					rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
+				runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
+			}
+			model->SetInstanceMaterialOverride(texturaOverride, obj.material.presente ? brilloPhong : -1.0f, runtimeTint);
 			glUseProgram(ctx.shader_programID);
 			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uWorldTiling"),
 				obj.material.presente ? GL_TRUE : GL_FALSE);

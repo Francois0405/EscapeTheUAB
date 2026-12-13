@@ -25,6 +25,10 @@ namespace rendering::infection
 	{
 		return { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
 	}
+	inline Rgb Lerp(const Rgb& a, const Rgb& b, float k)
+	{
+		return { a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k };
+	}
 
 	// Run seconds sanitised for the GPU: finite, 0..kMaskSeconds. Negative means "infection off".
 	inline float SanitiseSeconds(double seconds)
@@ -92,6 +96,9 @@ namespace rendering::infection
 		const Rgb t = FixtureTint(seconds);
 		return { t[0] * kFixtureKe[2] / kFixtureKe[0], t[1] * kFixtureKe[2] / kFixtureKe[1], t[2] * kFixtureKe[2] / kFixtureKe[2] };
 	}
+	// Hirity's body tint follows the same authoritative run-clock mix without
+	// changing source textures or facial variants. Values are linear-light RGB.
+	inline Rgb HirityTint(double seconds) { return Lerp(ToLinear(kGreenSrgb), ToLinear(kLilacSrgb), ColourMix(seconds)); }
 
 	// Temporary Hirity reaction layered over the permanent progression (never reverses it).
 	//   speaking : a Hirity line is currently audible / on screen -> moderate pulses

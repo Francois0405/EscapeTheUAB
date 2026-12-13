@@ -50,6 +50,13 @@ static void TestTimeline()
 		std::abs(kBaseSrgb[0] - 0x17 / 255.0f) < 1e-3f, "reference colours from the brief");
 	CHECK(SrgbToLinear(1.0f) == 1.0f && SrgbToLinear(0.0f) == 0.0f && SrgbToLinear(0.5f) < 0.25f, "sRGB to linear");
 	const Rgb f0 = FixtureTint(0), f1 = FixtureTint(600);
+	const Rgb hirity0 = HirityTint(0), hirityMid = HirityTint(270), hirity1 = HirityTint(600);
+	const Rgb greenLinear = ToLinear(kGreenSrgb), lilacLinear = ToLinear(kLilacSrgb);
+	CHECK(std::abs(hirity0[0] - greenLinear[0]) < 1e-6f && std::abs(hirity0[1] - greenLinear[1]) < 1e-6f &&
+		std::abs(hirity0[2] - greenLinear[2]) < 1e-6f && std::abs(hirity1[0] - lilacLinear[0]) < 1e-6f &&
+		std::abs(hirity1[1] - lilacLinear[1]) < 1e-6f && std::abs(hirity1[2] - lilacLinear[2]) < 1e-6f &&
+		hirityMid[2] > hirity0[2] && hirityMid[0] > hirity0[0],
+		"Hirity tint follows the shared green-to-lilac server timeline");
 	CHECK(f0[1] == 1.0f && f0[1] > f0[0] && f0[1] > f0[2], "fixture starts green");
 	CHECK(f1[2] == 1.0f && f1[0] > f1[1], "fixture ends lilac");
 	for (int t = 0; t <= 600; t += 30) { const Rgb c = FixtureTint(t); CHECK(std::max({ c[0], c[1], c[2] }) == 1.0f, "fixture brightness preserved"); }
