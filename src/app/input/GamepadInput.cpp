@@ -251,6 +251,17 @@ void PollGamepad(GLFWwindow* window, float deltaSeconds, bool editorActive, bool
 	next.questsPressed = RisingEdge(down, previousRaw, kTouchpad) && TryDispatchAction(GameplayAction::Quests);
 	next.uiBackPressed = RisingEdge(down, previousRaw, GLFW_GAMEPAD_BUTTON_B);
 
+	// Diagnostic for physical tests: first button seen from the selected pad, and what the game does with it.
+	static int loggedForJoystick = -2;
+	if (!simulated && loggedForJoystick != selected) {
+		for (int i = 0; i <= GLFW_GAMEPAD_BUTTON_LAST; ++i)
+			if (down[i]) {
+				std::cout << "Mando: primera entrada recibida de jid=" << selected << " (boton GLFW " << i << "), uiCaptured="
+					<< (uiCaptured ? 1 : 0) << " confirmar_menu=" << (nextUi.confirm ? 1 : 0) << '\n';
+				loggedForJoystick = selected;
+				break;
+			}
+	}
 	previousRaw = down;
 	previousMasked = masked;
 	wasConnected = true;
