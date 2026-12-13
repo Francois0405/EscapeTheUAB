@@ -1,6 +1,7 @@
 #include "src/app/AppIncludes.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/state/PlayerState.h"
+#include "src/app/state/GameplayState.h"
 #include "src/app/state/VrState.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/app/adapters/PlayerAdapters.h"
@@ -30,4 +31,9 @@ bool fpsInputActive()
 {
 	return fpsModeActive() && !sceneEditor.IsEnabled() && !fpsPaused && !showDebugPanels &&
 		(windowFocused || openXrManager.IsSessionRunning());
+}
+
+bool fpsControlActive()
+{
+	return fpsInputActive() && !questPanelOpen;
 }

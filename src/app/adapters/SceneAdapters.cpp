@@ -4,9 +4,22 @@
 #include "src/app/state/RenderState.h"
 #include "src/app/state/GameplayState.h"
 #include "src/app/state/NetworkState.h"
+#include "src/app/state/VrState.h"
+#include "src/app/adapters/EditedPhysics.h"
 #include "src/app/adapters/SceneAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/SessionAdapters.h"
+
+namespace {
+std::vector<std::string> physicsObjectIds;
+
+void rememberPhysicsObjectIds()
+{
+    physicsObjectIds.clear();
+    physicsObjectIds.reserve(sceneObjects.size());
+    for (const auto& object : sceneObjects) physicsObjectIds.push_back(object.id);
+}
+}
 
 // Contexto prestado a src/scene/SceneRuntime: el estado sigue siendo de src/app.
 const scene::runtime::SceneRuntimeContext& sceneBindings()
@@ -60,11 +73,27 @@ void resetChemicalPuzzle(bool physicsAuthority)
 }
 
 namespace {
+void applyEditorClip(glb::AnimatedObject& object, std::optional<glb::GlbAnimation> clip)
+{
+    const auto state = object.estado;
+    const auto playback = object.reproductor;
+    glb::SetEditorAnimation(object, std::move(clip));
+    const auto* animation = glb::ActiveAnimation(object);
+    if (openXrManager.IsSessionRunning() || state == glb::DoorState::Closed || !animation) return;
+
+    object.estado = state;
+    if (playback.duracion > 0.0f)
+        object.reproductor.tiempo = std::clamp(playback.tiempo / playback.duracion, 0.0f, 1.0f) * animation->duracion;
+    object.reproductor.sentido = playback.sentido;
+    object.reproductor.reproduciendo = playback.reproduciendo;
+    glb::ApplyAnimation(object.pose, *animation, object.reproductor.tiempo);
+}
+
 void applyEditorClips()
 {
     if (networkGame.IsOnline() || networkGame.IsActive()) {
         for (auto& object : animatedObjects.objetos)
-            if (object.editorAnimation) glb::SetEditorAnimation(object, std::nullopt);
+            if (object.editorAnimation) applyEditorClip(object, std::nullopt);
         if (physicsScene) physicsScene->SyncKinematics(animatedObjects);
         return;
     }
@@ -80,7 +109,7 @@ void applyEditorClips()
 #endif
         if (animation::editor::Load(file, *object.modelo, clip) &&
             animation::editor::Build(*object.modelo, clip, animation))
-            glb::SetEditorAnimation(object, std::move(animation));
+            applyEditorClip(object, std::move(animation));
     }
     if (physicsScene) physicsScene->SyncKinematics(animatedObjects);
 }
@@ -88,6 +117,7 @@ void applyEditorClips()
 bool loadAndApplyScene(const std::filesystem::path& ruta)
 {
 	if (!scene::runtime::LoadAndApplyScene(sceneBindings(), ruta)) return false;
+	rememberPhysicsObjectIds();
 	applyEditorClips();
 	resetSlidingPuzzle();
 	resetChemicalPuzzle();
@@ -96,9 +126,33 @@ bool loadAndApplyScene(const std::filesystem::path& ruta)
 
 bool rebuildPhysicsAfterEditing(std::string& error, bool physicsAuthority)
 {
+	const auto rebuild = [&] {
+		if (!scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority)) return false;
+		applyEditorClips();
+		resetSlidingPuzzle(physicsAuthority);
+		resetChemicalPuzzle(physicsAuthority);
+		return true;
+	};
+	const bool rebuilt = openXrManager.IsSessionRunning() ? rebuild() :
+		app::RebuildEditedPhysics(physicsScene, physicsWorld, sceneObjects, physicsObjectIds, rebuild);
+	if (!rebuilt) return false;
+	rememberPhysicsObjectIds();
+	return true;
+}
+
+bool rebuildPhysicsForNetwork(std::string& error, bool physicsAuthority)
+{
 	if (!scene::runtime::RebuildPhysicsAfterEdit(sceneBindings(), error, physicsAuthority)) return false;
+	rememberPhysicsObjectIds();
 	applyEditorClips();
-	resetSlidingPuzzle(physicsAuthority);
+	if (slidingPuzzle) {
+		if (!slidingPuzzle->rebindPhysics(*physicsScene, physicsAuthority)) {
+			std::cerr << "No se pudo restaurar la fisica del tablero de la sesion\n";
+			slidingPuzzle.reset();
+		}
+	} else {
+		resetSlidingPuzzle(physicsAuthority);
+	}
 	resetChemicalPuzzle(physicsAuthority);
 	return true;
 }

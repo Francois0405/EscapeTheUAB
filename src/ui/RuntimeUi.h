@@ -5,7 +5,9 @@
 // All drawing is ImGui-native and happens after the PS1 scene pass.
 #include <functional>
 #include <memory>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <glm/glm.hpp>
 #include "src/ui/FpsOverlay.h"
@@ -13,12 +15,14 @@
 
 class AudioManager;
 struct GLFWwindow;
+struct ImFont;
 struct SceneObject;
 namespace animation { struct Playback; }
 namespace physics { class FallingCubeDemo; class PhysicsScene; class PhysicsWorld; }
 namespace fps { class CameraBob; class StaminaBar; class PlayerMovement; }
 namespace sanity { class SanitySystem; class SanityEffects; }
 namespace game::run { class Clock; }
+namespace game::feedback { class MessageBoard; }
 namespace glb { struct AnimatedScene; }
 namespace game { class HiritiAnimator; }
 namespace netgame { class NetworkGame; struct NetworkConfig; }
@@ -60,6 +64,13 @@ namespace runtimeui
 		const game::run::Clock* clock = nullptr;
 		std::function<game::objectives::Snapshot()> objectives;
 		std::function<game::objectives::PhoneMarker()> phoneMarker;
+		// Tab panel: inventory next to the missions and sanity sheet. The game keeps running underneath.
+		std::function<bool()> questPanelOpen;
+		const game::feedback::MessageBoard* feedback = nullptr;                // door and key messages
+		std::function<game::objectives::PhoneMarker(const glm::vec3&)> projectWorldPoint;
+		std::function<std::span<const std::string_view>()> inventoryItems;     // ids, in slot order
+		const unsigned int* keyIconTexture = nullptr;                          // GL texture of the key photo
+		std::function<bool()> inventoryPage;   // narrow windows show missions and inventory as two pages (key I)
 	};
 
 	struct MenuContext
@@ -180,6 +191,10 @@ namespace runtimeui
 
 	// Starts the ImGui frame, builds every window and calls ImGui::Render().
 	void DrawRuntimeUiFrame(const FrameContext& context);
+	// Pixel font for the door/key messages and the inventory only; nullptr falls back to the ImGui default.
+	void SetPixelFont(ImFont* font);
+	// Adds assets/fonts/PixelifySans.ttf to the atlas. Returns nullptr (and logs) when it cannot be loaded.
+	ImFont* LoadPixelFont(float rasterScale);
 	// Returns true when Escape closed a menu subpage instead of changing game state.
 	bool HandleMenuEscape(GameState state, bool& multiplayerPanelVisible);
 

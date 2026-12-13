@@ -3,11 +3,28 @@
 #include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace game::interaction
 {
 	namespace
 	{
+		// Point of the door leaf reached by the ray of the query that identified it; null when it is not finite.
+		std::optional<glm::vec3> RayHitPoint(const glm::vec3& origin, const glm::vec3& direction, float distance)
+		{
+			const float length = glm::length(direction);
+			if (!std::isfinite(length) || length <= 1.0e-6f || !std::isfinite(distance) || distance < 0.0f)
+				return std::nullopt;
+			const glm::vec3 hit = origin + direction / length * distance;
+			if (!std::isfinite(hit.x) || !std::isfinite(hit.y) || !std::isfinite(hit.z)) return std::nullopt;
+			return hit;
+		}
+
+		bool UsesDoorLock(const InteractionContext& context)
+		{
+			return context.keyInventory && !context.session.IsOnline() && !context.xrSessionRunning();
+		}
+
 		bool HeldObjectAimedAtGlassware(const InteractionContext& context, int& glasswareIndex)
 		{
 			if (context.session.IsActive() || !context.chemicalPuzzle ||
@@ -157,8 +174,16 @@ namespace game::interaction
 		const InteractionAction accion =
 			(target.animatedObject->estado == glb::DoorState::Closed || target.animatedObject->estado == glb::DoorState::Closing)
 			? InteractionAction::Open : InteractionAction::Close;
+		if (accion == InteractionAction::Open && UsesDoorLock(context)) {
+			const auto access = context.keyInventory->Access(target.animatedObject->id);
+			if (access != inventory::DoorAccess::Normal)
+				return { InteractionAction::UseLockedDoor, -1, target.animatedObject, target.distance,
+					access == inventory::DoorAccess::Locked ? "[E] Puerta cerrada con llave" : "[E] Usar llave",
+					RayHitPoint(origen, direccion, target.distance) };
+		}
 		return { accion, -1, target.animatedObject, target.distance,
-			accion == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar" };
+			accion == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar",
+			RayHitPoint(origen, direccion, target.distance) };
 	}
 
 	void UpdateInteractionTarget(const InteractionContext& context, bool allowed)
@@ -167,6 +192,19 @@ namespace game::interaction
 		if (!allowed || !context.fpsInputActive() || context.editorActive() ||
 			context.debugPanelsVisible || context.xrSessionRunning()) return;
 		context.currentTarget = FindInteractionTarget(context);
+	}
+
+	bool CollectSlidingPuzzleKey(const InteractionContext& context, int index)
+	{
+		if (context.session.IsOnline() || !context.slidingPuzzle || index < 0 ||
+			index >= static_cast<int>(context.sceneObjects.size()) || index != context.slidingPuzzle->keyObjectIndex())
+			return false;
+		glm::vec3 position = context.sceneObjects[index].position;
+		if (context.keyInventory) context.physicsScene->DynamicObjectPosition(index, position);
+		if (!context.slidingPuzzle->recogerLlave(index)) return false;
+		if (context.keyInventory) context.keyInventory->CollectKey(position);
+		if (context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
+		return true;
 	}
 
 	// Accion "interactuar" (tecla E). Prioridad:
@@ -207,9 +245,7 @@ namespace game::interaction
 				return;
 			}
 			if (game::puzzle::IsKey(id)) {
-				if (!networkGame.IsActive() && context.slidingPuzzle &&
-					context.slidingPuzzle->recogerLlave(objetivo.indiceDinamico) && context.onConfirmedTutorialEvent)
-					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
+				CollectSlidingPuzzleKey(context, objetivo.indiceDinamico);
 				return;
 			}
 			if (id.rfind("obj_pieza", 0) == 0) {
@@ -263,14 +299,27 @@ namespace game::interaction
 					networkGame.IsHosting() ? "authoritative-host-dynamic" : "offline-dynamic");
 			}
 		}
-		else if ((objetivo.accion == InteractionAction::Open || objetivo.accion == InteractionAction::Close) &&
+		else if ((objetivo.accion == InteractionAction::Open || objetivo.accion == InteractionAction::Close ||
+			objetivo.accion == InteractionAction::UseLockedDoor) &&
 			objetivo.objetoAnimado != nullptr)
 		{
 			// Cliente: la puerta la decide el host (se envia la solicitud y se espera su estado).
 			size_t indicePuerta = 0;
 			if (networkDoors && networkDoors->IndexOf(objetivo.objetoAnimado, indicePuerta) && networkGame.InterceptDoor(indicePuerta)) return;
-			glb::ToggleDoor(*objetivo.objetoAnimado);
-			if (objetivo.accion == InteractionAction::Open && context.onConfirmedTutorialEvent)
+			auto& door = *objetivo.objetoAnimado;
+			if (!glb::ActiveAnimation(door)) return;
+			const bool opening = door.estado == glb::DoorState::Closed || door.estado == glb::DoorState::Closing;
+			if (opening && UsesDoorLock(context)) {
+				const auto access = context.keyInventory->TryOpen(door.id, glb::InteractionPoint(door));
+				if (access != inventory::DoorAccess::Normal && context.onDoorHitPoint)
+					context.onDoorHitPoint(objetivo.impacto ? *objetivo.impacto : glb::InteractionPoint(door));
+				if (access != inventory::DoorAccess::Normal && context.onDoorLockFeedback)
+					context.onDoorLockFeedback(access == inventory::DoorAccess::Locked ?
+						inventory::EventType::DoorDenied : inventory::EventType::DoorUnlocked);
+				if (access == inventory::DoorAccess::Locked) return;
+			}
+			glb::ToggleDoor(door);
+			if (opening && context.onConfirmedTutorialEvent)
 				context.onConfirmedTutorialEvent(game::tutorial::Event::OpenDoor);
 		}
 	}

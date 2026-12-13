@@ -8,7 +8,7 @@
 
 
 SlidingPuzzleObj::SlidingPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica)
-    : m_objetosEscena(objetosEscena), m_escenaFisica(escenaFisica) {
+    : m_objetosEscena(objetosEscena), m_escenaFisica(&escenaFisica) {
     for (int i = 0; i < 16; i++) {
         m_indicesObjetos[i] = -1;
     }
@@ -35,12 +35,25 @@ bool SlidingPuzzleObj::iniciar() {
     for (int i = 0; i < static_cast<int>(m_objetosEscena.size()); ++i) {
         if (game::puzzle::IsKey(m_objetosEscena[i].id)) {
             m_keyIndex = i;
-            // Hide both collider and mesh. Restore at the current board centre.
-            if (!m_escenaFisica.SetDynamicObjectEnabled(i, false)) return false;
-            if (!m_escenaFisica.SetRewardPose(i, centroFisicoDePieza(m_objetosEscena[i], m_keyPosition))) return false;
             break;
         }
     }
+    return sincronizarFisica();
+}
+
+bool SlidingPuzzleObj::rebindPhysics(physics::PhysicsScene& scene, bool physicsAuthority) {
+    m_escenaFisica = &scene;
+    // The local board is suspended while a client uses replicated bodies.
+    return !physicsAuthority || sincronizarFisica();
+}
+
+bool SlidingPuzzleObj::sincronizarFisica() {
+    if (m_keyIndex >= 0 &&
+        (!m_escenaFisica->SetDynamicObjectEnabled(m_keyIndex, m_keyAvailable) ||
+         !m_escenaFisica->SetRewardPose(m_keyIndex, centroFisicoDePieza(m_objetosEscena[m_keyIndex], m_keyPosition))))
+        return false;
+
+    const bool showPieces = !m_keyAvailable && !m_keyCollected;
 
     // Colocar inicialmente las piezas según el estado lógico
     // del puzzle.
@@ -60,8 +73,8 @@ bool SlidingPuzzleObj::iniciar() {
             glm::vec3 centro = centroFisicoDePieza(*objeto, posicionModelo);
             int indiceObjeto = m_indicesObjetos[pieza];
 
-            if (!m_escenaFisica.SetDynamicObjectEnabled(indiceObjeto, true) ||
-                !m_escenaFisica.TeleportDynamicObject(indiceObjeto, centro)) {
+            if (!m_escenaFisica->SetDynamicObjectEnabled(indiceObjeto, showPieces) ||
+                (showPieces && !m_escenaFisica->TeleportDynamicObject(indiceObjeto, centro))) {
                 std::cerr << "No se ha podido colocar la pieza " << pieza << '\n';
                 return false;
             }
@@ -191,7 +204,7 @@ bool SlidingPuzzleObj::intentarMover(int fila, int columna, bool rewardAllowed)
     glm::vec3 nuevoCentro = centroFisicoDePieza(*objeto, posicionModelo);
 
     // Mover el cuerpo Bullet que ya existe.
-    if (!m_escenaFisica.TeleportDynamicObject(indiceObjeto, nuevoCentro)) {
+    if (!m_escenaFisica->TeleportDynamicObject(indiceObjeto, nuevoCentro)) {
         std::cerr << "No se ha podido mover la pieza " << pieza << '\n';
         return false;
     }
@@ -241,16 +254,16 @@ bool SlidingPuzzleObj::intentarMoverObjeto(int indiceObjeto, bool rewardAllowed)
 void SlidingPuzzleObj::revelarLlave()
 {
     if (m_keyIndex < 0 || m_keyAvailable || m_keyCollected) return;
-    if (!m_escenaFisica.SetDynamicObjectEnabled(m_keyIndex, true)) return;
+    if (!m_escenaFisica->SetDynamicObjectEnabled(m_keyIndex, true)) return;
     for (int piece = 1; piece <= 15; ++piece)
-        m_escenaFisica.SetDynamicObjectEnabled(m_indicesObjetos[piece], false);
+        m_escenaFisica->SetDynamicObjectEnabled(m_indicesObjetos[piece], false);
     m_keyAvailable = true;
 }
 
 bool SlidingPuzzleObj::recogerLlave(int indiceObjeto)
 {
     if (!m_keyAvailable || m_keyCollected || indiceObjeto != m_keyIndex) return false;
-    if (!m_escenaFisica.SetDynamicObjectEnabled(m_keyIndex, false)) return false;
+    if (!m_escenaFisica->SetDynamicObjectEnabled(m_keyIndex, false)) return false;
     m_keyAvailable = false;
     m_keyCollected = true;
     return true;

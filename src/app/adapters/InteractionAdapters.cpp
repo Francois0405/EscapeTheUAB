@@ -1,4 +1,6 @@
 #include "src/app/AppIncludes.h"
+#include "src/app/GameplayRun.h"
+#include "src/gameplay/interaction/InventoryPanelRules.h"
 #include "src/app/state/SceneState.h"
 #include "src/app/state/PlayerState.h"
 #include "src/app/state/GameplayState.h"
@@ -13,10 +15,16 @@
 #include "src/app/adapters/GrabTrace.h"
 #include "src/rendering/NightApparition.h"
 #include <filesystem>
+#include <utility>
 
 namespace
 {
 	game::tutorial::State tutorialState;
+	game::inventory::KeyInventory keyInventory;
+	game::feedback::MessageBoard feedbackBoard;
+	std::optional<glm::vec3> doorHitPoint;
+	bool inventoryPageShown = false;
+	unsigned int doorUnlockPlayback = 0;
 	std::uint64_t objectivesGeneration = 0;
 	std::string restartError;
 	glm::vec2 defeatStartLook(0.0f), defeatTargetLook(0.0f);
@@ -58,6 +66,83 @@ namespace
 }
 
 void resetGameplayTutorial() { ++objectivesGeneration; tutorialState.Reset(); movementOriginSet = false; subtitleManager.ResetDialoguePrefix("tutorial."); subtitleManager.ResetDialoguePrefix("progress."); }
+
+// A new or restarted run forgets pending messages and closes the Tab panel.
+void resetGameplayFeedback()
+{
+	feedbackBoard.Clear();
+	if (questPanelOpen) setInventoryPanelOpen(false);
+}
+
+void resetGameplayInventory()
+{
+	keyInventory.Reset();
+	doorUnlockPlayback = 0;
+	resetGameplayFeedback();
+}
+
+const game::feedback::MessageBoard& gameplayFeedback() { return feedbackBoard; }
+
+void updateGameplayFeedback(float delta, bool playing)
+{
+	// Always drain the queue so a paused frame never replays old events; show them only while playing.
+	while (const auto event = keyInventory.PopEvent())
+	{
+		const bool door = event->type != game::inventory::EventType::KeyCollected;
+		if (playing) feedbackBoard.Announce(*event, door && doorHitPoint ? &*doorHitPoint : nullptr);
+		if (door) doorHitPoint.reset();
+	}
+	if (playing) feedbackBoard.Advance(std::min(delta, 0.1f));
+}
+
+namespace
+{
+	game::interaction::PanelSituation inventoryPanelSituation(bool textInput)
+	{
+		game::interaction::PanelSituation situation;
+		situation.playing = currentGameState == GAME_STATE_PLAYING;
+		situation.inputActive = fpsInputActive();
+		situation.editor = sceneEditor.IsEnabled();
+		situation.xrSession = openXrManager.IsSessionRunning();
+		situation.online = networkGame.IsOnline() || networkGame.IsActive();
+		situation.stereoPreview = stereoTestMode;
+		situation.introCinematic = desktopIntroActive();
+		situation.textInput = textInput;
+		return situation;
+	}
+}
+
+bool inventoryPanelAllowed(bool textInput)
+{
+	return game::interaction::CanOpenInventoryPanel(inventoryPanelSituation(textInput));
+}
+
+void setInventoryPanelOpen(bool open)
+{
+	if (questPanelOpen == open) return;
+	questPanelOpen = open;
+	inventoryPageShown = false;   // always opens on the missions page
+	// Hand the look control back without a jump from the mouse movement made while the panel was open.
+	fpsHasPreviousPosition = false;
+	mouseDeltaX = mouseDeltaY = 0.0;
+	if (open) cancelThrowChargeInput();
+}
+
+bool inventoryPanelShowsInventory() { return questPanelOpen && inventoryPageShown; }
+void toggleInventoryPage() { if (questPanelOpen) inventoryPageShown = !inventoryPageShown; }
+
+void updateInventoryPanel()
+{
+	if (questPanelOpen && game::interaction::MustCloseInventoryPanel(inventoryPanelSituation(false)))
+		setInventoryPanelOpen(false);
+}
+
+void bypassGameplayDoorLock() { keyInventory.BypassLock(); }
+
+std::span<const std::string_view> gameplayInventoryItems() { return keyInventory.Items(); }
+std::optional<game::inventory::Event> popGameplayInventoryEvent() { return keyInventory.PopEvent(); }
+unsigned int takeGameplayDoorUnlockPlayback() { return std::exchange(doorUnlockPlayback, 0); }
+
 bool canUseGameplayResult()
 {
 	// Never end a shared session locally or discard unsaved editor work on retry.
@@ -132,9 +217,8 @@ bool restartCompletedGameplayRun()
 	const auto path = sceneSerializer.Ruta();
 	cancelThrowChargeInput();
 	if (physicsScene) physicsScene->ReleaseGrab();
-	// The previous capsule may be crouched underneath furniture. Recreate it at spawn.
-	physicsWorld.RemovePlayerBody();
-	if (!loadAndApplyScene(path) || !spawnPhysicsPlayer()) {
+	if (!app::ReloadGameplayWorld(physicsWorld, keyInventory,
+		[&path] { return loadAndApplyScene(path); }, spawnPhysicsPlayer)) {
 		restartError = "No se pudo recargar la escena. Revisa el registro y vuelve a intentarlo.";
 		return false;
 	}
@@ -142,6 +226,8 @@ bool restartCompletedGameplayRun()
 	subtitleManager.ResetDialogue();
 	subtitleManager.Clear();
 	resetDesktopIntro();
+	doorUnlockPlayback = 0;
+	resetGameplayFeedback();
 	demoDoorPlayback = {};
 	demoDoorAngle = 0.0f;
 	currentInteractionTarget = {};
@@ -191,10 +277,11 @@ void updateGameplayTutorial(bool active)
 // Contexto prestado a src/gameplay/interaction: el estado sigue siendo de src/app.
 game::interaction::InteractionContext interactionBindings()
 {
+	const bool replica = networkGame.IsOnline() && networkGame.IsClient();
 	const game::interaction::InteractionContext contexto{
-		sceneObjects, slidingPuzzle.get(), chemicalPuzzle.get(), physicsScene, physicsWorld, networkGame, animatedObjects, networkDoors,
+		sceneObjects, replica ? nullptr : slidingPuzzle.get(), chemicalPuzzle.get(), physicsScene, physicsWorld, networkGame, animatedObjects, networkDoors,
 		currentInteractionTarget, throwChargeActive, throwChargeTime, showDebugPanels,
-		[] { return fpsInputActive(); },
+		[] { return fpsControlActive(); },
 		[] { return sceneEditor.IsEnabled(); },
 		[] { return openXrManager.IsSessionRunning(); },
 		[](glm::vec3& origen, glm::vec3& direccion) { gazeOriginAndDirection(origen, direccion); },
@@ -218,7 +305,16 @@ game::interaction::InteractionContext interactionBindings()
 			}
 			if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle && slidingPuzzle->estaResuelto() && hiritiAnimator.IsDiscovered())
 				triggerHirityDialogue("progress.puzzle_complete");
-		}
+		},
+		&keyInventory,
+		[](game::inventory::EventType event)
+		{
+			if (event == game::inventory::EventType::DoorDenied)
+				audioManager.playOneShot("assets/audio/sfx/door_locked.wav", audioManager.editorSettings().effects);
+			else if (event == game::inventory::EventType::DoorUnlocked)
+				doorUnlockPlayback = audioManager.playOneShot("assets/audio/sfx/door_unlock.wav", audioManager.editorSettings().effects);
+		},
+		[](const glm::vec3& hit) { doorHitPoint = hit; }
 	};
 	return contexto;
 }
@@ -236,7 +332,7 @@ InteractionTarget findCurrentInteractionTarget()
 void updateCurrentInteractionTarget(bool permitido)
 {
 	game::interaction::UpdateInteractionTarget(interactionBindings(), permitido);
-	if (!permitido || !fpsInputActive() || sceneEditor.IsEnabled() || openXrManager.IsSessionRunning() ||
+	if (!permitido || !fpsControlActive() || sceneEditor.IsEnabled() || openXrManager.IsSessionRunning() ||
 		!hiritiAnimator.IsDiscovered() || showDebugPanels) return;
 	if (currentInteractionTarget.accion == InteractionAction::Open && !tutorialState.Has(game::tutorial::Event::OpenDoor))
 		triggerHirityDialogue("tutorial.door");

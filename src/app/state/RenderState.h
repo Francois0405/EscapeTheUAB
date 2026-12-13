@@ -33,3 +33,4 @@ extern glm::vec3 sceneGroundBounceColor;
 extern glm::vec3 sceneSkyBounceColor;
 extern GLuint rayVao, rayVbo;
 extern GLuint interactionHandTexture;
+extern GLuint inventoryKeyTexture;

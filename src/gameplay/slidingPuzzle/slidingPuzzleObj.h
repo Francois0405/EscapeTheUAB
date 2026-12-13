@@ -13,6 +13,7 @@ public:
 
     SlidingPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& EscenaFisica);
     bool iniciar();
+    bool rebindPhysics(physics::PhysicsScene& scene, bool physicsAuthority);
     bool intentarMover(int fila, int columna, bool rewardAllowed = true);
     bool intentarMoverObjeto(int indiceObjeto, bool rewardAllowed = true);
     bool puedeMoverObjeto(int indiceObjeto) const;
@@ -29,7 +30,7 @@ public:
 private:
     SlidingPuzzle m_puzzle;
     std::vector<SceneObject>& m_objetosEscena;
-    physics::PhysicsScene& m_escenaFisica;
+    physics::PhysicsScene* m_escenaFisica;
     int m_indicesObjetos[16];
     int m_keyIndex = -1;
     bool m_keyAvailable = false;
@@ -43,5 +44,6 @@ private:
     float m_separacion = 0.26f;
     bool localizarPiezas();
     bool localizarTablero();
+    bool sincronizarFisica();
     glm::vec3 centroFisicoDePieza(const SceneObject& objeto, const glm::vec3& posicionModelo) const;
 };

@@ -162,6 +162,7 @@ void InitializeGraphicsResources()
 // Initialize Application control varibles
 	InitGL();
 	loadInteractionHandTexture();
+	loadInventoryKeyTexture();
 
 	char phonePath[] = "./assets/models/Phone.obj";
 	phoneOBJ = new COBJModel();
@@ -223,6 +224,8 @@ void InitializeImGui()
 	fontConfig.OversampleV = 2;
 	if (ImFont* font = io.Fonts->AddFontDefault(&fontConfig))
 		font->Scale = 13.0f / fontConfig.SizePixels; // high-resolution atlas, same logical 13 px baseline
+	// Pixel font only for the door/key messages and the inventory; everything else keeps the default font.
+	runtimeui::LoadPixelFont(fontRasterScale);
 
 // Entorn VGI.ImGui: Setup Dear ImGui style
 	ImGui::StyleColorsLight();

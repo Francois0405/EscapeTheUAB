@@ -5,6 +5,7 @@
 #include "src/app/state/VrState.h"
 #include "src/app/adapters/SessionAdapters.h"
 #include "src/app/adapters/HirityAdapters.h"
+#include "src/app/adapters/InteractionAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/SceneAdapters.h"
 #include "src/app/input/CursorCapture.h"
@@ -43,7 +44,10 @@ const netgame::session::SessionContext& sessionBindings()
 		[] { return glm::vec3(static_cast<float>(n[0] - opvN.x), static_cast<float>(n[1] - opvN.y), static_cast<float>(n[2] - opvN.z)); },
 		[] { return physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : feetPositionFromCamera(); },
 		[] { return sceneSerializer.IsLoaded() ? sceneSerializer.Ruta().stem().string() : std::string(); },
-		[](std::string& error, bool physicsAuthority) { return rebuildPhysicsAfterEditing(error, physicsAuthority); },
+		[](std::string& error, bool physicsAuthority) {
+			return openXrManager.IsSessionRunning() ? rebuildPhysicsAfterEditing(error, physicsAuthority) :
+				rebuildPhysicsForNetwork(error, physicsAuthority);
+		},
 		[] { return fpsInputActive(); },
 		[](glm::vec3& origen, glm::vec3& direccion) { gazeOriginAndDirection(origen, direccion); },
 		[] { return grabTraceEnabled(); },
@@ -69,6 +73,8 @@ bool captureNetworkSceneState(std::vector<netgame::SceneObjectState>& salida)
 void startNetwork(const netgame::NetworkConfig& cfg)
 {
 	netgame::session::StartSession(sessionBindings(), cfg);
+	// The player may cross the doorway while LAN is active or starting.
+	if (networkGame.IsOnline()) bypassGameplayDoorLock();
 }
 
 void stopNetwork()

@@ -26,5 +26,7 @@ extern bool hiritiFollowPlayerEnabled;
 extern float hiritiFollowStopDistance;
 extern float hiritiFollowMaxSpeed;
 extern bool throwChargeActive;
+// Tab panel (inventory + missions and sanity). The world keeps running; only the player controls are held.
+extern bool questPanelOpen;
 extern float throwChargeTime;
 extern InteractionTarget currentInteractionTarget;

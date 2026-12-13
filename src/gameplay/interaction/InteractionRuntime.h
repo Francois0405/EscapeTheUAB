@@ -7,6 +7,7 @@
 #include "src/animation/GlbAnimatedObjects.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/Tutorial.h"
+#include "src/gameplay/inventory/KeyInventory.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
 #include "src/gameplay/chemicalPuzzle/chemicalPuzzleObj.h"
 #include "src/networking/replication/NetAdapters.h"
@@ -19,12 +20,13 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace game::interaction
 {
 	// El valor numerico aparece en los registros de diagnostico de agarre: no reordenar.
-	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical };
+	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical, UseLockedDoor };
 
 	struct InteractionTarget
 	{
@@ -33,6 +35,9 @@ namespace game::interaction
 		glb::AnimatedObject* objetoAnimado = nullptr;
 		float distancia = std::numeric_limits<float>::infinity();
 		std::string texto;
+		// Door only: where the ray that identified the leaf hit it, taken from that same query. Later gaze changes
+		// (the player turns before pressing E) cannot move it.
+		std::optional<glm::vec3> impacto;
 	};
 
 	struct InteractionContext
@@ -64,11 +69,18 @@ namespace game::interaction
 		std::function<void()> onHiritiGrabbed;
 		std::function<void(float charge)> onHiritiThrown;
 		std::function<void(game::tutorial::Event)> onConfirmedTutorialEvent;
+		// Only the desktop application supplies the local inventory.
+		game::inventory::KeyInventory* keyInventory = nullptr;
+		std::function<void(game::inventory::EventType)> onDoorLockFeedback = {};
+		// World point where the gaze ray hit the door, reported right before onDoorLockFeedback so the label can
+		// be anchored to the leaf the player is looking at (always in front of the camera).
+		std::function<void(const glm::vec3&)> onDoorHitPoint = {};
 	};
 
 	bool PlayerHasGrab(const InteractionContext& context);
 	InteractionTarget FindInteractionTarget(const InteractionContext& context);
 	void UpdateInteractionTarget(const InteractionContext& context, bool allowed);
+	bool CollectSlidingPuzzleKey(const InteractionContext& context, int index);
 	// Quien la llame debe comprobar antes la pausa, el foco y el teclado de ImGui.
 	void Interact(const InteractionContext& context);
 	void HandleInteractInput(const InteractionContext& context);

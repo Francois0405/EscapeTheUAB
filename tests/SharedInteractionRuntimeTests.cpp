@@ -75,14 +75,16 @@ int main()
 	bool charging = false;
 	float chargeSeconds = 0.0f;
 	const bool debugPanels = false;
+	bool xrRunning = true;
+	game::inventory::KeyInventory keyInventory;
 	glm::vec3 rayOrigin(0.0f), rayDirection(0.0f, 1.0f, 0.0f);
 	const game::interaction::InteractionContext context{
 		objects, &puzzle, nullptr, scene, world, network, animated, doors, target, charging, chargeSeconds, debugPanels,
-		[] { return true; }, [] { return false; }, [] { return true; },
+		[] { return true; }, [] { return false; }, [&] { return xrRunning; },
 		[&](glm::vec3& origin, glm::vec3& direction) { origin = rayOrigin; direction = rayDirection; },
 		[] { return 0.0; },
 		[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
-		[] {}, [](float) {}, {} // no tutorial observer needed here
+		[] {}, [](float) {}, {}, &keyInventory
 	};
 
 	auto pieceIndex = [&](int piece) {
@@ -136,9 +138,18 @@ int main()
 	rayDirection = glm::vec3(0, 1, 0);
 	target = game::interaction::FindInteractionTarget(context);
 	check(target.indiceDinamico == rewardIndex, "key is reachable by the shared ray");
-	interact();
+	xrRunning = false;
+	game::interaction::HandleInteractInput(context);
 	check(puzzle.llaveRecogida() && !scene->IsObjectEnabled(rewardIndex) && !scene->HasGrab(), "key is collected once, not held");
-	check(!puzzle.recogerLlave(rewardIndex), "duplicate pickup rejected");
+	check(keyInventory.Items().size() == 1 && keyInventory.Items().front() == game::puzzle::kKeyId,
+		"the puzzle reward is in the inventory");
+	const auto collected = keyInventory.PopEvent();
+	check(collected && collected->type == game::inventory::EventType::KeyCollected && near(collected->position, keyPosition),
+		"pickup emits one event at the reward collider");
+	game::interaction::HandleInteractInput(context); // Repeat against the cached pickup target.
+	check(!keyInventory.PopEvent(), "duplicate pickup does not emit another event");
+	keyInventory.Reset();
+	check(keyInventory.Items().empty(), "restart clears the held key");
 	check(puzzle.iniciar() && !puzzle.llaveRecogida() && !scene->IsObjectEnabled(rewardIndex), "new run resets key and puzzle");
 	for (int piece = 1; piece <= 15; ++piece)
 		check(scene->IsObjectEnabled(pieceIndex(piece)), "new run restores all pieces");
@@ -147,8 +158,19 @@ int main()
     check(puzzle.estaResuelto() && puzzle.llaveDisponible() && scene->IsObjectEnabled(rewardIndex), "developer uses the same reward path");
     for (int piece = 1; piece <= 15; ++piece)
         check(!scene->IsObjectEnabled(pieceIndex(piece)), "developer disables the solved pieces");
-    check(puzzle.recogerLlave(rewardIndex) && puzzle.resolverDeveloper() && puzzle.llaveRecogida(),
+    check(game::interaction::CollectSlidingPuzzleKey(context, rewardIndex) && puzzle.resolverDeveloper() && puzzle.llaveRecogida(),
         "developer never respawns a collected key");
+	keyInventory.Reset();
+	check(keyInventory.Items().empty() && !keyInventory.PopEvent(), "restart clears an unconsumed pickup event");
+	const auto capacity = game::inventory::KeyInventory::kEventCapacity;
+	for (std::size_t i = 0; i < capacity + 4; ++i)
+		keyInventory.TryOpen(game::inventory::kLockedDoorId, glm::vec3(static_cast<float>(i), 0.0f, 0.0f));
+	for (std::size_t i = 4; i < capacity + 4; ++i) {
+		const auto event = keyInventory.PopEvent();
+		check(event && event->type == game::inventory::EventType::DoorDenied && event->position.x == static_cast<float>(i),
+			"inventory FIFO drops the oldest pending event on overflow");
+	}
+	check(!keyInventory.PopEvent(), "inventory queue is bounded");
 
 	// Chemical bottles and the mixed vessel are carryable; the television validates the completed mixture.
 	physics::PhysicsWorld chemicalWorld;
