@@ -123,20 +123,10 @@ bool SlidingPuzzleObj::recogerPiezaEscondida(int indiceObjeto) {
 void SlidingPuzzleObj::actualizar(float delta) {
     for (int i = 0; i < PIEZAS_NECESARIAS; ++i) {
         if (!m_animando[i]) continue;
-
         m_tiempoAnimacion[i] += delta;
-
         float progreso = std::min(m_tiempoAnimacion[i] / m_duracion, 1.0f);
-
-        m_objetosEscena[m_indicesCopias[i]].escala =
-            m_escalaOriginal[i] * (1.0f - progreso * 0.9f);
-
-        std::cout << "Animacion " << i
-                  << " tiempo: " << m_tiempoAnimacion[i]
-                  << " progreso: " << progreso
-                  << " escala: " << m_objetosEscena[m_indicesCopias[i]].escala.x
-                  << '\n';
-
+        m_objetosEscena[m_indicesCopias[i]].escala = m_escalaOriginal[i] * (1.0f - progreso * 0.9f);
+   
         if (progreso >= 1.0f) {
             m_objetosEscena[m_indicesCopias[i]].escala = m_escalaOriginal[i] * 0.1f;
             m_escenaFisica.SetDynamicObjectEnabled(m_indicesCopias[i], false);
