@@ -1,4 +1,5 @@
 #include "src/ui/CinematicMenu.h"
+#include "src/networking/replication/NetGame.h"
 
 #include <GLFW/glfw3.h>
 #include "imgui.h"
