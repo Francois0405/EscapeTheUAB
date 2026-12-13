@@ -5,8 +5,8 @@
 #include <cstdint>
 
 namespace game::objectives {
-enum class Id : unsigned { Phone, Move, Door, Puzzle, Key, Escape, Broom, Stain, Code };
-inline constexpr unsigned kMaxRows = 9;
+enum class Id : unsigned { Phone, Move, Door, Puzzle, Key, Escape, Broom, Stain, Code, Pieces };
+inline constexpr unsigned kMaxRows = 10;
 struct Snapshot {
     bool enabled = false;
     bool cinematic = false;
@@ -16,6 +16,9 @@ struct Snapshot {
     bool doorOpened = false;
     bool puzzleAvailable = false;
     bool puzzleSolved = false;
+    // Piezas escondidas del puzle 1: el tablero esta bloqueado hasta encontrarlas todas.
+    int hiddenPieces = 0;
+    int foundPieces = 0;
     bool keyCollected = false;
     // Puzzle 3 (escoba -> mancha -> codigo -> dispositivo). El adaptador solo lo activa cuando el jugador ya
     // puede saber de el; el dispositivo no aparece hasta que la mancha esta limpia y el codigo es legible.
@@ -48,6 +51,11 @@ inline Rows Build(const Snapshot& s) {
     add(Id::Move, "Muevete por el aula [WASD]", s.moved);
     add(Id::Door, "Abre una puerta [E]", s.doorOpened);
     if (s.puzzleAvailable) {
+        if (s.hiddenPieces > 0) {
+            const bool all = s.foundPieces >= s.hiddenPieces || s.puzzleSolved || s.keyCollected;
+            add(Id::Pieces, all ? "Encuentra las piezas escondidas (2/2)" : s.foundPieces > 0
+                ? "Encuentra las piezas escondidas (1/2)" : "Encuentra las piezas escondidas (0/2)", all);
+        }
         add(Id::Puzzle, "Completa el puzle de las piezas", s.puzzleSolved || s.keyCollected);
         add(Id::Key, "Recoge la llave [E]", s.keyCollected);
     }

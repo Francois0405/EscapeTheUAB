@@ -633,6 +633,7 @@ public:
 		if (gameplayReady_ && physicsScene_) {
 			auto interactionContext = MakeInteractionContext();
 			game::interaction::UpdateSlidingPuzzleNetwork(interactionContext);
+			if (slidingPuzzle_) slidingPuzzle_->actualizar(pauseSim ? 0.0f : deltaSeconds);
 		}
 		std::vector<uint8_t> sanityEvents;
 		networkGame_.TakePuzzleSanityPulses(sanityEvents);
@@ -1892,7 +1893,9 @@ private:
 			hintTarget_.indiceDinamico < static_cast<int>(objects.size()))
 		{
 			const bool piece = objects[hintTarget_.indiceDinamico].id.rfind("obj_pieza", 0) == 0;
-			if (piece && !tutorialState_.Has(gt::Event::PuzzleMove)) TriggerQuestHirityDialogue("tutorial.puzzle");
+			// The puzzle line belongs to the board: a hidden piece must not use it up.
+			if (game::puzzle::IsHiddenPiece(objects[hintTarget_.indiceDinamico].id)) {}
+			else if (piece && !tutorialState_.Has(gt::Event::PuzzleMove)) TriggerQuestHirityDialogue("tutorial.puzzle");
 			else if (!piece && !tutorialState_.Has(gt::Event::Grab)) TriggerQuestHirityDialogue("tutorial.grab");
 		}
 	}
@@ -1961,7 +1964,8 @@ private:
 		const auto* puzzle = slidingPuzzle_.get();
 		const vr::wrist::MissionState state{puzzle != nullptr,
 			puzzle && puzzle->keyObjectIndex() >= 0, puzzle && puzzle->estaResuelto(),
-			puzzle && puzzle->llaveDisponible(), puzzle && puzzle->llaveRecogida(), networkGame_.IsActive()};
+			puzzle && puzzle->llaveDisponible(), puzzle && puzzle->llaveRecogida(), networkGame_.IsActive(),
+			puzzle && !puzzle->todasLasPiezasEncontradas()};
 		return vr::wrist::Current(vr::wrist::Stage(state));
 	}
 
@@ -2013,9 +2017,14 @@ private:
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Close) {
 			lines.push_back({"Gatillo derecho: cerrar puerta", accent});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::PickUp) {
-			if (hintTarget_.indiceDinamico >= 0 && IsSlidingPuzzlePiece(hintTarget_.indiceDinamico))
-				lines.push_back({slidingPuzzle_ && slidingPuzzle_->puedeMoverObjeto(hintTarget_.indiceDinamico)
-					? "Gatillo derecho: mover pieza" : "Solo piezas junto al hueco", accent});
+			if (slidingPuzzle_ && slidingPuzzle_->piezaEscondidaPendiente(hintTarget_.indiceDinamico))
+				lines.push_back({"Gatillo derecho: recoger pieza escondida", accent});
+			else if (hintTarget_.indiceDinamico >= 0 && IsSlidingPuzzlePiece(hintTarget_.indiceDinamico))
+				lines.push_back({slidingPuzzle_ && !slidingPuzzle_->todasLasPiezasEncontradas()
+					? "Encuentra las piezas escondidas (" + std::to_string(slidingPuzzle_->piezasEncontradas()) + "/" +
+						std::to_string(slidingPuzzle_->piezasEscondidas()) + ")"
+					: slidingPuzzle_ && slidingPuzzle_->puedeMoverObjeto(hintTarget_.indiceDinamico)
+						? "Gatillo derecho: mover pieza" : "Solo piezas junto al hueco", accent});
 			else if (slidingPuzzle_ && hintTarget_.indiceDinamico == slidingPuzzle_->keyObjectIndex())
 				lines.push_back({"Gatillo derecho: recoger llave", accent});
 			else

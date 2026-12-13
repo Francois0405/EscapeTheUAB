@@ -46,11 +46,12 @@ bool SlidingPuzzleObj::iniciar(std::string* error) {
     }
 
     for (int i = 0; i < static_cast<int>(m_objetosEscena.size()); ++i) {
-        if (game::puzzle::IsKey(m_objetosEscena[i].id)) {
-            m_keyIndex = i;
-            break;
-        }
+        const std::string& id = m_objetosEscena[i].id;
+        if (game::puzzle::IsKey(id)) m_keyIndex = i;
+        else if (id == game::puzzle::kHiddenPiece6Id) m_copyIndex[0] = i;
+        else if (id == game::puzzle::kHiddenPiece14Id) m_copyIndex[1] = i;
     }
+    for (int i = 0; i < kHiddenPieces; ++i) m_found[i] = m_copyIndex[i] < 0;
 	return aplicarEstado(estado(), error, true);
 }
 
@@ -59,18 +60,20 @@ SlidingPuzzleObj::State SlidingPuzzleObj::estado() const
 	State state;
 	state.tiles = m_puzzle.estado();
 	state.flags = (m_keyAvailable ? 0x01u : 0u) | (m_keyCollected ? 0x02u : 0u) | (m_doorUnlocked ? 0x04u : 0u);
+	for (int i = 0; i < kHiddenPieces; ++i) if (m_found[i]) state.flags |= kFoundFlags[i];
 	return state;
 }
 
-bool SlidingPuzzleObj::aplicarEstado(const State& state, std::string* error, bool conservarHistorial)
+bool SlidingPuzzleObj::aplicarEstado(const State& state, std::string* error, bool conservarHistorial, bool animar)
 {
 	auto fail = [&](const std::string& reason) {
 		if (error) *error = reason;
 		std::cerr << "Sliding puzzle state rejected: " << reason << '\n';
 		return false;
 	};
-	if ((state.flags & 0xF8u) != 0 || (state.flags & 0x03u) == 0x03u ||
-		((state.flags & 0x04u) != 0 && (state.flags & 0x02u) == 0))
+	if ((state.flags & 0xE0u) != 0 || (state.flags & 0x03u) == 0x03u ||
+		((state.flags & 0x04u) != 0 && (state.flags & 0x02u) == 0) ||
+		((state.flags & 0x07u) != 0 && (state.flags & 0x18u) != 0x18u))
 		return fail("invalid reward flags");
 	std::array<bool, 16> seen{};
 	for (uint8_t tile : state.tiles) {
@@ -84,6 +87,18 @@ bool SlidingPuzzleObj::aplicarEstado(const State& state, std::string* error, boo
 	m_keyAvailable = (state.flags & 0x01u) != 0;
 	m_keyCollected = (state.flags & 0x02u) != 0;
 	m_doorUnlocked = (state.flags & 0x04u) != 0;
+	for (int i = 0; i < kHiddenPieces; ++i) {
+		const bool wasFound = m_found[i];
+		const int copy = m_copyIndex[i];
+		m_found[i] = copy < 0 || (state.flags & kFoundFlags[i]) != 0;
+		if (copy < 0) continue;
+		if (m_found[i] && !wasFound && animar) m_animation[i] = 0.0f;
+		if (m_found[i] && m_animation[i] >= 0.0f) continue;   // sigue visible hasta acabar de encoger
+		m_animation[i] = -1.0f;
+		if (!m_escenaFisica.SetDynamicObjectVisualScale(copy, 1.0f) ||
+			!m_escenaFisica.SetDynamicObjectEnabled(copy, !m_found[i]))
+			return fail("hidden piece '" + m_objetosEscena[copy].id + "' lacks a registered physics body");
+	}
 	for (int index = 0; index < 16; ++index) {
 		const int piece = m_puzzle.getPieza(index / 4, index % 4);
 		if (piece == 0) continue;
@@ -99,7 +114,9 @@ bool SlidingPuzzleObj::aplicarEstado(const State& state, std::string* error, boo
 		if (!m_escenaFisica.SetDynamicObjectPose(objectIndex, center))
 			return fail("could not place '" + object->id + "' on board; authority replica pose update failed (index=" +
 				std::to_string(objectIndex) + ", kinematic client bodies are supported)");
-		if (!m_escenaFisica.SetDynamicObjectEnabled(objectIndex, !solved))
+		bool hidden = false;
+		for (int i = 0; i < kHiddenPieces; ++i) hidden = hidden || (piece == kHiddenPieceNumbers[i] && !m_found[i]);
+		if (!m_escenaFisica.SetDynamicObjectEnabled(objectIndex, !solved && !hidden))
 			return fail("could not set collider enabled for '" + object->id + "' (index=" + std::to_string(objectIndex) + ")");
 	}
 	if (m_keyIndex >= 0) {
@@ -205,7 +222,7 @@ glm::vec3 SlidingPuzzleObj::centroFisicoDePieza(const SceneObject& objeto, const
 bool SlidingPuzzleObj::intentarMover(int fila, int columna, bool rewardAllowed)
 {
     // Comprobar si la pieza seleccionada puede moverse.
-    if (m_puzzle.estaResuelto() || !m_puzzle.puedeMover(fila, columna)) {
+    if (!todasLasPiezasEncontradas() || m_puzzle.estaResuelto() || !m_puzzle.puedeMover(fila, columna)) {
         return false;
     }
     int pieza = m_puzzle.getPieza(fila, columna);
@@ -245,6 +262,8 @@ bool SlidingPuzzleObj::intentarMover(int fila, int columna, bool rewardAllowed)
 
 bool SlidingPuzzleObj::resolverDeveloper() {
     if (m_keyIndex < 0) return false;
+    for (int i = 0; i < kHiddenPieces; ++i)
+        if (!m_found[i] && !recogerPiezaEscondida(m_copyIndex[i], false)) return false;
     // Reverse the actual legal slides (including the original shuffle).
     while (!m_puzzle.estaResuelto()) {
         if (m_puzzle.historial().empty()) return false;
@@ -299,7 +318,7 @@ bool SlidingPuzzleObj::recogerLlave(int indiceObjeto)
 
 bool SlidingPuzzleObj::puedeMoverObjeto(int indiceObjeto) const
 {
-    if (m_puzzle.estaResuelto()) return false;
+    if (!todasLasPiezasEncontradas() || m_puzzle.estaResuelto()) return false;
     for (int fila = 0; fila < 4; ++fila)
         for (int columna = 0; columna < 4; ++columna) {
             const int pieza = m_puzzle.getPieza(fila, columna);
@@ -307,6 +326,61 @@ bool SlidingPuzzleObj::puedeMoverObjeto(int indiceObjeto) const
                 return m_puzzle.puedeMover(fila, columna);
         }
     return false;
+}
+
+// ------------------------------------------------------------
+// PIEZAS ESCONDIDAS
+// ------------------------------------------------------------
+int SlidingPuzzleObj::indiceCopia(int numeroPieza) const
+{
+    for (int i = 0; i < kHiddenPieces; ++i)
+        if (kHiddenPieceNumbers[i] == numeroPieza) return m_copyIndex[i];
+    return -1;
+}
+
+bool SlidingPuzzleObj::piezaEscondidaPendiente(int indiceObjeto) const
+{
+    for (int i = 0; i < kHiddenPieces; ++i)
+        if (indiceObjeto >= 0 && m_copyIndex[i] == indiceObjeto) return !m_found[i];
+    return false;
+}
+
+bool SlidingPuzzleObj::recogerPiezaEscondida(int indiceObjeto, bool animar)
+{
+    for (int i = 0; i < kHiddenPieces; ++i) {
+        if (indiceObjeto < 0 || m_copyIndex[i] != indiceObjeto || m_found[i]) continue;
+        State next = estado();
+        next.flags |= kFoundFlags[i];
+        return aplicarEstado(next, nullptr, true, animar);
+    }
+    return false;
+}
+
+int SlidingPuzzleObj::piezasEscondidas() const
+{
+    return static_cast<int>(std::count_if(m_copyIndex.begin(), m_copyIndex.end(), [](int index) { return index >= 0; }));
+}
+
+int SlidingPuzzleObj::piezasEncontradas() const
+{
+    int found = 0;
+    for (int i = 0; i < kHiddenPieces; ++i) if (m_copyIndex[i] >= 0 && m_found[i]) ++found;
+    return found;
+}
+
+void SlidingPuzzleObj::actualizar(float delta)
+{
+    for (int i = 0; i < kHiddenPieces; ++i) {
+        if (m_animation[i] < 0.0f || !(delta > 0.0f)) continue;
+        m_animation[i] += delta;
+        const float progress = std::min(m_animation[i] / kAnimationSeconds, 1.0f);
+        m_escenaFisica.SetDynamicObjectVisualScale(m_copyIndex[i], 1.0f - progress * 0.9f);
+        if (progress >= 1.0f) {
+            m_escenaFisica.SetDynamicObjectEnabled(m_copyIndex[i], false);
+            m_escenaFisica.SetDynamicObjectVisualScale(m_copyIndex[i], 1.0f);
+            m_animation[i] = -1.0f;
+        }
+    }
 }
 
 // ------------------------------------------------------------
@@ -345,6 +419,10 @@ void SlidingPuzzleObj::vaciar() {
     m_keyAvailable = false;
     m_keyCollected = false;
     m_doorUnlocked = false;
+    m_copyIndex = { -1, -1 };
+    m_found = { false, false };
+    m_animation = { -1.0f, -1.0f };
+    replicaSincronizada = false;
     for (int i = 0; i < 16; i++)
         m_indicesObjetos[i] = -1;
 }

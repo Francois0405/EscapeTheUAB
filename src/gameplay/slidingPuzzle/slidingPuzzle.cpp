@@ -74,10 +74,13 @@ bool SlidingPuzzle::aplicarEstado(const std::array<uint8_t, 16>& tiles, bool con
         if (tile == 0) empty = i;
     }
     if (empty < 0) return false;
+    // El historial sigue siendo valido si el tablero no cambia (p. ej. al restaurarlo tras reconstruir la fisica).
+    bool changed = false;
+    for (int i = 0; i < 16; ++i) changed = changed || m_tablero[i] != tiles[static_cast<std::size_t>(i)];
     for (int i = 0; i < 16; ++i) m_tablero[i] = tiles[static_cast<std::size_t>(i)];
     m_filas = m_columnas = 4;
     m_size = 16;
     m_indiceHueco = empty;
-	if (!conservarHistorial) m_history.clear();
+	if (!conservarHistorial && changed) m_history.clear();
     return true;
 }

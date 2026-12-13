@@ -65,15 +65,18 @@ namespace vr::wrist
 		else showLeft = false;
 	}
 
-	enum class MissionStage { Explore, Puzzle, PuzzleOnly, Key, Labyrinth, SharedPuzzle, SharedExplore };
+	enum class MissionStage { Explore, Puzzle, PuzzleOnly, Key, Labyrinth, SharedPuzzle, SharedExplore, FindPieces, SharedFindPieces };
 	struct MissionState {
 		bool puzzle{}, keyExists{}, solved{}, keyAvailable{}, keyCollected{}, online{};
+		bool piecesMissing{};
 	};
 	inline MissionStage Stage(const MissionState& s)
 	{
-		if (s.online) return s.puzzle && !s.solved ? MissionStage::SharedPuzzle : MissionStage::SharedExplore;
+		if (s.online) return s.puzzle && !s.solved
+			? (s.piecesMissing ? MissionStage::SharedFindPieces : MissionStage::SharedPuzzle) : MissionStage::SharedExplore;
 		if (s.keyExists && s.keyCollected) return MissionStage::Labyrinth;
 		if (s.keyExists && s.keyAvailable) return MissionStage::Key;
+		if (s.puzzle && !s.solved && s.piecesMissing) return MissionStage::FindPieces;
 		if (s.puzzle && !s.solved) return s.keyExists ? MissionStage::Puzzle : MissionStage::PuzzleOnly;
 		return MissionStage::Explore;
 	}
@@ -84,6 +87,8 @@ namespace vr::wrist
 	inline Mission Current(MissionStage stage)
 	{
 		switch (stage) {
+			case MissionStage::FindPieces: return {"Busca las piezas", "Hay 2 piezas del puzle escondidas.", "OBJETIVO: Encuentra las piezas escondidas", 0, 3, false};
+			case MissionStage::SharedFindPieces: return {"Busca las piezas", "Encontrad las 2 piezas escondidas.", "OBJETIVO: Encontrad las piezas escondidas", 0, 0, true};
 			case MissionStage::Puzzle: return {"Completa el puzle", "Ordena las piezas junto al hueco.", "OBJETIVO: Completa el puzle", 0, 3, false};
 			case MissionStage::PuzzleOnly: return {"Completa el puzle", "Ordena las piezas junto al hueco.", "OBJETIVO: Completa el puzle", 0, 1, false};
 			case MissionStage::Key: return {"Recoge la llave", "Gatillo derecho sobre la llave.", "OBJETIVO: Recoge la llave", 1, 3, false};

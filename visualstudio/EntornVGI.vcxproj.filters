@@ -675,6 +675,9 @@
     <ClInclude Include="..\src\gameplay\hirity\HiritiSoundVolume.h">
       <Filter>src\gameplay\hirity</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\hirity\HorrorSequence.h">
+      <Filter>src\gameplay\hirity</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\DesktopObjectives.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>

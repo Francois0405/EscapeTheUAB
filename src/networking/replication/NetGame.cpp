@@ -270,8 +270,8 @@ namespace netgame
 
 	bool NetworkGame::RequestSlidingPuzzleMove(uint8_t pieceOrKey)
 	{
-		if (!IsClient() || pieceOrKey > 15) return false;
-		if (pieceOrKey != 0 && slidingPuzzleReceived_) {
+		if (!IsClient() || pieceOrKey > kSlidingRequestHiddenPiece14) return false;
+		if (pieceOrKey != 0 && pieceOrKey <= 15 && slidingPuzzleReceived_) {
 			const auto it = std::find(slidingPuzzleReceived_->tiles.begin(), slidingPuzzleReceived_->tiles.end(), pieceOrKey);
 			if (it == slidingPuzzleReceived_->tiles.end()) return false;
 			const int index = static_cast<int>(it - slidingPuzzleReceived_->tiles.begin());

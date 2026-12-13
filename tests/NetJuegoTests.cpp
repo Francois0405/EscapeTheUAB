@@ -4,6 +4,7 @@
 // Usa un transporte en memoria: sin sockets, sin ENet, sin OpenGL, sin Bullet, sin visor.
 #include "src/networking/replication/NetGame.h"
 #include "src/gameplay/interaction/ThrowCharge.h"
+#include "src/gameplay/interaction/InteractionRuntime.h"
 #include "src/physics/PhysicsWorld.h"
 #include "src/networking/replication/Game/RemotePhysicsTimeline.h"
 #include "src/networking/replication/Game/HostPhysicsPublication.h"
@@ -17,6 +18,7 @@
 #include <initializer_list>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <thread>
 
 using namespace netgame;
@@ -164,8 +166,164 @@ namespace
 	}
 }
 
+// Piezas escondidas del puzle 1 en LAN: el host valida y todos, incluido quien llega tarde, ven lo mismo.
+namespace
+{
+	struct PuzzlePeer
+	{
+		std::unique_ptr<TestNode> node;
+		physics::PhysicsWorld world;
+		std::unique_ptr<physics::PhysicsScene> scene;
+		std::vector<SceneObject> objects;
+		std::unique_ptr<SlidingPuzzleObj> puzzle;
+		glb::AnimatedScene animated;
+		std::unique_ptr<GlbDoors> doors;
+		game::interaction::InteractionTarget target;
+		bool charging = false;
+		float chargeSeconds = 0.0f;
+		const bool debugPanels = false;
+
+		void Sync()
+		{
+			const game::interaction::InteractionContext context{
+				objects, puzzle.get(), nullptr, scene, world, *node->red, animated, doors, target, charging, chargeSeconds,
+				debugPanels, [] { return true; }, [] { return false; }, [] { return false; },
+				[](glm::vec3&, glm::vec3&) {}, [] { return 0.0; },
+				[](const char*, uint32_t, net::PeerId, net::PeerId, const glm::vec3&, const glm::vec3&, const char*) {},
+				[] {}, [](float) {}
+			};
+			game::interaction::UpdateSlidingPuzzleNetwork(context);
+		}
+	};
+
+	const glm::vec3 kCopy6(1.0f, 0.0f, 1.0f), kCopy14(-1.0f, 0.0f, 1.0f);
+
+	std::vector<SceneObject> PuzzleObjects()
+	{
+		std::vector<SceneObject> objects;
+		const auto add = [&](const std::string& id, const glm::vec3& position, bool body) {
+			SceneObject object;
+			object.id = id;
+			object.position = position;
+			object.eulerRotation = glm::vec3(0.0f);
+			object.escala = glm::vec3(1.0f);
+			if (body) {
+				object.fisica.presente = true;
+				object.fisica.tipo = physics::BodyType::Dynamic;
+				object.fisica.forma = physics::BodyShape::Box;
+				object.fisica.halfExtents = glm::vec3(0.05f);
+				object.fisica.masa = 0.25f;
+			}
+			objects.push_back(object);
+		};
+		add("obj_tauler", { 0.0f, 3.0f, 1.0f }, false);
+		for (int piece = 1; piece <= 15; ++piece) add("obj_pieza" + std::to_string(piece), { 5.0f + piece, 0.0f, 1.0f }, true);
+		add("obj_pieza6_copy", kCopy6, true);
+		add("obj_pieza14_copy", kCopy14, true);
+		return objects;
+	}
+
+	std::unique_ptr<PuzzlePeer> MakePuzzlePeer(std::shared_ptr<Hub> hub, Role role, const glm::vec3& head)
+	{
+		auto peer = std::make_unique<PuzzlePeer>();
+		peer->node = Create(hub, role, "puzzle1", head);
+		peer->objects = PuzzleObjects();
+		peer->scene = std::make_unique<physics::PhysicsScene>(peer->world);
+		std::string error;
+		ok(peer->scene->Create(peer->objects, peer->animated, {}, error, role == Role::Host), "crea la fisica del puzle");
+		peer->puzzle = std::make_unique<SlidingPuzzleObj>(peer->objects, *peer->scene);
+		ok(peer->puzzle->iniciar(&error), "inicia el puzle en cada jugador");
+		return peer;
+	}
+
+	template <class F> bool SyncUntil(const std::vector<PuzzlePeer*>& peers, F condition, double seconds = 5.0)
+	{
+		const double end = Reloj() + seconds;
+		while (Reloj() < end) {
+			for (auto* peer : peers) { peer->node->Paso(); peer->Sync(); }
+			if (condition()) return true;
+			std::this_thread::sleep_for(std::chrono::milliseconds(2));
+		}
+		return false;
+	}
+
+	void TestHiddenPiecesOverLan()
+	{
+		constexpr int kReal6 = 6, kReal14 = 14, kCopyIndex6 = 16, kCopyIndex14 = 17;
+		auto hub = std::make_shared<Hub>();
+		auto host = MakePuzzlePeer(hub, Role::Host, { 0.0f, 0.0f, 1.7f });
+		auto c1 = MakePuzzlePeer(hub, Role::Client, { 0.0f, 1.5f, 1.7f });   // alcanza copias y tablero
+		auto c2 = MakePuzzlePeer(hub, Role::Client, { 1.0f, -0.6f, 1.7f });
+		std::vector<PuzzlePeer*> all = { host.get(), c1.get(), c2.get() };
+		ok(SyncUntil(all, [&] {
+			PoseEntry a, b;
+			return host->node->red->PoseOfPeer(c1->node->red->LocalPeerId(), a) &&
+				host->node->red->PoseOfPeer(c2->node->red->LocalPeerId(), b);
+		}), "host conoce las poses de los dos clientes");
+
+		std::ostringstream rejected;
+		auto* previous = std::cerr.rdbuf(rejected.rdbuf());
+		const auto rejections = [&] {
+			const std::string text = rejected.str();
+			std::size_t count = 0, at = 0;
+			while ((at = text.find("Rejected sliding-puzzle request", at)) != std::string::npos) { ++count; ++at; }
+			return count;
+		};
+		// Los dos clientes piden la misma pieza antes de que el host procese nada.
+		const bool sent = c1->node->red->RequestSlidingPuzzleMove(kSlidingRequestHiddenPiece6) &&
+			c2->node->red->RequestSlidingPuzzleMove(kSlidingRequestHiddenPiece6);
+		const bool resolved = SyncUntil(all, [&] { return rejections() == 1; });
+		const bool once = host->puzzle->piezasEncontradas() == 1;
+		const bool converged = SyncUntil(all, [&] {
+			return c1->puzzle->piezasEncontradas() == 1 && c2->puzzle->piezasEncontradas() == 1; });
+		const bool boardShown = c1->scene->IsObjectEnabled(kReal6) && c2->scene->IsObjectEnabled(kReal6) &&
+			!c1->scene->IsObjectEnabled(kReal14);
+		const bool animating = c1->scene->IsObjectEnabled(kCopyIndex6);
+		c1->puzzle->actualizar(1.0f);
+		const bool removed = !c1->scene->IsObjectEnabled(kCopyIndex6);
+
+		// Fuera de alcance: la segunda pieza esta lejos de c2.
+		c2->node->pose = PoseEn({ 40.0f, 40.0f, 1.7f });
+		SyncUntil(all, [&] {
+			PoseEntry pose;
+			return host->node->red->PoseOfPeer(c2->node->red->LocalPeerId(), pose) && PositionOfPose(pose.head).x > 30.0f;
+		});
+		c2->node->red->RequestSlidingPuzzleMove(kSlidingRequestHiddenPiece14);
+		const bool farRejected = SyncUntil(all, [&] { return rejections() == 2; }) && host->puzzle->piezasEncontradas() == 1;
+		// Tablero bloqueado: ni pidiendo una pieza adyacente al hueco.
+		c1->node->red->RequestSlidingPuzzleMove(10);
+		const auto tiles = host->puzzle->estado().tiles;
+		const bool lockedRejected = SyncUntil(all, [&] { return rejections() == 3; }) && host->puzzle->estado().tiles == tiles;
+		c1->node->red->RequestSlidingPuzzleMove(kSlidingRequestHiddenPiece14);
+		const bool both = SyncUntil(all, [&] {
+			return host->puzzle->todasLasPiezasEncontradas() && c1->puzzle->todasLasPiezasEncontradas() &&
+				c2->puzzle->todasLasPiezasEncontradas(); });
+
+		auto late = MakePuzzlePeer(hub, Role::Client, { 0.0f, -1.0f, 1.7f });
+		all.push_back(late.get());
+		const bool lateOk = SyncUntil(all, [&] { return late->puzzle->todasLasPiezasEncontradas(); }) &&
+			late->scene->IsObjectEnabled(kReal6) && late->scene->IsObjectEnabled(kReal14) &&
+			!late->scene->IsObjectEnabled(kCopyIndex6) && !late->scene->IsObjectEnabled(kCopyIndex14);
+
+		c1->node->red->RequestSlidingPuzzleMove(10);
+		const bool moved = SyncUntil(all, [&] { return late->puzzle->estado().tiles != tiles; }) &&
+			late->puzzle->estado().tiles == host->puzzle->estado().tiles;
+		std::cerr.rdbuf(previous);
+
+		ok(sent && resolved && once, "recogida simultanea: el host la acepta una sola vez");
+		ok(converged && boardShown, "todos ven la pieza en el tablero");
+		ok(animating && removed, "el cliente anima la desaparicion de la copia");
+		ok(farRejected, "el host rechaza recoger fuera de alcance");
+		ok(lockedRejected, "el host rechaza mover con el tablero bloqueado");
+		ok(both, "las dos piezas quedan sincronizadas");
+		ok(lateOk, "cliente tardio recibe las piezas ya encontradas sin animacion");
+		ok(moved, "con las dos piezas el tablero compartido se mueve");
+	}
+}
+
 int main()
 {
+	TestHiddenPiecesOverLan();
 	{
 		std::vector<uint8_t> phaseBytes = EncodeSessionPhase(SessionPhase::Waiting);
 		SessionPhase phase = SessionPhase::Finished;
@@ -246,20 +404,24 @@ int main()
 		invalidSliding.tiles[0] = invalidSliding.tiles[1];
 		ok(netgame::EncodeSlidingPuzzleState(invalidSliding).empty() &&
 			!netgame::DecodeSlidingPuzzleState(std::vector<uint8_t>(16, 0), slidingDecoded) &&
-			!netgame::IsValidSlidingPuzzleMoveRequest({ 16 }) && netgame::IsValidSlidingPuzzleMoveRequest({ 0 }),
+			!netgame::IsValidSlidingPuzzleMoveRequest({ 18 }) && netgame::IsValidSlidingPuzzleMoveRequest({ 0 }) &&
+			netgame::IsValidSlidingPuzzleMoveRequest({ netgame::kSlidingRequestHiddenPiece6 }) &&
+			netgame::IsValidSlidingPuzzleMoveRequest({ netgame::kSlidingRequestHiddenPiece14 }),
 			"snapshot y solicitudes del puzle deslizante rechazan permutaciones y acciones invalidas");
 		{
 			netgame::SlidingPuzzleState lock, decoded;
 			lock.flags = 0x04;
 			ok(netgame::EncodeSlidingPuzzleState(lock).empty(), "no hay puerta desbloqueada sin llave recogida");
 			lock.flags = 0x06;
-			ok(netgame::DecodeSlidingPuzzleState(netgame::EncodeSlidingPuzzleState(lock), decoded) && decoded.flags == 0x06,
+			ok(netgame::EncodeSlidingPuzzleState(lock).empty(), "no hay recompensa sin las dos piezas escondidas");
+			lock.flags = 0x1E;
+			ok(netgame::DecodeSlidingPuzzleState(netgame::EncodeSlidingPuzzleState(lock), decoded) && decoded.flags == 0x1E,
 				"llave recogida y puerta desbloqueada es un estado valido y viaja intacto");
-			lock.flags = 0x0E;
+			lock.flags = 0x3E;
 			ok(netgame::EncodeSlidingPuzzleState(lock).empty(), "bits de flags no definidos siguen rechazados");
-			lock.flags = 0x05;
+			lock.flags = 0x1D;
 			ok(netgame::EncodeSlidingPuzzleState(lock).empty(), "llave disponible y puerta desbloqueada a la vez es invalido");
-			lock.flags = 0x06; lock.tiles[0] = 2; lock.tiles[1] = 1;
+			lock.flags = 0x1E; lock.tiles[0] = 2; lock.tiles[1] = 1;
 			ok(netgame::EncodeSlidingPuzzleState(lock).empty(), "recompensa y puerta exigen el tablero resuelto");
 		}
 		ok(IsValidBroomPuzzleCode({ '4', '6', '9', '5' }) && !IsValidBroomPuzzleCode({ '4', '6', '9', 0 }),
@@ -843,15 +1005,15 @@ int main()
 			slidingRequests.size() == 1 && slidingRequests[0].pieceOrKey == 15 &&
 			slidingRequests[0].peer == c1->red->LocalPeerId(),
 			"host recibe solicitud de movimiento asociada al peer autenticado");
-		ok(!c1->red->RequestSlidingPuzzleMove(13) && !c1->red->RequestSlidingPuzzleMove(16),
+		ok(!c1->red->RequestSlidingPuzzleMove(13) && !c1->red->RequestSlidingPuzzleMove(18),
 			"cliente no solicita una pieza no adyacente ni un identificador fuera de rango");
 		{
 			// La llave recogida y la puerta del laboratorio desbloqueada viajan con el puzle (cliente y cliente tardio).
 			slidingAuthoritative.tiles = { 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0 };
-			slidingAuthoritative.flags = 0x06;
+			slidingAuthoritative.flags = 0x1E;
 			netgame::SlidingPuzzleState unlocked;
 			ok(host->red->PublishSlidingPuzzleState(slidingAuthoritative) &&
-				Esperar(hostYC1, [&] { return c1->red->TakeSlidingPuzzleState(unlocked); }) && unlocked.flags == 0x06,
+				Esperar(hostYC1, [&] { return c1->red->TakeSlidingPuzzleState(unlocked); }) && unlocked.flags == 0x1E,
 				"el cliente recibe llave recogida y puerta desbloqueada desde el host");
 		}
 		netgame::ChemicalPuzzleState chemicalHost, chemicalClient;

@@ -220,14 +220,24 @@ namespace game::interaction
 			const auto& id = context.sceneObjects[target.objectIndex].id;
 			if (id == "obj_Glassware" &&
 				(!context.chemicalPuzzle || !context.chemicalPuzzle->usaValidacionEnTelevision())) return {};
-			const char* prompt = "[E] Coger";
+			if (game::puzzle::IsHiddenPiece(id)) {
+				// Nunca se agarra: o se recoge, o ya no esta.
+				if (!context.slidingPuzzle || !context.slidingPuzzle->piezaEscondidaPendiente(target.objectIndex)) return {};
+				return { InteractionAction::PickUp, target.objectIndex, nullptr, target.distance, "[E] Recoger pieza escondida" };
+			}
+			std::string prompt = "[E] Coger";
 			if (context.chemicalPuzzle && context.chemicalPuzzle->usaValidacionEnTelevision() &&
 				context.chemicalPuzzle->esTarjetaVerde(target.objectIndex)) prompt = "[E] Guardar tarjeta";
 			else if (game::puzzle::IsKey(id) || game::puzzle::IsBroomKey(id)) prompt = "[E] Recoger llave";
 			else if (context.broomPuzzle && context.broomPuzzle->esEscoba(target.objectIndex)) prompt = "[E] Coger escoba";
-			else if (id.rfind("obj_pieza", 0) == 0)
-				prompt = context.slidingPuzzle && context.slidingPuzzle->puedeMoverObjeto(target.objectIndex)
-					? "[E] Mover pieza" : "Solo piezas junto al hueco";
+			else if (id.rfind("obj_pieza", 0) == 0) {
+				if (context.slidingPuzzle && !context.slidingPuzzle->todasLasPiezasEncontradas())
+					prompt = "Encuentra las piezas escondidas (" + std::to_string(context.slidingPuzzle->piezasEncontradas()) +
+						"/" + std::to_string(context.slidingPuzzle->piezasEscondidas()) + ")";
+				else
+					prompt = context.slidingPuzzle && context.slidingPuzzle->puedeMoverObjeto(target.objectIndex)
+						? "[E] Mover pieza" : "Solo piezas junto al hueco";
+			}
 			return { InteractionAction::PickUp, target.objectIndex, nullptr, target.distance, prompt };
 		}
 		if (target.kind != WorldTargetKind::AnimatedObject || target.animatedObject == nullptr) return {};
@@ -335,6 +345,15 @@ namespace game::interaction
 					networkGame.RequestSlidingPuzzleMove(0);
 				} else if (!networkGame.IsActive() || networkGame.IsHosting()) {
 					CollectSlidingPuzzleKey(context, objetivo.indiceDinamico);
+				}
+				return;
+			}
+			if (game::puzzle::IsHiddenPiece(id)) {
+				if (networkGame.IsClient()) {
+					networkGame.RequestSlidingPuzzleMove(id == game::puzzle::kHiddenPiece6Id
+						? netgame::kSlidingRequestHiddenPiece6 : netgame::kSlidingRequestHiddenPiece14);
+				} else if (context.slidingPuzzle) {
+					context.slidingPuzzle->recogerPiezaEscondida(objetivo.indiceDinamico);
 				}
 				return;
 			}
@@ -493,8 +512,10 @@ namespace game::interaction
 			const bool received = session.TakeSlidingPuzzleState(snapshot);
 			if (received) {
 				std::string error;
-				if (!context.slidingPuzzle->aplicarEstado(LocalPuzzleState(snapshot), &error))
+				if (!context.slidingPuzzle->aplicarEstado(LocalPuzzleState(snapshot), &error, false,
+					context.slidingPuzzle->replicaSincronizada))
 					std::cerr << "Rejected host sliding-puzzle snapshot: " << error << '\n';
+				else context.slidingPuzzle->replicaSincronizada = true;
 			}
 			SyncInventoryWithPuzzle(context, clientPrimed);
 			if (received) clientPrimed = true;
@@ -526,6 +547,14 @@ namespace game::interaction
 					context.physicsScene->DynamicObjectPosition(objectIndex, keyPosition) &&
 					glm::distance(netgame::PositionOfPose(peerPose.head), keyPosition) <= 2.5f)
 					accepted = context.slidingPuzzle->recogerLlave(objectIndex);
+			} else if (request.pieceOrKey >= netgame::kSlidingRequestHiddenPiece6) {
+				objectIndex = context.slidingPuzzle->indiceCopia(
+					request.pieceOrKey == netgame::kSlidingRequestHiddenPiece6 ? 6 : 14);
+				glm::vec3 piecePosition(0.0f);
+				if (context.slidingPuzzle->piezaEscondidaPendiente(objectIndex) &&
+					context.physicsScene->DynamicObjectPosition(objectIndex, piecePosition) &&
+					glm::distance(netgame::PositionOfPose(peerPose.head), piecePosition) <= 2.5f)
+					accepted = context.slidingPuzzle->recogerPiezaEscondida(objectIndex);
 			} else {
 				const std::string wanted = "obj_pieza" + std::to_string(request.pieceOrKey);
 				for (std::size_t i = 0; i < context.sceneObjects.size(); ++i)

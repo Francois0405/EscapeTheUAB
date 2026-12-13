@@ -122,7 +122,9 @@ namespace physics
 
 			// Puzzle rewards are collectibles, not throwable rigid bodies.
 			const bool reward = game::puzzle::IsReward(objeto.id);
-			const BodyType tipoFisico = reward || (IsDynamicBody(objeto.fisica.tipo) && !physicsAuthority)
+			// Las piezas escondidas tampoco: quedan donde se colocaron, visibles desde el principio.
+			const bool fixedCollectible = reward || game::puzzle::IsHiddenPiece(objeto.id);
+			const BodyType tipoFisico = fixedCollectible || (IsDynamicBody(objeto.fisica.tipo) && !physicsAuthority)
 				? BodyType::Kinematic : objeto.fisica.tipo;
 			const float masaFisica = IsDynamicBody(tipoFisico) ? objeto.fisica.masa : 0.0f;
 			const IdCuerpo id = objeto.fisica.forma == BodyShape::Sphere
@@ -247,6 +249,13 @@ namespace physics
 		return true;
 	}
 
+	bool PhysicsScene::SetDynamicObjectVisualScale(int objectIndex, float factor)
+	{
+		for (DynamicEntry& d : dinamicos)
+			if (d.objectIndex == objectIndex) { d.escalaVisual = factor; return true; }
+		return false;
+	}
+
 	bool PhysicsScene::SetRewardPose(int objectIndex, const glm::vec3& centro)
 	{
 		for (const DynamicEntry& d : dinamicos)
@@ -351,8 +360,10 @@ namespace physics
 			const BodyPose pose = mundo.PoseOf(d.cuerpo);
 			// La rotación de una esfera no cambia su hitbox y no debe desplazar el modelo respecto al offset.
 			const glm::quat eulerRotation = d.forma == BodyShape::Sphere ? d.rotacionInicial : pose.eulerRotation;
+			// escalaVisual encoge el modelo hacia el centro del colisionador sin tocar el objeto de la escena.
 			return glm::translate(glm::mat4(1.0f), pose.position) * glm::mat4_cast(eulerRotation) *
-				glm::translate(glm::mat4(1.0f), -d.desplazamientoEscalado) * glm::scale(glm::mat4(1.0f), d.escala);
+				glm::translate(glm::mat4(1.0f), -d.desplazamientoEscalado * d.escalaVisual) *
+				glm::scale(glm::mat4(1.0f), d.escala * d.escalaVisual);
 		}
 		return ObjectMatrix(objeto);
 	}

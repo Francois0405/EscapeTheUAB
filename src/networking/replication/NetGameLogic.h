@@ -209,13 +209,20 @@ namespace netgame
 	struct SlidingPuzzleState
 	{
 		std::array<uint8_t, 16> tiles{ 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0 };
-		uint8_t flags = 0; // bit 0 llave disponible, bit 1 llave recogida, bit 2 puerta del laboratorio desbloqueada (gasta la llave)
+		// bit 0 llave disponible, bit 1 llave recogida, bit 2 puerta del laboratorio desbloqueada (gasta la llave),
+		// bits 3 y 4 piezas escondidas 6 y 14 encontradas (el tablero no se mueve hasta tener las dos)
+		uint8_t flags = 0;
 	};
+
+	// Valores de kEvPuzle1Solicitud ademas de 1..15 (mover pieza) y 0 (recoger la llave).
+	inline constexpr uint8_t kSlidingRequestHiddenPiece6 = 16;
+	inline constexpr uint8_t kSlidingRequestHiddenPiece14 = 17;
 
 	inline bool IsValidSlidingPuzzleState(const SlidingPuzzleState& s)
 	{
-		if ((s.flags & 0xF8u) != 0 || (s.flags & 0x03u) == 0x03u) return false;
+		if ((s.flags & 0xE0u) != 0 || (s.flags & 0x03u) == 0x03u) return false;
 		if ((s.flags & 0x04u) != 0 && (s.flags & 0x02u) == 0) return false;   // sin llave recogida no hay puerta que desbloquear
+		if ((s.flags & 0x07u) != 0 && (s.flags & 0x18u) != 0x18u) return false;   // sin las dos piezas no hay recompensa
 		std::array<bool, 16> seen{};
 		for (uint8_t tile : s.tiles) {
 			if (tile > 15 || seen[tile]) return false;
@@ -246,7 +253,7 @@ namespace netgame
 
 	inline bool IsValidSlidingPuzzleMoveRequest(const std::vector<uint8_t>& payload)
 	{
-		return payload.size() == 1 && payload[0] <= 15;
+		return payload.size() == 1 && payload[0] <= kSlidingRequestHiddenPiece14;
 	}
 
 	struct BroomPuzzleState

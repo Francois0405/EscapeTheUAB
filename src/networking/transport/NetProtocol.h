@@ -14,7 +14,7 @@ namespace net
 {
 	// ---- Constantes y limites estrictos ----
 	constexpr uint16_t kMagic = 0x5445;            // "ET" en little-endian: bytes 45 54
-	constexpr uint8_t  kProtocolVersion = 3;
+	constexpr uint8_t  kProtocolVersion = 4;
 	constexpr size_t   kHeaderSize = 10;
 	constexpr size_t   kMaxPacketSize = 1200;      // < MTU tipico; se rechaza todo lo mayor
 	constexpr size_t   kMaxPoseEntries = 8;

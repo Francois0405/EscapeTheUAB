@@ -30,7 +30,7 @@ flowchart LR
   Shared --> DRender[Desktop renderer]
   Shared --> QRender[Quest GLES renderer]
   DAdapter --> DNet[NetworkGame + ENet]
-  DNet <-->|UDP 7777, protocol v3| Host[Desktop host: authority]
+  DNet <-->|UDP 7777, protocol v4| Host[Desktop host: authority]
   QAdapter --> QNet[Quest shared NetworkSessionRuntime]
   QNet -. session runtime is wired; no Quest connect UI yet .-> DNet
 ```

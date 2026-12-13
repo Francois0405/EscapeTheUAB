@@ -71,6 +71,8 @@ namespace physics
 		bool SetDynamicObjectPose(int objectIndex, const glm::vec3& centro);
 		bool HasDynamicObject(int objectIndex) const;
 		bool SetDynamicObjectEnabled(int objectIndex, bool enabled);
+		// Solo presentacion (animacion de recogida): 1 = tamano normal.
+		bool SetDynamicObjectVisualScale(int objectIndex, float factor);
 		bool IsObjectEnabled(int objectIndex) const;
 		bool SetRewardPose(int objectIndex, const glm::vec3& centro);
 		bool CanPlaceDynamicObject(int objectIndex, const glm::vec3& centro) const;
@@ -141,6 +143,7 @@ namespace physics
 			glm::vec3 escala{ 1.0f };
 			BodyShape forma = BodyShape::Box;
 			glm::quat rotacionInicial{ 1.0f, 0.0f, 0.0f, 0.0f };
+			float escalaVisual = 1.0f;
 		};
 		// Una caja unida a un nodo de un modelo animado.
 		struct CollisionEntry

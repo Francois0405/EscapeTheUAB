@@ -530,10 +530,18 @@ add_test(NAME NetworkTests COMMAND NetworkTests)
 # transporte en memoria, sin ENet, sin OpenGL, sin Bullet y sin visor.
 add_executable(NetJuegoTests
 	NetJuegoTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/broomPuzzle/BroomPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzleObj.cpp
 )
 target_include_directories(NetJuegoTests PRIVATE ${PROJECT_SOURCE_DIR})
-target_link_libraries(NetJuegoTests PRIVATE EntornVGI_network_game EntornVGI_scene_loader)
+target_link_libraries(NetJuegoTests PRIVATE EntornVGI_network_game EntornVGI_scene_loader EntornVGI_physics)
 target_compile_definitions(NetJuegoTests PRIVATE
+	GLM_ENABLE_EXPERIMENTAL
 	ENTORNVGI_SOURCE_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets"
 )
 target_compile_features(NetJuegoTests PRIVATE cxx_std_20)
@@ -716,6 +724,24 @@ target_compile_definitions(NavigationTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAP
 target_compile_features(NavigationTests PRIVATE cxx_std_20)
 target_link_libraries(NavigationTests PRIVATE EntornVGI_physics EntornVGI_scene_loader)
 add_test(NAME NavigationTests COMMAND NavigationTests)
+
+add_executable(HiddenPieceTests
+	HiddenPieceTests.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionRuntime.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/interaction/InteractionQueries.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/broomPuzzle/BroomPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzle.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/chemicalPuzzle/chemicalPuzzleObj.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/navigation/NavMap.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/navigation/NavGrid.cpp
+)
+target_include_directories(HiddenPieceTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_definitions(HiddenPieceTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")
+target_compile_features(HiddenPieceTests PRIVATE cxx_std_20)
+target_link_libraries(HiddenPieceTests PRIVATE EntornVGI_physics EntornVGI_network_game EntornVGI_scene_loader)
+add_test(NAME HiddenPieceTests COMMAND HiddenPieceTests)
 
 add_executable(ServerRoomTests ServerRoomTests.cpp)
 target_include_directories(ServerRoomTests PRIVATE ${PROJECT_SOURCE_DIR})

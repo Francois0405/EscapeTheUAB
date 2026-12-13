@@ -96,6 +96,7 @@ namespace
 		const auto rows = game::objectives::Build(snapshot);
 		if (!snapshot.enabled || snapshot.cinematic || rows.current >= rows.count) return false;
 		switch (rows.items[rows.current].id) {
+		case game::objectives::Id::Pieces:   // misma guia al tablero; las piezas no se senalan
 		case game::objectives::Id::Puzzle:
 			return at("obj_tauler", "puzzle1.board");
 		case game::objectives::Id::Key:

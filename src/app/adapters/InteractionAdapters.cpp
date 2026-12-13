@@ -248,6 +248,10 @@ game::objectives::Snapshot gameplayObjectives()
     s.doorOpened = tutorialState.Has(game::tutorial::Event::OpenDoor);
     s.puzzleAvailable = slidingPuzzle && slidingPuzzle->keyObjectIndex() >= 0;
     s.puzzleSolved = s.puzzleAvailable && slidingPuzzle->estaResuelto();
+    if (s.puzzleAvailable) {
+        s.hiddenPieces = slidingPuzzle->piezasEscondidas();
+        s.foundPieces = slidingPuzzle->piezasEncontradas();
+    }
     if (broomPuzzle && broomPuzzle->hayDispositivo()) {
         s.broomTaken = broomPuzzle->escobaCogida();
         s.stainCleaned = broomPuzzle->manchaLimpia();
@@ -270,7 +274,12 @@ const char* gameplayTutorialPrompt()
 	if (slidingPuzzle && !networkGame.IsActive() && slidingPuzzle->keyObjectIndex() >= 0) {
 		if (slidingPuzzle->llaveDisponible()) return "OBJETIVO: Recoge la llave del tablero [E]";
 		if (slidingPuzzle->llaveRecogida()) return "LLAVE CONSEGUIDA | Explora el laboratorio y el laberinto";
-		if (tutorialState.Has(game::tutorial::Event::Move)) return "OBJETIVO: Completa el puzle del laboratorio";
+		if (tutorialState.Has(game::tutorial::Event::Move)) {
+			if (!slidingPuzzle->todasLasPiezasEncontradas())
+				return slidingPuzzle->piezasEncontradas() > 0 ? "OBJETIVO: Encuentra la otra pieza escondida (1/2)"
+					: "OBJETIVO: Encuentra las 2 piezas escondidas del puzle (0/2)";
+			return "OBJETIVO: Completa el puzle del laboratorio";
+		}
 	}
 	return tutorialState.Prompt(game::tutorial::Platform::Desktop);
 }
@@ -358,6 +367,8 @@ void updateCurrentInteractionTarget(bool permitido)
 		currentInteractionTarget.indiceDinamico < static_cast<int>(sceneObjects.size()))
 	{
 		const auto& id = sceneObjects[currentInteractionTarget.indiceDinamico].id;
+		// La frase del puzle es para el tablero: una pieza escondida no la gasta.
+		if (game::puzzle::IsHiddenPiece(id)) return;
 		if (id.rfind("obj_pieza", 0) == 0 && !tutorialState.Has(game::tutorial::Event::PuzzleMove))
 			triggerHirityDialogue("tutorial.puzzle");
 		else if (id != "obj_llave_puzle1" && !game::puzzle::IsBroomKey(id) && id.rfind("obj_pieza", 0) != 0 && !tutorialState.Has(game::tutorial::Event::Grab))

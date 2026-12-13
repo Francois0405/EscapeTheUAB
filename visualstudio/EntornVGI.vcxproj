@@ -284,6 +284,7 @@
     <ClInclude Include="..\src\gameplay\hirity\HiritiDirector.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiRuntime.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiSoundVolume.h" />
+    <ClInclude Include="..\src\gameplay\hirity\HorrorSequence.h" />
     <ClInclude Include="..\src\gameplay\interaction\DesktopObjectives.h" />
     <ClInclude Include="..\src\gameplay\interaction\FeedbackMessages.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h" />
