@@ -34,4 +34,6 @@ glm::mat4 desktopIntroPhoneWorldMatrix();
 void skipDesktopIntroCinematic();
 void interactDesktopIntro();
 const char* desktopIntroPrompt();
+// Phone-collected notice (device-specific flashlight key); null once its few seconds are over.
+const char* desktopIntroNotice();
 bool desktopIntroPhoneCollected();

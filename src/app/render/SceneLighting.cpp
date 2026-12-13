@@ -10,6 +10,7 @@
 #include "src/rendering/LightVisibilityCache.h"
 #include "src/rendering/LightVisibilityBake.h"
 #include "src/rendering/MenuStorm.h"
+#include <string>
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
@@ -203,7 +204,14 @@ void updateSceneLights()
 		ultimoAviso = lucesSinSlot;
 		if (lucesSinSlot != 0)
 			std::cerr << "Iluminacion Phong limitada a " << (NUM_MAX_LLUMS - primerSlot)
-				<< " lamparas de escena; quedan " << lucesSinSlot << " sin slot.\n";
+				<< " lamparas de escena; quedan " << lucesSinSlot << " sin slot (orden de escena): " << [&] {
+					std::string ids; std::size_t visto = 0;
+					for (const SceneObject& o : sceneObjects)
+					{
+						if (!o.luz.presente || !o.luz.encendida) continue;
+						if (visto++ >= static_cast<std::size_t>(NUM_MAX_LLUMS - primerSlot)) ids += (ids.empty() ? "" : ", ") + o.id;
+					}
+					return ids; }() << ".\n";
 	}
 }
 

@@ -206,7 +206,8 @@ void draw_Menu_ImGui()
 			desktopDeviceMarker,
 			{ [] { return codeEntryOpen; }, [] { return broomPuzzle ? broomPuzzle->cerradura().Entry() : std::string(); },
 				[] { return codeEntryMessage; }, [](char digit) { codeEntryPress(digit); }, [] { codeEntryBackspace(); },
-				[] { codeEntrySubmit(); }, [] { closeCodeEntry(); } } },
+				[] { codeEntrySubmit(); }, [] { closeCodeEntry(); } },
+			[] { return desktopIntroNotice(); } },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str(),

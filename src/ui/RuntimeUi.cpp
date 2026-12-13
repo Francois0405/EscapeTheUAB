@@ -284,7 +284,22 @@ void DrawInteractionHud(const HudContext& context)
 	static bool agarradoAntes = false;
 	static double avisoHasta = 0.0;
 	const bool hudVisible = context.isDesktopHudVisible && context.isDesktopHudVisible();
-	if (!DrawDesktopObjectives(context, hudVisible) && hudVisible && context.tutorialPrompt)
+	const bool objectivesDrawn = DrawDesktopObjectives(context, hudVisible);
+	if (objectivesDrawn && hudVisible && context.pickupBanner)
+	{
+		// The objectives panel suppresses tutorialPrompt, so the phone/flashlight notice needs its own banner.
+		const char* raw = context.pickupBanner();
+		if (raw && *raw)
+		{
+			const char* banner = raw;
+			ImDrawList* dl = ImGui::GetForegroundDrawList();
+			const ImVec2 size = ImGui::CalcTextSize(banner);
+			const float x = (io.DisplaySize.x - size.x) * 0.5f, y = io.DisplaySize.y * 0.80f;
+			dl->AddRectFilled(ImVec2(x-12*uiScale,y-8*uiScale), ImVec2(x+size.x+12*uiScale,y+size.y+8*uiScale), IM_COL32(0,0,0,205));
+			dl->AddText(ImVec2(x,y), IM_COL32(240,202,101,255), banner);
+		}
+	}
+	if (!objectivesDrawn && hudVisible && context.tutorialPrompt)
 	{
 		const char* rawPrompt = context.tutorialPrompt();
 		const std::string formattedPrompt = context.formatPrompt ? context.formatPrompt(rawPrompt) : (rawPrompt ? rawPrompt : "");

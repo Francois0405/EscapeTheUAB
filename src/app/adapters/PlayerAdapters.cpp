@@ -393,6 +393,12 @@ void interactDesktopIntro()
 	collectIntroPhone(hit);
 }
 
+const char* desktopIntroNotice()
+{
+	if (intro.Current() == game::intro::Phase::StandUp || intro.CompletionNotice()) return phonePickupPrompt();
+	return nullptr;
+}
+
 const char* desktopIntroPrompt()
 {
 	switch (intro.Current())
