@@ -9,7 +9,9 @@
 
 SlidingPuzzleObj::SlidingPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica)
     : m_objetosEscena(objetosEscena), m_escenaFisica(escenaFisica) {
-    vaciar();
+    for (int i = 0; i < 16; i++) {
+        m_indicesObjetos[i] = -1;
+    }
 }
 
 
@@ -31,11 +33,10 @@ bool SlidingPuzzleObj::iniciar() {
     }
 
     if (!localizarEscondidas()) {
-        std::cerr << "No se han encontrado las dos piezas escondidas\n";
+        std::cerr << "No se han encontrado todas las escondidas\n";
         return false;
     }
 
-    m_puzzleDesbloqueado = false;
     for (int i = 0; i < static_cast<int>(m_objetosEscena.size()); ++i) {
         if (game::puzzle::IsKey(m_objetosEscena[i].id)) {
             m_keyIndex = i;
@@ -52,7 +53,7 @@ bool SlidingPuzzleObj::iniciar() {
         for (int columna = 0; columna < 4; columna++) {
             int pieza = m_puzzle.getPieza(fila, columna);
 
-            if (pieza == 0) {
+            if (pieza == 0 || pieza == 6 || pieza == 14) {
                 continue;
             }
             SceneObject* objeto = objetoDePieza(pieza);
@@ -75,7 +76,74 @@ bool SlidingPuzzleObj::iniciar() {
     return true;
 }
 
+bool SlidingPuzzleObj::recogerPiezaEscondida(int indiceObjeto) {
+    int pieza[2] = {6, 14};
+    for (int i = 0; i < PIEZAS_NECESARIAS; i++) {
+        if (m_indicesCopias[i] != indiceObjeto) continue;
+        if (m_copiasRecogidas[i]) return false;
 
+        int indicePieza = m_indicesObjetos[pieza[i]];
+        int filaPieza = -1;
+        int columnaPieza = -1;
+
+        for (int fila = 0; fila < 4; fila++) {
+            for (int columna = 0; columna < 4; columna++) {
+                if (m_puzzle.getPieza(fila, columna) == pieza[i]) {
+                    filaPieza = fila;
+                    columnaPieza = columna;
+                    break;
+                }
+            }
+            if (filaPieza != -1) break;
+        }
+        if (filaPieza == -1) return false;
+        SceneObject* objeto = objetoDePieza(pieza[i]);
+        if (!objeto) return false;
+        glm::vec3 posicion = posicionCasilla(filaPieza, columnaPieza);
+        glm::vec3 centro = centroFisicoDePieza(*objeto, posicion);
+
+        if (!m_escenaFisica.SetDynamicObjectEnabled(indicePieza, true)) return false; // muestra real
+        if (!m_escenaFisica.TeleportDynamicObject(indicePieza, centro)) {
+            m_escenaFisica.SetDynamicObjectEnabled(indicePieza, false);
+            return false;
+        }
+        m_escalaOriginal[i] = m_objetosEscena[indiceObjeto].escala;
+        m_tiempoAnimacion[i] = 0.0f;
+        m_animando[i] = true;
+        // if (!m_escenaFisica.SetDynamicObjectEnabled(indiceObjeto, false)) return false;
+        m_copiasRecogidas[i] = true;
+
+        if (todasLasPiezasEncontradas()) m_puzzleDesbloqueado = true;
+        return true;
+    }
+
+    return false;
+}
+
+void SlidingPuzzleObj::actualizar(float delta) {
+    for (int i = 0; i < PIEZAS_NECESARIAS; ++i) {
+        if (!m_animando[i]) continue;
+
+        m_tiempoAnimacion[i] += delta;
+
+        float progreso = std::min(m_tiempoAnimacion[i] / m_duracion, 1.0f);
+
+        m_objetosEscena[m_indicesCopias[i]].escala =
+            m_escalaOriginal[i] * (1.0f - progreso * 0.9f);
+
+        std::cout << "Animacion " << i
+                  << " tiempo: " << m_tiempoAnimacion[i]
+                  << " progreso: " << progreso
+                  << " escala: " << m_objetosEscena[m_indicesCopias[i]].escala.x
+                  << '\n';
+
+        if (progreso >= 1.0f) {
+            m_objetosEscena[m_indicesCopias[i]].escala = m_escalaOriginal[i] * 0.1f;
+            m_escenaFisica.SetDynamicObjectEnabled(m_indicesCopias[i], false);
+            m_animando[i] = false;
+        }
+    }
+}
 // ------------------------------------------------------------
 // LOCALIZAR TABLERO
 // ------------------------------------------------------------
@@ -130,21 +198,26 @@ bool SlidingPuzzleObj::localizarPiezas() {
     return true;
 }
 
-// lo mismo copiado de piezas 
-
+// lo mismo de arriba
 bool SlidingPuzzleObj::localizarEscondidas() {
-    std::string ids[PIEZAS_NECESARIAS] = {"obj_pieza6_copy", "obj_pieza14_copy"};
-    for (int copia = 0; copia < PIEZAS_NECESARIAS; copia++) {
-        m_indicesCopias[copia] = -1;
-        for (int i = 0; i < m_objetosEscena.size(); i++) {
-            if (m_objetosEscena[i].id == ids[copia]) {
-                m_indicesCopias[copia] = i;
-                break;  
+    const std::string ids[PIEZAS_NECESARIAS] = {"obj_pieza6_copy", "obj_pieza14_copy"};
+
+    for (int pieza = 0; pieza < PIEZAS_NECESARIAS; ++pieza) {
+        m_indicesCopias[pieza] = -1;
+        for (int i = 0; i < static_cast<int>(m_objetosEscena.size()); ++i) {
+            if (m_objetosEscena[i].id == ids[pieza]) {
+                m_indicesCopias[pieza] = i;
+                break;
             }
         }
-
-        if (m_indicesCopias[copia] == -1) {
-            std::cerr << "No se ha encontrado " << ids[copia] << '\n';
+        if (m_indicesCopias[pieza] == -1) {
+            std::cerr << "No se ha encontrado " << ids[pieza] << '\n';
+            return false;
+        }
+    }
+    for (int pieza : {6, 14}) { 
+        int indice = m_indicesObjetos[pieza];
+        if (!m_escenaFisica.SetDynamicObjectEnabled(indice, false)) {
             return false;
         }
     }
@@ -181,46 +254,6 @@ glm::vec3 SlidingPuzzleObj::centroFisicoDePieza(const SceneObject& objeto, const
     return posicionModelo + glm::vec3(giro * glm::vec4(desplazamiento, 0.0f));
 }
 
-// recoger pieza escondioda como es el nonmbre de la funcion wow
-bool SlidingPuzzleObj::recogerPiezaEscondida(int indiceObjeto) {
-    if (m_puzzleDesbloqueado)
-        return false;
-
-    for (int copia = 0; copia < PIEZAS_NECESARIAS; copia++) {
-        if (m_indicesCopias[copia] != indiceObjeto) {
-            continue;
-        }
-        if (m_copiasRecogidas[copia]) {
-            return false;
-        }
-        if (!m_escenaFisica.SetDynamicObjectEnabled(indiceObjeto, false)) {
-            return false;
-        }
-        m_copiasRecogidas[copia] = true;
-
-        std::cout << "Pieza escondida recogida: " << m_objetosEscena[indiceObjeto].id << '\n';
-
-        if (todasLasPiezasEncontradas()) {
-            m_puzzleDesbloqueado = true;
-            std::cout << "¡Las dos piezas han sido encontradas! " << "El puzzle esta desbloqueado.\n";
-        }
-
-        return true;
-    }
-
-    return false;
-}
-
-// COMPROBAR SI SE ENCONTRO LAS DOS PIEZAS
-bool SlidingPuzzleObj::todasLasPiezasEncontradas() const {
-    for (int copia = 0; copia < PIEZAS_NECESARIAS; copia++) {
-        if (!m_copiasRecogidas[copia])
-            return false;
-    }
-    return true;
-}
-
-
 
 // ------------------------------------------------------------
 // INTENTAR MOVER UNA PIEZA
@@ -228,10 +261,8 @@ bool SlidingPuzzleObj::todasLasPiezasEncontradas() const {
 
 bool SlidingPuzzleObj::intentarMover(int fila, int columna, bool rewardAllowed)
 {
-    if (!m_puzzleDesbloqueado)
-        return false;
     // Comprobar si la pieza seleccionada puede moverse.
-    if (m_puzzle.estaResuelto() || !m_puzzle.puedeMover(fila, columna)) {
+    if (!m_puzzleDesbloqueado || m_puzzle.estaResuelto() || !m_puzzle.puedeMover(fila, columna)) {
         return false;
     }
     int pieza = m_puzzle.getPieza(fila, columna);
@@ -270,8 +301,6 @@ bool SlidingPuzzleObj::intentarMover(int fila, int columna, bool rewardAllowed)
 }
 
 bool SlidingPuzzleObj::resolverDeveloper() {
-    if (!m_puzzleDesbloqueado)
-        return false;
     if (m_keyIndex < 0) return false;
     // Reverse the actual legal slides (including the original shuffle).
     while (!m_puzzle.estaResuelto()) {
@@ -284,8 +313,6 @@ bool SlidingPuzzleObj::resolverDeveloper() {
 }
 
 bool SlidingPuzzleObj::intentarMoverObjeto(int indiceObjeto, bool rewardAllowed) {
-    if (!m_puzzleDesbloqueado)
-        return false;
     // Buscar qué pieza corresponde al objeto seleccionado.
     for (int pieza = 1; pieza <= 15; pieza++) {
         if (m_indicesObjetos[pieza] != indiceObjeto)
@@ -329,9 +356,7 @@ bool SlidingPuzzleObj::recogerLlave(int indiceObjeto)
 
 bool SlidingPuzzleObj::puedeMoverObjeto(int indiceObjeto) const
 {
-    if (!m_puzzleDesbloqueado)
-        return false;
-    if (m_puzzle.estaResuelto()) return false;
+    if (!m_puzzleDesbloqueado || m_puzzle.estaResuelto()) return false;
     for (int fila = 0; fila < 4; ++fila)
         for (int columna = 0; columna < 4; ++columna) {
             const int pieza = m_puzzle.getPieza(fila, columna);
@@ -359,6 +384,15 @@ SceneObject* SlidingPuzzleObj::objetoDePieza(int numero) {
 }
 
 
+bool SlidingPuzzleObj::todasLasPiezasEncontradas() const
+{
+    for (int i = 0; i < PIEZAS_NECESARIAS; ++i) {
+        if (!m_copiasRecogidas[i])
+            return false;
+    }
+    return true;
+}
+
 // ------------------------------------------------------------
 // COMPROBAR SI ESTÁ RESUELTO
 // ------------------------------------------------------------
@@ -376,12 +410,10 @@ void SlidingPuzzleObj::vaciar() {
     m_keyIndex = -1;
     m_keyAvailable = false;
     m_keyCollected = false;
-    
     m_puzzleDesbloqueado = false;
     for (int i = 0; i < 16; i++)
         m_indicesObjetos[i] = -1;
-
-    for (int i = 0; i < PIEZAS_NECESARIAS; i++) {
+    for (int i = 0; i < PIEZAS_NECESARIAS; ++i) {
         m_indicesCopias[i] = -1;
         m_copiasRecogidas[i] = false;
     }

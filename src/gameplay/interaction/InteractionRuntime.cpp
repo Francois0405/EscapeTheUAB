@@ -141,15 +141,22 @@ namespace game::interaction
 		}
 		if (target.kind == WorldTargetKind::DynamicObject) {
 			const auto& id = context.sceneObjects[target.objectIndex].id;
+			if (id == "obj_pieza6_copy" || id == "obj_pieza14_copy") {
+				return { InteractionAction::PickUp, target.objectIndex, nullptr, target.distance, "[E] Recoger pieza" };
+			}
 			if (id == "obj_Glassware" &&
 				(!context.chemicalPuzzle || !context.chemicalPuzzle->usaValidacionEnTelevision())) return {};
 			const char* prompt = "[E] Coger";
 			if (context.chemicalPuzzle && context.chemicalPuzzle->usaValidacionEnTelevision() &&
 				context.chemicalPuzzle->esTarjetaVerde(target.objectIndex)) prompt = "[E] Guardar tarjeta";
 			else if (game::puzzle::IsKey(id)) prompt = "[E] Recoger llave";
-			else if (id.rfind("obj_pieza", 0) == 0)
-				prompt = context.slidingPuzzle && context.slidingPuzzle->puedeMoverObjeto(target.objectIndex)
-					? "[E] Mover pieza" : "Solo piezas junto al hueco";
+			else if (id.rfind("obj_pieza", 0) == 0) {
+				if (context.slidingPuzzle && !context.slidingPuzzle->todasLasPiezasEncontradas())
+					prompt = "Encuentra las piezas escondidas";
+				else
+					prompt = context.slidingPuzzle && context.slidingPuzzle->puedeMoverObjeto(target.objectIndex)
+						? "[E] Mover pieza" : "Solo piezas junto al hueco";
+			}
 			return { InteractionAction::PickUp, target.objectIndex, nullptr, target.distance, prompt };
 		}
 		if (target.kind != WorldTargetKind::AnimatedObject || target.animatedObject == nullptr) return {};
@@ -212,11 +219,11 @@ namespace game::interaction
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleKey);
 				return;
 			}
-			// if (id == "obj_pieza6_copy" || id == "obj_pieza14_copy") {
-			// 	if (!networkGame.IsActive() && context.slidingPuzzle)
-			// 		context.slidingPuzzle->recogerPiezaEscondida(objetivo.indiceDinamico);
-			// 	return;
-			// }
+			if (id == "obj_pieza6_copy" || id == "obj_pieza14_copy") {
+				if (!networkGame.IsActive() && context.slidingPuzzle)
+					context.slidingPuzzle->recogerPiezaEscondida(objetivo.indiceDinamico);
+				return;
+			}
 			if (id.rfind("obj_pieza", 0) == 0) {
 				if (context.slidingPuzzle && context.slidingPuzzle->intentarMoverObjeto(objetivo.indiceDinamico, !networkGame.IsActive()) && context.onConfirmedTutorialEvent)
 					context.onConfirmedTutorialEvent(game::tutorial::Event::PuzzleMove);
