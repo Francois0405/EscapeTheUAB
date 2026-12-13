@@ -58,7 +58,10 @@ namespace game::hiriti
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, false,
 			[](const std::string& file) { std::error_code error; return std::filesystem::is_regular_file(file, error); });
 		if (!accepted) return;
-		m_sinceDialogue = m_sinceImportant = 0.0f;
+		// Coughs and footsteps are non-verbal ambience, so they do not count as
+		// a spoken interruption of the silence timer.
+		if (id != "ambient.cough" && id != "ambient.steps")
+			m_sinceDialogue = m_sinceImportant = 0.0f;
 		if (m_acceptedDialogue) m_acceptedDialogue(id);
 		if (m_faceSequenceActive) m_animator.SetFaceVariant(10);
 		m_faceSequenceActive = false;

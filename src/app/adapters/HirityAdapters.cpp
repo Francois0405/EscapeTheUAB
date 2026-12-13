@@ -9,6 +9,7 @@
 #include "src/app/adapters/InteractionAdapters.h"
 #include "src/gameplay/hirity/HiritiDirector.h"
 #include "src/app/input/GamepadInput.h"
+#include "src/app/input/CursorCapture.h"
 #include <filesystem>
 
 // State used only by this file.
@@ -126,8 +127,8 @@ void updateAmbientSound(bool activo, float delta)
 {
 	hiritiAudioTimer.SetInterval(ambientInterval);
 	director().UpdateFaces(activo, delta);
-	director().UpdateSilence(activo && !networkGame.IsClient() && !desktopIntroActive() &&
+	director().UpdateSilence(activo && fpsInputActive() && !networkGame.IsClient() && !desktopIntroActive() &&
 		runClock.Running() && !runClock.Finished(), gameplayTutorialComplete(), delta);
-	game::hiriti::UpdateAmbientAudio(hiritiBindings(), activo && ambientEnabled &&
+	game::hiriti::UpdateAmbientAudio(hiritiBindings(), activo && fpsInputActive() && ambientEnabled &&
 		!networkGame.IsClient() && !desktopIntroActive() && runClock.Running(), delta);
 }
