@@ -23,8 +23,12 @@ namespace game::hiriti
 
 	bool HiritiDirector::Trigger(const std::string& id, bool force)
 	{
+		// La cinematica es la unica que puede hablar mientras esta activa; sus frases solo las lanza la autoridad
+		// (o llegan replicadas del anfitrion con `force`), nunca una peticion de un cliente.
+		const bool sequenceLine = IsHorrorSequenceId(id);
+		if (sequenceLine ? !force : m_horror.Active()) return false;
 		const bool triggered = m_subtitles.Trigger(id,
-			[this](const std::string& path) { return m_audio.playHirityVoice(path, m_voiceVolume); },
+			[this](const std::string& path) { return m_lastPlayback = m_audio.playHirityVoice(path, m_voiceVolume); },
 			[this](unsigned int playback) { return m_audio.isPlaying(playback); },
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, force,
 			[](const std::string& path) { std::error_code error; return std::filesystem::is_regular_file(path, error); });
@@ -34,6 +38,7 @@ namespace game::hiriti
 			id.rfind("hiro.song.", 0) != 0 && id.rfind("hiro.terror.", 0) != 0)
 			m_sinceImportant = 0.0f;
 		if (id == "terror.sequence_43") m_revealed = true;
+		if (sequenceLine) { m_horror.OnDialogue(id); m_horrorPlayback = m_lastPlayback; }
 		if (m_acceptedDialogue) m_acceptedDialogue(id);
 		m_faceSequenceActive = false;
 		for (const auto& line : m_subtitles.DialogueLines())
@@ -51,9 +56,9 @@ namespace game::hiriti
 	void HiritiDirector::PlayVoiceCue(const std::string& path, float volume)
 	{
 		const auto id = m_subtitles.IdForAudio(path);
-		if (id.empty()) return;
+		if (id.empty() || m_horror.Active()) return;
 		const bool accepted = m_subtitles.Trigger(id,
-			[this, volume](const std::string& file) { return m_audio.playHirityVoice(file, volume * m_voiceVolume); },
+			[this, volume](const std::string& file) { return m_lastPlayback = m_audio.playHirityVoice(file, volume * m_voiceVolume); },
 			[this](unsigned int playback) { return m_audio.isPlaying(playback); },
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, false,
 			[](const std::string& file) { std::error_code error; return std::filesystem::is_regular_file(file, error); });
@@ -71,6 +76,7 @@ namespace game::hiriti
 	void HiritiDirector::UpdateSilence(bool active, bool allowSongs, float delta)
 	{
 		if (!active || !m_animator.IsDiscovered() || !std::isfinite(delta) || delta <= 0.0f) return;
+		if (HorrorActive()) { m_sinceDialogue = 0.0f; return; }   // ni comentarios ni canciones durante la cinematica
 		m_sinceDialogue += delta;
 		m_sinceImportant += delta;
 		if (m_sinceDialogue < 45.0f) return;
@@ -90,6 +96,26 @@ namespace game::hiriti
 		if (choices.empty()) return;
 		const auto& id = choices[std::uniform_int_distribution<size_t>(0, choices.size() - 1)(m_random)];
 		if (Trigger(id)) m_lastSilenceId = id;
+	}
+
+	void HiritiDirector::UpdateHorror(bool authority, bool canStart, float delta)
+	{
+		if (!std::isfinite(delta) || delta <= 0.0f) return;
+		if (m_horror.Pending() && !m_horror.Active())
+		{
+			// Solo arranca la autoridad, con Hirity presente y sin menus; deja terminar la frase que ya suena.
+			if (!authority) { m_horror.Reset(); return; }
+			if (!canStart || !m_animator.IsDiscovered()) return;
+			const bool busy = m_lastPlayback != 0 && m_audio.isPlaying(m_lastPlayback);
+			m_horror.AddWait(delta);
+			if (busy && m_horror.Waited() < 6.0f) return;
+			if (!Trigger(HorrorSequence::kId[0], true)) m_horror.AddWait(delta);
+			return;
+		}
+		if (!m_horror.Active()) return;
+		const bool playing = m_horrorPlayback != 0 && m_audio.isPlaying(m_horrorPlayback);
+		const float cursor = playing ? m_audio.playbackCursorSeconds(m_horrorPlayback) : 0.0f;
+		if (const char* next = m_horror.Update(delta, playing, cursor, authority)) Trigger(next, true);
 	}
 
 	void HiritiDirector::UpdateFaces(bool active, float delta)

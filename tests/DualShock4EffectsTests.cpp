@@ -66,5 +66,17 @@ int main() {
 	request.warning = true;
 	const auto warning = controller.Update(request, 1.0f / 60.0f);
 	assert(warning.kind == ds4::effects::Kind::Warning && warning.smallMotor == 0);
+	// Hirity horror sequence: progressive rumble and a purple bar that take priority, then the previous effect returns.
+	request.horrorLightbar = true; request.horrorRumble = 0.2f;
+	const auto early = controller.Update(request, 1.0f / 60.0f);
+	request.horrorRumble = 1.0f;
+	const auto late = controller.Update(request, 1.0f / 60.0f);
+	assert(early.kind == ds4::effects::Kind::Horror && late.kind == ds4::effects::Kind::Horror);
+	assert(late.largeMotor > early.largeMotor && late.blue > late.green && late.red > 0 && late.green == 0);
+	request.paused = true;
+	const auto horrorPaused = controller.Update(request, 1.0f / 60.0f);
+	assert(horrorPaused.smallMotor == 0 && horrorPaused.largeMotor == 0 && horrorPaused.blue == 0);
+	request.paused = false; request.horrorRumble = 0.0f; request.horrorLightbar = false;
+	assert(controller.Update(request, 1.0f / 60.0f).kind == ds4::effects::Kind::Warning);
 	return 0;
 }

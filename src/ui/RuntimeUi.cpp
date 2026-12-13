@@ -89,6 +89,36 @@ void DrawExhaustionVignette(const HudContext& context)
 		}
 }
 
+// Oscurecimiento radial de la cinematica de Hirity: solo bordes y esquinas, el centro de la vista queda limpio.
+void DrawHorrorVignette(const HudContext& context)
+{
+	if (!context.horrorVignette || !context.isFpsInputActive || !context.isFpsInputActive()) return;
+	const float strength = std::clamp(context.horrorVignette(), 0.0f, 1.0f);
+	if (strength < 0.003f) return;
+	const auto* viewport = ImGui::GetMainViewport();
+	const ImVec2 origin = viewport->Pos, size = viewport->Size;
+	if (size.x <= 0.0f || size.y <= 0.0f) return;
+	constexpr int columns = 32, rows = 24;
+	ImU32 colors[(rows+1)*(columns+1)];
+	for (int y=0;y<=rows;++y)
+		for (int x=0;x<=columns;++x)
+		{
+			const float dx = (static_cast<float>(x)/columns - 0.5f) * 2.0f, dy = (static_cast<float>(y)/rows - 0.5f) * 2.0f;
+			const float edge = std::clamp((std::sqrt(dx*dx+dy*dy) - 0.45f) / 0.95f, 0.0f, 1.0f);
+			colors[y*(columns+1)+x] = IM_COL32(0,0,0,static_cast<int>(255.0f * 0.92f * strength * edge * edge * (3.0f - 2.0f * edge) + 0.5f));
+		}
+	ImDrawList* dl = ImGui::GetForegroundDrawList();
+	for (int y=0;y<rows;++y)
+		for (int x=0;x<columns;++x)
+		{
+			const int k = y*(columns+1)+x;
+			dl->AddRectFilledMultiColor(
+				ImVec2(origin.x+size.x*x/columns,origin.y+size.y*y/rows),
+				ImVec2(origin.x+size.x*(x+1)/columns,origin.y+size.y*(y+1)/rows),
+				colors[k], colors[k+1], colors[k+columns+2], colors[k+columns+1]);
+		}
+}
+
 // Barra de estamina: se dibuja en la lista de primer plano de ImGui (no es una ventana: no recibe raton ni toma el foco).
 // Aparece al correr o mientras no esta llena y se desvanece sola. Solo se ve en la ventana, nunca dentro del visor VR.
 void DrawStaminaBar(const HudContext& context)
@@ -650,6 +680,7 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	if (context.menu.state == GAME_STATE_PLAYING)
 	{
 		DrawExhaustionVignette(context.hud);
+		DrawHorrorVignette(context.hud);
 		DrawStaminaBar(context.hud);
 		DrawSanityBar(context.hud);
 		DrawRunClock(context.hud);

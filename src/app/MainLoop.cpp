@@ -181,6 +181,11 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		ds4EffectRequest.phoneNotice = desktopIntroNotice() != nullptr;
 		ds4EffectRequest.lowSanity = sanitySystem.Insanity() >= 0.72f;
 		ds4EffectRequest.heartbeat = sanitySystem.HeartbeatPulse();
+		{
+			const auto horror = hirityHorrorEffects();
+			ds4EffectRequest.horrorRumble = horror.rumble;
+			ds4EffectRequest.horrorLightbar = horror.lightbar;
+		}
 		ds4EffectRequest.puzzleCompleted = (puzzleSolved && !puzzleWasSolved) ||
 			(puzzle2Solved && !puzzle2WasSolved) || (puzzle3Solved && !puzzle3WasSolved);
 		{
@@ -483,7 +488,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		// The ambience starts during the wake-up; walking remains blocked by the intro.
 		const bool environmentActive = currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
 			!retroCaptureFreezesWorld() && !stereoTestMode && !openXrManager.IsSessionRunning() && physicsWorld.HasPlayerBody();
-		audioManager.updateHirityDucking(voiceVisible && voiceSubtitle.speaker == "Hirity", static_cast<float>(delta));
+		audioManager.updateHirityDucking((voiceVisible && voiceSubtitle.speaker == "Hirity") || hirityHorrorEffects().tension > 0.2f,
+			static_cast<float>(delta));
 		glm::vec3 lampListener(0.0f);
 		bool lampListenerValid = false;
 		if (environmentActive) {

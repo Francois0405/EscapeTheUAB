@@ -230,8 +230,9 @@ glm::dvec3 cameraSanityLookOffset()
 {
 	if (currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled() || openXrManager.IsSessionRunning())
 		return glm::dvec3(0.0);
+	const glm::dvec3 horror = hirityHorrorLookOffset();
 	const sanity::Shake shake = sanitySystem.CameraShake();
-	if (shake.yaw == 0.0f && shake.pitch == 0.0f) return glm::dvec3(0.0);
+	if (shake.yaw == 0.0f && shake.pitch == 0.0f) return horror;
 	const glm::dvec3 forward(n[0] - opvN.x, n[1] - opvN.y, n[2] - opvN.z);
 	const double length = glm::length(forward);
 	if (length < 1.0e-6) return glm::dvec3(0.0);
@@ -241,7 +242,7 @@ glm::dvec3 cameraSanityLookOffset()
 	if (rightLength < 1.0e-6) return glm::dvec3(0.0);                // mirando recto arriba o abajo
 	right /= rightLength;
 	const glm::dvec3 up = glm::cross(right, dir);
-	return (right * std::tan(static_cast<double>(shake.yaw)) + up * std::tan(static_cast<double>(shake.pitch))) * length;
+	return (right * std::tan(static_cast<double>(shake.yaw)) + up * std::tan(static_cast<double>(shake.pitch))) * length + horror;
 }
 
 // First desktop/offline opening. The phone is the existing render model, not

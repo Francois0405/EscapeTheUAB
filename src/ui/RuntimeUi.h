@@ -88,6 +88,7 @@ namespace runtimeui
 		std::function<std::span<const std::string_view>()> inventoryItems;     // ids, in slot order
 		const unsigned int* keyIconTexture = nullptr;                          // GL texture of the key photo
 		std::function<bool()> inventoryPage;   // narrow windows show missions and inventory as two pages (key I)
+		std::function<float()> horrorVignette;  // 0..1 edge darkening of the Hirity horror sequence
 	};
 
 	struct MenuContext

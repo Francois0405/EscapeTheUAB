@@ -9,6 +9,7 @@
 #include "src/app/state/VrState.h"
 #include "src/app/adapters/RenderAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
+#include "src/app/adapters/HirityAdapters.h"
 #include "src/app/input/CursorCapture.h"
 #include "src/legacy_vgi/VgiStatusBar.h"
 #include "src/app/render/GpuFrameTimer.h"
@@ -78,6 +79,7 @@ RuntimeRenderer& runtimeRenderer()
 		.Barra_Estat = [] { Barra_Estat(); },
 		.cameraVisualOffset = [] { return cameraVisualOffset(); },
 		.cameraSanityLookOffset = [] { return cameraSanityLookOffset(); },
+		.cameraFovDegrees = [] { return hirityHorrorFovDegrees(); },
 		.piesJugador = [] { return physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : feetPositionFromCamera(); },
 		.alturaOjosJugador = [] { return physicsWorld.PlayerEyeHeight(); },
 		.cinematicMenuCameraActive = [] { return currentGameState == GAME_STATE_MAIN_MENU; }

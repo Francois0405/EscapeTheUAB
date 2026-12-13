@@ -6,7 +6,7 @@
 
 namespace ds4::effects {
 
-enum class Kind { Off, Explore, Hirity, Warning, Interference, LowSanity, PuzzleComplete, ServerLoad, PhoneNotice };
+enum class Kind { Off, Explore, Hirity, Warning, Interference, LowSanity, PuzzleComplete, ServerLoad, PhoneNotice, Horror };
 
 struct Request {
 	bool connected = false;
@@ -20,6 +20,8 @@ struct Request {
 	float heartbeat = 0.0f;
 	float voiceIntensity = 0.65f;
 	float serverLoad = 0.0f;
+	float horrorRumble = 0.0f;    // 0..1 level while the Hirity horror sequence is active (progressive rumble)
+	bool horrorLightbar = false;  // temporary purple light bar during the sequence
 };
 
 struct Output {
@@ -41,6 +43,16 @@ public:
 		phonePulse_ = std::max(0.0f, phonePulse_ - dt);
 		Output out;
 		if (!request.connected || request.paused) return out;
+		if (request.horrorRumble > 0.0f || request.horrorLightbar) {
+			// Level driven by the sequence: nothing is stored here, so the previous effects return as soon as it ends.
+			out.kind = Kind::Horror;
+			const float level = std::clamp(request.horrorRumble, 0.0f, 1.0f);
+			const float wave = 0.5f + 0.5f * std::sin(time_ * 11.0f);
+			out.smallMotor = static_cast<std::uint8_t>(std::clamp(210.0f * level * (0.55f + 0.45f * wave), 0.0f, 210.0f));
+			out.largeMotor = static_cast<std::uint8_t>(std::clamp(150.0f * level, 0.0f, 150.0f));
+			if (request.horrorLightbar) { out.red = static_cast<std::uint8_t>(95.0f + 35.0f * wave); out.green = 0; out.blue = 190; }
+			return out;
+		}
 		if (puzzlePulse_ > 0.0f) {
 			out.kind = Kind::PuzzleComplete;
 			out.red = 3; out.green = 150; out.blue = 18;

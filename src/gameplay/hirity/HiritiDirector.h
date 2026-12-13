@@ -7,6 +7,7 @@
 #include "src/audio/SubtitleManager.h"
 #include "src/gameplay/hirity/HiritiAnimation.h"
 #include "src/gameplay/hirity/HiritiRuntime.h"
+#include "src/gameplay/hirity/HorrorSequence.h"
 
 #include <functional>
 #include <random>
@@ -44,6 +45,14 @@ namespace game::hiriti
 		// Real distress events accepted since the last call (hurt/scared/disturbing/angry lines, damage cues).
 		// Presentation-only consumers (server infection pulses) read this; it never affects gameplay.
 		int ConsumeAnomalyEvents() { const int n = m_anomalyEvents; m_anomalyEvents = 0; return n; }
+		// Cinematica de terror (41-43). `RequestHorrorSequence` es idempotente y solo la autoridad la invoca;
+		// `UpdateHorror` espera a que acabe la frase en curso, encadena las tres tomas y, en clientes, solo sigue.
+		bool RequestHorrorSequence() { return m_horror.Request(); }
+		void UpdateHorror(bool authority, bool canStart, float delta);
+		HorrorEffects HorrorState() const { return m_horror.Effects(); }
+		bool HorrorActive() const { return m_horror.Active() || m_horror.Pending(); }
+		void AbortHorror() { m_horror.Abort(); }
+		void ResetHorror() { m_horror.Reset(); }
 		void ResetBehaviour() { m_lostSeconds = 0.0f; m_wasLost = false;
 			m_sinceDialogue = m_sinceImportant = 0.0f; m_lastSilenceId.clear(); m_revealed = false; }
 		void ResetFaceSequence() { m_faceSequenceActive = false; }
@@ -60,6 +69,9 @@ namespace game::hiriti
 		float m_sinceDialogue = 0.0f;
 		float m_sinceImportant = 0.0f;
 		bool m_revealed = false;
+		unsigned int m_lastPlayback = 0;
+		unsigned int m_horrorPlayback = 0;
+		HorrorSequence m_horror;
 		std::string m_lastSilenceId;
 		std::mt19937 m_random{std::random_device{}()};
 		std::function<void(const std::string&)> m_acceptedDialogue;

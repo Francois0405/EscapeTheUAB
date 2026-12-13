@@ -319,7 +319,8 @@ void RuntimeRenderer::OnPaint(GLFWwindow* window)
 		}
 
 		// Entorn VGI: Definició de Viewport, Projecció i Càmara
-		ProjectionMatrix = Projeccio_Perspectiva(shader_programID, 0, 0, w, h, OPV.R);
+		ProjectionMatrix = Projeccio_Perspectiva(shader_programID, 0, 0, w, h, OPV.R,
+			(camera == CAM_NAVEGA && cameraFovDegrees) ? cameraFovDegrees() : 60.0);
 
 		// Entorn VGI: Definició de la càmera.
 		if (camera == CAM_ESFERICA) {

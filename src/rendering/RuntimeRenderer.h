@@ -74,6 +74,7 @@ struct RuntimeRenderer
 	std::function<void()> Barra_Estat;
 	std::function<glm::dvec3()> cameraVisualOffset;
 	std::function<glm::dvec3()> cameraSanityLookOffset;   // giro de camara por baja cordura (solo vista de escritorio)
+	std::function<float()> cameraFovDegrees;              // FOV vertical de la vista de escritorio (60 salvo cinematicas)
 	std::function<glm::vec3()> piesJugador;
 	std::function<float()> alturaOjosJugador;
 	std::function<bool()> cinematicMenuCameraActive;

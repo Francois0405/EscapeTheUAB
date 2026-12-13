@@ -409,6 +409,7 @@ public:
 	void StopNetwork()
 	{
 		if (networkContext_) netgame::session::StopSession(*networkContext_);
+		hiritiDirector_.AbortHorror();
 	}
 
 	std::size_t SceneObjectCount() const { return sceneRenderer_.ObjectCount(); }
@@ -644,7 +645,7 @@ public:
 		UpdateNetworkHirity();
 		const bool environmentActive = gameplayReady_ && audioReady_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED && !pauseSim && !menuBlocking_;
-		audio_.updateHirityDucking(hiritySpeaking_, deltaSeconds);
+		audio_.updateHirityDucking(hiritySpeaking_ || hiritiDirector_.HorrorState().tension > 0.2f, deltaSeconds);
 		const bool walking = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous &&
 			std::hypot(input_.move.x, input_.move.y) > 0.18f;
 		environmentAudio_.Update(audio_, sceneRenderer_.AnimatedScene(), deltaSeconds, environmentActive,
@@ -1481,6 +1482,7 @@ private:
 		std::vector<std::string> requests;
 		networkGame_.TakeHirityDialogueRequests(requests);
 		for (const std::string& id : requests) {
+			if (game::hiriti::IsHorrorSequenceId(id)) continue;
 			if (id == "interaction.grab") {
 				hiritiAnimator_.ApplyNetworkDiscovery(true);
 				hiritiAnimator_.MarkGrabbed();
@@ -1745,6 +1747,8 @@ private:
 		if (event == game::tutorial::Event::PuzzleKey) {
 			runClock_.MarkKey();
 			TriggerQuestHirityDialogue("progress.key");
+			// Confirmed reward event; only the host/offline game authorizes the one-time sequence.
+			if (!networkGame_.IsClient() && !horrorKeyRequested_) { horrorKeyRequested_ = true; hiritiDirector_.RequestHorrorSequence(); }
 		}
 		if (event == game::tutorial::Event::PuzzleMove && slidingPuzzle_ && slidingPuzzle_->estaResuelto() && !puzzle1EffectSent_) {
 			if (!networkGame_.IsClient()) {
@@ -1802,6 +1806,26 @@ private:
 		}
 	}
 
+	// Quest never moves, rotates or zooms the camera for the sequence: only gentle bilateral haptics (capped well
+	// below the strong pulses used elsewhere) and a moderate vignette that respects the comfort setting.
+	void UpdateHorrorHaptics(float deltaSeconds)
+	{
+		const auto fx = menuBlocking_ ? game::hiriti::HorrorEffects{} : hiritiDirector_.HorrorState();
+		if (fx.rumble <= 0.0f) { horrorHapticSeconds_ = 0.0f; return; }
+		horrorHapticSeconds_ += deltaSeconds;
+		if (horrorHapticSeconds_ < 0.22f) return;
+		horrorHapticSeconds_ = 0.0f;
+		const float amplitude = 0.05f + 0.22f * std::clamp(fx.rumble, 0.0f, 1.0f);
+		PulseHaptic(amplitude, 0.08f, false);
+		PulseHaptic(amplitude, 0.08f, true);
+	}
+
+	float HorrorVignette() const
+	{
+		if (menuBlocking_ || comfort_.vignette <= 0.0f) return 0.0f;
+		return 0.30f * std::clamp(hiritiDirector_.HorrorState().vignette, 0.0f, 1.0f);
+	}
+
 	void UpdateHirity(float deltaSeconds)
 	{
 		if (!gameplayReady_ || !physicsScene_) return;
@@ -1820,11 +1844,15 @@ private:
 		// presentation but apply the host's discovery/face snapshot and accepted dialogue cues.
 		if (networkGame_.IsClient()) game::hiriti::UpdateHiriti(context, false, false, deltaSeconds);
 		else hiritiDirector_.UpdateBehaviour(context, headOrientationValid_, true, deltaSeconds);
+		if (runClock_.Finished()) hiritiDirector_.AbortHorror();
+		hiritiDirector_.UpdateHorror(!networkGame_.IsClient(), audioReady_ && !titleMode_ && !menuBlocking_ &&
+			runClock_.Running() && !runClock_.Finished() && headOrientationValid_, deltaSeconds);
+		UpdateHorrorHaptics(deltaSeconds);
 		hiritiDirector_.UpdateFaces(audioReady_, deltaSeconds);
 		hiritiDirector_.UpdateSilence(audioReady_ && !networkGame_.IsClient() && !titleMode_ &&
 			!menuBlocking_ && runClock_.Running() && !runClock_.Finished() &&
 			headOrientationValid_, tutorialDone_, deltaSeconds);
-		game::hiriti::UpdateAmbientAudio(context, audioReady_ && headOrientationValid_ &&
+		game::hiriti::UpdateAmbientAudio(context, audioReady_ && headOrientationValid_ && !hiritiDirector_.HorrorActive() &&
 			!networkGame_.IsClient() && !menuBlocking_ && runClock_.Running(), deltaSeconds);
 		UpdateTutorialCues();
 		sceneRenderer_.SetHirityPresentation(hiritiAnimator_.FaceVariant(), hiritiAnimator_.HasGaze() ? hiritiAnimator_.GazeWeight() : 0.0f, hiritiAnimator_.VisualGaze());
@@ -2646,6 +2674,8 @@ private:
 		const bool first = !runClock_.Running() && !runClock_.Finished();
 		if (first) {
 			runClock_.Start();
+			hiritiDirector_.ResetHorror();
+			horrorKeyRequested_ = false;
 			if (networkGame_.IsHosting() && networkGame_.HasSessionPhase() &&
 				networkGame_.CurrentSessionPhase() == netgame::SessionPhase::Waiting) {
 				networkGame_.PublishSessionPhase(netgame::SessionPhase::Intro);
@@ -3341,7 +3371,7 @@ private:
 					vr::input::VignetteCenterNdc(views[eye].fov.angleLeft, views[eye].fov.angleRight, views[eye].fov.angleUp, views[eye].fov.angleDown, cx, cy);
 					const float sanityVignette = menuBlocking_ ? 0.0f :
 						std::min(0.22f, 0.22f * sanity_.Insanity() * comfort_.vignette);
-					const float combinedVignette = 1.0f - (1.0f - vignette_.value) * (1.0f - sanityVignette);
+					const float combinedVignette = 1.0f - (1.0f - vignette_.value) * (1.0f - sanityVignette) * (1.0f - HorrorVignette());
 					hud_.DrawVignette(cx, cy, combinedVignette);
 				}
 				if (menuPanelPlaced_ && menuVisibility_ > 0.001f && vr::menu::space::FrontSide(menuPanelWorld_,
@@ -3490,6 +3520,8 @@ private:
 	entornvgi::platform::android::QuestAvatarRenderer avatarRenderer_;
 	game::HiritiAudioTimer hiritiAudioTimer_;
 	game::hiriti::HiritiDirector hiritiDirector_{subtitles_, audio_, hiritiAnimator_};
+	bool horrorKeyRequested_{false};
+	float horrorHapticSeconds_{0.0f};
 	bool hiritiFollowEnabled_{false};
 	float hiritiStopDistance_{1.8f}, hiritiMaxSpeed_{2.4f};
 	double gameClockSeconds_{};

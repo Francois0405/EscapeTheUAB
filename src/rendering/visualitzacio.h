@@ -20,7 +20,7 @@ void Iluminacio(GLint sh_programID, char ilumin, bool ifix, bool ilu2sides, bool
 // Entorn VGI: Projecció Ortografica
 glm::mat4 Projeccio_Orto();
 // Entorn VGI: Projecció Perspectiva
-glm::mat4 Projeccio_Perspectiva(GLuint sh_programID, int minx, int miny, GLsizei w, GLsizei h, double zoom);
+glm::mat4 Projeccio_Perspectiva(GLuint sh_programID, int minx, int miny, GLsizei w, GLsizei h, double zoom, double fovDegrees = 60.0);
 
 // ----------- Entorn VGI: CÀMERES
 // Entorn VGI: Càmera Ortogràfica

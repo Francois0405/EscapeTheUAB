@@ -47,7 +47,7 @@ namespace
         if (pan) translation = glm::translate(translation, glm::vec3(tr_cpv.x,tr_cpv.y,tr_cpv.z));
         translation = glm::translate(translation, glm::vec3(tr_cpvF.x,tr_cpvF.y,tr_cpvF.z));
         const glm::mat4 view = translation * glm::lookAt(eye, aim, up);
-        const glm::mat4 projection = glm::perspective(glm::radians(60.0f),
+        const glm::mat4 projection = glm::perspective(glm::radians(hirityHorrorFovDegrees()),
             static_cast<float>(size.width) / static_cast<float>(size.height),
             static_cast<float>(p_near), static_cast<float>(p_far));
         clip = projection * view * glm::vec4(point, 1.0f);
@@ -236,7 +236,8 @@ void draw_Menu_ImGui()
 			&gameplayFeedback(),
 			[](const glm::vec3& point) { return projectDoorLabel(point); },
 			[] { return gameplayInventoryItems(); }, &inventoryKeyTexture,
-			[] { return inventoryPanelShowsInventory(); } },
+			[] { return inventoryPanelShowsInventory(); },
+			[] { return hirityHorrorEffects().vignette; } },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str(),
