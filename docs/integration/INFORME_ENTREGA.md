@@ -166,3 +166,72 @@ Esta sección continúa el trabajo posterior al checkpoint anterior y prevalece 
 ### Estado de aceptación
 
 Los checkpoints de escritorio descritos arriba están guardados en commits locales y sus pruebas focalizadas pasan. La misión solicitada **no está cerrada**: la sincronización del puzle químico, las flechas de sangre Quest/LAN, el APK ARM64 actualizado, la sala de espera real y la validación visual/física siguen pendientes. No se declara compilación Android, CTest completo nuevo, validación 4K visual ni partida física superadas.
+
+## Continuación autónoma: integración de sesión y APK candidato — 13-12-2026
+
+Rama `integration/presentation-prep`; HEAD validado `262fabccd4c6c139bedf177ba123e8495fee8fcd` (`262fabc`). Trabajo local, sin push ni merge a `master`. `origin/master` revisado en `24fae84`; no se mezcló por el historial divergente. El vaso de agua de ese commit aún requiere integración con la condición de salida que confirme Francho.
+
+### Cambios guardados
+
+- `3ef878f`: empaqueta las cuatro texturas originales de flechas de sangre en Quest y añade test del empaquetador.
+- `128c315`: aviso de linterna al recoger el móvil desktop, adaptado a teclado/DS4, sonido `phone_vibration.wav`, una vez por partida. Quest nativo no tiene esta introducción desktop.
+- `139c47c`: volumen master inicial predeterminado al 50 %; las preferencias guardadas mantienen precedencia.
+- `daf3523`: exposición y hápticos Quest toman la posición de los pies dentro del volumen de servidores; test de regresión.
+- `c2dfbf0`: fases `Waiting`, `Intro`, `Active`, `Finished`; sala de espera y comienzo explícito del host; reloj autoritativo; snapshots de fase para clientes tardíos.
+- `8ed9b2a`: Hirity interpola el color de la progresión V9 de `#34CE68` a `#A45CF1` en desktop/Quest sin editar texturas originales.
+- `262fabc`: el jugador online no puede saltar la sala de espera con el inicio individual `JUGAR`.
+
+### Protocolo
+
+Se añadió el evento fiable `0x0141` y el protocolo pasó de v2 a v3. `0x0140` solo comunica reloj/resultado y no puede distinguir de forma inequívoca sala de espera de introducción con tiempo cero. Reutilizar ese bit produce estados ambiguos. La decisión está en `docs/SESSION_PHASE_PROTOCOL_V3.md`. Peers v2 se rechazan explícitamente; el resto de ENet, IDs, fingerprints y mensajes no cambió. Los anfitriones y clientes deben reconstruirse en la misma versión. No se verificó la transición en una sesión física.
+
+### P0 previos: estado comprobado en el HEAD actual
+
+- **Puzle químico:** `NetworkGame` transporta snapshot de estado y solicitudes de acción; los clientes solicitan y el host valida/aplica y publica el resultado. `NetJuegoTests` y `ENetLoopbackTests` cubren estado, solicitudes acotadas, dos clientes y snapshot tardío en loopback. La compilación Windows y ARM64 del APK actual incluye estos cambios. Falta QA físico y recorrer todos los ingredientes/transformaciones en LAN real.
+- **Flechas:** `NavigationAdapters` prepara una ruta estable con NavGrid/SignPlanner desde la geometría compartida. Quest tiene pasada GLES propia que carga las mismas cuatro texturas empaquetadas, aplica luz ambiental/linterna y prueba de profundidad/offset. Esto está en el APK ARM64 compilado. No se validó visibilidad estereoscópica ni oclusión en un visor; la captura de este turno no muestra el laberinto. Las posiciones son deterministas a partir de la escena, mientras el subconjunto revelado sigue la posición local del jugador.
+- **Lobby/intro/reloj:** código de protocolo v3 compila en Debug/Release y la transición/late join pasa tests de `NetJuegoTests` y loopback. No hay sesión física ni prueba de victoria/derrota compartida completa.
+- **Reloj, colisiones y menú:** commits previos conservados; compilación actual completa. La captura de este turno es solo el menú principal a resolución framebuffer 3840×1061 y no verifica 4K/DPI del panel multijugador. Las colisiones de escala física y protección VR siguen requiriendo visor.
+
+### Validación de este HEAD
+
+| Configuración | Compilación | Tests ejecutados | Resultado |
+|---|---|---|---|
+| Windows Debug | Build completo CMake/MSBuild, generador Visual Studio, MSVC 14.51.36231, `build/windows-vs-diagnostic` | CTest completo, binarios recién compilados | 57/57, 99,39 s |
+| Windows Release | Mismo directorio/toolchain, todos los targets | CTest completo, binarios recién compilados | 57/57, 26,35 s |
+| ENet | `NetJuegoTests` y transporte real loopback | Incluidos en ambas suites | Pasan; loopback no demuestra LAN/Tailscale |
+| Quest | Gradle 8.7 `--offline`, SDK/NDK/cachés existentes | `tools/quest.py --self-test` 7/7; verificador APK confirma manifiesto y biblioteca ARM64 | Compilado/empaquetado, no instalado ni ejecutado en visor |
+
+En CTest Debug se reejecutó una vez la suite tras dirigir el temporal del test Python a `build/windows-vs-diagnostic/python-test-tmp`; pasó 57/57 sin modificar ACL ni desactivar tests. La suite Release pasó 57/57.
+
+APK candidato: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, 45.906.840 bytes, SHA-256 `3C1B37578CE9E252378A73B2F9DC4136A09F57608C62354FAB17654281B23EB3`, construido desde `262fabccd4c6c139bedf177ba123e8495fee8fcd`. Bundle: 329 archivos, SHA-256 `3f0c26edf01a0ef7694f9f580c2c1aebb35ad01a6d381c98bed03e1a0a8b3369`. Incluye las cuatro `blood_arrow_*.png` y `phone_vibration.wav`. ADB encontró `2G0YC5ZH9K0276` como `unauthorized`; no se instaló ningún APK.
+
+Captura real del menú principal desde el ejecutable Release: `build/final-captures/menu-4k/main_menu_4k.png`; shaders cargados y métrica `gl_error=0`. El capturador solicitó 3840×2160 pero el framebuffer fue 3840×1061 por la pantalla conectada. No cuenta como validación del panel multijugador a 4K ni de escalados DPI.
+
+### Tareas pendientes de las nueve peticiones
+
+| Petición | Estado |
+|---|---|
+| Lámpara blanca sobre pizarra | Pendiente; coordinar escena, slots y sombras con Marc. |
+| Fade de lámparas/servidores | Ya existen fades de proximidad, una fuente compartida para servidores, crescendo y ducking en `EnvironmentAudio`/`ServerRoomMix`; no se hizo validación auditiva física. |
+| Música del menú | Falta archivo de tema original aprobado, loop/cue y derechos de uso; no existe en `assets/audio`. No se inventó ni reutilizó música incidental. |
+| Hotplug DS4 Windows | Se conserva detección HID periódica y selector probado automáticamente; USB/Bluetooth y duplicación con DS4Windows no probados físicamente en este ciclo. |
+| Reubicación/orientación de puzle | Pendiente de decisión y edición de escena coordinada con Marc/Jiafu; no se movieron mecánicas ni colliders a ciegas. |
+| Color de Hirity V9 | Implementado, testado y compilado; falta inspección visual en Quest. |
+| Cordura en servidores | Corregido cálculo Quest basado en cabeza, ahora usa pies; tests pasan. Falta verificar HUD/exposición en recorrido físico. Sin temblor artificial en VR. |
+| Esqueleto y nota | Pendiente hasta confirmar con Francho la condición real de salida y con Marc la ubicación/escena. No se inventaron pistas ni requisitos. |
+| Aviso del móvil | Implementado y testado en introducción desktop; Quest nativo no usa el pickup del teléfono. |
+
+La integración no proporciona todavía una partida cooperativa física completa hasta victoria. Se necesita la condición/salida aprobada por Francho; la presencia del vaso en `origin/master` no basta para declarar el final integrado. No aparecieron nuevos commits remotos de los responsables revisados. Faltan además confirmación/grabaciones del puzle 2 de Hiro y validación de progresión de Jiafu. No se generaron capturas nuevas del laberinto, flechas, aula/cartel, Hirity o estados de cordura en esta continuación. ADB permanece sin autorización, por lo que queda pendiente instalar el APK y probar GLES/flechas/partida desde Quest.
+
+### Comandos de validación
+
+Desde la raíz del repo, Windows:
+
+```powershell
+.\run-windows.cmd -Configuration Debug -NoRun
+ctest --test-dir build/windows-debug --output-on-failure
+.\run-windows.cmd -Configuration Release -NoRun
+ctest --test-dir build/windows-release -C Release --output-on-failure
+```
+
+Quest: ` .\run-quest.cmd --doctor`, compilar con ` .\run-quest.cmd --build-only`; al autorizar Developer Mode/ADB, consultar `adb devices -l` y ejecutar ` .\run-quest.cmd --device SERIAL`. El lanzador instala con `adb install -r`; ante conflicto de firma, detenerse y revisar el APK anterior. No usar reinstalación explícita si no se acepta perder datos/preferencias. LAN directa usa IP local del host y UDP 7777; Tailscale es opcional. Logs: `adb -s SERIAL logcat -c`, iniciar la app, luego `adb -s SERIAL logcat -d -s EntornVGI_quest`.
