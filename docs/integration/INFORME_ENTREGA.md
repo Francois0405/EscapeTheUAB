@@ -235,3 +235,50 @@ ctest --test-dir build/windows-release -C Release --output-on-failure
 ```
 
 Quest: ` .\run-quest.cmd --doctor`, compilar con ` .\run-quest.cmd --build-only`; al autorizar Developer Mode/ADB, consultar `adb devices -l` y ejecutar ` .\run-quest.cmd --device SERIAL`. El lanzador instala con `adb install -r`; ante conflicto de firma, detenerse y revisar el APK anterior. No usar reinstalación explícita si no se acepta perder datos/preferencias. LAN directa usa IP local del host y UDP 7777; Tailscale es opcional. Logs: `adb -s SERIAL logcat -c`, iniciar la app, luego `adb -s SERIAL logcat -d -s EntornVGI_quest`.
+
+## Continuación de estabilización — 13-12-2026 (HEAD 4f967d4)
+
+### Cambios y causa
+
+- `3efa4a9` oculta el objetivo “Encuentra la salida” hasta que una condición de escape real lo habilite. `docs/FIN_DE_PARTIDA.md` indica que esa condición todavía no está implementada; mostrarla antes prometía una progresión que el juego no ofrece.
+- La primera suite completa tras ese cambio dio 56/57: `QuestPanelModelTests` todavía esperaba el objetivo de salida permanentemente. `4f967d4` actualiza la prueba para comprobar que la salida está oculta de inicio y aparece solo con `escapeAvailable`. No se quitó ni debilitó cobertura.
+
+### Validación reciente
+
+| Configuración | Compilación | Tests | Resultado |
+|---|---|---|---|
+| Debug | `build/windows-vs-diagnostic`, CMake + MSBuild, VS generator, todos los targets incluidos `EntornVGI.exe` y tests | CTest completo, ejecutables recompilados | 57/57 superados |
+| Release | Mismo directorio y toolchain, todos los targets incluidos `EntornVGI.exe` y tests | CTest completo, ejecutables recompilados | 57/57 superados, 24,69 s |
+| Pruebas focalizadas | Ejecutables `QuestPanelModelTests`, `RuntimeUiTests`, `CodeLockTests` recién compilados | CTest Debug y Release | 3/3 por configuración |
+| ENet | Incluido en ambas suites | `NetJuegoTests` y `ENetLoopbackTests` | Pasan; solo loopback, no LAN/Tailscale física |
+
+El launcher Windows habitual (Ninja/MSVC) había quedado sin progreso visible en “Compilando windows-debug”; se interrumpió ese proceso propio tras espera acotada. La validación completa anterior se hizo con el generador Visual Studio y MSBuild, no con Ninja. No se afirma que el launcher Ninja haya quedado validado.
+
+### Android, dispositivo y artefacto preservado
+
+- `run-quest.cmd --doctor` y `tools/quest.py --self-test` (7/7) pasan. `run-quest.cmd --build-only` sigue bloqueado antes de Gradle por acceso denegado al `.lck` del wrapper compartido; no se modificaron permisos ni cachés compartidas.
+- Reutilizando el Gradle 8.7, JDK 17, SDK/NDK y dependencias ya extraídos, `:app:assembleLocalDebug --offline --no-daemon` terminó correctamente sin instalar dependencias. El APK pasa el verificador, contiene la biblioteca `arm64-v8a`, las cuatro texturas `blood_arrow_01..04.png` y `phone_vibration.wav`; el bundle tiene 329 recursos y SHA-256 `3f0c26edf01a0ef7694f9f580c2c1aebb35ad01a6d381c98bed03e1a0a8b3369`.
+- APK candidato preservado en `build/quest-artifacts/app-local-debug-integration-presentation-prep-3efa4a9.apk`, 45.906.840 bytes, SHA-256 `3C1B37578CE9E252378A73B2F9DC4136A09F57608C62354FAB17654281B23EB3`. Su código de runtime corresponde a `3efa4a9`; `4f967d4` cambia únicamente expectativas de tests y no altera el APK.
+- ADB detecta `2G0YC5ZH9K0276` como `unauthorized`. Por ello no se leyeron batería/temperatura/almacenamiento/versionado del visor, no se instaló el APK, y no hay evidencia nueva de arranque, GLES/OpenXR, logs de la app o sesión LAN física. No se aceptó la clave ADB ni se cambió configuración del visor.
+
+### Estado y límites que siguen abiertos
+
+- El juego no tiene condición aprobada de escape/victoria completa. El objetivo falso se oculta; no se inventó un final. La sala de espera y fase de sesión tienen pruebas de estado/loopback, pero no se completó una partida física cooperativa.
+- No se obtuvo QA visual nuevo del menú de red a 4K/DPI, de flechas en visor, iluminación del laberinto, cartel Viu la UAB o recorrido físico. La captura previa del menú principal no demuestra esos casos.
+- Tarea del tema musical sigue esperando el recurso aprobado. La lámpara de pizarra y la nota/esqueleto dependen de coordinación y contenido/escena aprobados; no se añadió material narrativo inventado. No se reubicó a ciegas un puzle ya identificado en el documento de validación como ajustado.
+- DualShock 4: detección y selección automatizadas existen, pero DS4Windows sin mando físico no equivale a hotplug físico. El mando estuvo apagado según el plan; no se reclama prueba real.
+- El cambio de `origin/master` sigue sin integrar: el vaso OBJ/MTL aún no está conectado a una condición real de salida. El último fetch no reveló commits nuevos de compañeros. Sin push ni merge.
+
+**Comandos que puede ejecutar Carlos cuando el dispositivo esté autorizado:**
+
+```powershell
+adb devices -l
+.\run-quest.cmd --doctor
+.\run-quest.cmd --build-only
+.\run-quest.cmd --device 2G0YC5ZH9K0276
+adb -s 2G0YC5ZH9K0276 logcat -c
+# Iniciar/reproducir la prueba en el visor
+adb -s 2G0YC5ZH9K0276 logcat -d -s EntornVGI_quest
+```
+
+Si vuelve a aparecer error de firma, detenerse: no desinstalar ni borrar datos para resolverlo. En escritorio, ejecutar `run-windows.cmd -Configuration Debug` y luego `Release`; para LAN usar UDP 7777, sin requerir Tailscale.
