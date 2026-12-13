@@ -2370,7 +2370,7 @@ private:
 			else if (key == "music") audioMix_.music = vr::audio_prefs::ParseGain(value);
 			else if (key == "hints") hintsEnabled_ = value != "0";
 			else if (key == "textscale") textScaleIndex_ = std::clamp(std::atoi(value.c_str()), 0, 2);
-			else if (key == "master") masterVolume_ = vr::audio_prefs::ParseGain(value).value_or(1.0f);
+			else if (key == "master") masterVolume_ = vr::audio_prefs::ParseGain(value).value_or(0.5f);
 			else if (key == "voices") voiceVolume_ = vr::audio_prefs::ParseGain(value).value_or(1.0f);
 			else if (key == "address") address = value;
 			else if (key == "subtitles") subtitlesOn_ = value != "0";
@@ -3407,7 +3407,7 @@ private:
 	int pointerMode_{0};            // 0 always visible, 1 only over interactable targets
 	bool hintsEnabled_{true};
 	int textScaleIndex_{0};         // 0 normal, 1 large, 2 extra large
-	float masterVolume_{1.0f}, voiceVolume_{1.0f};
+	float masterVolume_{0.5f}, voiceVolume_{1.0f};
 	int dustLevel_{vr::atmosphere::kDefaultDustLevel};
 	int exposureLevel_{vr::atmosphere::kDefaultExposureLevel};
 	vr::audio_prefs::Mix audioMix_;

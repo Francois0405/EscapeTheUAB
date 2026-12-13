@@ -20,7 +20,7 @@
 // State used only by this file.
 namespace
 {
-	float masterVolumePercent = 100.0f;
+	float masterVolumePercent = 50.0f;
     // Proyecta un punto del mundo con la misma camara y proyeccion que el pase de escena (movil y dispositivo).
     // `degenerate` se devuelve cuando la camara mira exactamente a lo largo del vector "arriba".
     game::objectives::ObjectiveMarker projectWorldPointToHud(const glm::vec3& world)

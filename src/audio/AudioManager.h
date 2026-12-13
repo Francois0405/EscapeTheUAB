@@ -78,7 +78,7 @@ private:
     bool m_hirityControllerConnected = false;
     bool m_initialized = false;
 
-    float m_masterVolume = 1.0f;
+	float m_masterVolume = 0.5f;
     float m_oneShotVolume = 1.0f;
     float m_sfxVolume = 1.0f;
     float m_ambientVolume = 1.0f;

@@ -34,6 +34,7 @@ int main()
 		"ambient duck recovers softly after dialogue instead of jumping");
 	const std::string audio = ENTORNVGI_SOURCE_ASSETS_DIR "/audio/hirity/";
 	AudioManager manager;
+	Check(std::abs(manager.masterVolume() - 0.5f) < 0.0001f, "initial game master volume is 50 percent");
 	Check(manager.playOneShot(audio + "ambient/cough.ogg") == 0, "without engine there is no playback");
 	if (!manager.init(true, ENTORNVGI_SOURCE_ASSETS_DIR "/audio"))
 	{
