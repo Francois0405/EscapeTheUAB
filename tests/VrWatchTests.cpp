@@ -222,6 +222,13 @@ int main(int argc, char** argv) {
 		check(glm::vec3(jointWorld[2]).y > .99f && glm::vec3(jointWorld[0]).z < -.99f && jointWorld[3].z > 0,
 			"hand joint: screen on the back of the hand, reading towards the fingers, behind the joint");
 
+		// Left grip pose per the OpenXR specification: +X is normal to the palm, away from it on the left hand,
+		// so the back of the left hand (where the screen goes) is -X.
+		glm::mat4 gripWorld(1);
+		Mount({{0, 0, 0}, {1, 0, 0, 0}}, false, gripWorld);
+		check(glm::vec3(gripWorld[2]).x < -.99f && gripWorld[3].y > 0 && gripWorld[3].z > 0,
+			"left grip: screen on the back of the hand, watch towards the forearm");
+
 		// Backlight only when actually consulted.
 		glm::mat4 world(1);
 		const RigPose raised{{-.05f, 1.50f, -.40f}, glm::angleAxis(1.570796f, glm::vec3(1, 0, 0))};

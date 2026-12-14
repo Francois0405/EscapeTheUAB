@@ -21,6 +21,9 @@ class ImmersiveHud(unittest.TestCase):
         for banned in ("HudText(", "CurrentMission(", "sanity_", "CORDURA", "watchAlertSeconds_", "Has despertado"):
             self.assertNotIn(banned, hud)
 
+    def test_last_tutorial_line_expires(self):
+        self.assertIn("tutorialFinalLineSeconds_ < 8.0f", body("UpdateHud"))
+
     def test_no_head_locked_mission_plaque(self):
         self.assertNotIn("CanvasLayer::Plaque", SOURCE)
 

@@ -1920,6 +1920,7 @@ private:
 		puzzle1EffectSent_ = false;
 		tutorialState_.Reset();
 		tutorialTurned_ = false; tutorialYawStartSet_ = tutorialFeetStartSet_ = false;
+		tutorialFinalLineSeconds_ = 0.0f;
 		subtitles_.ResetDialoguePrefix("tutorial.");
 	}
 
@@ -2480,8 +2481,14 @@ private:
 		if (headWallGuard_.Behind())
 			lines = {{"Tu cabeza está al otro lado de una pared.", accent}, {"Vuelve atrás.", accent}};
 		// Once the controls have been practised the diagram goes away and one line finishes the tutorial.
-		if (!tutorialDone_ && tutorialState_.Has(game::tutorial::Event::Throw) && lines.empty()) {
-			if (const char* prompt = tutorialState_.Prompt(game::tutorial::Platform::QuestControllers)) lines.push_back({prompt, accent});
+		// A few seconds only: the step left (moving a puzzle piece) can be far away, and the mission
+		// device and the aiming help already cover it.
+		if (!tutorialDone_ && tutorialState_.Has(game::tutorial::Event::Throw) && lines.empty() &&
+			gameplayReady_ && !menuBlocking_ && !RunOver() && tutorialFinalLineSeconds_ < 8.0f) {
+			if (const char* prompt = tutorialState_.Prompt(game::tutorial::Platform::QuestControllers)) {
+				lines.push_back({prompt, accent});
+				tutorialFinalLineSeconds_ += deltaSeconds;
+			}
 		}
 		hud_.SetLines(std::move(lines));
 	}
@@ -4026,6 +4033,7 @@ private:
 	entornvgi::platform::android::QuestWatchRenderer watchRenderer_;
 	vr::watch::ScreenState watchScreen_{};
 	bool watchScreenBuilt_{}, watchLit_{}, missionVisible_{}, missionNew_{};
+	float tutorialFinalLineSeconds_{};
 	std::string missionHint_;
 	sanity::SanitySystem sanity_;
 	netgame::NetworkGame networkGame_;
