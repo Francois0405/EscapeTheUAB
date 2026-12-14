@@ -14,6 +14,7 @@
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/HirityAdapters.h"
 #include "src/app/input/CursorCapture.h"
+#include "src/ui/PhoneScreen.h"
 #include "src/legacy_vgi/VgiMainWindow.h"
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -307,5 +308,8 @@ void draw_Menu_ImGui()
 		drawLegacyImGuiWindows,
 		[](int ancho, int alto) { sceneEditor.DrawEditorInterface(editor::EditorSceneContext{ sceneObjects, sceneAnimatedData, animatedObjects }, ancho, alto); }
 	};
+	// Screen of the 3D phone, painted before the scene pass that shows it.
+	if (desktopFlashlightNoticeAlpha() > 0.0f)
+		setDesktopPhoneScreenTexture(ui::phone_screen::Texture(runtimeui::PixelFont(), app::input::LastInputWasGamepad()));
 	runtimeui::DrawRuntimeUiFrame(contexto);
 }

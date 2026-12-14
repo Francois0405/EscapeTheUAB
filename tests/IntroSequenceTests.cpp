@@ -66,5 +66,28 @@ int main()
 	intro.Begin(true);
 	intro.BypassUnsupportedMode();
 	check(!intro.Active() && !intro.PhoneOnDesk() && !intro.PhoneCollected(), "unsupported mode releases constraints without claiming pickup");
+	// Flashlight notification of the phone.
+	game::intro::FlashlightHint hint;
+	hint.Update(0.25f, false);
+	check(!hint.Pending() && hint.Alpha() == 0.0f, "no notification before the pickup");
+	hint.PhonePickedUp(false);
+	for (int i = 0; i < 400; ++i) hint.Update(0.25f, false);
+	check(hint.Pending() && hint.Alpha() == 1.0f, "notification stays until the flashlight is on");
+	check(hint.Lift() == 1.0f, "the phone is raised while the notification waits");
+	hint.Update(0.1f, true);
+	check(!hint.Pending() && hint.Alpha() > 0.0f && hint.Alpha() < 1.0f, "fades out once the flashlight is on");
+	for (int i = 0; i < 8; ++i) hint.Update(0.1f, false);
+	check(hint.Lift() == 0.0f, "the phone goes back down");
+	hint.PhonePickedUp(false);
+	hint.Update(0.25f, false);
+	check(!hint.Pending() && hint.Alpha() == 0.0f, "switching the flashlight off does not bring it back");
+	hint.Reset();
+	hint.PhonePickedUp(true);
+	hint.Update(0.25f, false);
+	check(!hint.Pending() && hint.Alpha() == 0.0f, "not shown when the flashlight was already on");
+	hint.Reset();
+	hint.PhonePickedUp(false);
+	hint.Update(0.25f, false);
+	check(hint.Pending() && hint.Alpha() == 1.0f, "a new game shows it again");
 	return failures ? 1 : 0;
 }

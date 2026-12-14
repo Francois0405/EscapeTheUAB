@@ -211,6 +211,10 @@ void dibuixa_Escena()
 		.introPhoneWorldMatrix = desktopIntroPhoneWorldMatrix(),
 		.phoneOBJ = phoneOBJ,
 		.phoneScale = phoneScale,
+		.phoneScreenTexture = desktopPhoneScreenTexture(),
+		.phoneScreenAlpha = stereoTestMode || openXrManager.IsSessionRunning() ? 0.0f : desktopFlashlightNoticeAlpha(),
+		.phoneRaisedLocalMatrix = raisedPhoneLocalMatrix(
+			stereoTestMode || openXrManager.IsSessionRunning() ? 0.0f : desktopFlashlightNoticeLift()),
 		.sceneObjects = sceneObjects,
 		.hirityFaceVariant = face,
 		.hirityGazeWeight = hiritiAnimator.HasGaze() ? hiritiAnimator.GazeWeight() : 0.0f,

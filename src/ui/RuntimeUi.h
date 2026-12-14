@@ -231,6 +231,7 @@ namespace runtimeui
 	void DrawRuntimeUiFrame(const FrameContext& context);
 	// Pixel font for the door/key messages and the inventory only; nullptr falls back to the ImGui default.
 	void SetPixelFont(ImFont* font);
+	ImFont* PixelFont();   // null if the font file is missing
 	// Adds assets/fonts/PixelifySans.ttf to the atlas. Returns nullptr (and logs) when it cannot be loaded.
 	ImFont* LoadPixelFont(float rasterScale);
 	// Returns true when Escape closed a menu subpage instead of changing game state.

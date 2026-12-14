@@ -795,6 +795,7 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 }
 
 void SetPixelFont(ImFont* font) { pixelFont = font; }
+ImFont* PixelFont() { return pixelFont; }
 
 ImFont* LoadPixelFont(float rasterScale)
 {

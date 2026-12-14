@@ -16,7 +16,7 @@ struct Request {
 	bool interference = false;
 	bool lowSanity = false;
 	bool puzzleCompleted = false; // edge/event pulse
-	bool phoneNotice = false;     // level: the "phone picked up, press Triangle for the flashlight" notice is on screen
+	bool phoneNotice = false;     // level: the phone's "turn on the flashlight" notification is pending
 	float heartbeat = 0.0f;
 	float voiceIntensity = 0.65f;
 	float serverLoad = 0.0f;

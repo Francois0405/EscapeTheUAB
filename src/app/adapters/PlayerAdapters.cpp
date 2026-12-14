@@ -21,6 +21,8 @@ namespace
 {
 	glm::vec3 previousFrameFeet(0.0f);
 	game::intro::Sequence intro;
+	game::intro::FlashlightHint flashlightHint;
+	unsigned int phoneScreenTexture = 0;
 	glm::vec3 introPhoneCenter(0.0f);
 	glm::vec3 introSeatedEyes(0.0f);
 	game::intro::CameraTrack introTrack;
@@ -76,18 +78,12 @@ namespace
 		phoneReminderSeconds = 0.0f;
 		playerSpawnCrouchPending = false;
 		audioManager.playSound("phone_vibration", 0.58f);
+		flashlightHint.PhonePickedUp(phoneFlashlightEnabled);
 		// This line has no button name, so it remains correct with keyboard or DS4.
 		// Multiplayer introductions are individual; avoid broadcasting a local pickup cue.
 		if (!networkGame.IsHosting() && !networkGame.IsClient())
 			triggerHirityDialogue("intro.flashlight_generic", true);
 		return true;
-	}
-
-	const char* phonePickupPrompt()
-	{
-		static std::string prompt;
-		prompt = app::input::FormatPrompt("MOVIL RECOGIDO | Pulsa F para encender la linterna");
-		return prompt.c_str();
 	}
 }
 
@@ -263,6 +259,7 @@ glm::dvec3 cameraSanityLookOffset()
 void resetDesktopIntro()
 {
 	intro.Reset();
+	flashlightHint.Reset();
 	pendingNetworkIntro = false;
 	phoneReminderSeconds = 0.0f;
 	phoneReminderStage = 0;
@@ -369,6 +366,7 @@ void updateDesktopIntro(float delta, bool running)
 			: !game::intro::ShouldPresentForSession(true, true, runClock.Elapsed());
 		beginDesktopIntro(!hostAlreadyStarted);
 	}
+	flashlightHint.Update(delta, phoneFlashlightEnabled);
 	if (!intro.Active())
 	{
 		intro.Advance(delta, running, false); // expire completion notice
@@ -441,9 +439,14 @@ const char* desktopIntroNotice()
 		prompt = app::input::FormatPrompt("RECOGE EL MÓVIL | Míralo de cerca y pulsa E");
 		return prompt.c_str();
 	}
-	if (intro.Current() == game::intro::Phase::StandUp || intro.CompletionNotice()) return phonePickupPrompt();
 	return nullptr;
 }
+
+bool desktopFlashlightNoticePending() { return flashlightHint.Pending(); }
+float desktopFlashlightNoticeAlpha() { return flashlightHint.Alpha(); }
+float desktopFlashlightNoticeLift() { return flashlightHint.Lift(); }
+void setDesktopPhoneScreenTexture(unsigned int texture) { phoneScreenTexture = texture; }
+unsigned int desktopPhoneScreenTexture() { return phoneScreenTexture; }
 
 const char* desktopIntroPrompt()
 {
@@ -451,10 +454,7 @@ const char* desktopIntroPrompt()
 	{
 	case game::intro::Phase::Cinematic: return "Despertando... [Espacio] Saltar animacion";
 	case game::intro::Phase::AwaitPhone: return "OBJETIVO: Recoge el movil [E]";
-	case game::intro::Phase::StandUp:
-		return phonePickupPrompt();
 	default:
-		if (!intro.CompletionNotice()) return nullptr;
-		return phonePickupPrompt();
+		return nullptr;   // after the pickup, the phone notification is the only flashlight hint
 	}
 }

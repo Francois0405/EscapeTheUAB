@@ -9,19 +9,26 @@
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/input/CursorCapture.h"
 
-glm::mat4 currentPhoneLocalMatrix()
+namespace
+{
+glm::mat4 phoneLocalMatrix(float lift)
 {
 	const float idle = idleSwayIntensity;
 	const float bob = walkWeight * walkSwayIntensity;
 	glm::mat4 matriz(1.0f);
-	matriz = glm::translate(matriz, phonePosition + glm::vec3(
+	// Raised: left of the crosshair, close and almost upright, so the screen can be read at 360 lines.
+	matriz = glm::translate(matriz, glm::mix(phonePosition, glm::vec3(-0.145f, -0.035f, -0.34f), lift) + glm::vec3(
 		std::sin(walkPhase) * bob * 0.45f,
-		std::sin(fpsTime * 1.4f) * idle + std::abs(std::sin(walkPhase)) * bob, 0.0f));
+		std::sin(fpsTime * 1.4f) * idle + std::abs(std::sin(walkPhase)) * bob, 0.0f) * (1.0f - 0.7f * lift));
 	matriz = glm::rotate(matriz, glm::radians(phoneRotation.x) + std::sin(fpsTime * 1.4f) * idle + mouseSwayY, glm::vec3(1, 0, 0));
 	matriz = glm::rotate(matriz, glm::radians(phoneRotation.y) - std::sin(walkPhase) * bob * 0.8f - mouseSwayX, glm::vec3(0, 1, 0));
-	matriz = glm::rotate(matriz, glm::radians(phoneRotation.z) + std::cos(walkPhase) * bob * 0.4f, glm::vec3(0, 0, 1));
+	matriz = glm::rotate(matriz, glm::radians(glm::mix(phoneRotation.z, -3.0f, lift)) + std::cos(walkPhase) * bob * 0.4f, glm::vec3(0, 0, 1));
 	return glm::scale(matriz, glm::vec3(phoneScale));
 }
+}
+
+glm::mat4 currentPhoneLocalMatrix() { return phoneLocalMatrix(0.0f); }
+glm::mat4 raisedPhoneLocalMatrix(float lift) { return phoneLocalMatrix(lift); }
 
 void updatePhoneFlashlight(const glm::mat4& matrizMovilMundo)
 {

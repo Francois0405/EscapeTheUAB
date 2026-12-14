@@ -9,6 +9,7 @@
 #include "src/rendering/LocalFill.h"
 #include "src/rendering/AccentFixtures.h"
 #include "src/rendering/SignGlow.h"
+#include "src/rendering/PhoneScreenQuad.h"
 #include "src/gameplay/interaction/HelpTimers.h"
 
 #include "GlbDrawing.h"
@@ -234,9 +235,12 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	const bool renderizarMovil = ctx.fpsModeActive() && !ctx.sceneEditor.IsEnabled()
 		&& ctx.showPhone && ctx.phoneOBJ != nullptr;
 	glm::mat4 matrizMovilMundo(1.0f);
+	glm::mat4 matrizMovilDibujo(1.0f);   // only the picture moves when the phone is raised
+	bool pantallaMovil = false;
 	if (renderizarMovil)
 	{
 		glm::mat4 mundoMandoIzq(1.0f);
+		bool enMano = false;
 		if (ctx.introPhoneOnDesk) matrizMovilMundo = ctx.introPhoneWorldMatrix;
 		else if (ctx.leftControllerWorldMatrix(mundoMandoIzq))
 		{
@@ -250,7 +254,10 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		{
 			// En PC: anclado a la cámara
 			matrizMovilMundo = glm::inverse(ctx.ViewMatrix) * ctx.currentPhoneLocalMatrix();
+			enMano = true;
 		}
+		matrizMovilDibujo = enMano ? glm::inverse(ctx.ViewMatrix) * ctx.phoneRaisedLocalMatrix : matrizMovilMundo;
+		pantallaMovil = enMano;
 
 		if (ctx.introPhoneOnDesk) ctx.llumGL[3].encesa = false;
 		else ctx.updatePhoneFlashlight(matrizMovilMundo);
@@ -617,10 +624,13 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			OBJOBJ, ctx.col_obj, ctx.sw_material,
 			ctx.textura, ctx.texturesID, ctx.textura_map, ctx.tFlag_invert_Y,
 			ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control, ctx.dibuixa_TriedreFrenet,
-			ctx.phoneOBJ, matrizMovilMundo);
+			ctx.phoneOBJ, matrizMovilDibujo);
 		glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uTextureEmission"), 0.0f);
 		glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uMobileSurface"), GL_FALSE);
 		ctx.textura = texturaAnterior;
+		if (pantallaMovil)
+			rendering::phone_screen::Draw(ctx.ProjectionMatrix * ctx.ViewMatrix, matrizMovilDibujo,
+				ctx.phoneScreenTexture, ctx.phoneScreenAlpha);
 		glUseProgram(ctx.shader_programID);
 		if (restorePhoneLight) {
 			ctx.llumGL[3].encesa = true;

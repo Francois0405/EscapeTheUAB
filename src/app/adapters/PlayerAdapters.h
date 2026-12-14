@@ -36,4 +36,9 @@ void interactDesktopIntro();
 const char* desktopIntroPrompt();
 // Phone-collected notice (device-specific flashlight key); null once its few seconds are over.
 const char* desktopIntroNotice();
+bool desktopFlashlightNoticePending();   // flashlight notification waiting for the player to act
+float desktopFlashlightNoticeAlpha();    // 0 = the phone's usual screen
+float desktopFlashlightNoticeLift();     // 0..1, how far the phone is raised to be read
+void setDesktopPhoneScreenTexture(unsigned int texture);
+unsigned int desktopPhoneScreenTexture();
 bool desktopIntroPhoneCollected();

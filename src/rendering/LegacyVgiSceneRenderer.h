@@ -67,6 +67,10 @@ struct SceneRenderContext
 	glm::mat4 introPhoneWorldMatrix;
 	COBJModel* const& phoneOBJ;
 	const float& phoneScale;
+	// Notification on the hand-held desktop phone: screen texture, its opacity and the raised pose.
+	GLuint phoneScreenTexture;
+	float phoneScreenAlpha;
+	glm::mat4 phoneRaisedLocalMatrix;
 
 	// Scene and live runtime state
 	const std::vector<SceneObject>& sceneObjects;

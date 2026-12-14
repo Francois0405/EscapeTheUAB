@@ -54,6 +54,40 @@ namespace game::intro
 		}
 	};
 
+	// "Turn on the flashlight" notification of the player's own phone. Shown from the first pickup until the
+	// flashlight is switched on; once satisfied it never returns in that game. Local to each player.
+	class FlashlightHint
+	{
+	public:
+		static constexpr float FadeIn = 0.25f, FadeOut = 0.6f, RaiseTime = 0.5f, LowerTime = 0.25f;
+
+		void Reset() { state = State::Idle; alpha = 0.0f; lift = 0.0f; }
+		void PhonePickedUp(bool flashlightOn)
+		{
+			if (state == State::Idle) state = flashlightOn ? State::Done : State::Waiting;
+		}
+		void Update(float seconds, bool flashlightOn)
+		{
+			if (state == State::Waiting && flashlightOn) state = State::Done;
+			if (!std::isfinite(seconds) || seconds <= 0.0f) return;
+			const float dt = (std::min)(seconds, 0.25f);
+			if (state == State::Waiting) alpha = (std::min)(1.0f, alpha + dt / FadeIn);
+			else alpha = (std::max)(0.0f, alpha - dt / FadeOut);
+			// The phone comes up while there is something to read and is back down quickly once the beam is on.
+			if (state == State::Waiting) lift = (std::min)(1.0f, lift + dt / RaiseTime);
+			else lift = (std::max)(0.0f, lift - dt / LowerTime);
+		}
+		bool Pending() const { return state == State::Waiting; }
+		float Alpha() const { return alpha; }
+		float Lift() const { return lift * lift * (3.0f - 2.0f * lift); }   // 0 = usual place in the hand
+
+	private:
+		enum class State { Idle, Waiting, Done };
+		State state = State::Idle;
+		float alpha = 0.0f;
+		float lift = 0.0f;
+	};
+
 	class Sequence
 	{
 	public:
