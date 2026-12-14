@@ -135,3 +135,10 @@ Añadido el 2026-12-11. Solo se usan en los textos flotantes, los mensajes de es
 | `assets/ui/key_topdown.png` | Render cenital generado por `tools/generate_key_icon.py` a partir de `models/items/3dexter/key.obj` y `key.png` (3Dexter3D). | CC0 1.0 (igual que el modelo, ver arriba). |
 
 Pixel Operator (CC0), la primera opción, no se pudo descargar: su web responde con un desafío de Cloudflare y no se ha evitado. No se usa ninguna fuente de otros videojuegos.
+
+## Logo UAB del aula (`models/uab_logo_danado.*`, `textures/logo/uab_logo_desgastado.png`)
+
+Generado con `tools/uab_logo/generate.py` a partir de `tools/uab_logo/uab_logo.obj`, el modelo 3D de las siglas
+que aportó Carlos el 14 de diciembre de 2026 (junto a un `uab_original.svg`). Las roturas y la textura son
+propias. Las siglas y el logotipo son marca de la Universitat Autònoma de Barcelona; no se ha comprobado el
+permiso de uso ni de distribución. Esto es un registro de procedencia, no una licencia.

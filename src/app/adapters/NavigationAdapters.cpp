@@ -101,6 +101,10 @@ namespace
 			return at("obj_tauler", "puzzle1.board");
 		case game::objectives::Id::Key:
 			return at("obj_llave_puzle1", "puzzle1.key");
+		case game::objectives::Id::Chemical:
+			return at("obj_plantaPuzle2", "puzzle2.bench");
+		case game::objectives::Id::Keycard:
+			return at("obj_keycard", "puzzle2.card");
 		case game::objectives::Id::Broom:
 			return at("obj_escoba", "puzzle3.broom");
 		case game::objectives::Id::Stain:

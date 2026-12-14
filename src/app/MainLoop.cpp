@@ -184,7 +184,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		ds4EffectRequest.hiritySpeaking = voiceVisible && voiceSubtitle.speaker == "Hirity";
 		ds4EffectRequest.warning = runClock.Running() && runClock.Remaining() <= 60.0;
 		ds4EffectRequest.interference = !sanityEffects.Glitches().empty();
-		ds4EffectRequest.phoneNotice = desktopIntroNotice() != nullptr;
+		ds4EffectRequest.phoneNotice = desktopIntroPhoneCollected() && desktopIntroNotice() != nullptr;
 		ds4EffectRequest.lowSanity = sanitySystem.Insanity() >= 0.72f;
 		ds4EffectRequest.heartbeat = sanitySystem.HeartbeatPulse();
 		{

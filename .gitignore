@@ -418,3 +418,6 @@ cache/
 
 # Agent worktrees
 /.claude/
+
+# Entrada del generador del logo UAB dañado (tools/uab_logo/generate.py).
+!tools/uab_logo/uab_logo.obj

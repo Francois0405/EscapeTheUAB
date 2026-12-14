@@ -58,7 +58,10 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool
 	ImGui::Begin("##multiplayer-menu", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
 		ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground);
 	const float globalFontScale = ImGui::GetIO().FontGlobalScale;
-	ImGui::SetWindowFontScale(globalFontScale > 0.0f ? panelScale / globalFontScale : panelScale);
+	// The cinematic design box is wide: plain 13 px text left it unreadable and bunched on the left.
+	const float itemScale = panelScale * (cinematicMenu ? 1.5f : 1.0f);
+	ImGui::SetWindowFontScale(globalFontScale > 0.0f ? itemScale / globalFontScale : itemScale);
+	ImGui::PushTextWrapPos(0.0f);
 	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(233, 193, 110, 255));
 	ImGui::TextUnformatted("ESTADO DE LA SESION");
 	ImGui::PopStyleColor();
@@ -88,7 +91,8 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool
 		const auto modoTexto = [&](const char* label, int valor)
 		{
 			ImGui::PushStyleColor(ImGuiCol_Text, modo == valor ? IM_COL32(233, 193, 110, 255) : IM_COL32(170, 178, 166, 255));
-			if (ImGui::Selectable(label, modo == valor, ImGuiSelectableFlags_None, ImVec2(90.0f * panelScale, 28.0f * panelScale))) modo = valor;
+			if (ImGui::Selectable(label, modo == valor, ImGuiSelectableFlags_None, ImVec2(cinematicMenu ? (ImGui::GetWindowContentRegionMax().x - ImGui::GetWindowContentRegionMin().x -
+				2.0f * ImGui::GetStyle().ItemSpacing.x) / 3.0f : 90.0f * panelScale, 28.0f * itemScale))) modo = valor;
 			ImGui::PopStyleColor();
 		};
 		modoTexto("SIN RED##modo", 0); ImGui::SameLine();
@@ -158,9 +162,10 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool
 	}
 	ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 12.0f * panelScale);
 	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(170, 178, 166, 255));
-	if (ImGui::Selectable("<  VOLVER AL MENU", false, ImGuiSelectableFlags_None, ImVec2(210.0f * panelScale, 28.0f * panelScale)))
+	if (ImGui::Selectable("<  VOLVER AL MENU", false, ImGuiSelectableFlags_None, ImVec2(cinematicMenu ? 0.0f : 210.0f * panelScale, 28.0f * itemScale)))
 		context.panelVisible = false;
 	ImGui::PopStyleColor();
+	ImGui::PopTextWrapPos();
 	ImGui::SetWindowFontScale(1.0f);
 	ImGui::End();
 	ImGui::PopStyleColor(12);

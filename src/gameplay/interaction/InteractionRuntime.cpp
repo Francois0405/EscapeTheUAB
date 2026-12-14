@@ -115,7 +115,10 @@ namespace game::interaction
 				if (doses <= 0) continue;
 				mix += (mix.empty() ? " " : ", ") + std::string(ChemicalPuzzle::kNombres[i]) + " " + std::to_string(doses);
 			}
-			return std::string("[E] Verter ") + ChemicalPuzzle::kNombres[chemicalIndex] + " | Mezcla:" + (mix.empty() ? " vacía" : mix);
+			// Before the first dose, say where the recipe comes from and how it is checked.
+			return std::string("[E] Verter ") + ChemicalPuzzle::kNombres[chemicalIndex] + " | Mezcla:" + (mix.empty()
+				? std::string(" vacía") + (puzzle.usaValidacionEnTelevision() ? " (dosis según la flor; comprueba en el televisor)" : "")
+				: mix);
 		}
 
 		std::string ChemicalValidationPrompt(const ChemicalPuzzleObj& puzzle)
@@ -124,7 +127,7 @@ namespace game::interaction
 			case ChemicalPuzzleObj::ResultadoValidacion::Correcto:
 				return "Solución correcta";
 			case ChemicalPuzzleObj::ResultadoValidacion::Incorrecto:
-				return "Solución incorrecta. Mezcla reiniciada";
+				return "Solución incorrecta. Mezcla reiniciada: cuenta los colores de la flor";
 			case ChemicalPuzzleObj::ResultadoValidacion::Ninguno:
 				return "[E] Comprobar mezcla";
 			}
@@ -302,7 +305,8 @@ namespace game::interaction
 			const auto access = context.keyInventory->Access(target.animatedObject->id);
 			if (access != inventory::DoorAccess::Normal)
 				return { InteractionAction::UseLockedDoor, -1, target.animatedObject, target.distance,
-					access == inventory::DoorAccess::Locked ? "[E] Puerta cerrada con llave" : "[E] Usar llave",
+					access != inventory::DoorAccess::Locked ? "[E] Usar llave" :
+						target.animatedObject->id == inventory::kKeycardDoorId ? "[E] Puerta cerrada: falta la tarjeta verde" : "[E] Puerta cerrada con llave",
 					RayHitPoint(origen, direccion, target.distance) };
 		}
 		return { accion, -1, target.animatedObject, target.distance,
@@ -495,7 +499,7 @@ namespace game::interaction
 						if (access == inventory::DoorAccess::Locked) context.keyInventory->TryOpen(door.id, glb::InteractionPoint(door));
 						if (context.onDoorLockFeedback)
 							context.onDoorLockFeedback(access == inventory::DoorAccess::Locked ?
-								inventory::EventType::DoorDenied : inventory::EventType::DoorUnlocked);
+								inventory::DenialFor(door.id) : inventory::EventType::DoorUnlocked);
 						if (access == inventory::DoorAccess::Locked) return;
 					}
 				}
@@ -508,7 +512,7 @@ namespace game::interaction
 					context.onDoorHitPoint(objetivo.impacto ? *objetivo.impacto : glb::InteractionPoint(door));
 				if (access != inventory::DoorAccess::Normal && context.onDoorLockFeedback)
 					context.onDoorLockFeedback(access == inventory::DoorAccess::Locked ?
-						inventory::EventType::DoorDenied : inventory::EventType::DoorUnlocked);
+						inventory::DenialFor(door.id) : inventory::EventType::DoorUnlocked);
 				if (access == inventory::DoorAccess::Locked) return;
 			}
 			glb::ToggleDoor(door);
@@ -565,6 +569,9 @@ namespace game::interaction
 
 	void UpdateSlidingPuzzleNetwork(const InteractionContext& context)
 	{
+		if (context.keyInventory)
+			context.keyInventory->SyncKeycard(context.chemicalPuzzle && context.chemicalPuzzle->usaValidacionEnTelevision(),
+				context.chemicalPuzzle && context.chemicalPuzzle->tarjetaVerdeRecogida());
 		if (!context.slidingPuzzle || !context.physicsScene) return;
 		auto& session = context.session;
 		// The first snapshot after joining is history, not news: no "key collected" message for a late joiner.

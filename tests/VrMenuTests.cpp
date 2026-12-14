@@ -256,7 +256,7 @@ int main()
 		for (Page page : {Page::Title, Page::Main}) {
 			const auto rows=PageRows(page);
 			const auto panel=MakePage(rows.size(),false,page==Page::Main,page==Page::Title);
-			const std::size_t actions=page==Page::Title?5:3;
+			const std::size_t actions=page==Page::Title?5:4;
 			for (std::size_t i=0;i<rows.size();++i) {
 				const auto r=panel[i].rect;
 				check(HitRow(panel,0,(r.y0+r.y1)*.5f)==static_cast<int>(i),"row ray matches rendered index");

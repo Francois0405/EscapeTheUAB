@@ -242,9 +242,10 @@ bool DrawDesktopObjectives(const HudContext& context, bool hudVisible)
     dl->AddRectFilled(ImVec2(x-8*s,y+1*s), ImVec2(x-5*s,y+14*s), amber);
     text(x,y,"OBJETIVOS",amber,1.0f,width);
     float yy = y + rowH + 4*s;
-    for (unsigned i=0; i<rows.count; ++i) {
+    // Only the active mission: later ones stay hidden until the story reaches them.
+    for (unsigned i=rows.current; i<rows.count && i==rows.current; ++i) {
         const auto& row = rows.items[i];
-        const bool current = i == rows.current;
+        const bool current = true;
         const float box = 11*s, bx = x, by = yy + (rowH-box)*0.35f;
         const ImU32 color = row.done ? green : current ? amber : dim;
         dl->AddRect(ImVec2(bx-1*s,by-1*s),ImVec2(bx+box+1*s,by+box+1*s),IM_COL32(0,0,0,230),0,0,2*s);
@@ -332,10 +333,19 @@ void DrawInteractionHud(const HudContext& context)
 		{
 			const char* banner = raw;
 			ImDrawList* dl = ImGui::GetForegroundDrawList();
-			const ImVec2 size = ImGui::CalcTextSize(banner);
+			// Larger than the HUD text and framed, so a new player cannot miss it.
+			ImFont* font = ImGui::GetFont();
+			float px = ImGui::GetFontSize() * 1.35f;
+			ImVec2 size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, banner);
+			if (size.x > io.DisplaySize.x * 0.92f) {
+				px *= io.DisplaySize.x * 0.92f / size.x;
+				size = font->CalcTextSizeA(px, FLT_MAX, 0.0f, banner);
+			}
 			const float x = (io.DisplaySize.x - size.x) * 0.5f, y = io.DisplaySize.y * 0.80f;
-			dl->AddRectFilled(ImVec2(x-12*uiScale,y-8*uiScale), ImVec2(x+size.x+12*uiScale,y+size.y+8*uiScale), IM_COL32(0,0,0,205));
-			dl->AddText(ImVec2(x,y), IM_COL32(240,202,101,255), banner);
+			const ImVec2 from(x-18*uiScale,y-11*uiScale), to(x+size.x+18*uiScale,y+size.y+11*uiScale);
+			dl->AddRectFilled(from, to, IM_COL32(0,0,0,215));
+			dl->AddRect(from, to, IM_COL32(240,202,101,255), 0.0f, 0, (std::max)(1.0f, 2.0f*uiScale));
+			dl->AddText(font, px, ImVec2(x,y), IM_COL32(255,226,150,255), banner);
 		}
 	}
 	if (!objectivesDrawn && hudVisible && context.tutorialPrompt)
@@ -529,6 +539,7 @@ void DrawQuestAndInventory(const HudContext& context)
 		input.remainingSeconds = context.clock->Remaining();
 	}
 	auto model = game::objectives::BuildQuestPanelModel(input);
+	model.pending.clear();   // the story reveals one mission at a time; the sheet keeps the active one and the done ones
 	// The grid never covers the missions sheet: it goes beside it, or under it with a smaller sheet.
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	const TabLayout layout = ComputeTabLayout(viewport->Size.x, viewport->Size.y, uiScale,

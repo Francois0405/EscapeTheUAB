@@ -234,11 +234,21 @@ class Room:
 
 def load_rack_positions(cfg):
     scene = json.loads((REPO / cfg["scene"]).read_text(encoding="utf-8"))
-    pos = {o["id"]: o["position"] for o in scene["objects"]}
+    objects = {o["id"]: o for o in scene["objects"]}
     xs = []
-    for rid in cfg["racks"]["ids"]:
-        xs.append(pos[rid][0])
-        assert abs(pos[rid][1] - cfg["racks"]["y"]) < 1e-3 and abs(pos[rid][2] - cfg["room"]["floorZ"]) < 1e-3, rid
+    rk = cfg["racks"]
+    for rid in rk["ids"]:
+        o = objects[rid]
+        pos, half, scale = o["position"], o["physics"]["halfSize"], o["scale"]
+        xs.append(pos[0])
+        assert abs(pos[1] - rk["y"]) < 1e-3 and abs(pos[2] - cfg["room"]["floorZ"]) < 1e-3, rid
+        # rotation (90, 0, 180): local x is the width, local y the height and local z the depth
+        assert [round(a) for a in o["rotation"]] == [90, 0, 180], rid
+        assert abs(half[0] * scale[0] - rk["halfWidth"]) < 1e-3, rid
+        assert abs(2 * half[1] * scale[1] - rk["height"]) < 1e-3, rid
+        assert abs(half[2] * scale[2] - rk["halfDepth"]) < 1e-3, rid
+    # east to west: the end sides and the bridges between neighbours rely on this order
+    assert all(a > b for a, b in zip(xs, xs[1:])), "racks must be listed from east to west"
     return xs
 
 

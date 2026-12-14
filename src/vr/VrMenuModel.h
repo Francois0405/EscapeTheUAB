@@ -82,7 +82,7 @@ namespace vr::menu
 			return {button("play", "JUGAR"), button("multiplayer", "MULTIJUGADOR"), button("settings", "OPCIONES"),
 				button("credits", "CREDITOS"), button("quit", "SALIR", true)};
 		case Page::Main:
-			return {button("resume", "REANUDAR"), button("settings", "OPCIONES"), button("title", "MENU PRINCIPAL"),
+			return {button("resume", "REANUDAR"), button("notes", "RELEER NOTAS"), button("settings", "OPCIONES"), button("title", "MENU PRINCIPAL"),
 				info("run.status", ""), info("update.status", "")};
 		case Page::Settings:
 			return {button("settings.vr", "Realidad virtual"), button("settings.graphics", "Gráficos"), button("settings.audio", "Audio"),
@@ -206,6 +206,8 @@ namespace vr::menu
 			if (id == "title") { OpenTitle(); if (bindings_.returnTitle) bindings_.returnTitle(); return; }
 			if (id == "credits") { GoTo(Page::Credits); return; }
 			if (id == "resume") { Close(); if (bindings_.resume) bindings_.resume(); return; }
+			// Closes the menu and lets the game open the reader; the LAN clock never pauses for it.
+			if (id == "notes") { Close(); if (bindings_.resume) bindings_.resume(); if (bindings_.activate) bindings_.activate(id); return; }
 			if (id == "settings") { GoTo(Page::Settings); return; }
 			if (id == "settings.vr") { GoTo(Page::VrSettings); return; }
 			if (id == "settings.graphics") { GoTo(Page::GraphicsSettings); return; }

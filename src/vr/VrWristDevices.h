@@ -1,5 +1,6 @@
 #pragma once
 
+#include "src/gameplay/interaction/DesktopObjectives.h"
 #include "VrWatch.h"
 #include <algorithm>
 #include <array>
@@ -65,37 +66,27 @@ namespace vr::wrist
 		else showLeft = false;
 	}
 
-	enum class MissionStage { Explore, Puzzle, PuzzleOnly, Key, Labyrinth, SharedPuzzle, SharedExplore, FindPieces, SharedFindPieces };
-	struct MissionState {
-		bool puzzle{}, keyExists{}, solved{}, keyAvailable{}, keyCollected{}, online{};
-		bool piecesMissing{};
-	};
-	inline MissionStage Stage(const MissionState& s)
-	{
-		if (s.online) return s.puzzle && !s.solved
-			? (s.piecesMissing ? MissionStage::SharedFindPieces : MissionStage::SharedPuzzle) : MissionStage::SharedExplore;
-		if (s.keyExists && s.keyCollected) return MissionStage::Labyrinth;
-		if (s.keyExists && s.keyAvailable) return MissionStage::Key;
-		if (s.puzzle && !s.solved && s.piecesMissing) return MissionStage::FindPieces;
-		if (s.puzzle && !s.solved) return s.keyExists ? MissionStage::Puzzle : MissionStage::PuzzleOnly;
-		return MissionStage::Explore;
-	}
 	struct Mission {
 		const char* title; const char* detail; const char* hud;
 		int completed; int tracked; bool shared;
 	};
-	inline Mission Current(MissionStage stage)
+	// Same objective list as the desktop, so only the active mission is ever named. The wrist step list
+	// shows completed steps plus the active one, never what comes next.
+	inline Mission Current(const game::objectives::Rows& rows, bool shared)
 	{
-		switch (stage) {
-			case MissionStage::FindPieces: return {"Busca las piezas", "Hay 2 piezas del puzle escondidas.", "OBJETIVO: Encuentra las piezas escondidas", 0, 3, false};
-			case MissionStage::SharedFindPieces: return {"Busca las piezas", "Encontrad las 2 piezas escondidas.", "OBJETIVO: Encontrad las piezas escondidas", 0, 0, true};
-			case MissionStage::Puzzle: return {"Completa el puzle", "Ordena las piezas junto al hueco.", "OBJETIVO: Completa el puzle", 0, 3, false};
-			case MissionStage::PuzzleOnly: return {"Completa el puzle", "Ordena las piezas junto al hueco.", "OBJETIVO: Completa el puzle", 0, 1, false};
-			case MissionStage::Key: return {"Recoge la llave", "Gatillo derecho sobre la llave.", "OBJETIVO: Recoge la llave", 1, 3, false};
-			case MissionStage::Labyrinth: return {"Explora el laberinto", "Busca una salida del laboratorio.", "LLAVE CONSEGUIDA: Explora", 2, 3, false};
-			case MissionStage::SharedPuzzle: return {"Explora con tu equipo", "Busca pistas con tus compañeros.", "OBJETIVO: Explora con tu equipo", 0, 0, true};
-			case MissionStage::SharedExplore: return {"Explora con tu equipo", "Busca la salida con tus compañeros.", "OBJETIVO: Explora con tu equipo", 0, 0, true};
-			default: return {"Busca una salida", "Explora el escenario.", "OBJETIVO: Busca una salida", 0, 0, false};
+		using Id = game::objectives::Id;
+		if (rows.current >= rows.count) return {"Busca una salida", "Explora el escenario.", "OBJETIVO: Busca una salida", 0, 0, shared};
+		switch (rows.items[rows.current].id) {
+			case Id::Door: return {"Abre una puerta", "Gatillo derecho sobre una puerta.", "OBJETIVO: Abre una puerta", 0, 0, shared};
+			case Id::Pieces: return {"Busca las piezas", "Hay 2 piezas del puzle escondidas.", "OBJETIVO: Encuentra las piezas escondidas", 0, 1, shared};
+			case Id::Puzzle: return {"Completa el puzle", "Ordena las piezas junto al hueco.", "OBJETIVO: Completa el puzle", 0, 1, shared};
+			case Id::Key: return {"Recoge la llave", "Gatillo derecho sobre la llave.", "OBJETIVO: Recoge la llave", 1, 2, shared};
+			case Id::Chemical: return {"Prepara la mezcla", "Entra en la sala cerrada con la llave.", "OBJETIVO: Prepara la mezcla", 0, 0, shared};
+			case Id::Keycard: return {"Recoge la tarjeta", "Gatillo derecho sobre la tarjeta verde.", "OBJETIVO: Recoge la tarjeta verde", 0, 0, shared};
+			case Id::Broom: return {"Encuentra la escoba", "Busca la escoba en el laboratorio.", "OBJETIVO: Encuentra la escoba", 0, 0, shared};
+			case Id::Stain: return {"Limpia la mancha", "Pasa las cerdas de la escoba por la sangre.", "OBJETIVO: Limpia la mancha de sangre", 0, 0, shared};
+			case Id::Code: return {"Introduce el codigo", "Usa el teclado del dispositivo junto a la mancha.", "OBJETIVO: Introduce el codigo revelado", 0, 0, shared};
+			default: return {"Busca una salida", "Explora el escenario.", "OBJETIVO: Busca una salida", 0, 0, shared};
 		}
 	}
 

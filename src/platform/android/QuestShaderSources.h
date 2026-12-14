@@ -89,7 +89,7 @@ float valueNoise(vec2 p)
 // HIRITY_CORRUPTION_V9: precomputed surface masks (atlas) revealed by the run clock. No lights, no per-branch work.
 // Atlas channels (data, not albedo): R dark coverage, G emissive core, B normalised appearance time, A pulse phase.
 // Region tables are generated (src/rendering/InfectionLayout.h); INF_REGIONS must match kRegionCount.
-#define INF_REGIONS 22
+#define INF_REGIONS 24
 uniform float uInfectionTime;          // run seconds; <= 0 = this object receives no infection (default 0 is safe)
 uniform float uInfectionActivity;      // 0..1 temporary Hirity reaction (never moves the progression)
 uniform vec3 uInfectionGreen;
@@ -241,8 +241,12 @@ void main() {
     }
     for (int i = 0; i < 2; ++i) {
         if (uHintLamp[i].w <= 0.0) continue;
-        float near = 1.0 - smoothstep(0.03, 0.45, length((uXrToGame * vec4(vWorldPosition,1.0)).xyz - uHintLamp[i].xyz));
-        linearColor += pow(vec3(1.0,0.68,0.25) * (0.22 * uHintLamp[i].w * near * near), vec3(2.2)) + base.rgb * (0.12 * uHintLamp[i].w * near * near);
+        vec3 toLamp = uHintLamp[i].xyz - (uXrToGame * vec4(vWorldPosition,1.0)).xyz;
+        float distanceToLamp = length(toLamp);
+        float near = 1.0 - smoothstep(0.12, 1.1, distanceToLamp);
+        float facing = distanceToLamp < 0.12 ? 1.0 : clamp((dot(normalize(mat3(uXrToGame) * normal), toLamp / distanceToLamp) + 0.25) / 0.6, 0.0, 1.0);
+        float help = uHintLamp[i].w * near * facing;
+        linearColor += pow(vec3(1.0,0.68,0.25) * (0.42 * help * help + 0.08 * help), vec3(2.2)) + base.rgb * (0.5 * help);
     }
     // Same scene fog as PC: first three metres clear; distance from each real eye.
     float clear = exp(-uFogDensity * max(length(vWorldPosition - uCameraPosition) - 3.0, 0.0));

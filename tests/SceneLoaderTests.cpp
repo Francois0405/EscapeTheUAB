@@ -438,19 +438,25 @@ int main()
         std::abs(lightIntensity("obj_Prop_Light_Wide_mesa_copy_copy_copy_copy_copy_copy_copy") - 7.2f) < 1e-6f,
         "solo las dos luminarias elegidas junto al laberinto reciben el ajuste local");
 
-    const auto poster = std::find_if(laboratorio.objetos.begin(), laboratorio.objetos.end(),
-        [](const SceneObject& objeto) { return objeto.id == "viu_la_uab_cartel"; });
-    comprobar(poster != laboratorio.objetos.end() &&
-        poster->modelo.find("viu_la_uab.obj") != std::string::npos && poster->fisica.presente &&
-        poster->fisica.tipo == physics::BodyType::Static && poster->fisica.forma == physics::BodyShape::Box,
-        "el cartel Viu la UAB tiene un collider de caja estático");
+    // The damaged UAB letters replace the classroom poster and the large reference picture.
+    const auto byId = [&](const char* id) {
+        return std::find_if(laboratorio.objetos.begin(), laboratorio.objetos.end(),
+            [id](const SceneObject& objeto) { return objeto.id == id; });
+    };
+    comprobar(byId("viu_la_uab_cartel") == laboratorio.objetos.end(), "el cartel oculto Viu la UAB se ha retirado");
+    const auto logo = byId("obj_logo_uab_aula");
+    comprobar(logo != laboratorio.objetos.end() && logo->modelo.find("uab_logo_danado.obj") != std::string::npos &&
+        !logo->fisica.presente, "el logo UAB es decorativo, sin fisica");
+    const auto photo = byId("obj_cuadroPuzle1");
+    comprobar(photo != laboratorio.objetos.end() && photo->modelo.find("cuadroPuzle1.obj") != std::string::npos &&
+        !photo->fisica.presente && !photo->material.presente && photo->escala.x < 0.2f,
+        "la foto de referencia es un portarretratos pequeno con su material original");
     const fs::path sourceRoot = ESCAPETHEUAB_SOURCE_DIR;
-    std::ifstream posterMaterial(sourceRoot / "assets/models/viu_la_uab.mtl", std::ios::binary);
-    std::ostringstream posterMaterialText; posterMaterialText << posterMaterial.rdbuf();
-    comprobar(posterMaterial && posterMaterialText.str().find("map_Kd ../textures/posters/viu_la_uab.png") != std::string::npos &&
-        posterMaterialText.str().find("Ke ") == std::string::npos &&
-        fs::exists(sourceRoot / "assets/textures/posters/viu_la_uab.png"),
-        "el cartel incluye textura relativa en material no emisivo");
+    std::ifstream logoMaterial(sourceRoot / "assets/models/uab_logo_danado.mtl", std::ios::binary);
+    std::ostringstream logoMaterialText; logoMaterialText << logoMaterial.rdbuf();
+    comprobar(logoMaterial && logoMaterialText.str().find("map_Kd ../textures/logo/uab_logo_desgastado.png") != std::string::npos &&
+        fs::exists(sourceRoot / "assets/textures/logo/uab_logo_desgastado.png"),
+        "el logo incluye su textura relativa");
 
     std::error_code cleanupError;
     fs::remove_all(temp, cleanupError);

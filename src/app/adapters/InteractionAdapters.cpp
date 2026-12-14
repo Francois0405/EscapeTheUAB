@@ -276,6 +276,15 @@ game::objectives::Snapshot gameplayObjectives()
         if (sharedSession) { s.moved = true; s.doorOpened = true; }
     }
     s.keyCollected = s.puzzleAvailable && slidingPuzzle->llaveRecogida();
+    // Same rule as the door lock (KeyInventory::SyncKeycard): with a keycard reward, the broom waits for the card.
+    if (chemicalPuzzle && chemicalPuzzle->usaValidacionEnTelevision()) {
+        s.keycardCollected = chemicalPuzzle->tarjetaVerdeRecogida();
+        s.chemistrySolved = s.keycardCollected ||
+            chemicalPuzzle->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto;
+        s.chemistryAvailable = !s.puzzleAvailable || s.keyCollected || s.chemistrySolved;
+        if (broomPuzzle && broomPuzzle->hayDispositivo())
+            s.broomAvailable = s.keycardCollected || s.broomTaken || s.stainCleaned;
+    }
     s.escaped = runClock.Result() == game::run::Outcome::Escaped && !runClock.IsPreview();
     s.generation = objectivesGeneration;
     // Do not impose the classroom objectives on arbitrary editor/custom scenes.
@@ -293,7 +302,7 @@ const char* gameplayTutorialPrompt()
 			if (!slidingPuzzle->todasLasPiezasEncontradas())
 				return slidingPuzzle->piezasEncontradas() > 0 ? "OBJETIVO: Encuentra la otra pieza escondida (1/2)"
 					: "OBJETIVO: Encuentra las 2 piezas escondidas del puzle (0/2)";
-			return "OBJETIVO: Completa el puzle del laboratorio";
+			return "OBJETIVO: Completa el puzle de la mesa del profesor";
 		}
 	}
 	return tutorialState.Prompt(game::tutorial::Platform::Desktop);
@@ -351,7 +360,7 @@ game::interaction::InteractionContext interactionBindings()
 		&keyInventory,
 		[](game::inventory::EventType event)
 		{
-			if (event == game::inventory::EventType::DoorDenied)
+			if (event == game::inventory::EventType::DoorDenied || event == game::inventory::EventType::CardDenied)
 				audioManager.playOneShot("assets/audio/sfx/door_locked.wav", audioManager.editorSettings().effects);
 			else if (event == game::inventory::EventType::DoorUnlocked)
 				doorUnlockPlayback = audioManager.playOneShot("assets/audio/sfx/door_unlock.wav", audioManager.editorSettings().effects);

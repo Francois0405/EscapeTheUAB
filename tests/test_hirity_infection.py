@@ -138,7 +138,10 @@ class InfectionGeneratorTests(unittest.TestCase):
         xs = {o["id"]: o["position"][0] for o in scene["objects"]}
         for i, rid in enumerate(self.a.cfg["racks"]["ids"]):
             self.assertAlmostEqual(xs[rid], self.a.room.rack_x[i], places=4)
-        self.assertEqual(len(self.a.cfg["racks"]["ids"]), 7)
+        model = "../models/hirity_core/optimizado/rack.obj"
+        in_scene = sorted(o["id"] for o in scene["objects"] if o.get("model") == model)
+        self.assertEqual(sorted(self.a.cfg["racks"]["ids"]), in_scene)
+        self.assertEqual(len(in_scene), 8)
 
     def test_writers_reproduce_the_committed_files(self):
         with generator_output_directory() as d:

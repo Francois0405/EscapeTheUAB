@@ -67,6 +67,7 @@ namespace vr::menu::theme {
 	constexpr const char* Description(std::string_view id)
 	{
 		if(id=="resume") return "Regresar a la partida";
+		if(id=="notes") return "Las notas que ya has encontrado";
 		if(id=="settings") return "Confort, imagen, audio y accesibilidad";
 		if(id=="multiplayer") return "Crear o conectar a una partida LAN";
 		if(id=="controls") return "Mandos, movimiento e interacción";

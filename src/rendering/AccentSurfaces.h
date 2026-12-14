@@ -8,6 +8,9 @@
 
 namespace rendering::accent
 {
+	inline constexpr char kSignDoorId[] = "hirity_core_server_door";
+	inline constexpr float kSignClearance = 0.53f;
+
 	// Only the DoorFrame node, so the fixtures stay on the frame while the leaf opens.
 	inline vr::accent::Surface DoorSurface(const glb::AnimatedObject& door)
 	{
@@ -21,7 +24,14 @@ namespace rendering::accent
 			for (const auto& primitive : door.modelo->mallas[frame.meshIndex].primitivas)
 				for (const auto& point : primitive.posiciones) bounds.Include(glm::vec3(matrix * glm::vec4(point, 1)));
 		}
-		return bounds.Finish(true);
+		vr::accent::Surface surface = bounds.Finish(true);
+		if (door.id == kSignDoorId && surface.Valid()) {
+			// The wall sign hangs over this doorway: the housing and the light it
+			// casts start higher, and the light still reaches the floor.
+			surface.top.z += kSignClearance;
+			surface.height += kSignClearance;
+		}
+		return surface;
 	}
 
 	// Without the #version line: desktop uses GLSL 330, Quest GLSL ES 300.

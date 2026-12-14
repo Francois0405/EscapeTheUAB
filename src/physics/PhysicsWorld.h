@@ -192,6 +192,9 @@ namespace physics
 		// This is a view-only proximity query for room-scale VR; it never moves the player.
 		float HeadObstacleProximity(const glm::vec3& headPosition, float radius = 0.30f) const;
 
+		// Static or kinematic geometry (walls, doors, furniture) between two points; loose props are ignored.
+		bool SolidBetween(const glm::vec3& from, const glm::vec3& to) const;
+
 		// --- Agarrar un objeto (Fase 4a) --------------------------------------------------
 		// "Agarrar" NO teletransporta el objeto: sigue siendo el MISMO cuerpo dinámico de Bullet, pero
 		// (1) sin gravedad y (2) con una velocidad que en cada paso fijo lo lleva hacia la "mano"

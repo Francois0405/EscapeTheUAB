@@ -5,8 +5,8 @@
 #include <cstdint>
 
 namespace game::objectives {
-enum class Id : unsigned { Phone, Move, Door, Puzzle, Key, Escape, Broom, Stain, Code, Pieces };
-inline constexpr unsigned kMaxRows = 10;
+enum class Id : unsigned { Phone, Move, Door, Puzzle, Key, Escape, Broom, Stain, Code, Pieces, Chemical, Keycard };
+inline constexpr unsigned kMaxRows = 12;
 struct Snapshot {
     bool enabled = false;
     bool cinematic = false;
@@ -20,6 +20,10 @@ struct Snapshot {
     int hiddenPieces = 0;
     int foundPieces = 0;
     bool keyCollected = false;
+    // Puzzle 2 (mixture -> green keycard). The adapter opens it once the locked lab is within reach.
+    bool chemistryAvailable = false;
+    bool chemistrySolved = false;
+    bool keycardCollected = false;
     // Puzzle 3 (escoba -> mancha -> codigo -> dispositivo). El adaptador solo lo activa cuando el jugador ya
     // puede saber de el; el dispositivo no aparece hasta que la mancha esta limpia y el codigo es legible.
     bool broomAvailable = false;
@@ -58,6 +62,10 @@ inline Rows Build(const Snapshot& s) {
         }
         add(Id::Puzzle, "Completa el puzle de las piezas", s.puzzleSolved || s.keyCollected);
         add(Id::Key, "Recoge la llave [E]", s.keyCollected);
+    }
+    if (s.chemistryAvailable) {
+        add(Id::Chemical, "Abre la puerta cerrada y prepara la mezcla", s.chemistrySolved || s.keycardCollected);
+        add(Id::Keycard, "Recoge la tarjeta verde [E]", s.keycardCollected);
     }
     if (s.broomAvailable) {
         add(Id::Broom, "Encuentra una escoba [E]", s.broomTaken || s.stainCleaned);

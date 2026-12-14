@@ -8,6 +8,7 @@
 #include "src/app/GameplayRun.h"
 #include "src/app/adapters/EditedPhysics.h"
 #include "src/networking/session/NetworkSessionRuntime.h"
+#include "src/rendering/AccentSurfaces.h"
 
 #include <cmath>
 #include <filesystem>
@@ -61,6 +62,63 @@ int main()
 	auto physicsScene = std::make_unique<physics::PhysicsScene>(world);
 	check(physicsScene->Create(scene.objetos, animated, scene.animados, error), "create the physics scene: " + error);
 	if (failures) return failures;
+
+	// The lamp over the SERVER sign clears it and stays under the ceiling; other doors keep their height.
+	const auto sceneObject = [&scene](const std::string& id) -> const SceneObject* {
+		for (const auto& object : scene.objetos) if (object.id == id) return &object;
+		return nullptr;
+	};
+	const SceneObject* sign = sceneObject("hirity_core_server_sign");
+	const SceneObject* frontWall = sceneObject("hirity_core_front_wall");
+	check(sign && frontWall, "SERVER sign and wall exist");
+	for (const auto& door : animated.objetos) {
+		const auto surface = rendering::accent::DoorSurface(door);
+		if (!surface.Valid()) continue;
+		std::vector<vr::accent::FixtureVertex> housing;
+		vr::accent::AppendFixtures(housing, surface);
+		float low = 1e9f, high = -1e9f;
+		for (const auto& vertex : housing) { low = std::min(low, vertex.position.z); high = std::max(high, vertex.position.z); }
+		if (door.id == rendering::accent::kSignDoorId && sign && frontWall) {
+			check(low > sign->position.z + 0.21f + 0.05f, "the lamp clears the SERVER sign");
+			check(high < frontWall->position.z + std::abs(frontWall->escala.z) - 0.05f, "the lamp stays below the ceiling");
+		}
+		else check(high < door.position.z + 2.3f, "doors without a sign keep their lamp: " + door.id);
+	}
+
+	// Puzzle 1 rests on the teacher's desk, turned towards the students, pieces on top of it.
+	const SceneObject* board = sceneObject("obj_tauler");
+	const SceneObject* desk = sceneObject("mesa_control_sur");
+	check(board && desk, "board and teacher desk exist");
+	if (board && desk) {
+		const float deskTop = desk->position.z +
+			(desk->fisica.desplazamiento.z + desk->fisica.halfExtents.z) * std::abs(desk->escala.z);
+		check(std::abs(board->position.z - 0.0255f - deskTop) < 0.005f, "the board sits on the desk top");
+		check(std::abs(board->position.y - desk->position.y) < 0.05f && std::abs(board->position.x - desk->position.x) < 0.5f,
+			"the board is over the teacher desk");
+		// Fully supported: the 1.05 m board stays inside the enlarged top.
+		const float deskHalfX = desk->fisica.halfExtents.x * std::abs(desk->escala.x);
+		const float deskHalfY = desk->fisica.halfExtents.y * std::abs(desk->escala.y);
+		check(std::abs(board->position.x - desk->position.x) + 0.525f <= deskHalfX &&
+			std::abs(board->position.y - desk->position.y) + 0.525f <= deskHalfY, "the board does not overhang the desk");
+		// The reference portrait shares the desk without covering the board or floating.
+		const SceneObject* photo = sceneObject("obj_cuadroPuzle1");
+		check(photo != nullptr, "reference portrait exists");
+		if (photo) {
+			const float half = 2.1f * photo->escala.x;
+			check(photo->position.x - half > board->position.x + 0.525f, "the portrait stays beside the board");
+			check(photo->position.x + half < desk->position.x + deskHalfX &&
+				std::abs(photo->position.y - desk->position.y) < deskHalfY, "the portrait is on the desk");
+			check(photo->position.z > deskTop && photo->position.z - deskTop < 0.22f, "the portrait rests on the top");
+		}
+		const SceneObject* logo = sceneObject("obj_logo_uab_aula");
+		check(logo && logo->position.x < 7.66f && logo->position.x > 7.62f, "the logo stands just off the classroom wall");
+		for (int i = 1; i <= 15; ++i) {
+			const SceneObject* piece = sceneObject("obj_pieza" + std::to_string(i));
+			check(piece && std::abs(piece->position.x - board->position.x) < 0.55f &&
+				std::abs(piece->position.y - board->position.y) < 0.55f && piece->position.z > board->position.z,
+				"piece on the board: " + std::to_string(i));
+		}
+	}
 
 	using namespace game::interaction;
 	using namespace game::inventory;

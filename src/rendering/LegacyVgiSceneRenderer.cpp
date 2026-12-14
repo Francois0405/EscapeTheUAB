@@ -7,6 +7,7 @@
 #include "NightApparition.h"
 #include "src/rendering/SceneLightUniforms.h"
 #include "src/rendering/AccentFixtures.h"
+#include "src/rendering/SignGlow.h"
 #include "src/gameplay/interaction/HelpTimers.h"
 
 #include "GlbDrawing.h"
@@ -349,7 +350,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			if (!geometry.model || geometry.matrices.empty() || !geometry.model->GetLocalBounds(lo, hi)) continue;
 			const glm::vec3 low(lo.fX, lo.fY, lo.fZ), high(hi.fX, hi.fY, hi.fZ);
 			const glm::mat4& matrix = geometry.matrices.front();
-			lamps[slot] = glm::vec4(glm::vec3(matrix * glm::vec4((low + high) * 0.5f, 1.0f)), ctx.pieceHelp);
+			lamps[slot] = glm::vec4(glm::vec3(matrix * glm::vec4((low + high) * 0.5f, 1.0f)), game::help::PiecePulse(ctx.pieceHelp, rendering::server_activity::Time()));
 			pieceOutlines[slot] = {geometry.model, game::help::OutlineMatrix(matrix, low, high, eye)};
 		}
 		glUseProgram(ctx.shader_programID);
@@ -454,7 +455,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			glBindTexture(GL_TEXTURE_2D, mapaNormal);
 			glActiveTexture(GL_TEXTURE0);
 			const float emisionLuminaria = obj.luz.presente
-				? (obj.luz.encendida && ctx.labLampsEnabled ? rendering::server_activity::FixtureScale(obj.id, rendering::server_activity::Time()) : 0.0f) : 1.0f;
+				? (obj.luz.encendida && ctx.labLampsEnabled ? rendering::server_activity::FixtureScale(obj.id, rendering::server_activity::Time()) : 0.0f)
+				: rendering::server_activity::FixtureScale(obj.id, rendering::server_activity::Time());
 			model->SetServerLedLevels(rendering::server_activity::RackLevels(obj.id, rendering::server_activity::Time()));
 			// HIRITY_CORRUPTION_V9: only the receiver surfaces of the server room sample the mask atlas.
 			rendering::infection::SetObjectActive(ctx.shader_programID, rendering::infection::IsReceiver(obj.id));
@@ -571,6 +573,14 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		if (accents)
 			accentFixtures.Draw(ctx.ProjectionMatrix * ctx.ViewMatrix,
 				glm::vec3(glm::inverse(ctx.ViewMatrix)[3]), ctx.fogDensity);
+		if (accents)
+			for (const SceneObject& obj : ctx.sceneObjects)
+				if (obj.id == rendering::sign::kObjectId) {
+					accentFixtures.DrawSignGlow(ctx.ProjectionMatrix * ctx.ViewMatrix, physics::ObjectMatrix(obj),
+						glm::vec3(glm::inverse(ctx.ViewMatrix)[3]), ctx.fogDensity,
+						rendering::server_activity::FixtureScale(obj.id, rendering::server_activity::Time()));
+					break;
+				}
 	}
 
 	if (renderizarMovil)

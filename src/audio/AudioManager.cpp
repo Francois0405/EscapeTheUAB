@@ -866,7 +866,7 @@ void AudioManager::updateServerHum(const glm::vec3& position, float targetGain, 
     auto& voice = m_serverVoice;
     const float ambience = std::isfinite(m_ambientVolume) ? std::clamp(m_ambientVolume, 0.0f, 1.0f) : 0.0f;
     const audio::server::LoadMix load = audio::server::Load(activeRunSeconds);
-    const float target = std::clamp(targetGain, 0.0f, 0.42f) * ambience * m_ambientDuck * load.gain * m_serverLevel;
+    const float target = std::clamp(targetGain, 0.0f, audio::server::RoomGain) * ambience * m_ambientDuck * load.gain * m_serverLevel;
     ma_sound_set_pitch(sound, load.pitch);
     if (!voice.playing && target > audio::server::StopGain) {
         voice.gain = 0.0f;

@@ -21,24 +21,33 @@ inline float ExposureMultiplier(bool inside, float activeRunSeconds) {
 }
 struct LoadMix { float gain = 1.0f; float pitch = 1.0f; };
 // Reuses the active run clock: quiet start (-9 dB) eases to the current authored
-// maximum at ten minutes. One shared fan voice keeps the seven racks from stacking.
+// maximum at ten minutes. One shared fan voice keeps the eight racks from stacking.
 inline LoadMix Load(float activeRunSeconds) {
     const float t = std::clamp(std::isfinite(activeRunSeconds) ? activeRunSeconds / 600.0f : 0.0f, 0.0f, 1.0f);
     const float s = Smooth(t);
     const float gain = std::pow(10.0f, (-9.0f + 9.0f * s) / 20.0f);
     return {gain, 0.95f + 0.20f * s};
 }
+// V6.3: the fan hum was too loud in play tests. Every level below is scaled by
+// HumTrim (-12 dB); the player's server slider and the master volume are untouched.
+inline constexpr float HumTrim = 0.25f;
+inline constexpr float RoomGain = 0.42f * HumTrim;       // next to the racks
+inline constexpr float OpenDoorGain = 0.16f * HumTrim;   // open doorway, both sides
+inline constexpr float ClosedDoorGain = 0.026f * HumTrim;
+inline constexpr float InsideRamp = 2.5f;   // metres from the door to the full level
+inline constexpr float OutsideRange = 4.5f; // metres at which the hum is gone
 // The only audible exterior path is the vicinity of the front door. No sound
 // through the adjacent classroom or the back of the rack bank.
 inline float Target(const Room& r, float x, float y, float z, bool doorOpen) {
     if (!r.valid || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) ||
-        z < r.floor-0.1f || z > r.ceiling+0.1f) return 0.0f;
-    if (x >= r.west && x <= r.east && y >= r.south && y <= r.north) {
-        return 0.42f;
-    }
-    if (y < r.north || y > r.doorY+3.0f || x < r.west || x > r.east) return 0.0f;
+        z < r.floor-0.1f || z > r.ceiling+0.1f || x < r.west || x > r.east) return 0.0f;
     const float d = std::hypot(x-r.doorX, y-r.doorY);
-    return (doorOpen ? 0.16f : 0.026f) * Smooth(1.0f-d/3.0f);
+    if (y >= r.south && y <= r.north)
+        return OpenDoorGain + (RoomGain-OpenDoorGain) * Smooth(d/InsideRamp);
+    if (y < r.north) return 0.0f;
+    // Fade near the lateral limits so walking sideways never cuts the sound off.
+    const float side = Smooth(std::min(x-r.west, r.east-x) / 0.8f);
+    return (doorOpen ? OpenDoorGain : ClosedDoorGain) * side * Smooth(1.0f-d/OutsideRange);
 }
 inline float Approach(float current, float target, float delta) {
     const float dt = std::isfinite(delta) ? std::clamp(delta,0.0f,0.1f) : 0.0f;

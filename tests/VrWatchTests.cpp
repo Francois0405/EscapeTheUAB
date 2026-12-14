@@ -162,18 +162,20 @@ int main() {
 		check(w::Panel(worldHead,worldWrist,true,w::Anchor::Joint,false,right) &&
 			glm::length(glm::vec3(right[3])-(origin.orientation*glm::vec3(left[3])+origin.translation+offset))<.0001f,
 			"wrist panel follows virtual turning and movement exactly once");
-		using S=w::MissionStage;
-		w::MissionState state{true,true,false,false,false,false};
-		check(w::Stage(state)==S::Puzzle && w::Current(S::Puzzle).completed==0,"puzzle is first");
-		state.solved=state.keyAvailable=true;
-		check(w::Stage(state)==S::Key && w::Current(S::Key).completed==1,"reward is available only when reported");
-		state.keyAvailable=false; state.keyCollected=true;
-		check(w::Stage(state)==S::Labyrinth && w::Current(S::Labyrinth).completed==2,"collected key advances objective");
-		state.online=true;
-		check(w::Current(w::Stage(state)).shared && w::Current(w::Stage(state)).tracked==0,"LAN never fabricates local reward progression");
-		check(w::Stage({})==S::Explore,"unavailable puzzle has no fabricated steps");
-		check(w::Stage({true,false,false,false,false,false})==S::PuzzleOnly && w::Current(S::PuzzleOnly).tracked==1,"puzzle without reward has one known step");
-		check(w::Stage({true,true,true,false,false,false})==S::Explore,"solved puzzle without reward does not invent a key");
+		using game::objectives::Id;
+		game::objectives::Snapshot s;
+		s.enabled = s.moved = s.doorOpened = s.puzzleAvailable = true;
+		const auto mission = [&] { return w::Current(game::objectives::Build(s), false); };
+		check(std::string_view(mission().title) == "Completa el puzle" && mission().tracked == 1, "puzzle is first and no later step is listed");
+		s.puzzleSolved = true;
+		check(mission().completed == 1 && mission().tracked == 2, "reward step appears once the puzzle is solved");
+		s.keyCollected = true; s.chemistryAvailable = true; s.broomAvailable = false;
+		check(std::string_view(mission().title) == "Prepara la mezcla", "collected key leads to the locked chemistry room");
+		s.chemistrySolved = true;
+		check(std::string_view(mission().title) == "Recoge la tarjeta", "mixture reward is the next mission");
+		s.keycardCollected = true; s.broomAvailable = true;
+		check(std::string_view(mission().title) == "Encuentra la escoba", "broom mission waits for the card");
+		check(w::Current(game::objectives::Build({}), true).tracked == 0, "no state, no fabricated steps");
 		for (auto mask:w::Digits) check(mask>0 && mask<=0x7f,"seven segment mask in range");
 		check(w::Digits[0]==0x3f && w::Digits[1]==6 && w::Digits[8]==0x7f,"digital glyphs correct");
 	}
