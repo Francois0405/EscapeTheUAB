@@ -310,20 +310,18 @@ namespace netgame::session
 				const glm::vec3 origenAgarre = netgame::PositionOfPose(poseAnclaje);
 				const glm::vec3 direccionAgarre = netgame::RotationOfPose(poseAnclaje) * glm::vec3(0, 1, 0);
 				const glm::vec3 destino = physics::PhysicsScene::GrabDestination(origenAgarre, direccionAgarre);
-				std::vector<physics::PhysicsScene::DynamicState> actuales;
-				physicsScene->CaptureDynamicStates(actuales);
-				auto actual = std::find_if(actuales.begin(), actuales.end(), [&](const auto& e) { return e.objectIndex == static_cast<int>(indice); });
-				if (actual == actuales.end())
+				glm::vec3 posicionActual(0.0f);
+				if (!physicsScene->DynamicObjectPosition(static_cast<int>(indice), posicionActual))
 				{
 					traceGrab("auto-drop", par.first, par.second, par.second, glm::vec3(0.0f),
 						glm::vec3(0.0f), "host-body-missing-position-unavailable-owner-cleared");
 					agarresRemotosDesdeCabeza.erase(par.first);
 					networkGame.SetDynamicOwner(par.first, netgame::kSinDueno);
 				}
-				else if (glm::distance(actual->pose.position, destino) > physics::PhysicsScene::SoltarSiSeAleja)
+				else if (glm::distance(posicionActual, destino) > physics::PhysicsScene::SoltarSiSeAleja)
 				{
 					const bool liberado = physicsScene->ReleaseRemoteDynamic(static_cast<int>(indice), glm::vec3(0.0f));
-					traceGrab(liberado ? "auto-release" : "auto-drop", par.first, par.second, par.second, actual->pose.position,
+					traceGrab(liberado ? "auto-release" : "auto-drop", par.first, par.second, par.second, posicionActual,
 						destino, liberado ? "host-dynamic-constraint-exceeded-two-meter-limit" : "distance-limit-but-constraint-not-active");
 					agarresRemotosDesdeCabeza.erase(par.first);
 					networkGame.SetDynamicOwner(par.first, netgame::kSinDueno);
@@ -336,7 +334,7 @@ namespace netgame::session
 						auto& ultima = ultimaMuestraAgarre[par.first];
 						if (ahora - ultima >= 0.5)
 						{
-							traceGrab("holding", par.first, par.second, par.second, actual->pose.position,
+							traceGrab("holding", par.first, par.second, par.second, posicionActual,
 								destino, physicsScene->HeldDynamicObject(static_cast<int>(indice))
 									? "host-dynamic-constraint-active" : "owner-set-but-constraint-missing");
 							ultima = ahora;
@@ -395,6 +393,10 @@ namespace netgame::session
 			static double ultimoTiempoFisica = ahora;
 			const float delta = std::clamp(static_cast<float>(ahora - ultimoTiempoFisica), 0.0f, 0.1f);
 			ultimoTiempoFisica = ahora;
+			std::vector<physics::PhysicsScene::DynamicState> locales;
+			const bool hayObjetosActivos = std::any_of(bufferFisicaRemota.begin(), bufferFisicaRemota.end(),
+				[](const auto& par) { return !par.second.empty() && (par.second.back().state.flags & 1) != 0; });
+			if (hayObjetosActivos) physicsScene->CaptureDynamicStates(locales);
 			for (auto& par : bufferFisicaRemota)
 			{
 				std::size_t indice = 0;
@@ -406,8 +408,6 @@ namespace netgame::session
 				aplicado.pose.eulerRotation = netgame::RotationOfPose(objetivo.transform);
 				if ((objetivo.flags & 1) != 0)
 				{
-					std::vector<physics::PhysicsScene::DynamicState> locales;
-					physicsScene->CaptureDynamicStates(locales);
 					auto actual = std::find_if(locales.begin(), locales.end(), [&](const auto& e) { return e.objectIndex == static_cast<int>(indice); });
 					if (actual != locales.end())
 					{
@@ -438,6 +438,29 @@ namespace netgame::session
 							netgame::PositionOfPose(objetivo.transform), detalle.str().c_str());
 						ultima = ahora;
 					}
+				}
+			}
+			// The host remains the only physics authority, but the client holding an object should see
+			// its own hand move it immediately. Apply a presentation-only pose after remote snapshots;
+			// the next host snapshot still reconciles the kinematic replica and other peers see authority.
+			if (jugando && hayPose && fpsInputActive())
+			{
+				const uint32_t objetoPropioConfirmado = networkGame.DynamicObjectOfPeer(networkGame.LocalPeerId());
+				const uint32_t objetoPropioPendiente = networkGame.PendingDynamicGrab(ahora);
+				const uint32_t objetoPropio = objetoPropioConfirmado != 0
+					? objetoPropioConfirmado : objetoPropioPendiente;
+				std::size_t indice = 0;
+				if (objetoPropio != 0 && FindDynamicObject(context, objetoPropio, indice))
+				{
+					glm::vec3 origen, direccionMirada;
+					gazeOriginAndDirection(origen, direccionMirada);
+					const bool desdeCabeza = GrabAnchorsToHead(origen, pose);
+					const net::Transform7& anclaje = desdeCabeza ? pose.head : pose.rightHand;
+					const glm::vec3 mano = netgame::PositionOfPose(anclaje);
+					const glm::vec3 direccion = netgame::RotationOfPose(anclaje) * glm::vec3(0, 1, 0);
+					const glm::vec3 destino = physics::PhysicsScene::GrabDestination(mano, direccion);
+					if (physicsScene->CanPlaceDynamicObject(static_cast<int>(indice), destino))
+						physicsScene->SetKinematicDynamicObjectPosition(static_cast<int>(indice), destino);
 				}
 			}
 		}

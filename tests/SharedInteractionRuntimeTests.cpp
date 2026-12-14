@@ -63,6 +63,9 @@ int main()
 		std::cerr << "PhysicsScene::Create: " << error << '\n';
 		return failures;
 	}
+	const auto pieceBody = scene->BodyOfObject(6);
+	check(pieceBody != physics::CuerpoInvalido && scene->IndexObjectOfBody(pieceBody) == 6,
+		"scene maps a held object index to its Bullet body for ray exclusion on replicas");
 	// Quest clients rebuild scene-dynamic bodies as kinematic replicas. Puzzle
 	// initialization and snapshot application must place those bodies without
 	// granting local authority to simulate them.
@@ -74,6 +77,18 @@ int main()
 	check(clientScene->HasDynamicObject(6) && !clientScene->TeleportDynamicObject(6, glm::vec3(0.0f)) &&
 		clientScene->SetDynamicObjectPose(6, glm::vec3(0.0f, 0.5f, 0.0f)),
 		"client puzzle can apply an authoritative kinematic pose without acquiring physics authority");
+	physics::PhysicsScene::DynamicState predictedPose;
+	predictedPose.objectIndex = 6;
+	predictedPose.pose.position = glm::vec3(0.0f, 0.5f, 0.0f);
+	predictedPose.pose.eulerRotation = glm::quat(glm::vec3(0.2f, 0.4f, 0.7f));
+	check(clientScene->ApplyReplicatedState(predictedPose), "client applies a rotated host snapshot before local prediction");
+	const auto bodyRotationBeforePrediction = clientWorld.PoseOf(clientScene->BodyOfObject(6)).eulerRotation;
+	check(clientScene->SetKinematicDynamicObjectPosition(6, glm::vec3(0.3f, 0.8f, 1.1f)),
+		"owner prediction updates only the kinematic replica position");
+	const auto bodyPoseAfterPrediction = clientWorld.PoseOf(clientScene->BodyOfObject(6));
+	check(near(bodyPoseAfterPrediction.position, glm::vec3(0.3f, 0.8f, 1.1f)) &&
+		std::abs(glm::dot(glm::normalize(bodyRotationBeforePrediction), glm::normalize(bodyPoseAfterPrediction.eulerRotation))) > 0.999f,
+		"owner prediction preserves the authoritative snapshot rotation");
 	auto replicatedState = clientPuzzle.estado();
 	std::swap(replicatedState.tiles[14], replicatedState.tiles[15]);
 	check(clientPuzzle.aplicarEstado(replicatedState, &error), "client applies the host sliding-puzzle snapshot");
@@ -259,6 +274,11 @@ int main()
 	}
 	ChemicalPuzzleObj chemistry(chemicalObjects, *chemicalScene);
 	check(chemistry.iniciar(), "initialise the six-color chemical mixture");
+	check(game::interaction::ResolveHeldObjectIndex(chemicalObjects, -1,
+		netgame::HashId(chemicalObjects[0].id)) == 0 &&
+		game::interaction::ResolveHeldObjectIndex(chemicalObjects, -1, 0) == -1 &&
+		game::interaction::ResolveHeldObjectIndex(chemicalObjects, 0, netgame::HashId("other")) == 0,
+		"a client resolves its host-assigned held object while local grabs keep precedence");
 	check(chemistry.usaValidacionEnTelevision() && !chemicalScene->IsObjectEnabled(keycardIndex),
 		"the television reward flow hides the green keycard at initialization");
 

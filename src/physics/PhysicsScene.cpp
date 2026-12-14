@@ -227,6 +227,17 @@ namespace physics
 		return false;
 	}
 
+	bool PhysicsScene::SetKinematicDynamicObjectPosition(int objectIndex, const glm::vec3& centro)
+	{
+		for (const DynamicEntry& dinamico : dinamicos)
+		{
+			if (dinamico.objectIndex != objectIndex || !mundo.IsKinematic(dinamico.cuerpo)) continue;
+			const BodyPose pose = mundo.PoseOf(dinamico.cuerpo);
+			return mundo.SetKinematicPose(dinamico.cuerpo, centro, pose.eulerRotation);
+		}
+		return false;
+	}
+
 	bool PhysicsScene::HasDynamicObject(int objectIndex) const
 	{
 		return std::any_of(dinamicos.begin(), dinamicos.end(), [objectIndex](const DynamicEntry& entry)
@@ -473,5 +484,11 @@ namespace physics
 			}
 		}
 		return -1;
+	}
+
+	IdCuerpo PhysicsScene::BodyOfObject(int objectIndex) const {
+		for (const auto& asociacion : asociacionesObjetos)
+			if (asociacion.indiceObjeto == objectIndex) return asociacion.cuerpo;
+		return CuerpoInvalido;
 	}
 }

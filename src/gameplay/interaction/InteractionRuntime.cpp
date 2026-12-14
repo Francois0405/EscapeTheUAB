@@ -55,16 +55,24 @@ namespace game::interaction
 			return context.keyInventory != nullptr;
 		}
 
-		bool HeldObjectAimedAtGlassware(const InteractionContext& context, int& glasswareIndex)
+		int HeldObjectIndex(const InteractionContext& context)
 		{
-			if (!context.chemicalPuzzle ||
-				!context.physicsScene || !context.physicsScene->HasGrab()) return false;
+			const int localIndex = context.physicsScene && context.physicsScene->HasGrab()
+				? context.physicsScene->GrabbedObject() : -1;
+			const uint32_t ownedId = context.session.IsClient()
+				? context.session.DynamicObjectOfPeer(context.session.LocalPeerId()) : 0;
+			return ResolveHeldObjectIndex(context.sceneObjects, localIndex, ownedId);
+		}
+
+		bool HeldObjectAimedAtGlassware(const InteractionContext& context, int heldIndex, int& glasswareIndex)
+		{
+			if (!context.chemicalPuzzle || !context.physicsScene || heldIndex < 0) return false;
 
 			glm::vec3 origin, direction;
 			context.lookRay(origin, direction);
 			const physics::IdCuerpo body = context.physicsWorld.BodyAtRayEnd(origin, direction,
 				std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION),
-				nullptr, context.physicsWorld.HeldBody());
+				nullptr, context.physicsScene->BodyOfObject(heldIndex));
 			glasswareIndex = context.physicsScene->IndexObjectOfBody(body);
 			return context.chemicalPuzzle->esVasoPrincipal(glasswareIndex);
 		}
@@ -72,27 +80,27 @@ namespace game::interaction
 		bool HeldChemicalAimedAtGlassware(const InteractionContext& context,
 			int& bottleIndex, int& glasswareIndex, int& chemicalIndex)
 		{
-			if (!context.chemicalPuzzle || !context.physicsScene || !context.physicsScene->HasGrab())
-				return false;
-			bottleIndex = context.physicsScene->GrabbedObject();
+			if (!context.chemicalPuzzle) return false;
+			bottleIndex = HeldObjectIndex(context);
+			if (bottleIndex < 0) return false;
 			chemicalIndex = context.chemicalPuzzle->indiceQuimicoDeObjeto(bottleIndex);
-			return chemicalIndex >= 0 && HeldObjectAimedAtGlassware(context, glasswareIndex);
+			return chemicalIndex >= 0 && HeldObjectAimedAtGlassware(context, bottleIndex, glasswareIndex);
 		}
 
 		bool HeldMixedVesselAimedAtTelevision(const InteractionContext& context, int& televisionIndex)
 		{
 			if (!context.chemicalPuzzle ||
 				!context.chemicalPuzzle->usaValidacionEnTelevision() ||
-				!context.physicsScene || !context.physicsScene->HasGrab()) return false;
+				!context.physicsScene) return false;
 
-			const int heldIndex = context.physicsScene->GrabbedObject();
+			const int heldIndex = HeldObjectIndex(context);
 			if (!context.chemicalPuzzle->esVasoPrincipal(heldIndex)) return false;
 
 			glm::vec3 origin, direction;
 			context.lookRay(origin, direction);
 			const physics::IdCuerpo body = context.physicsWorld.BodyAtRayEnd(origin, direction,
 				std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION),
-				nullptr, context.physicsWorld.HeldBody());
+				nullptr, context.physicsScene->BodyOfObject(heldIndex));
 			televisionIndex = context.physicsScene->IndexObjectOfBody(body);
 			return context.chemicalPuzzle->esTelevision(televisionIndex);
 		}
@@ -138,14 +146,15 @@ namespace game::interaction
 
 		bool TryValidateHeldObjectAtGlassware(const InteractionContext& context)
 		{
-			if (!context.chemicalPuzzle || !context.physicsScene || !context.physicsScene->HasGrab())
+			if (!context.chemicalPuzzle || !context.physicsScene)
 				return false;
 			if (context.chemicalPuzzle->usaValidacionEnTelevision()) return false;
-			const int heldIndex = context.physicsScene->GrabbedObject();
+			const int heldIndex = HeldObjectIndex(context);
+			if (heldIndex < 0) return false;
 			if (context.chemicalPuzzle->indiceQuimicoDeObjeto(heldIndex) >= 0)
 				return false;
 			int glasswareIndex = -1;
-			if (!HeldObjectAimedAtGlassware(context, glasswareIndex))
+			if (!HeldObjectAimedAtGlassware(context, heldIndex, glasswareIndex))
 				return false;
 			if (context.session.IsClient())
 				return context.session.RequestChemicalPuzzleAction(2);
@@ -161,6 +170,21 @@ namespace game::interaction
 
 		return physicsScene->HasGrab() ||
 			(networkGame.IsClient() && networkGame.DynamicObjectOfPeer(networkGame.LocalPeerId()) != 0);
+	}
+
+	int ResolveHeldObjectIndex(const std::vector<SceneObject>& objects, int localIndex, uint32_t remoteOwnedObjectId)
+	{
+		if (localIndex >= 0)
+			return localIndex < static_cast<int>(objects.size()) ? localIndex : -1;
+		if (remoteOwnedObjectId == 0) return -1;
+		int result = -1;
+		for (std::size_t i = 0; i < objects.size(); ++i)
+		{
+			if (netgame::HashId(objects[i].id) != remoteOwnedObjectId) continue;
+			if (result >= 0) return -1;
+			result = static_cast<int>(i);
+		}
+		return result;
 	}
 
 	InteractionTarget FindInteractionTarget(const InteractionContext& context)
@@ -190,9 +214,10 @@ namespace game::interaction
 			if (HeldChemicalAimedAtGlassware(context, bottleIndex, glasswareIndex, chemicalIndex))
 				return { InteractionAction::PourChemical, glasswareIndex, nullptr, 0.0f,
 					ChemicalPourPrompt(*context.chemicalPuzzle, chemicalIndex) };
-			if ((!context.chemicalPuzzle || !context.chemicalPuzzle->usaValidacionEnTelevision()) &&
-				HeldObjectAimedAtGlassware(context, glasswareIndex) &&
-				context.chemicalPuzzle->indiceQuimicoDeObjeto(context.physicsScene->GrabbedObject()) < 0)
+			const int heldIndex = HeldObjectIndex(context);
+			if (context.chemicalPuzzle && !context.chemicalPuzzle->usaValidacionEnTelevision() &&
+				HeldObjectAimedAtGlassware(context, heldIndex, glasswareIndex) &&
+				context.chemicalPuzzle->indiceQuimicoDeObjeto(heldIndex) < 0)
 				return { InteractionAction::ValidateChemical, glasswareIndex, nullptr, 0.0f,
 					ChemicalValidationPrompt(*context.chemicalPuzzle) };
 			return {};
@@ -255,6 +280,8 @@ namespace game::interaction
 		context.currentTarget = FindInteractionTarget(context);
 	}
 
+	static void ReleaseHeldObject(const InteractionContext& context, float carga, float rapidez, bool countsAsThrow);
+
 	bool CollectSlidingPuzzleKey(const InteractionContext& context, int index)
 	{
 		if (context.session.IsClient() || !context.slidingPuzzle || index < 0 ||
@@ -301,14 +328,8 @@ namespace game::interaction
 			return;
 		}
 		if (objetivo.accion == InteractionAction::DropBroom) {
-			if (!physicsScene->HasGrab()) return;
-			const int indice = physicsScene->GrabbedObject();
-			glm::vec3 position(0.0f);
-			if (indice >= 0) physicsScene->DynamicObjectPosition(indice, position);
-			physicsScene->ReleaseGrab();
-			if (indice >= 0 && indice < static_cast<int>(sceneObjects.size()))
-				context.traceGrab("released", netgame::HashId(sceneObjects[indice].id), net::kUnassignedPeerId,
-					netgame::kSinDueno, position, glm::vec3(0.0f), "broom-dropped");
+			if (!PlayerHasGrab(context)) return;
+			ReleaseHeldObject(context, 0.0f, 0.0f, false);
 			return;
 		}
 
@@ -358,7 +379,7 @@ namespace game::interaction
 			bool agarrado = false;
 			if (networkGame.IsActive() && networkGame.IsClient())
 			{
-				const bool encolada = networkGame.RequestDynamicGrab(id, origen, direccion);
+				const bool encolada = networkGame.RequestDynamicGrab(id, origen, direccion, context.clockSeconds());
 				context.traceGrab("request", id, networkGame.LocalPeerId(), networkGame.DynamicOwner(id),
 					origen, direccion, encolada ? "client-kinematic-request-queued" : "client-request-queue-failed");
 			}

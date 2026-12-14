@@ -88,6 +88,8 @@ namespace netgame
 
 	void NetworkGame::ResetRemoteState()
 	{
+		pendingLocalGrabId_ = 0;
+		pendingLocalGrabExpiresAt_ = 0.0;
 		interp_.ClearState(); vista_.Reset(); hayPoseLocal_ = false; ignorados_ = 0;
 		recuperacionEnviada_.clear(); estadosRecibidos_.clear(); recuperacionSucia_ = true; ultimaSubida_ = -1e9; ultimoAcarreo_ = -1e9;
 		estadosFisicosHost_.clear(); estadosFisicosFiables_.clear(); solicitudesFisicas_.clear(); propietariosDinamicos_.clear();
@@ -429,11 +431,27 @@ namespace netgame
 		solicitudesFisicas_.clear();
 	}
 
-	bool NetworkGame::RequestDynamicGrab(uint32_t id, const glm::vec3& origen, const glm::vec3& direccion)
+	bool NetworkGame::RequestDynamicGrab(uint32_t id, const glm::vec3& origen, const glm::vec3& direccion, double nowSeconds)
 	{
 		if (cfg_.rol != net::Role::Client || !IsActive() || id == 0) return false;
 		auto payload = EncodeInteractionRay(origen, direccion);
-		return !payload.empty() && Enqueue({ kEvSolicitarAgarreDinamico, id, std::move(payload) });
+		if (payload.empty() || !Enqueue({ kEvSolicitarAgarreDinamico, id, std::move(payload) })) return false;
+		pendingLocalGrabId_ = id;
+		pendingLocalGrabExpiresAt_ = nowSeconds + 0.75;
+		return true;
+	}
+
+	uint32_t NetworkGame::PendingDynamicGrab(double nowSeconds)
+	{
+		if (pendingLocalGrabId_ == 0) return 0;
+		const net::PeerId owner = DynamicOwner(pendingLocalGrabId_);
+		if (owner != kSinDueno || nowSeconds >= pendingLocalGrabExpiresAt_)
+		{
+			pendingLocalGrabId_ = 0;
+			pendingLocalGrabExpiresAt_ = 0.0;
+			return 0;
+		}
+		return pendingLocalGrabId_;
 	}
 
 	bool NetworkGame::RequestDynamicRelease(uint32_t id, const glm::vec3& speed)

@@ -69,6 +69,8 @@ namespace physics
 		bool TeleportDynamicObject(int objectIndex, const glm::vec3& centro);
 		// Sets a registered scene-dynamic object on either authority bodies or client kinematic replicas.
 		bool SetDynamicObjectPose(int objectIndex, const glm::vec3& centro);
+		// Moves only a kinematic replica and preserves its current orientation (owner-side visual prediction).
+		bool SetKinematicDynamicObjectPosition(int objectIndex, const glm::vec3& centro);
 		bool HasDynamicObject(int objectIndex) const;
 		bool SetDynamicObjectEnabled(int objectIndex, bool enabled);
 		bool IsObjectEnabled(int objectIndex) const;
@@ -120,6 +122,8 @@ namespace physics
 		int GrabbedObject() const;
 		// lo de puzzle
 		int IndexObjectOfBody(IdCuerpo cuerpo) const;
+		// Devuelve el cuerpo de Bullet asociado al objeto, incluso si es una replica cinematica.
+		IdCuerpo BodyOfObject(int objectIndex) const;
 		
 		bool HoldRemoteDynamic(int objectIndex, const glm::vec3& origen, const glm::vec3& direccion);
 		void UpdateRemoteGrab(int objectIndex, const glm::vec3& destino);
