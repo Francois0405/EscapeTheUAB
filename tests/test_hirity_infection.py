@@ -11,6 +11,8 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "tools/hirity_infection"
 spec = importlib.util.spec_from_file_location("hirity_generate", TOOL / "generate.py")
@@ -148,9 +150,15 @@ class InfectionGeneratorTests(unittest.TestCase):
             import subprocess
             subprocess.run([sys.executable, "-I", str(TOOL / "generate.py"), "--out-dir", d, "--header", str(Path(d) / "h.h")],
                            check=True, capture_output=True)
-            for name in ("infection_roots.bin", "infection_mask.png"):
-                self.assertEqual((Path(d) / name).read_bytes(),
-                                 (ROOT / "assets/models/hirity_core/infection" / name).read_bytes(), name)
+            self.assertEqual((Path(d) / "infection_roots.bin").read_bytes(),
+                             (ROOT / "assets/models/hirity_core/infection/infection_roots.bin").read_bytes())
+            with Image.open(Path(d) / "infection_mask.png") as generated_mask, Image.open(
+                ROOT / "assets/models/hirity_core/infection/infection_mask.png"
+            ) as committed_mask:
+                self.assertEqual(generated_mask.format, committed_mask.format)
+                self.assertEqual(generated_mask.mode, committed_mask.mode)
+                self.assertEqual(generated_mask.size, committed_mask.size)
+                self.assertEqual(generated_mask.tobytes(), committed_mask.tobytes())
             self.assertEqual((Path(d) / "h.h").read_text(encoding="utf-8").replace("\r\n", "\n"),
                              (ROOT / "src/rendering/InfectionLayout.h").read_text(encoding="utf-8").replace("\r\n", "\n"))
 
