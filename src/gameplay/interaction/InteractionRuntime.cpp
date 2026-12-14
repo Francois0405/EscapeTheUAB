@@ -140,7 +140,7 @@ namespace game::interaction
 			}
 			// Before the first dose, say where the recipe comes from and how it is checked.
 			return std::string("[E] Verter ") + ChemicalPuzzle::kNombres[chemicalIndex] + " | Mezcla:" + (mix.empty()
-				? std::string(" vacía") + (puzzle.usaValidacionEnTelevision() ? " (dosis según la flor; comprueba en el televisor)" : "")
+				? std::string(" vacía") + (puzzle.usaValidacionEnTelevision() ? " (Comprueba la mezcla en el escáner)" : "")
 				: mix);
 		}
 
@@ -150,7 +150,7 @@ namespace game::interaction
 			case ChemicalPuzzleObj::ResultadoValidacion::Correcto:
 				return "Solución correcta";
 			case ChemicalPuzzleObj::ResultadoValidacion::Incorrecto:
-				return "Solución incorrecta. Mezcla reiniciada: cuenta los colores de la flor";
+				return "Solución incorrecta. Mezcla reiniciada.";
 			case ChemicalPuzzleObj::ResultadoValidacion::Ninguno:
 				return "[E] Comprobar mezcla";
 			}

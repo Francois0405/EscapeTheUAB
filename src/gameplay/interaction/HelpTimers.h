@@ -76,7 +76,7 @@ namespace game::help
 		static const char* Text(int event)
 		{
 			return event == 1 ? "Observa la flor del laboratorio" : event == 2 ? "Cuenta cada color de la flor" :
-				event == 3 ? "Comprueba la mezcla en el televisor" : event == kSolved ? "Mezcla química correcta" : "";
+				event == 3 ? "Comprueba la mezcla en el escáner" : event == kSolved ? "Mezcla química correcta" : "";
 		}
 		// 0 = nothing to announce. `active`: this player can act. A late snapshot already solved says nothing.
 		int Update(bool solved, bool nearBench, bool active, float delta)
