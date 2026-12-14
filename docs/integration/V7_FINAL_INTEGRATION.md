@@ -8,6 +8,7 @@
 - El merge resolvió tres conflictos: `AudioManager.cpp` conserva `RoomGain` de V6.3 y aplica `FanTrim`; `BloodDecal` conserva el brillo `shade` de las flechas y añade `inkMask` para el código. La inicialización de la mancha especifica ambos campos para no interpretar el booleano como brillo.
 - Se regeneró `visualstudio/` con `tools/generate_vs_project.py`. Incluye `PhoneScreen.h`, `PhoneScreenQuad.h`, `SignGlow.h`, `HeadWallGuard.h` y `QuestControlsPanel.h`; `--check` pasa.
 - Respaldo externo al repositorio: carpeta `EscapeTheUAB-V7-backup` del espacio temporal de esta sesión, con un bundle completo verificado, referencias, parche y copia con SHA-256 de los 16 archivos locales iniciales. No se publica con el juego.
+- Durante la validación se publicó `579281e` (`perf_v2`) en `master`, con marcadores de conflicto literales en `AudioManager.cpp`, `BloodDecal.cpp` y `BloodDecal.h`. Se incorporó como segundo padre de un merge adicional; en esos tres archivos se conservaron las versiones combinadas y probadas de V7. `git grep` confirma que `src/` no contiene marcadores de conflicto. El árbol de código validado no cambió por este merge.
 
 ## Rama `esp` y PR pendientes
 
