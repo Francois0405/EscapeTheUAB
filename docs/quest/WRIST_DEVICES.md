@@ -17,7 +17,8 @@ pantalla, tampoco al bajar las manos o al perder el seguimiento.
 | Verter/validar la mezcla | Con un frasco en la mano |
 | Victoria y derrota | Final de partida |
 
-El recordatorio genérico «Grip: soltar / Gatillo: lanzar» desaparece al completar el tutorial.
+El recordatorio genérico «Grip: soltar / Gatillo: lanzar» desaparece al completar el tutorial, y la línea que sigue al primer
+lanzamiento dura 8 segundos.
 
 ## Reloj (muñeca izquierda)
 

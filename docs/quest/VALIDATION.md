@@ -242,3 +242,18 @@ Carlos confirmó que verificó los permisos para incorporar y distribuir Verity 
 - El cambio desciende tablero y posiciones iniciales de las piezas 27,40 cm (no 17,4 cm: ese desplazamiento deja la cara real a unos 85 cm). Se conservan X/Y, escala de tablero/piezas, separación de 0,26 m aplicada por `SlidingPuzzleObj`, colliders de piezas e IDs.
 - La disposición inicial anterior tenía 19 inversiones y el hueco en la primera fila desde abajo: era irresoluble bajo el propio objetivo de `estaResuelto()`. Se intercambiaron las piezas 2 y 4 en la semilla de este puzle; la lógica de movimiento/resolución no cambia y la paridad pasa a ser resoluble.
 - Pasaron `SceneLoaderTests`, `PhysicsTests`, `InteractionQueriesTests` y `SharedInteractionRuntimeTests` (4/4). La última prueba verifica que el rayo compartido encuentra cada una de las quince piezas y que una pieza adyacente puede moverse sin iniciar un agarre. La comprobación geométrica usa límites de los OBJ y transforms del loader/física. Sin captura visual nueva ni sesión física Quest: falta revisar a mano el asentamiento, el acceso a las cuatro esquinas y el movimiento con ratón y mandos.
+
+## V7.1 — interfaz inmersiva y reloj 3D (14 de diciembre de 2026, rama `feat/vr-immersive-interface`)
+
+| Capa | Resultado |
+|---|---|
+| Windows Debug y Release | BUILD_PASS; CTest 66/66 en ambas |
+| Tests de Python fuera de CTest | 80 pasan; `tools/quest.py --self-test` OK (simulado, sin hardware) |
+| Android ARM64 (`run-quest.ps1 -NoInstall -NoRun`) | BUILD_PASS y `verify_apk`; 411 recursos, bundle SHA-256 `afcb9d01777c7bb8cfa8d9ac3ab741947fc59e94d4cac669080981fb8204009d` |
+| APK | `build/quest-artifacts/app-local-debug-V7.1-20fe2ef.apk`, 74.040.543 bytes, SHA-256 `efceb65fd28a8c6b9fafb6ad592796cb8ae096958b10d551100be59949f593cb` (código `20fe2ef`; firma de depuración local) |
+| Reloj | 2 106 vértices, 702 triángulos, 50,0 × 63,6 × 59,0 mm; [vistas offline](evidence/watch/watch_views.png), no son capturas del visor |
+| Alcance | Sin cambios en `assets/`, `src/gameplay`, `src/app`, `src/ui`, `src/audio` ni `src/rendering` respecto a `master` |
+| Auditoría Codex (solo lectura) | Dos hallazgos sobre el eje del dorso en el grip, **descartados**: la especificación OpenXR define +X «away from the palm in the left hand, into the palm in the right hand», es decir, dorso −X a la izquierda y +X a la derecha, que es lo implementado |
+| Meta Quest 3 | **PENDIENTE**: no se ha instalado ni ejecutado. Lista en [WRIST_DEVICES.md](WRIST_DEVICES.md) |
+
+No se ha probado una partida LAN ni ejecutado el juego de escritorio a mano. No integrar en `master` hasta la comprobación física de Carlos.
