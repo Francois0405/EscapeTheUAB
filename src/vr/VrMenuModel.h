@@ -106,7 +106,7 @@ namespace vr::menu
 				button("back", "Atrás")};
 		case Page::AccessibilitySettings:
 			return {choice("acc.subtitles", "Subtítulos"), choice("acc.captions", "Describir sonidos"), choice("acc.textsize", "Tamaño del texto"),
-				choice("acc.hints", "Ayudas de interacción"), choice("acc.tutorial", "Tutorial"),
+				choice("acc.hints", "Ayudas de interacción"), choice("acc.scares", "Sustos intensos"), choice("acc.tutorial", "Tutorial"),
 				button("acc.tutorial.reset", "Repetir el tutorial"), button("back", "Atrás")};
 		case Page::Multiplayer:
 			return {info("net.status", ""), info("net.players", ""), button("net.host", "Crear partida (anfitrión)"),

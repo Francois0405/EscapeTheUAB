@@ -3,6 +3,7 @@
 #include "src/app/input/UiPadState.h"
 #include "src/platform/dualshock4/DualShock4DeviceSelection.h"
 #include "src/platform/dualshock4/DualShock4Input.h"
+#include <optional>
 
 #include <string>
 #include <string_view>
@@ -55,6 +56,8 @@ GamepadSettings& MutableSettings();
 void SetDeviceHint(const ds4::selection::GamepadHint& hint);
 // Level of the physical touchpad click read over HID; combined with the GLFW button into a single edge.
 void SetTouchpadLevel(bool down);
+// Extended-mode Bluetooth DualShock 4 read through HID; std::nullopt when the OS joystick is valid.
+void SetExtendedBluetoothPad(const std::optional<ds4::InputState>& state);
 // One-line, user-facing description of how the pad is connected and who owns light/rumble.
 void SetControllerStatus(const std::string& text);
 const std::string& ControllerStatus();

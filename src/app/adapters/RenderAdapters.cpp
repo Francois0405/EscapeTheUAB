@@ -18,6 +18,8 @@
 #include "src/app/render/SceneLighting.h"
 #include "src/app/render/RetroCapture.h"
 #include "src/rendering/NightApparition.h"
+#include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
+#include "src/rendering/AccentSurfaces.h"
 
 // State used only by this file.
 namespace
@@ -111,6 +113,56 @@ void dibuixa_Escena()
 	if (!sceneEditor.IsEnabled())
 		scene::runtime::EnsureHirityFaceModelLoaded(sceneBindings(), face);
 
+	// Until the phone is picked up the player has no light: Hirity's face keeps its own minimum brightness.
+	// Follows the intro state (not a timer) and fades; a skipped or finished intro never turns it back on.
+	static float introFill = 0.0f;
+	static double lastFill = glfwGetTime();
+	const double fillNow = glfwGetTime();
+	const float fillStep = static_cast<float>(std::clamp(fillNow - lastFill, 0.0, 0.1));
+	lastFill = fillNow;
+	const float fillTarget = !sceneEditor.IsEnabled() && !result && desktopIntroPhoneOnDesk() ? 0.55f : 0.0f;
+	introFill += std::clamp(fillTarget - introFill, -0.8f * fillStep, 0.8f * fillStep);
+
+	// Local help towards the classroom exit after a long search.
+	static game::help::ExitHint exitHint;
+	if (result || currentGameState == GAME_STATE_MAIN_MENU) exitHint.Reset();
+	bool exitClosed = true;
+	for (const auto& door : animatedObjects.objetos)
+		if (door.id == game::help::kClassroomExitDoorId) exitClosed = door.estado == glb::DoorState::Closed;
+	const float exitHighlight = exitHint.Update(!desktopIntroPhoneOnDesk() && game::help::InStartingClassroom(
+		physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : feetPositionFromCamera()),
+		exitClosed, currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled(), fillStep);
+
+	static game::help::ChemistryHelp chemistryHelp;
+	if (result || currentGameState == GAME_STATE_MAIN_MENU) chemistryHelp.Reset();
+	else if (chemicalPuzzle) {
+		bool nearBench = false;
+		const glm::vec3 feet = physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : feetPositionFromCamera();
+		for (const auto& object : sceneObjects)
+			if (object.id == "obj_plantaPuzle2") nearBench = glm::distance(glm::vec2(object.position), glm::vec2(feet)) < 5.0f;
+		const bool solved = chemicalPuzzle->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto ||
+			chemicalPuzzle->tarjetaVerdeRecogida();
+		if (const int event = chemistryHelp.Update(solved, nearBench,
+			currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled(), fillStep); event != 0)
+			plaqueQueue.Push({event == game::help::ChemistryHelp::kSolved ? game::plaques::Kind::Completed : game::plaques::Kind::Hint,
+				game::help::ChemistryHelp::Text(event), event == game::help::ChemistryHelp::kSolved});
+	}
+
+	// After a minute without finding a hidden piece, mark the pending ones for this player.
+	static game::help::PieceHelp pieceHelp;
+	if (result || currentGameState == GAME_STATE_MAIN_MENU) pieceHelp.Reset();
+	const bool piecesPending = slidingPuzzle && slidingPuzzle->piezasEncontradas() < slidingPuzzle->piezasEscondidas();
+	const float pieceStrength = pieceHelp.Update(piecesPending && !desktopIntroPhoneOnDesk(),
+		slidingPuzzle ? slidingPuzzle->piezasEncontradas() : 0,
+		currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() &&
+		glfwGetWindowAttrib(glfwGetCurrentContext(), GLFW_FOCUSED) != 0, fillStep);
+	std::array<int, 2> pendingPieces{-1, -1};
+	if (piecesPending)
+		for (int slot = 0; slot < 2; ++slot) {
+			const int index = slidingPuzzle->indiceCopia(slot == 0 ? 6 : 14);
+			if (slidingPuzzle->piezaEscondidaPendiente(index)) pendingPieces[slot] = index;
+		}
+
 	RenderLegacyVgiScene({
 		.shader_programID = shader_programID,
 		.eixos_programID = eixos_programID,
@@ -197,5 +249,10 @@ void dibuixa_Escena()
 			!stereoTestMode && !openXrManager.IsSessionRunning() ? menuStormStrength() : 0.0f,
 		.fixedSceneLights = ifixe,
 		.defeatEndingTime = defeat ? static_cast<float>(runClock.EndingTime()) : -1.0f,
+		.exitHighlight = exitHighlight,
+		.scareTime = behindScare.Visible() ? behindScare.Time() : -1.0f,
+		.pieceHelp = pieceStrength,
+		.pieceHelpObjects = pendingPieces,
+		.hirityIntroFill = introFill,
 	});
 }

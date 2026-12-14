@@ -21,8 +21,8 @@ Ambos deben ejecutar **la misma escena** (si no, el host rechaza: "el host usa o
 3. **Cliente**: `build/windows-debug/bin/EntornVGI.exe --connect 192.168.1.20:7777 --name Luis`
    en Windows, o `./build/macos-debug/bin/EntornVGI --connect 192.168.1.20:7777 --name Luis` en macOS
    (o panel: Cliente, IP, puerto -> Iniciar).
-4. Los jugadores remotos se ven como avatares (cabeza + manos en VR); el cubo amarillo se coge/suelta con
-   **E / gatillo**. Las puertas las decide el host (el cliente envia la solicitud).
+4. Los jugadores remotos se ven como avatares (cabeza + manos en VR); el cubo de prueba ya no aparece en una
+   partida normal (solo con la variable de entorno `ENTORNVGI_DEBUG_TEST_CUBE`). Las puertas las decide el host (el cliente envia la solicitud).
 Opciones: `--host`, `--connect HOST[:PUERTO]`, `--port N` (1-65535), `--name N`.
 
 El panel y los argumentos `--connect` guardan el ultimo destino en la carpeta de configuracion del usuario (`%APPDATA%/EscapeTheUAB`, `~/.config/escapetheuab` o `~/Library/Application Support/EscapeTheUAB`). El puerto por defecto es UDP 7777; el campo Puerto y `--port` permiten cambiarlo.

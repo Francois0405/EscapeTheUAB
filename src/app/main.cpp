@@ -45,6 +45,7 @@ int main(int argc, char** argv)
 			{ subtitleManager.OnPlay(ruta, id); });
 		if (std::ifstream ajustes{ "retro_settings.ini" })
 			retroSettings = retro::Parse(std::string(std::istreambuf_iterator<char>(ajustes), {}));
+		retroSettings.unverifiedSubtitles = true; // no longer a player option: never hide recorded lines
 		if (std::ifstream ajustesMando{ "dualshock4_settings.ini" })
 			app::input::MutableSettings() = app::input::ParseSettings(std::string(std::istreambuf_iterator<char>(ajustesMando), {}));
 	}

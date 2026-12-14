@@ -54,6 +54,8 @@ namespace game::hiriti
 		void UpdateBehaviour(const HiritiContext& context, bool canDiscover, bool canProcessCollisions, float delta);
 		// Real distress events accepted since the last call (hurt/scared/disturbing/angry lines, damage cues).
 		// Presentation-only consumers (server infection pulses) read this; it never affects gameplay.
+		// Playback of an accepted «No mires detrás de ti» not yet consumed (0 = none), on every device that hears it.
+		unsigned int TakeBehindWarning() { const unsigned int p = m_behindPlayback; m_behindPlayback = 0; return p; }
 		int ConsumeAnomalyEvents() { const int n = m_anomalyEvents; m_anomalyEvents = 0; return n; }
 		// Cinematica de terror (41-43). `RequestHorrorSequence` es idempotente y solo la autoridad la invoca;
 		// `UpdateHorror` espera a que acabe la frase en curso, encadena las tres tomas y, en clientes, solo sigue.
@@ -72,7 +74,7 @@ namespace game::hiriti
 		subtitles::Manager& m_subtitles;
 		AudioManager& m_audio;
 		HiritiAnimator& m_animator;
-		float m_voiceVolume = 1.0f;
+		float m_voiceVolume = 0.8f;
 		bool m_faceSequenceActive = false;
 		std::string m_queuedDialogue;
 		float m_lostSeconds = 0.0f;
@@ -82,6 +84,7 @@ namespace game::hiriti
 		float m_sinceImportant = 0.0f;
 		bool m_revealed = false;
 		unsigned int m_lastPlayback = 0;
+		unsigned int m_behindPlayback = 0;
 		unsigned int m_horrorPlayback = 0;
 		HorrorSequence m_horror;
 		AmbientEffects m_effects;

@@ -35,3 +35,6 @@ las tomas 58 y 60 de Hiro, con `tools/prepare_hirity_hiro.py`. Autoría y licenc
 `hourly_chime.wav`: aviso original de dos tonos sintetizados (740 y 1040 Hz),
 con envolvente suave y final gradual. PCM mono 16 bits, 24 kHz. Creado para
 EscapeTheUAB; no procede de otro videojuego.
+
+`plaque.wav` (0,68 s, placas de misión) es un sonido original sintetizado con `tools/generate_plaque_audio.py`.
+`behind_scare.wav` (1,05 s, susto «No mires detrás de ti») es un sonido original sintetizado con `tools/generate_scare_audio.py`; no usa grabaciones ni material de otros juegos.

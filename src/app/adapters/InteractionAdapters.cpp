@@ -79,7 +79,7 @@ namespace
 	}
 }
 
-void resetGameplayTutorial() { ++objectivesGeneration; tutorialState.Reset(); movementOriginSet = false; subtitleManager.ResetDialoguePrefix("tutorial."); subtitleManager.ResetDialoguePrefix("progress."); }
+void resetGameplayTutorial() { ++objectivesGeneration; tutorialState.Reset(); movementOriginSet = false; subtitleManager.ResetDialoguePrefix("tutorial."); subtitleManager.ResetDialoguePrefix("progress."); storyJournal.Reset(); openNote = -1; behindScare.Reset(); }
 
 // A new or restarted run forgets pending messages and closes the Tab panel.
 void resetGameplayFeedback()
@@ -357,7 +357,14 @@ game::interaction::InteractionContext interactionBindings()
 				doorUnlockPlayback = audioManager.playOneShot("assets/audio/sfx/door_unlock.wav", audioManager.editorSettings().effects);
 		},
 		[](const glm::vec3& hit) { doorHitPoint = hit; },
-		[](bool glassware) { playChemicalPuzzlePickup(glassware); }
+		[](bool glassware) { playChemicalPuzzlePickup(glassware); },
+		[](int note)
+		{
+			openNote = note;
+			cancelThrowChargeInput();
+			if (storyJournal.Add(note))
+				plaqueQueue.Push({game::plaques::Kind::Note, game::story::kNotes[static_cast<std::size_t>(note)].title});
+		}
 	};
 	return contexto;
 }

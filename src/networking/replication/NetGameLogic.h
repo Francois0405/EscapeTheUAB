@@ -44,6 +44,7 @@ namespace netgame
 		std::string host = "127.0.0.1";       // solo cliente
 		uint16_t puerto = kPuertoPorDefecto;
 		std::string nombre = "jugador";
+		bool cuboPrueba = false;              // cubo amarillo del test de replicacion: solo depuracion y tests
 	};
 
 	inline bool IsValidPort(long p) { return p >= 1 && p <= 65535; }

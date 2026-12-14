@@ -13,8 +13,8 @@ public:
         elapsed_ = 0.0; keySplit_ = -1.0; running_ = true; finished_ = false;
         outcome_ = Outcome::None; preview_ = false; endingTime_ = 0.0;
     }
-    // Strict deadline is opt-in: desktop single-player owns this result. LAN and Quest
-    // keep their previous timed challenge until their progression/menus are connected.
+    // The deadline belongs to whoever owns the run: offline and the LAN host resolve the result,
+    // a client only receives it (ApplyAuthority).
     void Advance(double seconds, bool active, bool enforceDeadline = false) {
         if (!running_ || !active || !std::isfinite(seconds) || seconds <= 0.0) return;
         elapsed_ += seconds;
@@ -34,7 +34,9 @@ public:
         finished_ = finished;
         outcome_ = outcome;
         preview_ = false;
-        if (outcomeChanged) endingTime_ = 0.0;
+        // A player who joins an already finished session gets the result, not a replay of its ending.
+        if (outcomeChanged) endingTime_ = synced_ ? 0.0 : EndingDuration();
+        synced_ = true;
     }
     void MarkKey() { if (running_ && keySplit_ < 0.0) keySplit_ = elapsed_; }
     // A rehearsal freeze is not a victory/defeat. Only a validated escape event may win.
@@ -106,5 +108,6 @@ private:
     bool preview_ = false;
     double elapsed_ = 0.0, keySplit_ = -1.0, endingTime_ = 0.0;
     bool running_ = false, finished_ = false;
+    bool synced_ = false; // at least one host snapshot seen
 };
 }

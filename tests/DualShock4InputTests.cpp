@@ -16,6 +16,17 @@ int main() {
 	const float atThirty = ds4::input::StickCameraDelta(1.0f, 1.0f, 1.0f / 30.0f);
 	const float atSixty = ds4::input::StickCameraDelta(1.0f, 1.0f, 1.0f / 60.0f);
 	if (std::abs(atThirty - 2.0f * atSixty) > 0.0001f) { std::cerr << "FAIL: stick look integrates with frame time\n"; return 1; }
+	ds4::InputState hid;
+	hid.sticks = {128, 0, 255, 128};
+	hid.hat = 1; // up-right
+	hid.buttons[1] = true; // cross
+	hid.triggers = {0, 255};
+	float axes[6]{};
+	unsigned char buttons[15]{};
+	ds4::input::ApplyHidState(hid, axes, buttons);
+	if (std::abs(axes[0]) > 0.01f || axes[1] != -1.0f || axes[2] != 1.0f || axes[4] != -1.0f || axes[5] != 1.0f ||
+		!buttons[0] || buttons[1] || !buttons[11] || !buttons[12] || buttons[13] || buttons[14]) {
+		std::cerr << "FAIL: extended Bluetooth report maps to the gamepad layout\n"; return 1; }
 	std::cout << "DualShock 4 input math tests passed.\n";
 	return 0;
 }

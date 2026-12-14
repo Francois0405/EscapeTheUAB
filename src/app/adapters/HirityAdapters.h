@@ -25,3 +25,4 @@ float hirityHorrorFovDegrees();
 // Visual-only look offset (toward Hirity + shake) added to the sanity shake; never touches opvN/n or physics.
 glm::dvec3 hirityHorrorLookOffset();
 bool hirityHorrorActive();
+unsigned int takeHirityBehindWarning();

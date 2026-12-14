@@ -9,6 +9,7 @@
 #define DIBUJO_GLB_H
 
 #include <glm/glm.hpp>
+#include <functional>
 #include "src/rendering/GlbModel.h"
 #include "src/animation/GlbAnimatedObjects.h"
 
@@ -31,7 +32,8 @@ namespace glb
 	void UploadAnimatedSceneToGpu(AnimatedScene& escena);
 	void ReleaseAnimatedSceneFromGpu(AnimatedScene& escena);
 	void DrawAnimatedObjects(const AnimatedScene& escena, unsigned int programa,
-		const glm::mat4& viewProjection, bool aplicarCulling = true, bool depthOnly = false);
+		const glm::mat4& viewProjection, bool aplicarCulling = true, bool depthOnly = false,
+		const std::function<void(const AnimatedObject&)>& antes = {});
 }
 
 #endif

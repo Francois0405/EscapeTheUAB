@@ -91,6 +91,30 @@ int main() {
     clock.Start();
     assert(clock.EndingTime() == 0.0 && !clock.EndingActive());
 
+    // Exact limit: 599.9 s is still a run, 600 s is a defeat, and there is never extra time.
+    game::run::Clock limit;
+    limit.Start();
+    limit.Advance(599.9, true, true);
+    assert(limit.Result() == Outcome::None && limit.Running() && !limit.Overtime());
+    limit.Advance(0.1001, true, true);
+    assert(limit.Result() == Outcome::TimeExpired && limit.Elapsed() == 600.0);
+    assert(limit.HudText().find("EXTRA") == std::string::npos);
+
+    // A client never decides; it plays the ending once, whatever the number of snapshots.
+    game::run::Clock client;
+    client.Start();
+    client.ApplyAuthority(599.9, true, false, Outcome::None);
+    client.ApplyAuthority(600.0, false, true, Outcome::TimeExpired);
+    assert(client.EndingActive() && client.EndingTime() == 0.0);
+    client.AdvanceEnding(0.1, true);
+    client.ApplyAuthority(600.0, false, true, Outcome::TimeExpired);
+    assert(client.EndingTime() > 0.0);
+    // A late joiner gets the result without replaying the ending.
+    game::run::Clock late;
+    late.Start();
+    late.ApplyAuthority(600.0, false, true, Outcome::TimeExpired);
+    assert(late.Result() == Outcome::TimeExpired && !late.EndingActive());
+
     SlidingPuzzle board;
     board.iniciar();
     assert(!board.estaResuelto() && board.m_indiceHueco == 5);

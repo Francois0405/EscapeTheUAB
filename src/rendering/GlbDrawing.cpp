@@ -183,9 +183,12 @@ namespace glb
 	}
 
 	void DrawAnimatedObjects(const AnimatedScene& escena, unsigned int programa,
-		const glm::mat4& viewProjection, bool aplicarCulling, bool depthOnly)
+		const glm::mat4& viewProjection, bool aplicarCulling, bool depthOnly,
+		const std::function<void(const AnimatedObject&)>& antes)
 	{
-		for (const AnimatedObject& objeto : escena.objetos)
+		for (const AnimatedObject& objeto : escena.objetos) {
+			if (antes) antes(objeto);
 			DrawGlbModel(*objeto.modelo, objeto.pose, programa, ObjectBaseMatrix(objeto), viewProjection, aplicarCulling, depthOnly);
+		}
 	}
 }

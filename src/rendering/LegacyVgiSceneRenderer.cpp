@@ -5,6 +5,9 @@
 #include "src/rendering/InfectionRenderer.h"
 #include "src/rendering/InfectionTimeline.h"
 #include "NightApparition.h"
+#include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/AccentFixtures.h"
+#include "src/gameplay/interaction/HelpTimers.h"
 
 #include "GlbDrawing.h"
 #include "FrustumCulling.h"
@@ -106,6 +109,7 @@ namespace
 	}
 
 	rendering::FlashlightShadow flashlightShadow;
+	rendering::accent::DesktopFixtures accentFixtures;
 
 	bool DrawFlashlightShadow(const SceneRenderContext& ctx, int held, float heldSlide)
 	{
@@ -149,7 +153,7 @@ namespace
 	}
 }
 
-void ReleaseFlashlightShadow() { flashlightShadow.Destroy(); rendering::ReleaseBloodDecals(); rendering::ReleaseNavSigns(); }
+void ReleaseFlashlightShadow() { accentFixtures.Release(); flashlightShadow.Destroy(); rendering::ReleaseBloodDecals(); rendering::ReleaseNavSigns(); }
 
 void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 {
@@ -256,27 +260,35 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	// Borrow the otherwise idle general-light slots only for this draw. The
 	// existing Phong point-light path tests solid wall sections and doors.
 	std::array<bool, rendering::menu_storm::SlotCount> stormSlots{};
+	const auto borrowSlot = [&](int slot, const rendering::SceneLight& source) {
+		if (!source.on || ctx.llumGL[slot].encesa) return false; // preserve explicit VGI debug lights
+		LLUM light{};
+		const glm::vec4 pos = ctx.fixedSceneLights ? source.position : ctx.ViewMatrix * source.position;
+		light.posicio = {pos.x, pos.y, pos.z, pos.w};
+		light.difusa = {source.diffuse.r, source.diffuse.g, source.diffuse.b, source.diffuse.a};
+		light.especular = {source.specular.r, source.specular.g, source.specular.b, source.specular.a};
+		light.atenuacio = {source.attenuation.x, source.attenuation.y, source.attenuation.z};
+		light.restringida = source.restricted;
+		light.spotdirection = {source.spotDirection.x, source.spotDirection.y, source.spotDirection.z, 0.0};
+		light.spotcoscutoff = source.spotCosCutoff;
+		light.spotInnerCosCutoff = source.spotInnerCosCutoff;
+		light.spotexponent = source.spotExponent;
+		light.encesa = true;
+		SubirLlum(ctx.shader_programID, slot, light);
+		return true;
+	};
 	if (ctx.menuStorm > 0.0f) {
 		const auto lights = rendering::menu_storm::Lights(ctx.sceneObjects, ctx.menuStorm);
-		for (std::size_t i = 0; i < lights.size(); ++i) {
-			const int slot = rendering::menu_storm::FirstSlot + static_cast<int>(i);
-			const auto& source = lights[i];
-			if (!source.on || ctx.llumGL[slot].encesa) continue; // preserve explicit VGI debug lights
-			LLUM light{};
-			const glm::vec4 pos = ctx.fixedSceneLights ? source.position : ctx.ViewMatrix * source.position;
-			light.posicio = {pos.x, pos.y, pos.z, pos.w};
-			light.difusa = {source.diffuse.r, source.diffuse.g, source.diffuse.b, source.diffuse.a};
-			light.especular = {source.specular.r, source.specular.g, source.specular.b, source.specular.a};
-			light.atenuacio = {source.attenuation.x, source.attenuation.y, source.attenuation.z};
-			light.restringida = source.restricted;
-			light.spotdirection = {source.spotDirection.x, source.spotDirection.y, source.spotDirection.z, 0.0};
-			light.spotcoscutoff = source.spotCosCutoff;
-			light.spotInnerCosCutoff = source.spotInnerCosCutoff;
-			light.spotexponent = source.spotExponent;
-			light.encesa = true;
-			SubirLlum(ctx.shader_programID, slot, light);
-			stormSlots[i] = true;
-		}
+		for (std::size_t i = 0; i < lights.size(); ++i)
+			stormSlots[i] = borrowSlot(rendering::menu_storm::FirstSlot + static_cast<int>(i), lights[i]);
+	}
+	// The corridor lamp that does not fit in the lamp slots uses an idle general slot.
+	bool corridorSpill = false;
+	{
+		rendering::SceneLight lamp;
+		constexpr std::size_t stormIndex = rendering::kCorridorSpillSlot - rendering::menu_storm::FirstSlot;
+		if (!stormSlots[stormIndex] && rendering::CorridorSpillLamp(ctx.sceneObjects, ctx.labLampsEnabled, lamp))
+			corridorSpill = borrowSlot(rendering::kCorridorSpillSlot, lamp);
 	}
 
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uDirtStrength"), 0.0f);
@@ -298,6 +310,52 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	// Dibuix Coordenades Món i Reixes.
 	dibuixa_Eixos(ctx.eixos_programID, ctx.eixos, ctx.eixos_Id, ctx.grid, ctx.hgrid, ctx.ProjectionMatrix, ctx.ViewMatrix);
 
+
+	// Luminarias de puertas y pizarra, las mismas que en Quest: la geometria va antes para el lavado de pizarra.
+	const bool accents = !ctx.sceneEditor.IsEnabled() && ctx.animatedObjectsReady;
+	if (accents) {
+		glm::mat4 board{1.0f};
+		glm::vec3 boardLo{}, boardHi{};
+		bool hasBoard = false;
+		for (const auto& object : ctx.sceneObjects) {
+			if (object.id != "obj_pizarra") continue;
+			const auto model = ctx.roomModels.find(object.modelo);
+			Vector3D lo{}, hi{};
+			if (model != ctx.roomModels.end() && model->second && model->second->GetLocalBounds(lo, hi)) {
+				board = physics::ObjectMatrix(object);
+				boardLo = {lo.fX, lo.fY, lo.fZ};
+				boardHi = {hi.fX, hi.fY, hi.fZ};
+				hasBoard = true;
+			}
+			break;
+		}
+		accentFixtures.Update(ctx.animatedObjects, hasBoard ? &board : nullptr, boardLo, boardHi,
+			rendering::server_activity::Time());
+		accentFixtures.SetHighlight(game::help::kClassroomExitDoorId, ctx.exitHighlight);
+	}
+
+	// Ayuda de las piezas escondidas: lampara calida local en cada pieza pendiente (sin ocupar luces Phong).
+	struct PieceOutline { COBJModel* model{}; glm::mat4 matrix{1.0f}; };
+	std::array<PieceOutline, 2> pieceOutlines{};
+	{
+		const glm::vec3 eye(glm::inverse(ctx.ViewMatrix)[3]);
+		std::array<glm::vec4, 2> lamps{};
+		for (std::size_t slot = 0; slot < pieceOutlines.size(); ++slot) {
+			const int index = ctx.pieceHelpObjects[slot];
+			if (ctx.pieceHelp <= 0.0f || ctx.sceneEditor.IsEnabled() || index < 0 ||
+				index >= static_cast<int>(ctx.sceneObjects.size()) || !ctx.physicsScene->IsObjectEnabled(index)) continue;
+			auto geometry = GetWorldGeometry(ctx, static_cast<std::size_t>(index));
+			Vector3D lo{}, hi{};
+			if (!geometry.model || geometry.matrices.empty() || !geometry.model->GetLocalBounds(lo, hi)) continue;
+			const glm::vec3 low(lo.fX, lo.fY, lo.fZ), high(hi.fX, hi.fY, hi.fZ);
+			const glm::mat4& matrix = geometry.matrices.front();
+			lamps[slot] = glm::vec4(glm::vec3(matrix * glm::vec4((low + high) * 0.5f, 1.0f)), ctx.pieceHelp);
+			pieceOutlines[slot] = {geometry.model, game::help::OutlineMatrix(matrix, low, high, eye)};
+		}
+		glUseProgram(ctx.shader_programID);
+		glUniform4f(glcache::UniformLocation(ctx.shader_programID, "uHintFlat"), 0.0f, 0.0f, 0.0f, 0.0f);
+		glUniform4fv(glcache::UniformLocation(ctx.shader_programID, "uHintLamp"), 2, &lamps[0].x);
+	}
 
 	COBJModel* modeloEnMano = nullptr;
 	const SceneObject* objetoEnMano = nullptr;
@@ -408,6 +466,10 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 					fixture ? tint[0] - 1.0f : 0.0f, fixture ? tint[1] - 1.0f : 0.0f, fixture ? tint[2] - 1.0f : 0.0f);
 			}
 			glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionScale"), emisionLuminaria);
+			const bool board = obj.id == "obj_pizarra";
+			if (board && accents) accentFixtures.BindBoard(ctx.shader_programID);
+			const bool introFill = ctx.hirityIntroFill > 0.001f && obj.id == "hiriti";
+			if (introFill) glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uHirityFill"), ctx.hirityIntroFill);
 
 			for (const glm::mat4& matriz : matrices)
 				dibuixa_EscenaGL(
@@ -417,6 +479,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 					ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control, ctx.dibuixa_TriedreFrenet,
 					model, matriz
 				);
+			if (introFill) glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uHirityFill"), 0.0f);
+			if (board) rendering::accent::DesktopFixtures::Unbind(ctx.shader_programID);
 			rendering::infection::SetObjectActive(ctx.shader_programID, false);
 			glUniform3f(glcache::UniformLocation(ctx.shader_programID, "uLampEmissionTintDelta"), 0.0f, 0.0f, 0.0f);
 			model->SetServerLedLevels(rendering::server_activity::Steady);
@@ -434,6 +498,29 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			ctx.textura, ctx.texturesID, ctx.textura_map, ctx.tFlag_invert_Y,
 			ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control, ctx.dibuixa_TriedreFrenet,
 			ctx.ObOBJ, ctx.GTMatrix);
+	}
+
+	// Contorno ambar de la silueta: se oculta tras paredes y muebles como cualquier otra geometria.
+	for (const PieceOutline& outline : pieceOutlines) {
+		if (!outline.model) continue;
+		const GLboolean blend = glIsEnabled(GL_BLEND), culling = glIsEnabled(GL_CULL_FACE), offset = glIsEnabled(GL_POLYGON_OFFSET_FILL);
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+		glDisable(GL_CULL_FACE);
+		glEnable(GL_POLYGON_OFFSET_FILL);
+		glPolygonOffset(-2.0f, -2.0f);
+		glUseProgram(ctx.shader_programID);
+		glUniform4f(glcache::UniformLocation(ctx.shader_programID, "uHintFlat"), 1.0f, 0.70f, 0.24f, 0.92f * ctx.pieceHelp);
+		dibuixa_EscenaGL(ctx.shader_programID, ctx.eixos, ctx.eixos_Id, ctx.grid, ctx.hgrid,
+			OBJOBJ, ctx.col_obj, ctx.sw_material, true, ctx.texturesID, ctx.textura_map,
+			ctx.tFlag_invert_Y, ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control,
+			ctx.dibuixa_TriedreFrenet, outline.model, outline.matrix);
+		glUseProgram(ctx.shader_programID);
+		glUniform4f(glcache::UniformLocation(ctx.shader_programID, "uHintFlat"), 0.0f, 0.0f, 0.0f, 0.0f);
+		glPolygonOffset(0.0f, 0.0f);
+		if (!offset) glDisable(GL_POLYGON_OFFSET_FILL);
+		if (culling) glEnable(GL_CULL_FACE);
+		if (!blend) glDisable(GL_BLEND);
 	}
 
 	// DEMO FASE 1: la puerta usa el cubo test.obj ya cargado por la escena.
@@ -478,7 +565,12 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	{
 		glUseProgram(ctx.shader_programID);
 		glb::DrawAnimatedObjects(ctx.animatedObjects, ctx.shader_programID,
-			ctx.ProjectionMatrix * ctx.ViewMatrix, ctx.optimizedRendering);
+			ctx.ProjectionMatrix * ctx.ViewMatrix, ctx.optimizedRendering, false,
+			[&](const glb::AnimatedObject& door) { accentFixtures.BindDoor(ctx.shader_programID, door.id); });
+		rendering::accent::DesktopFixtures::Unbind(ctx.shader_programID);
+		if (accents)
+			accentFixtures.Draw(ctx.ProjectionMatrix * ctx.ViewMatrix,
+				glm::vec3(glm::inverse(ctx.ViewMatrix)[3]), ctx.fogDensity);
 	}
 
 	if (renderizarMovil)
@@ -583,7 +675,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	rendering::DrawNavSigns(ctx.ProjectionMatrix, ctx.ViewMatrix);
 
 	// Restore ordinary lights without touching the application light array.
-	if (ctx.menuStorm > 0.0f) {
+	if (ctx.menuStorm > 0.0f || corridorSpill) {
 		GLint previousProgram = 0;
 		glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
 		glUseProgram(ctx.shader_programID);
@@ -592,7 +684,36 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 				const int slot = rendering::menu_storm::FirstSlot + static_cast<int>(i);
 				SubirLlum(ctx.shader_programID, slot, ctx.llumGL[slot]);
 			}
+		if (corridorSpill) SubirLlum(ctx.shader_programID, rendering::kCorridorSpillSlot, ctx.llumGL[rendering::kCorridorSpillSlot]);
 		glUseProgram(previousProgram);
+	}
+
+	// «No mires detrás de ti»: a separate copy of Hirity in front of the eye; the real one never moves.
+	if (ctx.scareTime >= 0.0f) {
+		for (const auto& object : ctx.sceneObjects) {
+			if (object.id != "hiriti") continue;
+			auto model = ctx.roomModels.find("hirity/" + std::to_string(rendering::night::kScaryFace));
+			if (model == ctx.roomModels.end()) model = ctx.roomModels.find(object.modelo);
+			Vector3D lo{}, hi{};
+			if (model == ctx.roomModels.end() || !model->second || !model->second->GetLocalBounds(lo, hi)) break;
+			const glm::mat4 matrix = rendering::night::ScareMatrix(ctx.ViewMatrix, {lo.fX,lo.fY,lo.fZ}, {hi.fX,hi.fY,hi.fZ}, ctx.scareTime);
+			GLfloat range[2]{0.0f, 1.0f};
+			glGetFloatv(GL_DEPTH_RANGE, range);
+			const GLboolean cull = glIsEnabled(GL_CULL_FACE);
+			glDisable(GL_CULL_FACE);
+			glDepthRange(0.0, 0.02);   // in front of walls, keeping its own depth order
+			glUseProgram(ctx.shader_programID);
+			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uLightingDebugMode"), 6);
+			dibuixa_EscenaGL(ctx.shader_programID, ctx.eixos, ctx.eixos_Id, ctx.grid, ctx.hgrid,
+				OBJOBJ, ctx.col_obj, ctx.sw_material, true, ctx.texturesID, ctx.textura_map,
+				ctx.tFlag_invert_Y, ctx.npts_T, ctx.PC_t, ctx.pas_CS, ctx.sw_Punts_Control,
+				ctx.dibuixa_TriedreFrenet, model->second.get(), matrix);
+			glUseProgram(ctx.shader_programID);
+			glUniform1i(glcache::UniformLocation(ctx.shader_programID, "uLightingDebugMode"), ctx.lightingDiagnosticMode);
+			glDepthRange(range[0], range[1]);
+			if (cull) glEnable(GL_CULL_FACE);
+			break;
+		}
 	}
 
 	// Finish the world query before the separate dust GPU timer; preserve world depth.

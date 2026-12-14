@@ -192,11 +192,17 @@ bool AudioManager::configureAudio(const std::string& root, const audioeditor::Se
     if (segmentedMusic) {
         if (!settings.musicStart.empty()) load("editor_music_start", settings.musicStart, false, false);
         const std::string& middle = settings.musicMiddle.empty() ? settings.music : settings.musicMiddle;
-        if (!middle.empty()) load("editor_music_middle", middle, true, false);
+        if (!middle.empty()) {
+            load("editor_music_middle", middle, true, false);
+            load("editor_music_menu", middle, true, false); // own cursor and fades
+        }
         if (!settings.musicEnd.empty()) load("editor_music_end", settings.musicEnd, false, false);
     } else {
         const std::string& music = settings.musicMiddle.empty() ? settings.music : settings.musicMiddle;
-        if (!music.empty()) load("editor_music", music, true, false);
+        if (!music.empty()) {
+            load("editor_music", music, true, false);
+            load("editor_music_menu", music, true, false);
+        }
     }
     if (!ok && !allowMissing) {
         for (auto& [id, sound] : staged) { ma_sound_uninit(sound); delete sound; }
@@ -205,9 +211,12 @@ bool AudioManager::configureAudio(const std::string& root, const audioeditor::Se
     const bool active = m_environmentActive;
     const MusicState previousMusicState = m_musicState;
     stopMusic();
+    if (const auto it = m_sounds.find("editor_music_menu"); it != m_sounds.end()) ma_sound_stop(it->second);
+    m_menuMusic = false; // the next frame restarts it with the new mix
     setEnvironmentActive(false);
     // Music slots the new mix leaves unassigned must not survive: startMusic() picks by the tracks that exist.
-    for (const char* id : {"editor_music", "editor_music_start", "editor_music_middle", "editor_music_end"}) {
+    for (const char* id : {"editor_music", "editor_music_start", "editor_music_middle", "editor_music_end",
+            "editor_music_menu"}) {
         if (staged.contains(id)) continue;
         if (const auto it = m_sounds.find(id); it != m_sounds.end()) {
             ma_sound_uninit(it->second); delete it->second; m_sounds.erase(it);
@@ -641,7 +650,7 @@ void AudioManager::playFootstep(fps::StepState estado) {
     pitch *= variacion;
 
     ma_sound* snd = m_sounds[disponibles[indice]];
-    ma_sound_set_volume(snd, volumen * m_sfxVolume * 0.78f);
+    ma_sound_set_volume(snd, volumen * m_sfxVolume * 0.78f * m_footstepLevel);
     ma_sound_set_pitch(snd, pitch);
     ma_sound_seek_to_pcm_frame(snd, 0);
     ma_sound_start(snd);
@@ -785,8 +794,37 @@ void AudioManager::resetMusicCursor() {
     if (m_environmentActive) startMusic();
 }
 
+void AudioManager::setChannelLevels(float menuMusic, float servers, float footsteps) {
+    const auto level = [](float v) { return std::isfinite(v) ? std::clamp(v, 0.0f, 1.0f) : 0.0f; };
+    m_menuMusicLevel = level(menuMusic);
+    m_serverLevel = level(servers);
+    m_footstepLevel = level(footsteps);
+    if (const auto it = m_sounds.find("editor_music_menu"); it != m_sounds.end())
+        ma_sound_set_volume(it->second, m_menuMusicLevel);
+}
+
+void AudioManager::setMenuMusic(bool active) {
+    if (!m_initialized || active == m_menuMusic) return;
+    const auto it = m_sounds.find("editor_music_menu");
+    if (it == m_sounds.end()) return;
+    m_menuMusic = active;
+    if (active) {
+        stopMusic(); // the ending or game section never overlaps the menu
+        ma_sound_reset_stop_time_and_fade(it->second);
+        ma_sound_set_volume(it->second, m_menuMusicLevel);
+        ma_sound_set_fade_in_milliseconds(it->second, 0.0f, 1.0f, 1500);
+        ma_sound_start(it->second);
+    } else {
+        ma_sound_set_fade_in_milliseconds(it->second, -1.0f, 0.0f, 600);
+    }
+}
+
 void AudioManager::updateMusic() {
     if (!m_initialized) return;
+    if (!m_menuMusic)
+        if (const auto it = m_sounds.find("editor_music_menu"); it != m_sounds.end() &&
+            ma_sound_is_playing(it->second) && ma_sound_get_current_fade_volume(it->second) <= 0.001f)
+            ma_sound_stop(it->second);
     if (m_musicState == MusicState::End) {
         const auto end = m_sounds.find("editor_music_end");
         if (end == m_sounds.end() || !ma_sound_is_playing(end->second)) m_musicState = MusicState::Finished;
@@ -828,7 +866,7 @@ void AudioManager::updateServerHum(const glm::vec3& position, float targetGain, 
     auto& voice = m_serverVoice;
     const float ambience = std::isfinite(m_ambientVolume) ? std::clamp(m_ambientVolume, 0.0f, 1.0f) : 0.0f;
     const audio::server::LoadMix load = audio::server::Load(activeRunSeconds);
-    const float target = std::clamp(targetGain, 0.0f, 0.42f) * ambience * m_ambientDuck * load.gain;
+    const float target = std::clamp(targetGain, 0.0f, 0.42f) * ambience * m_ambientDuck * load.gain * m_serverLevel;
     ma_sound_set_pitch(sound, load.pitch);
     if (!voice.playing && target > audio::server::StopGain) {
         voice.gain = 0.0f;

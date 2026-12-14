@@ -25,6 +25,7 @@
     <Filter Include="src\gameplay\run" />
     <Filter Include="src\gameplay\sanity" />
     <Filter Include="src\gameplay\slidingPuzzle" />
+    <Filter Include="src\gameplay\story" />
     <Filter Include="src\legacy_vgi" />
     <Filter Include="src\networking" />
     <Filter Include="src\networking\preferences" />
@@ -687,6 +688,9 @@
     <ClInclude Include="..\src\gameplay\interaction\FeedbackMessages.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\interaction\HelpTimers.h">
+      <Filter>src\gameplay\interaction</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
@@ -694,6 +698,9 @@
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\InventoryPanelRules.h">
+      <Filter>src\gameplay\interaction</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\interaction\Plaques.h">
       <Filter>src\gameplay\interaction</Filter>
     </ClInclude>
     <ClInclude Include="..\src\gameplay\interaction\QuestPanelModel.h">
@@ -755,6 +762,9 @@
     </ClInclude>
     <ClInclude Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.h">
       <Filter>src\gameplay\slidingPuzzle</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\gameplay\story\Notes.h">
+      <Filter>src\gameplay\story</Filter>
     </ClInclude>
     <ClInclude Include="..\src\legacy_vgi\constants.h">
       <Filter>src\legacy_vgi</Filter>
@@ -914,6 +924,12 @@
     </ClInclude>
     <ClInclude Include="..\src\platform\SystemUsageMetrics.h">
       <Filter>src\platform</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\AccentFixtures.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\AccentSurfaces.h">
+      <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\AmbientDust.h">
       <Filter>src\rendering</Filter>
@@ -1126,6 +1142,9 @@
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\StatusBar.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\ui\StoryPanels.h">
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="..\src\ui\StudioPanels.h">

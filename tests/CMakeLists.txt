@@ -708,6 +708,22 @@ target_link_libraries(PadBindingsTests PRIVATE glfw)
 target_compile_features(PadBindingsTests PRIVATE cxx_std_20)
 add_test(NAME PadBindingsTests COMMAND PadBindingsTests)
 
+add_executable(HelpTimersTests HelpTimersTests.cpp)
+target_include_directories(HelpTimersTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_link_libraries(HelpTimersTests PRIVATE glm::glm)
+target_compile_features(HelpTimersTests PRIVATE cxx_std_20)
+add_test(NAME HelpTimersTests COMMAND HelpTimersTests)
+
+add_executable(StoryPlaquesTests StoryPlaquesTests.cpp)
+target_include_directories(StoryPlaquesTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_features(StoryPlaquesTests PRIVATE cxx_std_20)
+add_test(NAME StoryPlaquesTests COMMAND StoryPlaquesTests)
+
+add_executable(BehindScareTests BehindScareTests.cpp)
+target_include_directories(BehindScareTests PRIVATE "${PROJECT_SOURCE_DIR}")
+target_compile_features(BehindScareTests PRIVATE cxx_std_20)
+add_test(NAME BehindScareTests COMMAND BehindScareTests)
+
 add_executable(CodeLockTests CodeLockTests.cpp)
 target_include_directories(CodeLockTests PRIVATE "${PROJECT_SOURCE_DIR}")
 target_compile_features(CodeLockTests PRIVATE cxx_std_20)

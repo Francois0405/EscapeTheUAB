@@ -83,7 +83,10 @@ struct Node {
 	Transport transport = Transport::None;
 	bool ready = false;
 	bool touchpad = false;
+	InputState state{};
+	Clock::time_point extendedAt{}; // last extended Bluetooth report
 	void close() {
+		extendedAt = {};
 		if (handle) hid_close(handle);
 		handle = nullptr; ready = false; touchpad = false; path.clear(); transport = Transport::None;
 	}
@@ -195,7 +198,10 @@ struct HidDevice::Impl {
 			}
 			if (count == 0) break;
 			InputState state;
-			if (!parseInputReport(report.data(), static_cast<std::size_t>(count), state)) continue;
+			ReportKind kind = ReportKind::None;
+			if (!parseInputReport(report.data(), static_cast<std::size_t>(count), state, &kind)) continue;
+			node.state = state;
+			if (kind == ReportKind::BluetoothFull) node.extendedAt = Clock::now();
 			if (!node.ready) {
 				node.ready = true;
 				resetOutputState();
@@ -282,6 +288,16 @@ bool HidDevice::update() {
 		if (impl_->routeDirty && impl_->effect.transport == Transport::Usb) impl_->sendRoute();
 	}
 	return impl_->effect.touchpad || impl_->reader.touchpad;
+}
+
+bool HidDevice::extendedBluetoothState(InputState& out) const {
+	for (const Node* node : {&impl_->effect, &impl_->reader}) {
+		if (node->transport != Transport::Bluetooth || node->extendedAt == Clock::time_point{} ||
+			Clock::now() - node->extendedAt > std::chrono::seconds(1)) continue;
+		out = node->state;
+		return true;
+	}
+	return false;
 }
 
 bool HidDevice::connected() const { return impl_->effect.ready || impl_->reader.ready; }

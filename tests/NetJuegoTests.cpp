@@ -161,6 +161,7 @@ namespace
 			return std::make_unique<ClientEnd>(hub);
 		});
 		NetworkConfig cfg; cfg.rol = rol; cfg.nombre = rol == Role::Host ? "host" : "cliente";
+		cfg.cuboPrueba = true; // the ownership/replication cases use the debug cube
 		ok(n->red->Start(cfg, escena, n->puertas.get(), glm::vec3(0, 1, 1)), "Iniciar acepta la configuracion");
 		return n;
 	}

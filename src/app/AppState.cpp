@@ -113,6 +113,7 @@ fps::StaminaBar staminaBar;
 
 game::run::Clock runClock;
 sanity::SanitySystem sanitySystem;
+float serverDread = 0.0f;
 sanity::SanityEffects sanityEffects;
 
 bool showStaminaPercent = true;
@@ -159,6 +160,10 @@ bool throwChargeActive = false;
 
 bool questPanelOpen = false;
 bool codeEntryOpen = false;
+int openNote = -1;
+game::hiriti::BehindScare behindScare;
+game::story::Journal storyJournal;
+game::plaques::Queue plaqueQueue;
 std::string codeEntryMessage;
 
 float throwChargeTime = 0.0f;

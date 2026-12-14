@@ -164,6 +164,23 @@ namespace rendering
 		return lights;
 	}
 
+	// The lamp slots are full and the dimmed corridor lamp is the one left over, so its stretch stayed dark under a
+	// glowing tube. During play it borrows a general slot that only the menu storm uses; the 17 slots do not change.
+	inline constexpr int kCorridorSpillSlot = 2;
+	inline constexpr std::string_view kCorridorLampId = "obj_Prop_Light_Wide_mesa_copy_copy_copy";
+	inline bool CorridorSpillLamp(const std::vector<SceneObject>& objects, bool lampsEnabled, SceneLight& out)
+	{
+		if (!lampsEnabled) return false;
+		for (const SceneLight& light : BuildSceneLights(objects, true))
+			if (light.id == kCorridorLampId) return false;
+		for (const SceneObject& object : objects)
+			if (object.id == kCorridorLampId && object.luz.presente && object.luz.encendida) {
+				out = MakeSceneLight(object);
+				return true;
+			}
+		return false;
+	}
+
 	// Phong exponent from the material roughness (same mapping the desktop renderer uses per instance).
 	inline float ShininessFromRoughness(float roughness)
 	{

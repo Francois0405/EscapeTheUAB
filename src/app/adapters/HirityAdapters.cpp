@@ -177,6 +177,7 @@ void updateAmbientSound(bool activo, float delta)
 }
 
 bool hirityHorrorActive() { return director().HorrorActive(); }
+unsigned int takeHirityBehindWarning() { return director().TakeBehindWarning(); }
 
 game::hiriti::HorrorEffects hirityHorrorEffects()
 {

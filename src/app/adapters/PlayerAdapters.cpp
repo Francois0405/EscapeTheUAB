@@ -233,7 +233,18 @@ glm::dvec3 cameraSanityLookOffset()
 	if (currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled() || openXrManager.IsSessionRunning())
 		return glm::dvec3(0.0);
 	const glm::dvec3 horror = hirityHorrorLookOffset();
-	const sanity::Shake shake = sanitySystem.CameraShake();
+	sanity::Shake shake = sanitySystem.CameraShake();
+	if (serverDread > 0.0f) {
+		// Moderate server-room tremble, strongest next to the racks; only the looked-at point moves.
+		const float t = static_cast<float>(glfwGetTime()), amplitude = 0.0030f * serverDread * serverDread;
+		shake.yaw += amplitude * (std::sin(t * 23.0f) + 0.5f * std::sin(t * 41.0f));
+		shake.pitch += amplitude * (std::sin(t * 29.0f + 1.7f) + 0.5f * std::sin(t * 47.0f));
+	}
+	if (const float scare = behindScare.Intensity(); scare > 0.0f) {
+		const float t = static_cast<float>(glfwGetTime()), amplitude = 0.010f * scare * scare;
+		shake.yaw += amplitude * std::sin(t * 67.0f);
+		shake.pitch += amplitude * std::sin(t * 53.0f + 0.9f);
+	}
 	if (shake.yaw == 0.0f && shake.pitch == 0.0f) return horror;
 	const glm::dvec3 forward(n[0] - opvN.x, n[1] - opvN.y, n[2] - opvN.z);
 	const double length = glm::length(forward);

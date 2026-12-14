@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 
 #include "src/scene/SceneLoader.h"
 #include "src/vr/VrSpaceTransforms.h"
@@ -44,6 +45,14 @@ public:
 	// when the opt-in local face set was packaged; otherwise the original Hiriti.obj is drawn.
 	void SetHirityPresentation(int faceVariant, float gazeWeight, const glm::quat& gazeRotation)
 	{ hirityFace_ = faceVariant; hirityGazeWeight_ = gazeWeight; hirityGaze_ = gazeRotation; }
+	// End-of-night shot: draws Hirity in front of the given view (game space), over the world,
+	// with one pose for both eyes. Nothing in the scene or physics moves.
+	void SetHirityApparition(const glm::mat4& viewGame, float time);
+	void SetHirityScare(const glm::mat4& viewGame, float time);   // same slot, «behind you» lunge
+	void ClearHirityApparition() { hirityApparition_ = false; }
+	// Hidden-piece help: warm outline and lamp on the pieces still to find (scene indices, -1 = none).
+	void SetPieceHelp(float strength, const std::array<int, 2>& objects);
+	void SetExitHighlight(float boost);   // local help towards the classroom exit (0..1)
 	[[nodiscard]] bool HirityFacesLoaded() const { return hirityFacesLoaded_; }
 	[[nodiscard]] bool SharedShaderAvailable() const;
 	[[nodiscard]] bool SharedShaderActive() const { return sharedShader_ && SharedShaderAvailable(); }
@@ -78,6 +87,11 @@ private:
 	float hirityGazeWeight_{0.0f};
 	glm::quat hirityGaze_{1.0f, 0.0f, 0.0f, 0.0f};
 	bool hirityFacesLoaded_{};
+	float pieceHelp_{};
+	std::array<int, 2> pieceHelpObjects_{-1, -1};
+	void PlaceHirity(const glm::mat4& viewGame, float time, bool scare);
+	bool hirityApparition_{};
+	glm::mat4 hirityApparitionMatrix_{1.0f};
 	void DrawShared(const glm::mat4& projection, const glm::mat4& view, const ::physics::PhysicsScene* physicsScene);
 	RenderCounters counters_{}, shadowCounters_{};
 };

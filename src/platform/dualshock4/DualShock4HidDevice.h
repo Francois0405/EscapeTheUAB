@@ -28,6 +28,7 @@ public:
 	bool initialize() { return false; }
 	void shutdown() {}
 	bool update() { return false; }
+	bool extendedBluetoothState(InputState&) const { return false; }
 	bool connected() const { return false; }
 	bool effectsDeliverable() const { return false; }
 	bool usbSpeakerRoutable() const { return false; }
@@ -48,6 +49,8 @@ public:
 	// Non-blocking polling. Returns the *level* of the physical touchpad click seen by any open HID node; the
 	// caller derives the edge once so a duplicated source can never toggle twice.
 	bool update();
+	// Sticks and buttons of a pad that is sending the extended Bluetooth report (the OS joystick is stale then).
+	bool extendedBluetoothState(InputState& out) const;
 	// A DualShock 4 is present and delivering valid reports on any transport.
 	bool connected() const;
 	// The game may write lightbar/rumble (it owns the pad or the virtual DS4Windows pad accepts them).

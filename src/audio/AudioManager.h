@@ -69,6 +69,10 @@ public:
     void resetMusicCursor();
     void updateMusic();
     void finishMusic();
+    // Looping track of the main menu, with soft entry and exit. Call every frame before setEnvironmentActive.
+    void setMenuMusic(bool active);
+    // Player volume levels applied over each channel's nominal gain (game music uses setMix).
+    void setChannelLevels(float menuMusic, float servers, float footsteps);
     static bool readWaveform(const std::string& path, std::vector<float>& peaks, float& seconds);
 
     bool isSoundPlaying(const std::string& id) const;
@@ -91,6 +95,8 @@ private:
     float m_sfxVolume = 1.0f;
     float m_ambientVolume = 1.0f;
     float m_ambientDuck = 1.0f;
+    float m_menuMusicLevel = 0.5f, m_serverLevel = 0.2f, m_footstepLevel = 0.9f;
+    bool m_menuMusic = false;
     bool m_environmentActive = false;
     audioeditor::Settings m_editorSettings;
     int m_lastFootstep = -1;

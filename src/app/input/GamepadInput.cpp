@@ -30,6 +30,7 @@ namespace {
 	UiPadState uiPad;
 	ds4::selection::GamepadHint hint;
 	bool hidTouchpad = false;
+	std::optional<ds4::InputState> extendedPad;
 	std::string controllerStatus;
 	bool wasConnected = false;
 	int selectedJoystick = -1;
@@ -133,6 +134,7 @@ const UiPadState& CurrentUiPadState() { return uiPad; }
 int SelectedJoystick() { return selectedJoystick; }
 void SetDeviceHint(const ds4::selection::GamepadHint& value) { hint = value; }
 void SetTouchpadLevel(bool down) { hidTouchpad = down; }
+void SetExtendedBluetoothPad(const std::optional<ds4::InputState>& state) { extendedPad = state; }
 void SetControllerStatus(const std::string& text) { controllerStatus = text; }
 const std::string& ControllerStatus() { return controllerStatus; }
 
@@ -173,6 +175,13 @@ void PollGamepad(GLFWwindow* window, float deltaSeconds, bool editorActive, bool
 		}
 		selected = ds4::selection::ChooseGamepad(candidates, hint, selectedJoystick);
 		if (selected >= 0 && glfwGetGamepadState(selected, &raw) != GLFW_TRUE) selected = -1;
+		// Only the physical Sony pad: a DS4Windows/XInput virtual pad keeps feeding the game through GLFW.
+		if (selected >= 0 && extendedPad && !hint.preferVirtual) {
+			const char* guid = glfwGetJoystickGUID(selected);
+			const GuidInfo info = ParseJoystickGuid(guid ? guid : "");
+			if (info.vendor == ds4::VendorId && !info.xinput)
+				ds4::input::ApplyHidState(*extendedPad, raw.axes, raw.buttons);
+		}
 	}
 	if (selected != selectedJoystick) {
 		if (selected >= 0 && !simulated) std::cout << "Mando de juego: GLFW jid=" << selected << " '" << glfwGetJoystickName(selected)

@@ -23,6 +23,8 @@ uniform float uNormalMapStrength;
 uniform bool uWorldTiling;
 uniform vec2 uTileSize;
 uniform mat4 uXrToGame;  // world tiling must use game coordinates (Z up), as phong_shdrML.vert does
+uniform vec4 uHintFlat;      // hidden-piece outline: rgb, opacity
+uniform vec4 uHintLamp[2];   // hidden-piece lamps: position (game space), strength
 uniform int uLightCount;
 uniform vec4 uLightPosition[MAX_LIGHTS];
 uniform vec4 uLightColor[MAX_LIGHTS];
@@ -148,6 +150,7 @@ vec3 infectionApply(vec3 color, vec3 p, vec3 n)
 }
 
 void main() {
+    if (uHintFlat.a > 0.0) { outColor = vec4(pow(uHintFlat.rgb, vec3(2.2)), uHintFlat.a); return; }
     vec3 normal = normalize(vWorldNormal);
     vec2 uv = vUv;
     if (uWorldTiling) {
@@ -235,6 +238,11 @@ void main() {
         vec3 infN = normalize(mat3(uXrToGame) * normal);
         vec3 gamma = pow(max(linearColor,vec3(0.0)),vec3(1.0/2.2));
         linearColor = pow(max(infectionApply(gamma,infP,infN),vec3(0.0)),vec3(2.2));
+    }
+    for (int i = 0; i < 2; ++i) {
+        if (uHintLamp[i].w <= 0.0) continue;
+        float near = 1.0 - smoothstep(0.03, 0.45, length((uXrToGame * vec4(vWorldPosition,1.0)).xyz - uHintLamp[i].xyz));
+        linearColor += pow(vec3(1.0,0.68,0.25) * (0.22 * uHintLamp[i].w * near * near), vec3(2.2)) + base.rgb * (0.12 * uHintLamp[i].w * near * near);
     }
     // Same scene fog as PC: first three metres clear; distance from each real eye.
     float clear = exp(-uFogDensity * max(length(vWorldPosition - uCameraPosition) - 3.0, 0.0));

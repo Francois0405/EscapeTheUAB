@@ -24,14 +24,14 @@ void setCursorCapture(GLFWwindow* window, bool capturar)
 
 void syncFpsCursor(GLFWwindow* window)
 {
-	const bool capturar = fpsModeActive() && !sceneEditor.IsEnabled() && !fpsPaused && !showDebugPanels && !codeEntryOpen && windowFocused && fpsCaptureRequested;
+	const bool capturar = fpsModeActive() && !sceneEditor.IsEnabled() && !fpsPaused && !showDebugPanels && !codeEntryOpen && openNote < 0 && windowFocused && fpsCaptureRequested;
 	setCursorCapture(window, capturar);
 }
 
 // Estado del juego FPS que permite la entrada (no hay pausa, ni foco perdido, ni paneles de depuracion).
 bool fpsInputActive()
 {
-	return fpsModeActive() && !sceneEditor.IsEnabled() && !fpsPaused && !showDebugPanels && !questPanelOpen && !codeEntryOpen &&
+	return fpsModeActive() && !sceneEditor.IsEnabled() && !fpsPaused && !showDebugPanels && !questPanelOpen && !codeEntryOpen && openNote < 0 &&
 		(windowFocused || openXrManager.IsSessionRunning()) && networkGame.MayControlWorld();
 }
 

@@ -9,6 +9,7 @@
 #include "src/ui/RunResultScreen.h"
 #include "src/ui/FeedbackHud.h"
 #include "src/ui/InventoryPanel.h"
+#include "src/ui/StoryPanels.h"
 #include "src/ui/QuestPanel.h"
 
 #include <GL/glew.h>
@@ -215,6 +216,7 @@ bool DrawDesktopObjectives(const HudContext& context, bool hudVisible)
     static game::objectives::Notices notices;
     const double now = ImGui::GetTime();
     notices.Update(snapshot, rows, now);
+    if (context.plaques) context.plaques->Observe(snapshot, rows);
     if (!hudVisible || !snapshot.enabled || snapshot.cinematic || rows.count == 0) return false;
 
     const ImGuiIO& io = ImGui::GetIO();
@@ -256,13 +258,6 @@ bool DrawDesktopObjectives(const HudContext& context, bool hudVisible)
         const std::string label = context.formatPrompt ? context.formatPrompt(row.label) : row.label;
         text(x+20*s,yy+2*s,label.c_str(),row.done ? green : current ? white : dim,0.93f,width-20*s);
         yy += rowH;
-    }
-    if (const char* completed = notices.Label(now)) {
-        yy += 7*s;
-        text(x,yy,"OBJETIVO COMPLETADO",green,0.90f,width);
-        const std::string completedText = context.formatPrompt ? context.formatPrompt(completed) : completed;
-        text(x,yy+rowH,completedText.c_str(),white,0.88f,width);
-        yy += 2*rowH;
     }
     if (snapshot.phoneRequired && !snapshot.phoneCollected && context.phoneMarker) {
         const auto m = context.phoneMarker();
@@ -322,6 +317,13 @@ void DrawInteractionHud(const HudContext& context)
 	static double avisoHasta = 0.0;
 	const bool hudVisible = context.isDesktopHudVisible && context.isDesktopHudVisible();
 	const bool objectivesDrawn = DrawDesktopObjectives(context, hudVisible);
+	if (context.plaques) {
+		const bool noteOpen = context.notes.open && context.notes.open() >= 0;
+		const bool cinematic = context.objectives && context.objectives().cinematic;
+		const game::plaques::View view = context.plaques->Update(ImGui::GetTime(), hudVisible && !cinematic && !noteOpen);
+		if (view.started && context.plaqueSound) context.plaqueSound();
+		DrawPlaque(view, uiScale);
+	}
 	if (objectivesDrawn && hudVisible && context.pickupBanner)
 	{
 		// The objectives panel suppresses tutorialPrompt, so the phone/flashlight notice needs its own banner.
@@ -561,6 +563,8 @@ void DrawQuestAndInventory(const HudContext& context)
 	}
 
 	std::vector<InventoryItemView> items;
+	if (context.documents)
+		for (const char* title : context.documents()) items.push_back({title, nullptr});
 	if (context.inventoryItems)
 		for (const std::string_view id : context.inventoryItems())
 			if (const char* name = game::interaction::InventoryItemName(id))
@@ -609,7 +613,6 @@ static void DrawSubtitles(const SubtitleContext& context, bool heldObjectHud)
 	std::string texto = linea.speaker.empty() ? linea.text : linea.speaker + ": " + linea.text;
 	// «Grabacion pendiente» es informacion de desarrollo: el jugador solo ve el subtitulo silencioso.
 	if (linea.recordingPending) { if (context.developerOverlay) texto += "  (grabacion pendiente)"; }
-	else if (!linea.verified) texto += "  (sin verificar)";
 	ImFont* fuente = ImGui::GetFont();
 	// 26 px a 1080p; ProggyClean mide 13 px, asi que el doble mantiene los pixeles nitidos.
 	const float tamano = std::max(13.0f, (context.settings.largeSubtitles ? 32.0f : 26.0f) * io.DisplaySize.y / 1080.0f);
@@ -656,8 +659,9 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 	}
 	const bool codeEntryOpen = context.menu.state == GAME_STATE_PLAYING && context.hud.codeEntry.open &&
 		context.hud.codeEntry.open();
-	app::input::FeedImGuiGamepad(app::input::CurrentUiPadState(), context.menu.state != GAME_STATE_PLAYING || codeEntryOpen,
-		context.menu.state == GAME_STATE_RESULT || IsMultiplayerPageOpen() || codeEntryOpen);
+	const bool noteOpen = context.menu.state == GAME_STATE_PLAYING && context.hud.notes.open && context.hud.notes.open() >= 0;
+	app::input::FeedImGuiGamepad(app::input::CurrentUiPadState(), context.menu.state != GAME_STATE_PLAYING || codeEntryOpen || noteOpen,
+		context.menu.state == GAME_STATE_RESULT || IsMultiplayerPageOpen() || codeEntryOpen || noteOpen);
 	ImGui::NewFrame();
 	// Geometry is already scaled once from GLFW logical size/content scale and fitted to the viewport.
 	// ImGui's framebuffer scale remains a raster-density concern handled by its backend.
@@ -665,11 +669,12 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 
 	if (context.menu.state == GAME_STATE_RESULT && context.hud.clock) {
 		const auto action = DrawRunResultScreen(*context.hud.clock, context.hud.sanitySystem.Percent(),
-			menuScale, context.menu.restartError);
+			menuScale, context.menu.restartError, !context.menu.leaveSession);
 		if (action == RunResultAction::Retry) {
 			context.menu.state = GAME_STATE_PLAYING;
 			context.menu.resetMouseLook();
 		} else if (action == RunResultAction::MainMenu) {
+			if (context.menu.leaveSession) context.menu.leaveSession();
 			context.menu.state = GAME_STATE_MAIN_MENU;
 		}
 		ImGui::Render();
@@ -688,6 +693,7 @@ void DrawRuntimeUiFrame(const FrameContext& context)
 		DrawFeedback(context.hud);
 		DrawQuestAndInventory(context.hud);
 		DrawCodeEntryPanel(context.hud.codeEntry, menuScale, app::input::LastInputWasGamepad());
+		DrawNoteReader(context.hud.notes, menuScale);
 		if ((!context.hud.isEditorActive || !context.hud.isEditorActive()) && !codeEntryOpen)
 			DrawSanityOverlay(context.hud.sanityEffects, menuScale);
 	}

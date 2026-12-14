@@ -108,11 +108,6 @@ namespace rendering::gles
 		// Desktop works in gamma space on raw texels; Quest textures are sRGB (decoded on sampling) and the
 		// swapchain re-encodes, so convert at the two boundaries and leave the shader maths untouched.
 		preamble += "uniform mat4 uInverseView;\nuniform vec2 uQuestClueLight;\n";
-		// Reuse the exact local-light math from the native shader in the GLES adapter.
-		const auto first = nativeFragment.find("uniform vec4 uQuestAccentTop;");
-		const auto last = nativeFragment.find("out vec4 outColor;", first);
-		if (first == std::string::npos || last == std::string::npos) { fail("native fragment: accent block"); return result; }
-		preamble += nativeFragment.substr(first, last - first);
 		// Keep the desktop format/slots but replace nine manual samples and the collision-box fallback with one GLES comparison lookup.
 		if (!ReplaceOnce(body, "uniform sampler2D uFlashlightShadowMap;", "uniform highp sampler2DShadow uFlashlightShadowMap;")) fail("uFlashlightShadowMap declaration");
 		const auto shadowFirst = nativeFragment.find("float headlampVisibility(");
@@ -138,11 +133,6 @@ namespace rendering::gles
 			"FragColor.rgb += vec3(clamp(uTextureEmission, 0.0, 0.35));\n"
 			"if (uQuestClueLight.x > 0.0) FragColor.rgb = max(FragColor.rgb, colorT.rgb * uQuestClueLight.x);\n"
 			"if (uQuestClueLight.y > 0.0) FragColor.rgb = min(FragColor.rgb, colorT.rgb * uQuestClueLight.y);")) fail("texture emission / clue light");
-		if (!ReplaceOnce(body, "fragmentColor.rgb = phongModel(numMaterials, aValor);",
-			"fragmentColor.rgb = phongModel(numMaterials, aValor);\n"
-			"if (uQuestAccentTop.w > 0.0) { float a = questAccent(vertexWorldPosition, normalize(mat3(uInverseView)*vertexNormalPV)); "
-			"vec3 tint = uQuestAccentAxis.w > 0.5 ? vec3(1.0,0.93,0.80) : vec3(0.92,0.98,1.0); "
-			"fragmentColor.rgb = max(fragmentColor.rgb, material.diffuse.rgb * tint * a); }")) fail("phongModel call / accent");
 		// The 2D gamma wrapper is a macro over texture(): it would capture the 3D lookups too. Give sampler3D its own
 		// pass-through overload (grid data is linear 0..255 coverage, never gamma) BEFORE the macro is defined.
 		if (options.bakedLighting) preamble += "vec4 gammaTexture(sampler3D s, vec3 uvw) { return texture(s, uvw); }\n";

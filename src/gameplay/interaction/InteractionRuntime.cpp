@@ -1,4 +1,5 @@
 #include "src/gameplay/interaction/InteractionRuntime.h"
+#include "src/gameplay/story/Notes.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
 #include "src/gameplay/slidingPuzzle/PuzzleReward.h"
 
@@ -99,11 +100,14 @@ namespace game::interaction
 
 		std::string ChemicalPourPrompt(const ChemicalPuzzleObj& puzzle, int chemicalIndex)
 		{
-			std::string prompt = "[E] Verter color " + std::to_string(chemicalIndex + 1) + " | Mezcla:";
 			const auto& amounts = puzzle.puzzle().getActuales();
-			for (int i = 0; i < ChemicalPuzzle::NUM_QUIMICOS; ++i)
-				prompt += " " + std::to_string(amounts[static_cast<std::size_t>(i)]);
-			return prompt;
+			std::string mix;
+			for (int i = 0; i < ChemicalPuzzle::NUM_QUIMICOS; ++i) {
+				const int doses = amounts[static_cast<std::size_t>(i)];
+				if (doses <= 0) continue;
+				mix += (mix.empty() ? " " : ", ") + std::string(ChemicalPuzzle::kNombres[i]) + " " + std::to_string(doses);
+			}
+			return std::string("[E] Verter ") + ChemicalPuzzle::kNombres[chemicalIndex] + " | Mezcla:" + (mix.empty() ? " vacía" : mix);
 		}
 
 		std::string ChemicalValidationPrompt(const ChemicalPuzzleObj& puzzle)
@@ -125,6 +129,25 @@ namespace game::interaction
 			if (context.session.IsClient())
 				return context.session.DynamicObjectOfPeer(context.session.LocalPeerId()) == netgame::HashId("obj_escoba");
 			return context.broomPuzzle->escobaSujeta();
+		}
+
+		// Notes are flat papers without a collider: aim near their centre, with nothing solid in between.
+		int AimedNote(const InteractionContext& context, const glm::vec3& origin, const glm::vec3& direction, float& distance)
+		{
+			if (!context.onReadNote) return -1;
+			for (const auto& object : context.sceneObjects) {
+				const int note = game::story::NoteIndex(object.id);
+				if (note < 0) continue;
+				const glm::vec3 to = object.position - origin;
+				const float length = glm::length(to), along = glm::dot(to, glm::normalize(direction));
+				if (length < 0.2f || length > 2.2f || along <= 0.0f ||
+					glm::length(to - glm::normalize(direction) * along) > 0.22f) continue;
+				float hit = 0.0f;
+				if (context.physicsWorld.BodyAtRayEnd(origin, to / length, length - 0.18f, &hit) != physics::CuerpoInvalido) continue;
+				distance = length;
+				return note;
+			}
+			return -1;
 		}
 
 		bool TryPourHeldChemical(const InteractionContext& context)
@@ -201,6 +224,11 @@ namespace game::interaction
 		context.lookRay(origen, direccion);
 		const WorldTarget target = FindWorldTarget(context.sceneObjects, *context.physicsScene,
 			context.physicsWorld, context.animatedObjects, origen, direccion);
+		float noteDistance = 0.0f;
+		const int note = AimedNote(context, origen, direccion, noteDistance);
+		if (note >= 0 && !((target.kind == WorldTargetKind::DynamicObject || target.kind == WorldTargetKind::AnimatedObject) &&
+			target.distance < noteDistance))
+			return { InteractionAction::ReadNote, note, nullptr, noteDistance, "[E] Leer nota" };
 		if (target.kind == WorldTargetKind::SceneObject) {
 			const int index = target.objectIndex;
 			// El dispositivo solo ofrece interaccion cuando el codigo ya es legible: antes es un objeto mas.
@@ -289,6 +317,10 @@ namespace game::interaction
 		auto& networkDoors = context.networkDoors;
 
 		const InteractionTarget objetivo = context.currentTarget;
+		if (objetivo.accion == InteractionAction::ReadNote) {
+			if (context.onReadNote) context.onReadNote(objetivo.indiceDinamico);
+			return;
+		}
 		// Objeto compartido de prueba (solo con red): si se apunta a el, pedirlo/soltarlo tiene prioridad.
 		if (networkGame.IsActive())
 		{

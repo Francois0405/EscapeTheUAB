@@ -155,7 +155,6 @@ void DrawMultiplayerPanel(const MultiplayerContext& context, float uiScale, bool
 		if (obj.conocido)
 			ImGui::Text("Objeto compartido: %s", obj.dueno == netgame::kSinDueno ? "libre"
 				: (networkGame.OwnsObject() ? "lo tengo yo" : "en manos de otro jugador"));
-		ImGui::TextUnformatted("E / gatillo apuntando al cubo amarillo: coger o soltar.");
 	}
 	ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 12.0f * panelScale);
 	ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(170, 178, 166, 255));

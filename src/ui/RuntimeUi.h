@@ -38,8 +38,18 @@ enum GameState {
 	GAME_STATE_RESULT
 };
 
+namespace game::plaques { class Queue; }
+
 namespace runtimeui
 {
+	// The last escapee's paper reader; state lives in src/app.
+	struct NoteHooks
+	{
+		std::function<int()> open;         // note on screen, -1 = none
+		std::function<void(int)> show;     // -1 closes
+		std::function<int(int, int)> step; // next found note in a direction
+	};
+
 	// Teclado numerico del dispositivo del puzle 3. El estado vive en src/app; la UI solo lo dibuja.
 	struct CodeEntryHooks
 	{
@@ -89,6 +99,10 @@ namespace runtimeui
 		const unsigned int* keyIconTexture = nullptr;                          // GL texture of the key photo
 		std::function<bool()> inventoryPage;   // narrow windows show missions and inventory as two pages (key I)
 		std::function<float()> horrorVignette;  // 0..1 edge darkening of the Hirity horror sequence
+		game::plaques::Queue* plaques = nullptr;   // mission plaques (desktop)
+		std::function<void()> plaqueSound;
+		NoteHooks notes;
+		std::function<std::vector<const char*>()> documents;   // titles of the notes found
 	};
 
 	struct MenuContext
@@ -104,6 +118,7 @@ namespace runtimeui
 		bool gamepadConnected = false;
 		const char* lastInputDevice = "Teclado y raton";
 		const char* controllerStatus = "";
+		std::function<void()> leaveSession{}; // set only while in a LAN session
 	};
 
 	struct SubtitleContext

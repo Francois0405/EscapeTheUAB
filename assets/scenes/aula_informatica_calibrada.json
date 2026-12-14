@@ -9459,6 +9459,114 @@
         0.5,
         0.5
       ]
+    },
+    {
+      "id": "story_last_escapee_skeleton",
+      "model": "../models/story/last_escapee/skeleton.obj",
+      "position": [
+        -10.15,
+        3.79,
+        -3.034
+      ],
+      "rotation": [
+        0,
+        0,
+        -90.0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "story_last_escapee_note",
+      "model": "../models/story/last_escapee/note.obj",
+      "position": [
+        -9.61,
+        3.19,
+        -3.029
+      ],
+      "rotation": [
+        0,
+        0,
+        -80.0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "story_flower_note",
+      "model": "../models/story/last_escapee/note.obj",
+      "position": [
+        -11.38,
+        -2.42,
+        -2.401
+      ],
+      "rotation": [
+        0,
+        0,
+        96.0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    {
+      "id": "story_maze_note",
+      "model": "../models/story/last_escapee/note.obj",
+      "position": [
+        7.985,
+        11.72,
+        -1.62
+      ],
+      "rotation": [
+        90.0,
+        0,
+        90.0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "lab_safe",
+      "model": "../models/Marc/cajaFuerteCerrada.obj",
+      "position": [
+        -7.42,
+        19.32,
+        -2.628
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "physics": {
+        "type": "static",
+        "halfSize": [
+          1.5,
+          1.47,
+          2.08
+        ],
+        "offset": [
+          0.06,
+          0,
+          -0.02
+        ]
+      }
     }
   ],
   "playerSpawn": {

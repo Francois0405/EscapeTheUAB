@@ -127,6 +127,7 @@ uniform int uLightingDebugMode; // 0=final, 1=ambient, 2=directa, 3=indirecta, 4
 uniform float uDirtScale;
 uniform float uDirtSeed;
 uniform float uTextureEmission;
+uniform float uHirityFill;		// Intro: minimum brightness of Hirity's own texture (0 = off).
 uniform bool uMobileSurface;
 uniform float uFogDensity;	// Niebla por distancia (estilo retro). 0 = desactivada.
 
@@ -714,6 +715,39 @@ void insanityColor(inout vec3 c)
         c = mix(c, c.gbr * vec3(1.3, 0.5, 0.9) + vec3(0.12, 0.0, 0.0), 0.85);
 }
 
+// Help for hidden puzzle pieces: flat outline pass and a small warm lamp per pending piece (no Phong slot).
+uniform vec4 uHintFlat;       // rgb, opacity
+uniform vec4 uHintLamp[2];    // position (game space), strength
+vec3 hintGlow(vec3 position) {
+    float glow = 0.0;
+    for (int i = 0; i < 2; ++i) {
+        if (uHintLamp[i].w <= 0.0) continue;
+        float near = 1.0 - smoothstep(0.03, 0.45, length(position - uHintLamp[i].xyz));
+        glow += uHintLamp[i].w * near * near;
+    }
+    return vec3(1.0, 0.68, 0.25) * min(glow, 1.0);
+}
+
+// Local wash of the door/board luminaires (game space). Same maths as QuestShaderSources.h.
+uniform vec4 uQuestAccentTop;    // position (game space), strength
+uniform vec4 uQuestAccentAxis;    // outward normal, two-sided door flag
+uniform vec2 uQuestAccentSize;    // half-width, height
+float questAccent(vec3 position, vec3 normal) {
+    if (uQuestAccentTop.w <= 0.0) return 0.0;
+    vec3 d = position - uQuestAccentTop.xyz;
+    vec3 axis = uQuestAccentAxis.xyz;
+    vec3 right = cross(vec3(0,0,1), axis);
+    float h = -d.z;
+    float width = uQuestAccentSize.x, height = uQuestAccentSize.y;
+    float spread = 1.0 - smoothstep(width * 0.78, width + 0.25, abs(dot(d,right)));
+    float vertical = smoothstep(-0.25,-0.01,h) * (1.0 - 0.55 * smoothstep(0.10,height,h));
+    vertical *= 1.0 - smoothstep(height,height+0.20,h);
+    float depth = 1.0 - smoothstep(0.14, uQuestAccentAxis.w > 0.5 ? 1.05 : 0.55, abs(dot(d,axis)));
+    float facing = dot(normal,axis);
+    facing = uQuestAccentAxis.w > 0.5 ? max(0.42,abs(facing)) : max(0.0,facing);
+    return uQuestAccentTop.w * spread * vertical * depth * facing;
+}
+
 // HIRITY_CORRUPTION_V9: precomputed surface masks (atlas) revealed by the run clock. No lights, no per-branch work.
 // Atlas channels (data, not albedo): R dark coverage, G emissive core, B normalised appearance time, A pulse phase.
 // Region tables are generated (src/rendering/InfectionLayout.h); INF_REGIONS must match kRegionCount.
@@ -779,6 +813,7 @@ vec3 infectionApply(vec3 color, vec3 p, vec3 n)
 
 void main ()
 {
+    if (uHintFlat.a > 0.0) { FragColor = uHintFlat; return; }
 
 // --- L173- Transpar�ncia
     // Camera-space lighting reserved for the isolated Hirity defeat shot.
@@ -798,6 +833,11 @@ void main ()
 
 // ---- L178- Calcul intensitat final del pixel
    fragmentColor.rgb = phongModel(numMaterials, aValor);
+		if (uQuestAccentTop.w > 0.0) {
+			float accent = questAccent(vertexWorldPosition, normalize(transpose(mat3(viewMatrix)) * vertexNormalPV));
+			vec3 tint = uQuestAccentAxis.w > 0.5 ? vec3(1.0,0.93,0.80) : vec3(0.92,0.98,1.0);
+			fragmentColor.rgb = max(fragmentColor.rgb, material.diffuse.rgb * tint * accent);
+		}
 
 // ---- L181- C�lcul component a de transpar�ncia.
    if (sw_material) { if (numMaterials != 0) fragmentColor.a = aValor / float(numMaterials); else fragmentColor.a = 1.0; // fragmentColor.a = material.diffuse.a;
@@ -824,6 +864,7 @@ void main ()
 	    	if (modulate) FragColor = colorT * fragmentColor;
        			else FragColor = colorT; // textura sense modular intensitat llum
 			 FragColor.rgb += vec3(clamp(uTextureEmission, 0.0, 0.35));
+			 if (uHirityFill > 0.0) FragColor.rgb = max(FragColor.rgb, colorT.rgb * uHirityFill);
     	        }
     else { // Intensitat sense textura
            FragColor = fragmentColor;   
@@ -846,6 +887,7 @@ void main ()
             FragColor.rgb = infectionApply(FragColor.rgb, vertexWorldPosition, infectionNormal);
         }
     }
+    if (uLightingDebugMode == 0) FragColor.rgb += hintGlow(vertexWorldPosition) * 0.22;
     if (uLightingDebugMode == 0 && uFogDensity > 0.0)
     {
         // Los 3 primeros metros quedan limpios para no tapar pistas ni objetos interactivos.

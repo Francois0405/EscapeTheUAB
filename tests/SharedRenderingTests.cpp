@@ -79,6 +79,13 @@ int main()
 		check(has("lab_v2_puzzle_light"), "the puzzle lamp keeps its slot");
 	}
 	check(correctedLampFound, "corrected corridor lamp present in the real scene");
+	{
+		// Every corridor tube lights something: slotted, or borrowing the idle general slot.
+		rendering::SceneLight spill;
+		const bool slotted = std::any_of(lights.begin(), lights.end(), [](const auto& l) { return l.id == rendering::kCorridorLampId; });
+		check(slotted != rendering::CorridorSpillLamp(scene.objetos, true, spill), "the dimmed corridor lamp is always lit");
+		check(!rendering::CorridorSpillLamp(scene.objetos, false, spill), "it follows the lamp switch");
+	}
 
 	namespace server = rendering::server_activity;
 	check(near(server::FixtureScale(server::FixtureId,0),1) && near(server::FixtureScale(server::FixtureId,4.15),.24f), "SERVER fixture has isolated dimming");

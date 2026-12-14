@@ -74,7 +74,9 @@ bool captureNetworkSceneState(std::vector<netgame::SceneObjectState>& salida)
 
 void startNetwork(const netgame::NetworkConfig& cfg)
 {
-	netgame::session::StartSession(sessionBindings(), cfg);
+	netgame::NetworkConfig effective = cfg;
+	effective.cuboPrueba = std::getenv("ENTORNVGI_DEBUG_TEST_CUBE") != nullptr;
+	netgame::session::StartSession(sessionBindings(), effective);
 }
 
 void stopNetwork()

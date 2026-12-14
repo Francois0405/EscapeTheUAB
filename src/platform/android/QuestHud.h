@@ -16,7 +16,7 @@ struct HudLine {
 	glm::vec4 color{1.0f, 1.0f, 1.0f, 1.0f};
 };
 
-enum class CanvasLayer { Main, Watch, Subtitle, Missions, Count };
+enum class CanvasLayer { Main, Watch, Subtitle, Missions, Note, Plaque, Count };
 
 class QuestHud {
 public:

@@ -1,6 +1,7 @@
 # Quest — luminarias de puertas y pizarra
 
-- Solo en Android/OpenXR: una luminaria fría encima de la pizarra y dos pequeñas
+- En Quest y en escritorio (cuerpos de shader compartidos en `src/rendering/AccentSurfaces.h`;
+  en escritorio las dibuja `src/rendering/AccentFixtures.cpp`): una luminaria fría encima de la pizarra y dos pequeñas
   luces cálidas por marco animado, una por cada lado. Se calculan a partir de
   la geometría y orientación de la pizarra y del nodo DoorFrame al cargar.
   El marco y las hojas mantienen texturas, colisiones y animaciones existentes.

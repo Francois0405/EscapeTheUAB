@@ -76,6 +76,7 @@ set(ENTORNVGI_SOURCES
 	${REPO_ROOT}/src/audio/SubtitleManager.cpp
 	${REPO_ROOT}/src/physics/ColliderDrawing.cpp
 	${REPO_ROOT}/src/rendering/GlbDrawing.cpp
+	${REPO_ROOT}/src/rendering/AccentFixtures.cpp
 	${REPO_ROOT}/src/rendering/GpuTextureCache.cpp
 	${REPO_ROOT}/src/rendering/BloodDecal.cpp
 	${REPO_ROOT}/src/rendering/NavSigns.cpp

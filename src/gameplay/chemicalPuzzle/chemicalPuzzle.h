@@ -5,6 +5,8 @@
 class ChemicalPuzzle {
 public:
     static constexpr int NUM_QUIMICOS = 6;
+    // Flask colour names, in the order of the flasks (obj_bot2.1 ... obj_bot2.6).
+    static constexpr const char* kNombres[NUM_QUIMICOS] = { "rojo", "verde", "azul", "amarillo", "blanco", "morado" };
 
     using Dosis = std::array<int, NUM_QUIMICOS>;
 

@@ -27,6 +27,7 @@ extern fps::PlayerMovement playerMovement;
 extern fps::CameraBob cameraBob;
 extern fps::StaminaBar staminaBar;
 extern sanity::SanitySystem sanitySystem;
+extern float serverDread;   // local server-room unease, 0..1
 extern sanity::SanityEffects sanityEffects;
 extern bool showStaminaPercent;
 extern bool hasPreviousFrameFeet;

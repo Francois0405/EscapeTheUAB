@@ -237,12 +237,23 @@ void draw_Menu_ImGui()
 			[](const glm::vec3& point) { return projectDoorLabel(point); },
 			[] { return gameplayInventoryItems(); }, &inventoryKeyTexture,
 			[] { return inventoryPanelShowsInventory(); },
-			[] { return hirityHorrorEffects().vignette; } },
+			[] { return std::max({hirityHorrorEffects().vignette, 0.5f * serverDread, 0.75f * behindScare.Intensity()}); },
+			&plaqueQueue,
+			[] { audioManager.playOneShot("assets/audio/sfx/plaque.wav", audioManager.editorSettings().effects); },
+			{ [] { return openNote; }, [](int note) { openNote = note; },
+				[](int note, int direction) { return storyJournal.Step(note, direction); } },
+			[] {
+				std::vector<const char*> titles;
+				for (int note = 0; note < game::story::kNoteCount; ++note)
+					if (storyJournal.Has(note)) titles.push_back(game::story::kNotes[static_cast<std::size_t>(note)].title);
+				return titles;
+			} },
 		// Menus
 		{ window, currentGameState, masterVolumePercent, audioManager, retroSettings,
 			[] { fpsHasPreviousPosition = false; mouseDeltaX = mouseDeltaY = 0.0; }, gameplayRestartError().c_str(),
 			&app::input::MutableSettings(), app::input::CurrentGamepadFrame().connected, app::input::LastInputDeviceName(),
-			app::input::ControllerStatus().c_str() },
+			app::input::ControllerStatus().c_str(),
+			networkGame.IsOnline() || networkGame.IsActive() ? std::function<void()>([] { stopNetwork(); }) : std::function<void()>() },
 		// Multijugador
 		{ networkGame, pendingNetworkConfig, showNetworkPanel,
 			[](const netgame::NetworkConfig& cfg) { startNetwork(cfg); },

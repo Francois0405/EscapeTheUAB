@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 
 #include "framework.h"
 
@@ -101,6 +102,11 @@ struct SceneRenderContext
 	float menuStorm = 0.0f;
 	bool fixedSceneLights = true;
 	float defeatEndingTime = -1.0f; // isolated camera-space apparition, desktop only
+	float exitHighlight = 0.0f;     // local help towards the classroom exit (0..1)
+	float scareTime = -1.0f;                      // >= 0 while the «behind you» apparition shows
+	float pieceHelp = 0.0f;                       // hidden-piece help strength (0..1)
+	std::array<int, 2> pieceHelpObjects{-1, -1};  // scene indices of the pieces still to find
+	float hirityIntroFill = 0.0f;   // face readability before the phone is picked up
 };
 
 void RenderLegacyVgiScene(const SceneRenderContext& ctx);

@@ -23,6 +23,9 @@
 #include "src/vr/QuestAtmosphere.h"
 #include "src/vr/QuestClueLighting.h"
 #include "src/vr/QuestAccentLighting.h"
+#include "src/rendering/AccentSurfaces.h"
+#include "src/gameplay/interaction/HelpTimers.h"
+#include "src/rendering/NightApparition.h"
 #include "src/vr/QuestHeadlamp.h"
 #include "src/vr/VrSpaceTransforms.h"
 
@@ -218,34 +221,11 @@ void main() {
 // kQuestFragmentShader (the original Quest scene shader) lives in QuestShaderSources.h.
 
 // Visible light housings/diffusers: ordinary world geometry, same fog/depth in both eyes.
-constexpr char kFixtureVertexShader[] = R"(
-#version 300 es
-layout(location=0) in vec3 aPosition;
-layout(location=1) in vec3 aColor;
-layout(location=2) in float aBoard;
-uniform mat4 uViewProjection;
-out vec3 vPosition;
-out vec3 vColor;
-out float vBoard;
-void main() {
-    vPosition = aPosition; vColor = aColor; vBoard = aBoard;
-    gl_Position = uViewProjection * vec4(aPosition,1.0);
-})";
-constexpr char kFixtureFragmentShader[] = R"(
-#version 300 es
-precision highp float;
-in vec3 vPosition;
-in vec3 vColor;
-in float vBoard;
-uniform float uBoardIntensity;
-uniform vec3 uEyeGame;
-uniform float uFogDensity;
-out vec4 outColor;
-void main() {
-    vec3 linear = pow(vColor * mix(1.0,uBoardIntensity,vBoard),vec3(2.2));
-    float clear = exp(-uFogDensity * max(length(vPosition-uEyeGame)-3.0,0.0));
-    outColor = vec4(mix(vec3(0.00109,0.00170,0.00386),linear,clear),1.0);
-})";
+const std::string kFixtureVertexShader = std::string("#version 300 es\n") + rendering::accent::kFixtureVertexBody;
+const std::string kFixtureFragmentShader = std::string(
+	"#version 300 es\nprecision highp float;\n"
+	"vec4 FixtureColor(vec3 lit, float clear) { return vec4(mix(vec3(0.00109,0.00170,0.00386), pow(lit,vec3(2.2)), clear),1.0); }\n")
+	+ rendering::accent::kFixtureFragmentBody;
 
 // Separate tiny depth-tested pass, without post-processing, textures or per-eye simulation.
 constexpr char kDustVertexShader[] = R"(
@@ -423,11 +403,11 @@ struct QuestSceneRenderer::Impl {
 		return {glGetUniformLocation(program, "uQuestAccentTop"),
 			glGetUniformLocation(program, "uQuestAccentAxis"), glGetUniformLocation(program, "uQuestAccentSize")};
 	}
-	void BindAccent(const AccentLocations& loc, const vr::accent::Surface* surface = nullptr) const
+	void BindAccent(const AccentLocations& loc, const vr::accent::Surface* surface = nullptr, float boost = 0.0f) const
 	{
 		if (!surface || !surface->Valid()) { glUniform4f(loc.top, 0,0,0,0); return; }
 		const auto& a = *surface;
-		const float strength = a.twoSided ? 1.0f : 0.95f * boardIntensity;
+		const float strength = a.twoSided ? 1.0f + 0.6f * boost : 0.95f * boardIntensity;
 		glUniform4f(loc.top, a.top.x,a.top.y,a.top.z,strength);
 		glUniform4f(loc.axis, a.outward.x,a.outward.y,a.outward.z,a.twoSided ? 1.0f : 0.0f);
 		glUniform2f(loc.size,a.halfWidth,a.height);
@@ -439,6 +419,12 @@ struct QuestSceneRenderer::Impl {
 	GLuint fixtureProgram{}, fixtureVao{}, fixtureVbo{};
 	GLint fixtureViewProjection{-1}, fixtureEye{-1}, fixtureFog{-1}, fixtureBoard{-1};
 	double accentSeconds{};
+	rendering::SceneLight corridorSpill{};
+	bool hasCorridorSpill{};
+	GLint fixtureBoost{-1};
+	int exitFirst{}, exitCount{};   // fixtures of the classroom exit inside fixtureVertices
+	float exitHighlight{};
+	float Highlight(const std::string& doorId) const { return doorId == game::help::kClassroomExitDoorId ? exitHighlight : 0.0f; }
 	float boardIntensity{1.0f};
 	// Shared desktop shader (phong_shdrML) state.
 	struct PhongLightLocations { GLint on, position, diffuse, specular, attenuation, restricted, spotDirection, spotCos, spotInner, spotExp, area, axisU, axisV, halfSize; };
@@ -452,6 +438,7 @@ struct QuestSceneRenderer::Impl {
 		GLuint program{}, zeroBlock{};
 		bool ready{};
 		GLint shadowMap{-1}, shadowVP{-1}, shadowEnabled{-1};
+		GLint hintFlat{-1}, hintLamp{-1};
 		GLint inverseView{-1}, projection{-1}, view{-1}, model{-1}, texture0{-1}, textur{-1}, flagInvertY{-1}, worldTiling{-1}, worldTileSize{-1}, normalMap{-1}, hasNormalMap{-1}, normalMapStrength{-1}, fixedLight{-1}, swMaterial{-1},
 			swIntensity{-1}, ambient{-1}, materialEmissionFlag{-1}, modulate{-1}, matEmission{-1}, matAmbient{-1}, matDiffuse{-1}, matSpecular{-1}, matShininess{-1},
 			dirtStrength{-1}, dirtScale{-1}, dirtSeed{-1}, lampScale{-1}, clueLight{-1}, textureEmission{-1};
@@ -475,6 +462,7 @@ struct QuestSceneRenderer::Impl {
 	glm::mat4 headlampVP{1.0f}, headlampXrVP{1.0f};
 	GLint shadowMap{-1}, shadowVP{-1};
 	InfectionLocations infection;
+	GLint hintFlat{-1}, hintLamp{-1};
 	GLint xrToGame{-1}, viewProjection{-1}, model{-1}, color{-1}, texture{-1}, hasTexture{-1}, normalTexture{-1}, hasNormalMap{-1}, normalMapStrength{-1}, worldTiling{-1}, tileSize{-1}, lightCount{-1};
 	std::array<GLint, kMaxLights> lightPositions{}, lightColors{}, lightSpots{}, lightAttenuations{};
 	GLint cameraPosition{-1}, fogDensity{-1}, directScale{-1}, ambientBase{-1}, indirectIntensity{-1},
@@ -932,8 +920,8 @@ struct QuestSceneRenderer::Impl {
 	{
 		if (fixtureVertices.empty()) return;
 		std::string error;
-		const GLuint vertex = Compile(GL_VERTEX_SHADER,kFixtureVertexShader,error);
-		const GLuint fragment = vertex ? Compile(GL_FRAGMENT_SHADER,kFixtureFragmentShader,error) : 0;
+		const GLuint vertex = Compile(GL_VERTEX_SHADER,kFixtureVertexShader.c_str(),error);
+		const GLuint fragment = vertex ? Compile(GL_FRAGMENT_SHADER,kFixtureFragmentShader.c_str(),error) : 0;
 		if (vertex && fragment) {
 			fixtureProgram = glCreateProgram();
 			glAttachShader(fixtureProgram,vertex); glAttachShader(fixtureProgram,fragment); glLinkProgram(fixtureProgram);
@@ -950,6 +938,7 @@ struct QuestSceneRenderer::Impl {
 		fixtureEye = glGetUniformLocation(fixtureProgram,"uEyeGame");
 		fixtureFog = glGetUniformLocation(fixtureProgram,"uFogDensity");
 		fixtureBoard = glGetUniformLocation(fixtureProgram,"uBoardIntensity");
+		fixtureBoost = glGetUniformLocation(fixtureProgram,"uBoost");
 		glGenVertexArrays(1,&fixtureVao); glGenBuffers(1,&fixtureVbo);
 		glBindVertexArray(fixtureVao); glBindBuffer(GL_ARRAY_BUFFER,fixtureVbo);
 		using Vertex = vr::accent::FixtureVertex;
@@ -970,7 +959,15 @@ struct QuestSceneRenderer::Impl {
 		glUniform1f(fixtureFog,fog);
 		glUniform1f(fixtureBoard,boardIntensity);
 		glBindVertexArray(fixtureVao);
-		glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(fixtureVertices.size()));
+		const GLsizei total = static_cast<GLsizei>(fixtureVertices.size());
+		glUniform1f(fixtureBoost,0.0f);
+		if (exitHighlight > 0.0f && exitCount > 0) {
+			if (exitFirst > 0) glDrawArrays(GL_TRIANGLES,0,exitFirst);
+			if (exitFirst + exitCount < total) glDrawArrays(GL_TRIANGLES,exitFirst + exitCount,total - exitFirst - exitCount);
+			glUniform1f(fixtureBoost,0.45f * exitHighlight);
+			glDrawArrays(GL_TRIANGLES,exitFirst,exitCount);
+			counters.drawCalls += 2;
+		} else glDrawArrays(GL_TRIANGLES,0,total);
 		++counters.drawCalls; counters.triangles += static_cast<uint32_t>(fixtureVertices.size()/3);
 		glBindVertexArray(0); glUseProgram(0);
 	}
@@ -1203,6 +1200,8 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	impl->xrToGame = glGetUniformLocation(impl->program, "uXrToGame");
 	impl->lightCount = glGetUniformLocation(impl->program, "uLightCount");
 	impl->cameraPosition = glGetUniformLocation(impl->program, "uCameraPosition");
+	impl->hintFlat = glGetUniformLocation(impl->program, "uHintFlat");
+	impl->hintLamp = glGetUniformLocation(impl->program, "uHintLamp");
 	impl->fogDensity = glGetUniformLocation(impl->program, "uFogDensity");
 	impl->directScale = glGetUniformLocation(impl->program, "uDirectScale");
 	impl->ambientBase = glGetUniformLocation(impl->program, "uAmbientBase");
@@ -1276,7 +1275,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 				} else {
 					const auto U = [&](const std::string& name) { return glGetUniformLocation(ph.program, name.c_str()); };
 					ph.shadowMap = U("uFlashlightShadowMap"); ph.shadowVP = U("uFlashlightShadowVP"); ph.shadowEnabled = U("uFlashlightShadowEnabled");
-					ph.inverseView = U("uInverseView"); ph.projection = U("projectionMatrix"); ph.view = U("viewMatrix"); ph.model = U("modelMatrix"); ph.texture0 = U("texture0");
+					ph.inverseView = U("uInverseView"); ph.projection = U("projectionMatrix"); ph.view = U("viewMatrix"); ph.model = U("modelMatrix"); ph.hintFlat = U("uHintFlat"); ph.hintLamp = U("uHintLamp"); ph.texture0 = U("texture0");
 					ph.textur = U("textur"); ph.flagInvertY = U("flag_invert_y"); ph.worldTiling = U("uWorldTiling"); ph.worldTileSize = U("uWorldTileSize");
 					ph.infection = Impl::QueryInfection(ph.program);
 					ph.normalMap = U("uNormalMap"); ph.hasNormalMap = U("uHasNormalMap");
@@ -1373,19 +1372,15 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		}
 	}
 	for (const auto& door : animated_.objetos) {
-		const glm::mat4 base = glb::ObjectBaseMatrix(door) * glb::YUpToZUpMatrix();
-		vr::accent::Bounds bounds(glm::mat3(base) * glm::vec3(0,0,1));
-		for (std::size_t node = 0; node < door.modelo->nodos.size(); ++node) {
-			const auto& frame = door.modelo->nodos[node];
-			if (frame.nombre != "DoorFrame" || frame.meshIndex < 0) continue;
-			const glm::mat4 matrix = base * glb::NodeWorldMatrix(*door.modelo,door.pose,static_cast<int>(node));
-			for (const auto& primitive : door.modelo->mallas[frame.meshIndex].primitivas)
-				for (const auto& point : primitive.posiciones) bounds.Include(glm::vec3(matrix * glm::vec4(point,1)));
-		}
-		const auto surface = bounds.Finish(true);
+		const auto surface = rendering::accent::DoorSurface(door);
 		if (surface.Valid()) {
 			impl->doorAccents.emplace(door.id,surface);
+			const int first = static_cast<int>(impl->fixtureVertices.size());
 			vr::accent::AppendFixtures(impl->fixtureVertices,surface);
+			if (door.id == game::help::kClassroomExitDoorId) {
+				impl->exitFirst = first;
+				impl->exitCount = static_cast<int>(impl->fixtureVertices.size()) - first;
+			}
 		}
 	}
 	for (auto& [path, model] : animated_.modelos) {
@@ -1511,10 +1506,15 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	// The scene already stores the intended direct-light exposure (0.56 in the current laboratory).
 	impl->lighting.directLightScale = loadedScene.directSceneLightScale;
 	impl->sceneLights = rendering::BuildSceneLights(loadedScene.objetos, true);
+	impl->hasCorridorSpill = rendering::CorridorSpillLamp(loadedScene.objetos, true, impl->corridorSpill);
 	for (const auto& light : impl->sceneLights) {
 		impl->lights.push_back({glm::vec3(light.position), glm::vec3(light.diffuse),
 			light.spotDirection, light.attenuation, light.spotCosCutoff, light.spotInnerCosCutoff});
 	}
+	if (impl->hasCorridorSpill) // native shader: one more entry after the slotted lamps
+		impl->lights.push_back({glm::vec3(impl->corridorSpill.position), glm::vec3(impl->corridorSpill.diffuse),
+			impl->corridorSpill.spotDirection, impl->corridorSpill.attenuation, impl->corridorSpill.spotCosCutoff,
+			impl->corridorSpill.spotInnerCosCutoff});
 	for (std::size_t i = 0; i < impl->sceneLights.size() && i < impl->dustEmitters.size(); ++i) {
 		const auto& light = impl->sceneLights[i];
 		const float length = glm::length(light.spotDirection);
@@ -1659,6 +1659,80 @@ void QuestSceneRenderer::UpdateMenuStorm(bool titleVisible, double deltaSeconds)
 	impl_->stormLights = rendering::menu_storm::Lights(scene_.objetos, impl_->stormStrength);
 }
 
+void QuestSceneRenderer::PlaceHirity(const glm::mat4& viewGame, float time, bool scare)
+{
+	if (!loaded_ || !impl_) return;
+	for (const auto& item : impl_->drawItems) {
+		const ObjModel* face = item.hirityFaces[rendering::night::kScaryFace];
+		if (!face) continue;
+		glm::vec3 lo(std::numeric_limits<float>::max()), hi(-std::numeric_limits<float>::max());
+		for (const auto& batch : face->batches)
+			for (const auto& vertex : batch.vertices) { lo = glm::min(lo, vertex.position); hi = glm::max(hi, vertex.position); }
+		if (lo.x > hi.x) return;
+		hirityApparitionMatrix_ = scare ? rendering::night::ScareMatrix(viewGame, lo, hi, time, 1.15f)
+			: rendering::night::ApparitionMatrix(viewGame, lo, hi, time);
+		hirityApparition_ = true;
+		return;
+	}
+}
+
+void QuestSceneRenderer::SetHirityApparition(const glm::mat4& viewGame, float time) { PlaceHirity(viewGame, time, false); }
+void QuestSceneRenderer::SetHirityScare(const glm::mat4& viewGame, float time) { PlaceHirity(viewGame, time, true); }
+
+namespace
+{
+	// Pending hidden pieces: lamp position (game space) and flat outline pose for this eye.
+	template <class Model> struct PieceOutline { const Model* model{}; glm::mat4 matrix{1.0f}; };
+
+	template <class Items, class Objects>
+	auto CollectPieces(const Items& items, const Objects& objects, const ::physics::PhysicsScene* physicsScene,
+		const std::array<int, 2>& wanted, float strength, const glm::vec3& eye, std::array<glm::vec4, 2>& lamps)
+	{
+		std::array<PieceOutline<ObjModel>, 2> outlines{};
+		if (strength <= 0.0f) return outlines;
+		for (const auto& item : items)
+			for (std::size_t slot = 0; slot < wanted.size(); ++slot) {
+				const int index = wanted[slot];
+				if (index < 0 || static_cast<int>(item.objectIndex) != index || !item.model || !item.model->bounds.valid ||
+					(physicsScene && !physicsScene->IsObjectEnabled(index))) continue;
+				const auto& object = objects[item.objectIndex];
+				const glm::mat4 matrix = physicsScene ? physicsScene->VisualMatrixOf(index, object) : ObjectMatrix(object);
+				const auto& bounds = item.model->bounds;
+				lamps[slot] = glm::vec4(glm::vec3(matrix * glm::vec4((bounds.lo + bounds.hi) * 0.5f, 1.0f)), strength);
+				outlines[slot] = {item.model, game::help::OutlineMatrix(matrix, bounds.lo, bounds.hi, eye)};
+			}
+		return outlines;
+	}
+
+	struct OutlineState
+	{
+		const GLboolean blend = glIsEnabled(GL_BLEND), culling = glIsEnabled(GL_CULL_FACE), offset = glIsEnabled(GL_POLYGON_OFFSET_FILL);
+		OutlineState()
+		{
+			glEnable(GL_BLEND);
+			glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+			glDisable(GL_CULL_FACE);
+			glEnable(GL_POLYGON_OFFSET_FILL);
+			glPolygonOffset(-2.0f, -2.0f);
+		}
+		~OutlineState()
+		{
+			glPolygonOffset(0.0f, 0.0f);
+			if (!offset) glDisable(GL_POLYGON_OFFSET_FILL);
+			if (culling) glEnable(GL_CULL_FACE);
+			if (!blend) glDisable(GL_BLEND);
+		}
+	};
+}
+
+void QuestSceneRenderer::SetPieceHelp(float strength, const std::array<int, 2>& objects)
+{
+	pieceHelp_ = strength;
+	pieceHelpObjects_ = objects;
+}
+
+void QuestSceneRenderer::SetExitHighlight(float boost) { if (impl_) impl_->exitHighlight = boost; }
+
 void QuestSceneRenderer::Update(float deltaSeconds)
 {
 	if (impl_ && std::isfinite(deltaSeconds) && deltaSeconds > 0.0f) {
@@ -1788,8 +1862,9 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		const glm::vec3 worldPosition = glm::vec3(gameToXr_ * glm::vec4(impl_->lights[i].position, 1.0f));
 		const GLint positionLocation = impl_->lightPositions[slot], colorLocation = impl_->lightColors[slot];
 		if (positionLocation >= 0) glUniform4f(positionLocation, worldPosition.x, worldPosition.y, worldPosition.z, 1.0f);
-		const float serverLevel = rendering::server_activity::FixtureScale(impl_->sceneLights[i].id, rendering::server_activity::Time());
-		const glm::vec3 fixtureRatio = impl_->sceneLights[i].id == rendering::server_activity::FixtureId
+		const std::string& lampId = i < impl_->sceneLights.size() ? impl_->sceneLights[i].id : impl_->corridorSpill.id;
+		const float serverLevel = rendering::server_activity::FixtureScale(lampId, rendering::server_activity::Time());
+		const glm::vec3 fixtureRatio = lampId == rendering::server_activity::FixtureId
 			? Impl::FixtureLightRatio(glm::vec3(impl_->lights[i].color)) : glm::vec3(1.0f);
 		if (colorLocation >= 0) glUniform4f(colorLocation, impl_->lights[i].color.r * serverLevel * fixtureRatio.r, impl_->lights[i].color.g * serverLevel * fixtureRatio.g, impl_->lights[i].color.b * serverLevel * fixtureRatio.b, 1.0f);
 		const auto& light = impl_->lights[i];
@@ -1808,6 +1883,11 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	const bool cameraCull = QuestCameraCullEnabled();
 	const glm::mat4 cameraCullVP = viewProjection;
 	unsigned cameraCandidates = 0, cameraRejected = 0;
+	std::array<glm::vec4, 2> lamps{};
+	const auto outlines = CollectPieces(impl_->drawItems, scene_.objetos, physicsScene, pieceHelpObjects_, pieceHelp_,
+		glm::vec3(glm::inverse(gameToXr_) * glm::vec4(eye, 1.0f)), lamps);
+	glUniform4f(impl_->hintFlat, 0.0f, 0.0f, 0.0f, 0.0f);
+	glUniform4fv(impl_->hintLamp, 2, &lamps[0].x);
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
@@ -1822,10 +1902,14 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
 			: ObjectMatrix(object);
 		const ObjModel* drawModel = item.model;
+		const bool apparition = hirityApparition_ && object.id == "hiriti";
 		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {
 			drawModel = face;
-			gameModel = rendering::BlendHirityGaze(gameModel, hirityGaze_, hirityGazeWeight_);
+			gameModel = apparition ? hirityApparitionMatrix_
+				: rendering::BlendHirityGaze(gameModel, hirityGaze_, hirityGazeWeight_);
 		}
+		// In front of walls and furniture, keeping its own depth order.
+		if (apparition) glDepthRangef(0.0f, 0.02f);
 		++counters_.objectsDrawn;
 		if (item.accent.Valid()) impl_->BindAccent(impl_->accent,&item.accent);
 		const glm::vec2 tile = item.hasOverride ? object.material.tileSize : glm::vec2(1.0f);
@@ -1853,8 +1937,8 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 				}
 				const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
 				glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
-				glUniform2f(impl_->clueLight, textureName && !item.hasOverride ? batch.clueLight : 0.0f,
-					textureName && !item.hasOverride ? batch.clueCeiling : 0.0f);
+				glUniform2f(impl_->clueLight, apparition ? 0.6f : textureName && !item.hasOverride ? batch.clueLight : 0.0f,
+					apparition ? 0.9f : textureName && !item.hasOverride ? batch.clueCeiling : 0.0f);
 				const glm::vec3 diffuse = batch.diffuse * runtimeTint;
 				glUniform4f(impl_->color, diffuse.r, diffuse.g, diffuse.b, 1.0f);
 				const auto ledLevels = rendering::server_activity::RackLevels(object.id, rendering::server_activity::Time());
@@ -1877,14 +1961,30 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			}
 		}
 		if (item.accent.Valid()) impl_->BindAccent(impl_->accent);
+		if (apparition) glDepthRangef(0.0f, 1.0f);
 	}
 	glUniform3f(impl_->materialEmission, 0.0f, 0.0f, 0.0f);
+	if (outlines[0].model || outlines[1].model) {
+		const OutlineState state;
+		glUniform4f(impl_->hintFlat, 1.0f, 0.70f, 0.24f, 0.92f * pieceHelp_);
+		glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
+		for (const auto& outline : outlines) {
+			if (!outline.model) continue;
+			glUniformMatrix4fv(impl_->model, 1, GL_FALSE, glm::value_ptr(gameToXr_ * outline.matrix));
+			for (const Batch& batch : outline.model->batches) {
+				glBindVertexArray(batch.vao);
+				glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
+				++counters_.drawCalls;
+			}
+		}
+		glUniform4f(impl_->hintFlat, 0.0f, 0.0f, 0.0f, 0.0f);
+	}
 	impl_->EndInfection(impl_->infection);
 	glUniform2f(impl_->clueLight, 0.0f, 0.0f); // no floor for animated objects or glass
 	glUniformMatrix4fv(impl_->viewProjection, 1, GL_FALSE, glm::value_ptr(viewProjection));
 	for (const glb::AnimatedObject& object : animated_.objetos) {
 		const auto accent = impl_->doorAccents.find(object.id);
-		impl_->BindAccent(impl_->accent,accent != impl_->doorAccents.end() ? &accent->second : nullptr);
+		impl_->BindAccent(impl_->accent,accent != impl_->doorAccents.end() ? &accent->second : nullptr, impl_->Highlight(object.id));
 		const glm::mat4 base = gameToXr_ * glb::ObjectBaseMatrix(object) * glb::YUpToZUpMatrix();
 		for (std::size_t node = 0; node < object.modelo->nodos.size(); ++node) {
 			const int mesh = object.modelo->nodos[node].meshIndex;
@@ -2016,6 +2116,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		const auto& light = impl_->stormLights[i];
 		uploadLight(rendering::menu_storm::FirstSlot + static_cast<int>(i), light, light.on);
 	}
+	if (impl_->hasCorridorSpill && !impl_->stormLights[rendering::kCorridorSpillSlot - rendering::menu_storm::FirstSlot].on)
+		uploadLight(rendering::kCorridorSpillSlot, impl_->corridorSpill, true);
 	// Only update radiometry: area geometry and the baked slot/channel mapping stay intact.
 	for (std::size_t i = 0; i < impl_->sceneLights.size(); ++i) {
 		const auto& light = impl_->sceneLights[i];
@@ -2054,6 +2156,11 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	unsigned cameraCandidates = 0, cameraRejected = 0;
 	glVertexAttrib4f(3, 1.0f, 1.0f, 1.0f, 1.0f);   // in_Color (constant; sw_material uses the MTL colours)
 	glUniform1i(ph.materialEmissionFlag, GL_TRUE);
+	std::array<glm::vec4, 2> lamps{};
+	const auto outlines = CollectPieces(impl_->drawItems, scene_.objetos, physicsScene, pieceHelpObjects_, pieceHelp_,
+		glm::vec3(inverseViewGame[3]), lamps);
+	glUniform4f(ph.hintFlat, 0.0f, 0.0f, 0.0f, 0.0f);
+	glUniform4fv(ph.hintLamp, 2, &lamps[0].x);
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
@@ -2066,10 +2173,13 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		}
 		glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
 		const ObjModel* drawModel = item.model;
+		const bool apparition = hirityApparition_ && object.id == "hiriti";
 		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {
 			drawModel = face;
-			gameModel = rendering::BlendHirityGaze(gameModel, hirityGaze_, hirityGazeWeight_);
+			gameModel = apparition ? hirityApparitionMatrix_
+				: rendering::BlendHirityGaze(gameModel, hirityGaze_, hirityGazeWeight_);
 		}
+		if (apparition) glDepthRangef(0.0f, 0.02f);
 		++counters_.objectsDrawn;
 		if (item.accent.Valid()) impl_->BindAccent(ph.accent,&item.accent);
 		glUniform1i(ph.worldTiling, object.material.presente ? GL_TRUE : GL_FALSE);
@@ -2100,8 +2210,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 				}
 				const GLuint textureName = item.hasOverride ? item.overrideTexture : batch.textureName;
 				glUniform1i(ph.textur, textureName ? GL_TRUE : GL_FALSE);
-				glUniform2f(ph.clueLight, textureName && !item.hasOverride ? batch.clueLight : 0.0f,
-					textureName && !item.hasOverride ? batch.clueCeiling : 0.0f);
+				glUniform2f(ph.clueLight, apparition ? 0.6f : textureName && !item.hasOverride ? batch.clueLight : 0.0f,
+					apparition ? 0.9f : textureName && !item.hasOverride ? batch.clueCeiling : 0.0f);
 				const glm::vec3 emission = item.accent.Valid() ? glm::vec3(0.0f) :
 					batch.emission * rendering::server_activity::MaterialScale(batch.materialName, ledLevels);
 				glUniform4f(ph.matEmission, emission.r, emission.g, emission.b, 1.0f);
@@ -2118,8 +2228,23 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 			}
 		}
 		if (item.accent.Valid()) impl_->BindAccent(ph.accent);
+		if (apparition) glDepthRangef(0.0f, 1.0f);
 	}
 	// Animated GLB doors retain their texture and receive only their own local wash.
+	if (outlines[0].model || outlines[1].model) {
+		const OutlineState state;
+		glUniform4f(ph.hintFlat, 1.0f, 0.70f, 0.24f, 0.92f * pieceHelp_);
+		for (const auto& outline : outlines) {
+			if (!outline.model) continue;
+			glUniformMatrix4fv(ph.model, 1, GL_FALSE, glm::value_ptr(outline.matrix));
+			for (const Batch& batch : outline.model->batches) {
+				glBindVertexArray(batch.vao);
+				glDrawArrays(GL_TRIANGLES, 0, batch.vertexCount);
+				++counters_.drawCalls;
+			}
+		}
+		glUniform4f(ph.hintFlat, 0.0f, 0.0f, 0.0f, 0.0f);
+	}
 	impl_->EndInfection(ph.infection);
 	glUniform2f(ph.clueLight, 0.0f, 0.0f); // no floor for animated objects or glass
 	glUniform1i(ph.materialEmissionFlag, GL_FALSE);
@@ -2134,7 +2259,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	glUniform1f(ph.matShininess, 20.0f);
 	for (const glb::AnimatedObject& object : animated_.objetos) {
 		const auto accent = impl_->doorAccents.find(object.id);
-		impl_->BindAccent(ph.accent,accent != impl_->doorAccents.end() ? &accent->second : nullptr);
+		impl_->BindAccent(ph.accent,accent != impl_->doorAccents.end() ? &accent->second : nullptr, impl_->Highlight(object.id));
 		const glm::mat4 base = glb::ObjectBaseMatrix(object) * glb::YUpToZUpMatrix();
 		for (std::size_t node = 0; node < object.modelo->nodos.size(); ++node) {
 			const int mesh = object.modelo->nodos[node].meshIndex;

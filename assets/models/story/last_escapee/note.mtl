@@ -1,0 +1,8 @@
+newmtl paper
+Ka 0.65 0.65 0.65
+Kd 0.95 0.95 0.95
+Ks 0.02 0.02 0.02
+Ns 8
+d 1.0
+illum 2
+map_Kd note.png

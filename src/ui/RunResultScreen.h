@@ -2,6 +2,7 @@
 // Presentation only; the app owns the world and processes the returned action next frame.
 #include "imgui.h"
 #include "src/gameplay/run/RunClock.h"
+#include "src/rendering/NightApparition.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -30,8 +31,7 @@ inline void DrawNightCinematic(const game::run::Clock& clock)
     };
     if (clock.Result() == game::run::Outcome::TimeExpired) {
         // Fade the world into the apparition; it slowly emerges, then cut to FIN.
-        const float fade = t < 0.75f ? smooth(0.0f,0.70f,t) :
-            t < 1.35f ? 1.0f-smooth(0.75f,1.35f,t) : smooth(4.95f,5.75f,t);
+        const float fade = rendering::night::DefeatFade(t);
         d->AddRectFilled(origin,end,IM_COL32(0,0,0,alpha(fade)));
         if (t >= 1.65f && t < 4.65f) {
             const int a=alpha(smooth(1.65f,1.90f,t)*(1.0f-smooth(4.15f,4.65f,t)));
@@ -69,7 +69,7 @@ inline void DrawNightCinematic(const game::run::Clock& clock)
 
 enum class RunResultAction { None, Retry, MainMenu };
 inline RunResultAction DrawRunResultScreen(const game::run::Clock& clock, float sanityPercent,
-    float uiScale, const char* restartError = nullptr)
+    float uiScale, const char* restartError = nullptr, bool canRetry = true)
 {
     if (clock.EndingActive()) {
         DrawNightCinematic(clock);
@@ -136,8 +136,9 @@ inline RunResultAction DrawRunResultScreen(const game::run::Clock& clock, float 
         ImGui::PushStyleColor(ImGuiCol_Text, paper);
         ImGui::SetWindowFontScale(s / std::max(0.1f, ImGui::GetIO().FontGlobalScale));
         ImGui::SetCursorScreenPos(p(34,312));
-        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
-        if (ImGui::Button(victory ? "VOLVER A JUGAR" : "REINTENTAR", ImVec2(532*s,45*s))) action = RunResultAction::Retry;
+        if (canRetry && ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+        // A shared session cannot be restarted from one machine.
+        if (canRetry && ImGui::Button(victory ? "VOLVER A JUGAR" : "REINTENTAR", ImVec2(532*s,45*s))) action = RunResultAction::Retry;
         ImGui::PopStyleColor(3 + 1);
         ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(26,37,37,255));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32(48,59,57,255));

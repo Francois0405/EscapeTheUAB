@@ -288,9 +288,11 @@
     <ClInclude Include="..\src\gameplay\hirity\HorrorSequence.h" />
     <ClInclude Include="..\src\gameplay\interaction\DesktopObjectives.h" />
     <ClInclude Include="..\src\gameplay\interaction\FeedbackMessages.h" />
+    <ClInclude Include="..\src\gameplay\interaction\HelpTimers.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionQueries.h" />
     <ClInclude Include="..\src\gameplay\interaction\InteractionRuntime.h" />
     <ClInclude Include="..\src\gameplay\interaction\InventoryPanelRules.h" />
+    <ClInclude Include="..\src\gameplay\interaction\Plaques.h" />
     <ClInclude Include="..\src\gameplay\interaction\QuestPanelModel.h" />
     <ClInclude Include="..\src\gameplay\interaction\ThrowCharge.h" />
     <ClInclude Include="..\src\gameplay\interaction\Tutorial.h" />
@@ -311,6 +313,7 @@
     <ClInclude Include="..\src\gameplay\slidingPuzzle\PuzzleReward.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\SlidingPuzzle.h" />
     <ClInclude Include="..\src\gameplay\slidingPuzzle\slidingPuzzleObj.h" />
+    <ClInclude Include="..\src\gameplay\story\Notes.h" />
     <ClInclude Include="..\src\legacy_vgi\constants.h" />
     <ClInclude Include="..\src\legacy_vgi\framework.h" />
     <ClInclude Include="..\src\legacy_vgi\LegacyVgiState.h" />
@@ -364,6 +367,8 @@
     <ClInclude Include="..\src\platform\file_dialog_compat.h" />
     <ClInclude Include="..\src\platform\platform_compat.h" />
     <ClInclude Include="..\src\platform\SystemUsageMetrics.h" />
+    <ClInclude Include="..\src\rendering\AccentFixtures.h" />
+    <ClInclude Include="..\src\rendering\AccentSurfaces.h" />
     <ClInclude Include="..\src\rendering\AmbientDust.h" />
     <ClInclude Include="..\src\rendering\BakedLightingController.h" />
     <ClInclude Include="..\src\rendering\BloodDecal.h" />
@@ -435,6 +440,7 @@
     <ClInclude Include="..\src\ui\RuntimeUiLogic.h" />
     <ClInclude Include="..\src\ui\SanityOverlay.h" />
     <ClInclude Include="..\src\ui\StatusBar.h" />
+    <ClInclude Include="..\src\ui\StoryPanels.h" />
     <ClInclude Include="..\src\ui\StudioPanels.h" />
     <ClInclude Include="..\src\ui\UiScale.h" />
     <ClInclude Include="..\src\vr\OpenXRManager.h" />

@@ -294,6 +294,7 @@ bool NavButton(const char* label, float scale, bool enabled = true)
 float OptionsPanelHeight(Page activePage)
 {
 	// Give long settings pages room for their final control and keep VOLVER below it.
+	if (activePage == Page::Audio) return 480.0f;
 	if (activePage == Page::Graphics) return 480.0f;
 	if (activePage == Page::Controls) return 600.0f;
 	if (activePage == Page::Accessibility) return 520.0f;
@@ -459,8 +460,18 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 35.0f * scale));
 		if (NavSliderFloat("##master-volume", &menu.masterVolumePercent, 0.0f, 100.0f, "%.0f%%", scale))
 			menu.audio.setMasterVolume(menu.masterVolumePercent / 100.0f);
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 82.0f * scale));
-		ImGui::TextWrapped("Controla el nivel general del audio del juego.");
+		auto& settings = menu.retroSettings;
+		const std::array<std::pair<const char*, float*>, 5> channels{{
+			{"Musica del menu", &settings.audioMenuMusic}, {"Musica de partida", &settings.audioGameMusic},
+			{"Voces de Hirity", &settings.audioVoices}, {"Servidores", &settings.audioServers},
+			{"Pasos", &settings.audioFootsteps} }};
+		float row = y + 78.0f * scale;
+		for (const auto& [label, level] : channels) {
+			float percent = *level * 100.0f;
+			ImGui::SetCursorScreenPos(ImVec2(x, row));
+			if (NavSliderFloat(label, &percent, 0.0f, 100.0f, "%.0f%%", scale)) { *level = percent / 100.0f; settings.modified = true; }
+			row += 40.0f * scale;
+		}
 		backRow = rowCursor;
 	}
 	else if (activePage == Page::Graphics)
@@ -521,8 +532,8 @@ void DrawOptions(const MenuContext& menu, ImVec2 position, float scale, Page act
 		ImGui::TextColored(goldText, "LECTURA Y AVISOS");
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 34.0f * scale)); NavCheckbox("Subtitulos", &settings.subtitles, scale);
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 72.0f * scale)); NavCheckbox("Describir sonidos", &settings.soundCaptions, scale);
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 110.0f * scale)); NavCheckbox("Mostrar textos sin verificar", &settings.unverifiedSubtitles, scale);
-		ImGui::SetCursorScreenPos(ImVec2(x, y + 148.0f * scale)); NavCheckbox("Aviso al agarrar objetos", &settings.pickupNotice, scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 110.0f * scale)); NavCheckbox("Aviso al agarrar objetos", &settings.pickupNotice, scale);
+		ImGui::SetCursorScreenPos(ImVec2(x, y + 148.0f * scale)); NavCheckbox("Sustos intensos", &settings.intenseScares, scale);
 		ImGui::SetCursorScreenPos(ImVec2(x, y + 194.0f * scale)); NavCheckbox("Escala automatica", &settings.automaticUiScale, scale);
 		if (!settings.automaticUiScale) {
 			ImGui::SetCursorScreenPos(ImVec2(x, y + 228.0f * scale));

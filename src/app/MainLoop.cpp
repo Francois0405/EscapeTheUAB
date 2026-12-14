@@ -13,6 +13,7 @@
 #include "src/audio/ServerRoomHaptics.h"
 #include "src/app/DemoDoor.h"
 #include "src/app/adapters/HirityAdapters.h"
+#include "src/rendering/NightApparition.h"
 #include "src/app/adapters/InteractionAdapters.h"
 #include "src/app/adapters/PlayerAdapters.h"
 #include "src/app/adapters/RenderAdapters.h"
@@ -146,6 +147,11 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		ds4Hid.setForceDirectEffects(app::input::Settings().forceDirectEffects);
 		app::input::SetTouchpadLevel(ds4Hid.update());
 		{
+			ds4::InputState extended;
+			app::input::SetExtendedBluetoothPad(ds4Hid.extendedBluetoothState(extended)
+				? std::optional<ds4::InputState>(extended) : std::nullopt);
+		}
+		{
 			// Arbitrate pads: with DS4Windows active the virtual pad feeds the game and the physical one is only observed.
 			const auto ds4Status = ds4Hid.status();
 			ds4::selection::GamepadHint hint;
@@ -156,7 +162,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			app::input::SetControllerStatus(ds4Status.text);
 		}
 		// While a menu, the pause screen or the missions panel is open, the pad belongs to the UI.
-		const bool padCapturedByUi = currentGameState != GAME_STATE_PLAYING || questPanelOpen || codeEntryOpen || sceneEditor.IsEnabled();
+		const bool padCapturedByUi = currentGameState != GAME_STATE_PLAYING || questPanelOpen || codeEntryOpen || openNote >= 0 || sceneEditor.IsEnabled();
 		app::input::PollGamepad(window, static_cast<float>(delta), sceneEditor.IsEnabled(), padCapturedByUi);
 		ds4Hid.setSpeakerVolumePercent(app::input::Settings().speakerVolumePercent);
 		ds4Hid.setSpeakerRoute(app::input::Settings().voiceMode != 0 && ds4Hid.usbSpeakerRoutable());
@@ -183,14 +189,33 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		ds4EffectRequest.heartbeat = sanitySystem.HeartbeatPulse();
 		{
 			const auto horror = hirityHorrorEffects();
-			ds4EffectRequest.horrorRumble = horror.rumble;
-			ds4EffectRequest.horrorLightbar = horror.lightbar;
+			ds4EffectRequest.horrorRumble = std::max(horror.rumble, 0.9f * behindScare.Intensity());
+			ds4EffectRequest.horrorLightbar = horror.lightbar || behindScare.Visible();
 		}
 		ds4EffectRequest.puzzleCompleted = (puzzleSolved && !puzzleWasSolved) ||
 			(puzzle2Solved && !puzzle2WasSolved) || (puzzle3Solved && !puzzle3WasSolved);
 		{
+			// «No mires detrás de ti»: this player's own window to turn round.
+			const double forwardX = n[0] - opvN.x, forwardY = n[1] - opvN.y;
+			const float lookYaw = static_cast<float>(glm::degrees(std::atan2(forwardY, forwardX)));
+			static unsigned int behindPlayback = 0;
+			const bool eligible = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && windowFocused &&
+				!openXrManager.IsSessionRunning() && retroSettings.intenseScares && !desktopIntroActive() &&
+				!desktopIntroPhoneOnDesk() && !hirityHorrorActive() && !runClock.Finished() && !codeEntryOpen &&
+				openNote < 0 && !questPanelOpen && !(physicsScene && physicsScene->GrabbedObject() >= 0);
+			if (const unsigned int warning = takeHirityBehindWarning(); warning && eligible) {
+				behindPlayback = warning;
+				scene::runtime::EnsureHirityFaceModelLoaded(sceneBindings(), rendering::night::kScaryFace);
+				behindScare.Warn(lookYaw);
+			}
+			if (behindScare.Update({eligible, behindPlayback != 0 && audioManager.isPlaying(behindPlayback), lookYaw,
+				static_cast<float>(delta)}))
+				audioManager.playOneShot("assets/audio/sfx/behind_scare.wav", 0.9f * audioManager.editorSettings().effects);
+		}
+		{
 			const bool hapticsActive = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && windowFocused;
 			const auto room = audio::ServerRoomFromScene(sceneObjects, animatedObjects);
+			float dreadTarget = 0.0f;
 			if (room && hapticsActive && physicsWorld.HasPlayerBody()) {
 				const glm::vec3 player = physicsWorld.PlayerFeetPosition();
 				float nearestRack = std::numeric_limits<float>::max();
@@ -198,7 +223,10 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 					nearestRack = std::min(nearestRack, glm::length(glm::vec2(player.x - object.position.x, player.y - object.position.y)));
 				ds4EffectRequest.serverLoad = audio::server::HapticLevel(*room, player, nearestRack,
 					static_cast<float>(runClock.Elapsed()), true);
+				dreadTarget = audio::server::Dread(*room, player, nearestRack);
 			}
+			serverDread = audio::server::ApproachDread(serverDread, dreadTarget,
+				hapticsActive && !runClock.Finished(), static_cast<float>(delta));
 		}
 		const auto ds4Effect = ds4Effects.Update(ds4EffectRequest, static_cast<float>(delta));
 		if (puzzleSolved && !puzzleWasSolved && !networkGame.IsClient()) {
@@ -239,6 +267,17 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		// The missions panel closes with the touchpad or Circle; it also closes if the game leaves PLAYING.
 		if (questPanelOpen && (gamepad.uiBackPressed || currentGameState != GAME_STATE_PLAYING)) questPanelOpen = false;
 		if (codeEntryOpen && (gamepad.uiBackPressed || currentGameState != GAME_STATE_PLAYING)) closeCodeEntry();
+		if (openNote >= 0 && (gamepad.uiBackPressed || currentGameState != GAME_STATE_PLAYING)) openNote = -1;
+		// Cross on the Tab panel re-reads the papers found so far.
+		{
+			static bool confirmBefore = false;
+			const bool confirm = app::input::CurrentUiPadState().confirm;
+			if (confirm && !confirmBefore && questPanelOpen && !storyJournal.Empty()) {
+				setInventoryPanelOpen(false);
+				openNote = storyJournal.Step(game::story::kNoteCount - 1, 1);
+			}
+			confirmBefore = confirm;
+		}
 		if (currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !openXrManager.IsSessionRunning()) {
 			// Square interacts/picks up/drops; R2 charges and throws a held object.
 			if (gamepad.interactPressed && fpsInputActive()) handleGamepadInteractInput();
@@ -347,12 +386,17 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			}
 			corduraActivaAntes = corduraActiva;
 			// Include the wake-up; pause/debug/focus loss never use up play time.
-			runClock.Advance(delta, currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
+			// Reading a note blocks movement but never the run clock (shared with everyone on a LAN host).
+			const bool readingNote = openNote >= 0 && windowFocused && !showDebugPanels && !sceneEditor.IsEnabled() &&
+				!fpsPaused && !questPanelOpen && !codeEntryOpen && networkGame.MayControlWorld();
+			runClock.Advance(delta, currentGameState == GAME_STATE_PLAYING && (fpsInputActive() || readingNote) &&
 				!stereoTestMode && !openXrManager.IsSessionRunning() && !retroCaptureFreezesWorld() &&
 				!desktopIntroActive() &&
-				(!networkGame.IsClient() || !networkGame.HasAuthoritativeRunClock()), canUseGameplayResult());
-			if (runClock.Result() == game::run::Outcome::TimeExpired && currentGameState == GAME_STATE_PLAYING)
+				(!networkGame.IsClient() || !networkGame.HasAuthoritativeRunClock()), !networkGame.IsClient());
+			if (runClock.Result() == game::run::Outcome::TimeExpired && currentGameState == GAME_STATE_PLAYING) {
+				openNote = -1;
 				showGameplayOutcome();
+			}
 			if (networkGame.IsHosting() && runClock.Finished() &&
 				networkGame.CurrentSessionPhase() != netgame::SessionPhase::Finished)
 				networkGame.PublishSessionPhase(netgame::SessionPhase::Finished);
@@ -468,13 +512,20 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			netgame::SessionPhase phase;
 			const bool hasNewSessionPhase = networkGame.TakeSessionPhase(phase);
 			netgame::RunClockState snapshot;
+			const game::run::Outcome resultBefore = runClock.Result();
 			if (networkGame.TakeRunClock(snapshot))
 				runClock.ApplyAuthority(snapshot.elapsedMs / 1000.0, (snapshot.flags & 1) != 0,
 					(snapshot.flags & 2) != 0, static_cast<game::run::Outcome>((snapshot.flags >> 2) & 3));
-			if (hasNewSessionPhase && currentGameState != GAME_STATE_RESULT) {
-				if (phase == netgame::SessionPhase::Finished) showGameplayOutcome();
-				else if (phase != netgame::SessionPhase::Waiting) currentGameState = GAME_STATE_PLAYING;
+			// The host's clock decides the result, whatever order it and the phase arrive in, and even
+			// while this player is in a local menu.
+			if (resultBefore == game::run::Outcome::None && runClock.Result() != game::run::Outcome::None &&
+				currentGameState != GAME_STATE_RESULT) {
+				currentGameState = GAME_STATE_PLAYING;
+				showGameplayOutcome();
 			}
+			else if (hasNewSessionPhase && currentGameState != GAME_STATE_RESULT &&
+				phase != netgame::SessionPhase::Waiting && phase != netgame::SessionPhase::Finished)
+				currentGameState = GAME_STATE_PLAYING;
 		}
 
 		// Una sola consulta de Bullet por fotograma; el HUD y E consumen el mismo objetivo.
@@ -483,8 +534,22 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			!desktopIntroActive() && !retroCaptureFreezesWorld() && currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled() && !networkGame.IsClient(),
 			(retroCaptureFreezesWorld() || currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled()) ? 0.0f : static_cast<float>(delta));
 		updateHiritiNetwork();
+		audioManager.setMenuMusic(currentGameState == GAME_STATE_MAIN_MENU && !retroCaptureFreezesWorld());
 		updateAmbientSound(currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled(),
 			static_cast<float>(delta));
+		{
+			// Player audio levels, applied when they change (and on the first frame).
+			static std::array<float, 5> applied{ -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };
+			const std::array<float, 5> wanted{ retroSettings.audioMenuMusic, retroSettings.audioGameMusic,
+				retroSettings.audioVoices, retroSettings.audioServers, retroSettings.audioFootsteps };
+			if (wanted != applied) {
+				applied = wanted;
+				audioManager.setChannelLevels(wanted[0], wanted[3], wanted[4]);
+				const auto& mix = audioManager.editorSettings();
+				audioManager.setMix(mix.effects, mix.ambience, wanted[1]);
+				hirityVoiceVolume() = wanted[2];
+			}
+		}
 		audioManager.updateMusic();
 		// The ambience starts during the wake-up; walking remains blocked by the intro.
 		const bool environmentActive = currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&

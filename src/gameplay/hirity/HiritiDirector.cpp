@@ -1,4 +1,5 @@
 #include "src/gameplay/hirity/HiritiDirector.h"
+#include "src/gameplay/hirity/BehindScare.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -37,6 +38,7 @@ namespace game::hiriti
 		const bool sequenceLine = IsHorrorSequenceId(id);
 		if (sequenceLine ? !force : m_horror.Active()) return false;
 		if (IsAmbientEffectId(id)) return false;   // los efectos no son voz: ver PlayEffect
+		const unsigned int previous = m_lastPlayback;
 		const bool triggered = m_subtitles.Trigger(id,
 			[this](const std::string& path) {
 				return m_lastPlayback = m_audio.playHirityVoice(path, m_voiceVolume * m_subtitles.GainForAudio(path)); },
@@ -44,6 +46,7 @@ namespace game::hiriti
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, force,
 			[](const std::string& path) { std::error_code error; return std::filesystem::is_regular_file(path, error); });
 		if (!triggered) return false;
+		if (id == kBehindLineId && m_lastPlayback != previous && m_audio.isPlaying(m_lastPlayback)) m_behindPlayback = m_lastPlayback;
 		m_sinceDialogue = 0.0f;
 		if (IsFlourish(id)) m_effects.NoteFlourish();
 		if (id.rfind("ambient.", 0) != 0 && id.rfind("hiro.ambient.", 0) != 0 && id.rfind("hiro.joke.", 0) != 0 &&
@@ -90,6 +93,7 @@ namespace game::hiriti
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, false,
 			[](const std::string& file) { std::error_code error; return std::filesystem::is_regular_file(file, error); });
 		if (!accepted) return false;
+		if (id == kBehindLineId && m_lastPlayback && m_audio.isPlaying(m_lastPlayback)) m_behindPlayback = m_lastPlayback;
 		// Coughs and footsteps are non-verbal ambience, so they do not count as
 		// a spoken interruption of the silence timer.
 		if (id != "ambient.cough" && id != "ambient.steps")

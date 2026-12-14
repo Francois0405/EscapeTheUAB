@@ -12,7 +12,7 @@
   "glassware_pickup": "sfx/clonk eq fix.wav",
   "music": "music/loop-02.ogg",
   "music_end": "music/loop-03.ogg",
-  "music_gain": 0.3499999940395355,
+  "music_gain": 0.2,
   "music_middle": "music/loop-02.ogg",
   "music_start": "music/loop-01.ogg",
   "wind": "sfx/wind.wav"

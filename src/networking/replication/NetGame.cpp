@@ -65,8 +65,10 @@ namespace netgame
 		{
 			posObjetoInicial_ = IsValidCoordinate(posObjeto) ? posObjeto : glm::vec3(0.0f);
 			arbitro_ = OwnershipArbiter{};
-			arbitro_.DefineAnimation(kObjetoPrueba, posObjetoInicial_);
-			vista_.conocido = true; vista_.dueno = kSinDueno; vista_.pos = posVisual_ = posObjetoInicial_;
+			if (cfg_.cuboPrueba) {
+				arbitro_.DefineAnimation(kObjetoPrueba, posObjetoInicial_);
+				vista_.conocido = true; vista_.dueno = kSinDueno; vista_.pos = posVisual_ = posObjetoInicial_;
+			}
 		}
 
 		net::SessionConfig sc;
@@ -743,7 +745,7 @@ namespace netgame
 			if (ok) { chemicalPuzzleReceived_ = state; chemicalPuzzleReceivedPending_ = true; }
 		}
 		else if (ev.eventType == kEvPuertaEstado) ok = puertas_ && sincroPuertas_.ApplyState(*puertas_, ev.targetId, ev.payload);
-		else if (ev.eventType == kEvPropEstado && ev.targetId == kObjetoPrueba) ok = vista_.ApplyState(ev.payload);
+		else if (ev.eventType == kEvPropEstado && ev.targetId == kObjetoPrueba && cfg_.cuboPrueba) ok = vista_.ApplyState(ev.payload);
 		else if (ev.eventType == kEvEstadoObjetoEscena)
 		{
 			SceneObjectState estado;
@@ -781,7 +783,7 @@ namespace netgame
 		for (uint32_t id : arbitro_.TakeChanges())
 			if (const SharedObject* o = arbitro_.Buscar(id))
 			{
-				if (id == kObjetoPrueba) { vista_.conocido = true; vista_.dueno = o->dueno; vista_.pos = o->pos; }
+				if (id == kObjetoPrueba && cfg_.cuboPrueba) { vista_.conocido = true; vista_.dueno = o->dueno; vista_.pos = o->pos; }
 				salida.push_back(ObjectStateEvent(*o));
 			}
 		if (!salida.empty()) recuperacionSucia_ = true;

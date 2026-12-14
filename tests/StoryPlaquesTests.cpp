@@ -1,0 +1,77 @@
+#include "src/gameplay/interaction/Plaques.h"
+#include "src/gameplay/story/Notes.h"
+
+#include <cstdio>
+#include <string>
+
+namespace
+{
+	int failures = 0;
+	void Check(bool ok, const char* name)
+	{
+		if (!ok) { std::printf("FAIL: %s\n", name); ++failures; }
+	}
+}
+
+int main()
+{
+	using game::plaques::Kind;
+	{
+		game::objectives::Snapshot s;
+		s.enabled = true;
+		s.phoneRequired = true;
+		s.generation = 1;
+		game::plaques::Queue queue;
+		const auto observe = [&] { queue.Observe(s, game::objectives::Build(s)); };
+		observe();
+		Check(queue.Pending() == 0, "no plaque over the phone notice");
+		s.phoneCollected = true; s.moved = true; observe();
+		Check(queue.Pending() == 1, "first mission announced after the phone and first steps");
+		observe(); observe();
+		Check(queue.Pending() == 1, "repeated snapshots do not duplicate");
+		s.enabled = false; observe(); s.enabled = true; observe();
+		Check(queue.Pending() == 1, "a pause does not replay");
+		auto view = queue.Update(10.0, true);
+		Check(view.started && view.plaque && view.plaque->kind == Kind::NewMission && view.plaque->text == "Abre una puerta",
+			"title without key hint");
+		Check(!queue.Update(10.1, true).started, "one sound per plaque");
+		Check(!queue.Update(10.2, false).plaque, "held during cinematics");
+		Check(queue.Update(20.0, true).started, "shown whole afterwards");
+		queue.Update(30.0, true);
+		Check(queue.Pending() == 0, "it leaves on its own");
+		s.doorOpened = true; s.puzzleAvailable = true; s.hiddenPieces = 2; observe();
+		Check(queue.Pending() == 2, "completion and the next mission queue together");
+		view = queue.Update(40.0, true);
+		Check(view.plaque && view.plaque->kind == Kind::Completed, "completion comes first");
+		view = queue.Update(45.0, true);
+		Check(view.plaque && view.plaque->text == "Encuentra las piezas escondidas", "counter removed from the title");
+		s.generation = 2; s.doorOpened = false; observe();
+		Check(queue.Pending() == 1, "a new run starts clean");
+	}
+	{
+		// Late joiner: everything already done stays silent, only the open mission shows.
+		game::objectives::Snapshot s;
+		s.enabled = true; s.moved = true; s.doorOpened = true; s.puzzleAvailable = true; s.puzzleSolved = true; s.generation = 7;
+		game::plaques::Queue queue;
+		queue.Observe(s, game::objectives::Build(s));
+		const auto view = queue.Update(1.0, true);
+		Check(queue.Pending() == 1 && view.plaque && view.plaque->kind == Kind::NewMission, "no historical completions");
+	}
+	{
+		game::story::Journal journal;
+		Check(journal.Empty(), "empty journal");
+		Check(game::story::NoteIndex("story_maze_note") == 2 && game::story::NoteIndex("obj_radio") == -1, "note ids");
+		Check(journal.Add(2) && !journal.Add(2), "announced once");
+		Check(journal.Step(2, 1) == 2, "single note stays");
+		journal.Add(0);
+		Check(journal.Step(2, 1) == 0 && journal.Step(0, -1) == 2, "paging over found notes only");
+		journal.Reset();
+		Check(journal.Empty(), "new run");
+		// The chemistry solution is never written down.
+		for (const auto& note : game::story::kNotes)
+			Check(std::string(note.body).find_first_of("0123456789") == std::string::npos, "no quantities in notes");
+	}
+	if (failures) return 1;
+	std::puts("StoryPlaques: OK");
+	return 0;
+}

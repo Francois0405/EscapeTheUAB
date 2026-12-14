@@ -49,6 +49,20 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		syncFpsCursor(window);
 		return;
 	}
+	// A paper on screen owns the keyboard: close or page through the ones already found.
+	if (openNote >= 0 && currentGameState == GAME_STATE_PLAYING && action == GLFW_PRESS)
+	{
+		if (key == GLFW_KEY_ESCAPE || key == GLFW_KEY_E || key == GLFW_KEY_BACKSPACE) { openNote = -1; return; }
+		if (key == GLFW_KEY_LEFT) { openNote = storyJournal.Step(openNote, -1); return; }
+		if (key == GLFW_KEY_RIGHT) { openNote = storyJournal.Step(openNote, 1); return; }
+		return;
+	}
+	if (key == GLFW_KEY_E && action == GLFW_PRESS && questPanelOpen && !storyJournal.Empty())
+	{
+		setInventoryPanelOpen(false);
+		openNote = storyJournal.Step(game::story::kNoteCount - 1, 1);
+		return;
+	}
 	// Teclado numerico del puzle 3: tiene prioridad sobre el resto de atajos mientras esta abierto.
 	if (codeEntryOpen && currentGameState == GAME_STATE_PLAYING && (action == GLFW_PRESS || action == GLFW_REPEAT))
 	{

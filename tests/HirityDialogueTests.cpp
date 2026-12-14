@@ -92,10 +92,10 @@ namespace
 		std::vector<std::string> published;
 		director.SetAcceptedDialogueCallback([&](const std::string& id) { published.push_back(id); });
 
-		Check(director.Trigger("hiro.song.62") && std::abs(playedVolume - 0.35f) < 1.0e-4f,
+		Check(director.Trigger("hiro.song.62") && std::abs(playedVolume - 0.35f * 0.8f) < 1.0e-4f,
 			"the sung take plays at 35 % of a normal voice");
 		subtitles.ResetDialogue([&](unsigned int id) { audio.stopOneShot(id); });
-		Check(director.Trigger("intro.phone") && std::abs(playedVolume - 1.0f) < 1.0e-4f, "other lines keep full volume");
+		Check(director.Trigger("intro.phone") && std::abs(playedVolume - 0.8f) < 1.0e-4f, "other lines play at the 80 % voice level");
 		subtitles.ResetDialogue([&](unsigned int id) { audio.stopOneShot(id); });
 		published.clear();
 

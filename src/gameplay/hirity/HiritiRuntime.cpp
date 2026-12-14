@@ -283,16 +283,10 @@ namespace game::hiriti
 	void UpdateAmbientAudio(const HiritiContext& context, bool activo, float delta)
 	{
 		auto& hiritiAudioTimer = context.hiritiAudioTimer;
-		static std::mt19937 generador(std::random_device{}());
-		static int ultimoAmbiente = -1;
 		switch (hiritiAudioTimer.Update(activo, delta))
 		{
 		case game::HiritiAudioTimer::AudioEvent::Ambient:
-			if (ultimoAmbiente < 0) ultimoAmbiente = std::uniform_int_distribution<int>(0, 1)(generador);
-			else ultimoAmbiente = 1 - ultimoAmbiente;
-			PlayHiritiSound(context, ultimoAmbiente == 0
-				? "assets/audio/hirity/ambient/cough.ogg"
-				: "assets/audio/hirity/ambient/pasosfuertes.ogg");
+			PlayHiritiSound(context, "assets/audio/hirity/ambient/cough.ogg");
 			break;
 		case game::HiritiAudioTimer::AudioEvent::Searching:
 			break;

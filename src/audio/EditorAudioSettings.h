@@ -14,7 +14,7 @@ struct Settings {
     std::string music;
     std::string musicStart, musicMiddle, musicEnd;
     std::string chemicalBottlePickup, glasswarePickup;
-    float effects = 1.0f, ambience = 1.0f, musicGain = 0.35f;
+    float effects = 1.0f, ambience = 1.0f, musicGain = 0.2f;
 };
 inline bool SafeRelative(const std::string& value) {
     const std::filesystem::path p(value);

@@ -14,8 +14,8 @@
 - F1 > Tutorial y cordura > Resultado de partida (Developer): Probar victoria / Probar derrota.
   Se ven las pantallas reales, marcadas SIMULACION DEVELOPER. No altera los requisitos de escape.
   Se conserva la opcion de congelar el cronometro de ensayo (no equivale a ganar).
-- LAN y OpenXR/Quest conservan por ahora su comportamiento anterior; hace falta integrar
-  el resultado autoritativo y la interfaz inmersiva por separado.
+- LAN: la derrota por tiempo la decide el host; el cliente no adelanta su propio plazo y reacciona
+  al resultado recibido. Quest muestra la aparición final y el texto FIN.
 - Validacion manual: probar derrota, volver a jugar, comprobar intro y objetos/llave iniciales;
   probar victoria desde F1, regresar al menu y jugar de nuevo. Verificar que ESC y WASD no
   reanudan la partida desde el resultado y que el reloj no avanza durante pausa/F1.
@@ -25,7 +25,7 @@
   de juego activo; 06:00 AM equivale a 600 s. No cambia la duración real.
 - Derrota: giro hacia Hirity, corte a un plano aislado de su modelo verde con
   la cara original 04, aproximación flotante, audio verificado existente
-  `assets/audio/hirity/searching/venaquihirity.ogg` y subtítulo, fundido a FIN / NO HAS HUIDO.
+  `assets/audio/hirity/dialogue/search/come_55.ogg` y subtítulo, fundido a FIN / NO HAS HUIDO.
   El catálogo atribuye esa grabación a Voz; sustituirla si se graba específicamente a Hirity.
   No se teletransporta el objeto físico ni se dejan luces/shaders alterados.
 - Victoria: epílogo de amanecer, rueda horaria original 05:00 AM -> 06:00 AM,
