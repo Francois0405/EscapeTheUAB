@@ -92,8 +92,16 @@ class LabNavigationTests(unittest.TestCase):
                 self.assertAlmostEqual(wall["position"][1] + a["centerU"], door["position"][1], delta=.002)
         for n, o in self.objects.items():
             if n.startswith("revestimiento_pasillo_"):
-                self.assertNotIn("physics", o)
+                # The editor now gives the cladding matching static collision;
+                # the doorway still has to stay free below its lintel.
+                self.assertEqual(o.get("physics", {}).get("type"), "static")
                 lo, hi = mesh_bounds(o)
+                solid_lo, solid_hi = collider_bounds(o)
+                # The visual mesh is a plane; its 4 cm thick collider straddles it.
+                self.assertAlmostEqual(lo[0], (solid_lo[0] + solid_hi[0]) / 2, delta=.002)
+                for axis in (1, 2):
+                    self.assertAlmostEqual(lo[axis], solid_lo[axis], delta=.002)
+                    self.assertAlmostEqual(hi[axis], solid_hi[axis], delta=.002)
                 self.assertAlmostEqual(lo[0], face-.002, delta=.0003)
                 # The exact visual cladding never fills the opening under a lintel.
                 for a in wall["wall"]["apertures"]:
@@ -108,13 +116,17 @@ class LabNavigationTests(unittest.TestCase):
                 for lo, hi in solid_sections(o):
                     if lo[2] < FLOOR + 1.8 and hi[2] > FLOOR + .10:
                         boxes.append((lo, hi))
-        # Fixed door jambs occupy 10 cm each along their local width; all five
-        # doors in this scene have this same orientation and 1 m outer frame.
+        # Fixed door jambs occupy 10 cm each along their local width. The
+        # server-room door is rotated differently from the corridor doors.
         for door in self.doors.values():
-            self.assertAlmostEqual(door["rotation"][2], 90)
+            angle = door["rotation"][2] % 360
+            self.assertIn(angle, (0, 90))
             x, y, z = door["position"]
             for j in (-.45, .45):
-                boxes.append(((x-.06, y+j-.05, z), (x+.06, y+j+.05, z+2.10)))
+                if angle == 90:
+                    boxes.append(((x-.06, y+j-.05, z), (x+.06, y+j+.05, z+2.10)))
+                else:
+                    boxes.append(((x+j-.05, y-.06, z), (x+j+.05, y+.06, z+2.10)))
         radius = .30
         blocked = set()
         for lo, hi in boxes:

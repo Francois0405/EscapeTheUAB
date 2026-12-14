@@ -283,6 +283,9 @@
     <ClCompile Include="..\src\platform\SystemUsageMetrics.cpp">
       <Filter>src\platform</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\rendering\AccentFixtures.cpp">
+      <Filter>src\rendering</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\rendering\BloodDecal.cpp">
       <Filter>src\rendering</Filter>
     </ClCompile>
@@ -664,6 +667,9 @@
     <ClInclude Include="..\src\gameplay\hirity\AmbientEffects.h">
       <Filter>src\gameplay\hirity</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\hirity\BehindScare.h">
+      <Filter>src\gameplay\hirity</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\hirity\HiritiAnimation.h">
       <Filter>src\gameplay\hirity</Filter>
     </ClInclude>
@@ -1003,6 +1009,9 @@
     <ClInclude Include="..\src\rendering\LightVisibilityCache.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\rendering\LocalFill.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\rendering\material.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
@@ -1016,6 +1025,9 @@
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\ObjMeshOptimization.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\PhoneScreenQuad.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\PhongOccluders.h">
@@ -1049,6 +1061,12 @@
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\shader.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\SignGlow.h">
+      <Filter>src\rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\rendering\SpecimenGlass.h">
       <Filter>src\rendering</Filter>
     </ClInclude>
     <ClInclude Include="..\src\rendering\TextureCacheKey.h">
@@ -1123,6 +1141,9 @@
     <ClInclude Include="..\src\ui\MenuNavigation.h">
       <Filter>src\ui</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\ui\PhoneScreen.h">
+      <Filter>src\ui</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\ui\PlayStationGlyphs.h">
       <Filter>src\ui</Filter>
     </ClInclude>
@@ -1153,6 +1174,9 @@
     <ClInclude Include="..\src\ui\UiScale.h">
       <Filter>src\ui</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\vr\HeadWallGuard.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\vr\OpenXRManager.h">
       <Filter>src\vr</Filter>
     </ClInclude>
@@ -1169,6 +1193,9 @@
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\QuestComfort.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\QuestControlsPanel.h">
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\QuestHeadlamp.h">

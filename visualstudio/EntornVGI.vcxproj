@@ -149,6 +149,7 @@
     <ClCompile Include="..\src\platform\dualshock4\DualShock4HidDevice.cpp" />
     <ClCompile Include="..\src\platform\dualshock4\DualShock4Protocol.cpp" />
     <ClCompile Include="..\src\platform\SystemUsageMetrics.cpp" />
+    <ClCompile Include="..\src\rendering\AccentFixtures.cpp" />
     <ClCompile Include="..\src\rendering\BloodDecal.cpp" />
     <ClCompile Include="..\src\rendering\GlbDrawing.cpp" />
     <ClCompile Include="..\src\rendering\GlbModel.cpp" />
@@ -280,6 +281,7 @@
     <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzle.h" />
     <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzleObj.h" />
     <ClInclude Include="..\src\gameplay\hirity\AmbientEffects.h" />
+    <ClInclude Include="..\src\gameplay\hirity\BehindScare.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiAnimation.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiAudioTimer.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiDirector.h" />
@@ -393,11 +395,13 @@
     <ClInclude Include="..\src\rendering\LightingFeatureMask.h" />
     <ClInclude Include="..\src\rendering\LightVisibilityBake.h" />
     <ClInclude Include="..\src\rendering\LightVisibilityCache.h" />
+    <ClInclude Include="..\src\rendering\LocalFill.h" />
     <ClInclude Include="..\src\rendering\material.h" />
     <ClInclude Include="..\src\rendering\MenuStorm.h" />
     <ClInclude Include="..\src\rendering\NavSigns.h" />
     <ClInclude Include="..\src\rendering\NightApparition.h" />
     <ClInclude Include="..\src\rendering\ObjMeshOptimization.h" />
+    <ClInclude Include="..\src\rendering\PhoneScreenQuad.h" />
     <ClInclude Include="..\src\rendering\PhongOccluders.h" />
     <ClInclude Include="..\src\rendering\Ps1Framebuffer.h" />
     <ClInclude Include="..\src\rendering\quatern.h" />
@@ -409,6 +413,8 @@
     <ClInclude Include="..\src\rendering\SceneLightUniforms.h" />
     <ClInclude Include="..\src\rendering\ServerActivity.h" />
     <ClInclude Include="..\src\rendering\shader.h" />
+    <ClInclude Include="..\src\rendering\SignGlow.h" />
+    <ClInclude Include="..\src\rendering\SpecimenGlass.h" />
     <ClInclude Include="..\src\rendering\TextureCacheKey.h" />
     <ClInclude Include="..\src\rendering\TextureFallback.h" />
     <ClInclude Include="..\src\rendering\UniformCache.h" />
@@ -433,6 +439,7 @@
     <ClInclude Include="..\src\ui\InventoryLayout.h" />
     <ClInclude Include="..\src\ui\InventoryPanel.h" />
     <ClInclude Include="..\src\ui\MenuNavigation.h" />
+    <ClInclude Include="..\src\ui\PhoneScreen.h" />
     <ClInclude Include="..\src\ui\PlayStationGlyphs.h" />
     <ClInclude Include="..\src\ui\QuestPanel.h" />
     <ClInclude Include="..\src\ui\RunResultScreen.h" />
@@ -443,12 +450,14 @@
     <ClInclude Include="..\src\ui\StoryPanels.h" />
     <ClInclude Include="..\src\ui\StudioPanels.h" />
     <ClInclude Include="..\src\ui\UiScale.h" />
+    <ClInclude Include="..\src\vr\HeadWallGuard.h" />
     <ClInclude Include="..\src\vr\OpenXRManager.h" />
     <ClInclude Include="..\src\vr\QuestAccentLighting.h" />
     <ClInclude Include="..\src\vr\QuestAtmosphere.h" />
     <ClInclude Include="..\src\vr\QuestAudioPreferences.h" />
     <ClInclude Include="..\src\vr\QuestClueLighting.h" />
     <ClInclude Include="..\src\vr\QuestComfort.h" />
+    <ClInclude Include="..\src\vr\QuestControlsPanel.h" />
     <ClInclude Include="..\src\vr\QuestHeadlamp.h" />
     <ClInclude Include="..\src\vr\StereoView.h" />
     <ClInclude Include="..\src\vr\VrInputState.h" />
