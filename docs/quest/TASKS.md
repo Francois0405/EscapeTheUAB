@@ -18,3 +18,4 @@ Estados: IMPLEMENTED_UNVERIFIED · BUILD_PASS · TEST_PASS · HARDWARE_PASS · P
 | BUILD-02 | GitHub Actions (Windows, macOS, Quest, manifiesto; publicación protegida) | IMPLEMENTED_UNVERIFIED: YAML válido, nunca ejecutado en GitHub |
 | BUILD-03 | Comprobación de actualizaciones | PARTIAL: lógica + manifiesto con tests y aviso en el menú desde manifiesto en caché; falta el transporte HTTPS |
 | AUDIT-01 | Auditoría independiente (Codex) | HECHA para el menú/teletransporte (6 de 7 hallazgos corregidos); pendiente para shader, subtítulos y red |
+| UI-V71 | Interfaz inmersiva y reloj 3D (rama `feat/vr-immersive-interface`) | BUILD_PASS + TEST_PASS; HARDWARE pendiente (lista en WRIST_DEVICES.md) |
