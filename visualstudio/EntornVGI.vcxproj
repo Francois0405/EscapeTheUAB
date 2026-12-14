@@ -358,6 +358,7 @@
     <ClInclude Include="..\src\platform\android\QuestPerf.h" />
     <ClInclude Include="..\src\platform\android\QuestSceneRenderer.h" />
     <ClInclude Include="..\src\platform\android\QuestShaderSources.h" />
+    <ClInclude Include="..\src\platform\android\QuestWatchRenderer.h" />
     <ClInclude Include="..\src\platform\android\Sha256.h" />
     <ClInclude Include="..\src\platform\dualshock4\DualShock4AudioEndpoint.h" />
     <ClInclude Include="..\src\platform\dualshock4\DualShock4AudioProcessing.h" />
@@ -460,6 +461,7 @@
     <ClInclude Include="..\src\vr\QuestControlsPanel.h" />
     <ClInclude Include="..\src\vr\QuestHeadlamp.h" />
     <ClInclude Include="..\src\vr\StereoView.h" />
+    <ClInclude Include="..\src\vr\VrImmersiveUi.h" />
     <ClInclude Include="..\src\vr\VrInputState.h" />
     <ClInclude Include="..\src\vr\VrMenuLayout.h" />
     <ClInclude Include="..\src\vr\VrMenuModel.h" />
@@ -470,6 +472,7 @@
     <ClInclude Include="..\src\vr\VrTitleCorridor.h" />
     <ClInclude Include="..\src\vr\VrView.h" />
     <ClInclude Include="..\src\vr\VrWatch.h" />
+    <ClInclude Include="..\src\vr\VrWatchModel.h" />
     <ClInclude Include="..\src\vr\VrWristDevices.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

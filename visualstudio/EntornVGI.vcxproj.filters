@@ -898,6 +898,9 @@
     <ClInclude Include="..\src\platform\android\QuestShaderSources.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\platform\android\QuestWatchRenderer.h">
+      <Filter>src\platform\android</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\platform\android\Sha256.h">
       <Filter>src\platform\android</Filter>
     </ClInclude>
@@ -1204,6 +1207,9 @@
     <ClInclude Include="..\src\vr\StereoView.h">
       <Filter>src\vr</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\vr\VrImmersiveUi.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\vr\VrInputState.h">
       <Filter>src\vr</Filter>
     </ClInclude>
@@ -1232,6 +1238,9 @@
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\VrWatch.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\vr\VrWatchModel.h">
       <Filter>src\vr</Filter>
     </ClInclude>
     <ClInclude Include="..\src\vr\VrWristDevices.h">
