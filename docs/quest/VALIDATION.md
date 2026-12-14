@@ -250,7 +250,7 @@ Carlos confirmó que verificó los permisos para incorporar y distribuir Verity 
 | Windows Debug y Release | BUILD_PASS; CTest 66/66 en ambas |
 | Tests de Python fuera de CTest | 80 pasan; `tools/quest.py --self-test` OK (simulado, sin hardware) |
 | Android ARM64 (`run-quest.ps1 -NoInstall -NoRun`) | BUILD_PASS y `verify_apk`; 411 recursos, bundle SHA-256 `afcb9d01777c7bb8cfa8d9ac3ab741947fc59e94d4cac669080981fb8204009d` |
-| APK | `build/quest-artifacts/app-local-debug-V7.1-20fe2ef.apk`, 74.040.543 bytes, SHA-256 `efceb65fd28a8c6b9fafb6ad592796cb8ae096958b10d551100be59949f593cb` (código `20fe2ef`; firma de depuración local) |
+| APK | `build/quest-artifacts/app-local-debug-V7.1-bbdc779.apk`, 74.040.527 bytes, SHA-256 `7d8e8e6c2273d02ba65f6cea34a925063f75f6f37c7831de03489ada46929c18` (código `bbdc779`; firma de depuración local) |
 | Reloj | 2 106 vértices, 702 triángulos, 50,0 × 63,6 × 59,0 mm; [vistas offline](evidence/watch/watch_views.png), no son capturas del visor |
 | Alcance | Sin cambios en `assets/`, `src/gameplay`, `src/app`, `src/ui`, `src/audio` ni `src/rendering` respecto a `master` |
 | Auditoría Codex (solo lectura) | Dos hallazgos sobre el eje del dorso en el grip, **descartados**: la especificación OpenXR define +X «away from the palm in the left hand, into the palm in the right hand», es decir, dorso −X a la izquierda y +X a la derecha, que es lo implementado |
