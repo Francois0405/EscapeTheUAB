@@ -18,6 +18,20 @@ El PR #25 cambia 13 imágenes de Hirity desde un fork y requiere revisión visua
 
 Tras la confirmación del equipo de que ya estaban inactivas, se borraron las once ramas remotas integradas: `Buscar`, `LLAVES-INVENTARIO`, `audiosHirity`, `feat/dualshock4-integration`, `feat/dualshock4-support`, `feat/story-progression`, `mejora-conectividad`, `pending-puzzle3`, `puzzle3`, `integration/presentation-prep` y `perf_and_sound_fixes`. Para cada una se comprobó su SHA remoto exacto y que era antecesora de `master`; el borrado se protegió con un lease ligado a ese SHA. Permanecen `master`, `esp` y la rama del PR #28.
 
+| Rama borrada | SHA remoto verificado |
+| --- | --- |
+| `Buscar` | `6b27962132559642fb1b356f43ec8bbeca300e0d` |
+| `LLAVES-INVENTARIO` | `f9dd8e6716f2203afbc8a68b95fb3912e90db675` |
+| `audiosHirity` | `38cdeffc56de7e108eec9b21129b9addaea36279` |
+| `feat/dualshock4-integration` | `bd49174db5dd6a24506901ad7d3d4fa838c585c7` |
+| `feat/dualshock4-support` | `0127a46ea2d07d2a3dce5c5400e77d4ef89ca380` |
+| `feat/story-progression` | `f939da7110db8f3ad8ffc73832035f61cd195241` |
+| `mejora-conectividad` | `0e6848abc83cc11b6ef5629171b64aa00463d5ac` |
+| `pending-puzzle3` | `a73ae744b9c6419674308130c5089056a8d3d52d` |
+| `puzzle3` | `f7646c2969289d86efb7719631389909381471a7` |
+| `integration/presentation-prep` | `350129e4a9ba3813c6c0fc13df9607db30545106` |
+| `perf_and_sound_fixes` | `579281e1043d666f3542adb994bd2fd0d341526f` |
+
 ## Escena y funcionalidad
 
 La escena fuente conserva 230 objetos, 27 elementos de arquitectura y 6 animados; no tiene IDs duplicados ni referencias a modelos inexistentes. Están `obj_troll2` en la posición manual del laboratorio, `obj_capsula_especimen`, el logo, la caja fuerte y las dos piezas ocultas originales. La escena empaquetada para Debug, Release y Android coincide por SHA-256 con la fuente. La fuente sigue siendo la referencia para el editor F6; no se ha probado un guardado sobre ella.
