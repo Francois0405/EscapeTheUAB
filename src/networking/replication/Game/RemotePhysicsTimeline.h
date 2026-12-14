@@ -11,6 +11,10 @@
 
 namespace netgame::timeline
 {
+	// Physics snapshots arrive every 40 ms at the current 25 Hz publication rate.
+	// Two intervals smooth normal delivery jitter without the previous 120 ms of added lag.
+	inline constexpr double kPhysicsInterpolationDelaySeconds = 0.08;
+
 	struct RemotePhysicsSample
 	{
 		double time = 0.0;
@@ -56,7 +60,7 @@ namespace netgame::timeline
 		const std::deque<RemotePhysicsSample>& buffer, double now)
 	{
 		net::DynamicStateEntry result = buffer.back().state;
-		const double targetTime = now - 0.12;
+		const double targetTime = now - kPhysicsInterpolationDelaySeconds;
 		if (buffer.size() > 1)
 		{
 			for (std::size_t i = 1; i < buffer.size(); ++i)

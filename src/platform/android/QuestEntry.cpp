@@ -577,7 +577,7 @@ public:
 				}
 			} else serverHapticPulseSeconds_ = 0.0f;
 			sanity_.UpdateCoreExposure(static_cast<float>(runDeltaSeconds), inCore);
-			const float multiplier = inCore ? audio::server::ExposureMultiplier(true, static_cast<float>(runClock_.Elapsed())) : 0.0f;
+			const float multiplier = audio::server::ExposureMultiplier(inCore, static_cast<float>(runClock_.Elapsed()));
 			if (sanity_.Update(static_cast<float>(runDeltaSeconds), multiplier) && audioReady_)
 				audio_.playSound("sanity_heartbeat", sanity_.HeartbeatVolume() * (hiritySpeaking_ ? 0.42f : 1.0f));
 		} else {

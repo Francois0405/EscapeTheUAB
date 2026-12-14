@@ -87,6 +87,8 @@ namespace game::interaction
 	};
 
 	bool PlayerHasGrab(const InteractionContext& context);
+	// Resolves the locally held object or the host-assigned object on a client. Returns -1 for invalid/ambiguous IDs.
+	int ResolveHeldObjectIndex(const std::vector<SceneObject>& objects, int localIndex, uint32_t remoteOwnedObjectId);
 	InteractionTarget FindInteractionTarget(const InteractionContext& context);
 	void UpdateInteractionTarget(const InteractionContext& context, bool allowed);
 	bool CollectSlidingPuzzleKey(const InteractionContext& context, int index);

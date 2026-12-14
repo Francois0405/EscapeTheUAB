@@ -117,7 +117,9 @@ namespace netgame
 		void TakeReliablePhysicsStates(std::vector<net::DynamicStateEntry>& salida);
 		bool PublishFinalPhysicsState(const net::DynamicStateEntry& estado, net::PeerId soloPara = net::kUnassignedPeerId);
 		void TakePhysicsRequests(std::vector<DynamicObjectRequest>& salida);
-		bool RequestDynamicGrab(uint32_t id, const glm::vec3& origen, const glm::vec3& direccion);
+		bool RequestDynamicGrab(uint32_t id, const glm::vec3& origen, const glm::vec3& direccion, double nowSeconds);
+		// Temporary owner-side presentation prediction while the host validates a grab request.
+		uint32_t PendingDynamicGrab(double nowSeconds);
 		bool RequestDynamicRelease(uint32_t id, const glm::vec3& speed);
 		void SetDynamicOwner(uint32_t id, net::PeerId propietario);
 		net::PeerId DynamicOwner(uint32_t id) const;
@@ -195,6 +197,8 @@ namespace netgame
 		bool hirityPresentationReceivedPending_ = false;
 		std::vector<std::string> hirityDialogueRequests_, hirityDialoguesReceived_;
 		std::vector<uint8_t> puzzleSanityPulsesReceived_;
+		uint32_t pendingLocalGrabId_ = 0;
+		double pendingLocalGrabExpiresAt_ = 0.0;
 		std::optional<SlidingPuzzleState> slidingPuzzleAuthoritative_, slidingPuzzleReceived_;
 		bool slidingPuzzleReceivedPending_ = false, slidingPuzzleNeedsPublish_ = false;
 		std::vector<SlidingPuzzleMoveRequest> slidingPuzzleMoveRequests_;

@@ -1,9 +1,9 @@
 # Sanity: cordura y exposición al núcleo
 
 La cordura es una señal de tensión local del cliente, no una condición de victoria o
-derrota. Explorar fuera de la sala de servidores no la reduce. Dentro de sus límites
-físicos se deteriora usando la duración base de 900 segundos a x3 al inicio, x5,5 a los
-cinco minutos y x8 a los diez minutos. La región se deriva de las mismas paredes reales
+derrota. Se deteriora durante el gameplay activo usando la duración base de 900 segundos;
+dentro de los límites físicos de la sala de servidores se acelera a x3 al inicio, x5,5 a
+los cinco minutos y x8 a los diez minutos. La región se deriva de las mismas paredes reales
 que usa el audio; una puerta abierta o una habitación contigua no amplían la zona.
 
 La cordura acumulada no se restaura al salir. Una exposición temporal aparte aumenta

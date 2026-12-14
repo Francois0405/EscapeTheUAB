@@ -571,20 +571,20 @@ int main()
 		ultimo.transform.rot[2] = medio; ultimo.transform.rot[3] = medio;
 		muestras.push_back({ 10.0, primero }); muestras.push_back({ 10.04, ultimo });
 		const auto antes = InterpolateRemotePhysicsState(muestras, 9.9);
-		const auto entre = InterpolateRemotePhysicsState(muestras, 10.14);
+		const auto entre = InterpolateRemotePhysicsState(muestras, 10.10);
 		const auto despues = InterpolateRemotePhysicsState(muestras, 10.5);
 		ok(cerca(antes.transform.pos[0], 0.0f) && cerca(entre.transform.pos[0], 5.0f) &&
 			cerca(despues.transform.pos[0], 10.0f) && entre.tick == 2 && entre.flags == 3 &&
 			entre.owner == 7 && entre.linearVelocity[0] == 9 &&
 			cerca(entre.transform.rot[2], std::sin(3.14159265f / 8.0f), 1e-3f),
-			"interpolacion usa el objetivo de 120 ms, interpola pose sin extrapolar y conserva metadata de la muestra nueva");
+			"interpolacion usa el objetivo de 80 ms, interpola pose sin extrapolar y conserva metadata de la muestra nueva");
 
 		std::deque<RemotePhysicsSample> tresMuestras = {
 			{ 10.0, primero }, { 10.04, ultimo }, { 10.08, estado(3, 40) }
 		};
-		ok(cerca(InterpolateRemotePhysicsState(tresMuestras, 10.14).transform.pos[0], 5.0f),
+		ok(cerca(InterpolateRemotePhysicsState(tresMuestras, 10.10).transform.pos[0], 5.0f),
 			"interpolacion con tres muestras conserva el segmento inicial");
-		ok(cerca(InterpolateRemotePhysicsState(tresMuestras, 10.18).transform.pos[0], 25.0f),
+		ok(cerca(InterpolateRemotePhysicsState(tresMuestras, 10.14).transform.pos[0], 25.0f),
 			"interpolacion selecciona el segmento posterior con tres muestras");
 
 		const std::deque<RemotePhysicsSample> unaMuestra = { { 10.0, estado(1, 6) } };
@@ -1112,8 +1112,11 @@ int main()
 		ok(finalRecibido && finales.size() == 1 && finales[0].tick == 10 && finales[0].transform.pos[0] == 5.0f,
 			"evento fiable conserva tick y pose final");
 		const auto peerC1 = c1->red->LocalPeerId();
-		ok(c1->red->RequestDynamicGrab(enVuelo.objectId, { 0, 0, 1 }, { 0, 1, 0 }),
+		ok(c1->red->RequestDynamicGrab(enVuelo.objectId, { 0, 0, 1 }, { 0, 1, 0 }, 20.0),
 			"cliente envia solicitud fiable de agarre con su rayo");
+		ok(c1->red->PendingDynamicGrab(20.1) == enVuelo.objectId &&
+			c1->red->PendingDynamicGrab(20.8) == 0,
+			"owner prediction is available immediately and expires if the host never confirms the request");
 		std::vector<DynamicObjectRequest> solicitudes;
 		const bool agarreRecibido = Esperar(hostYC1, [&] {
 			host->red->TakePhysicsRequests(solicitudes);
@@ -1124,6 +1127,8 @@ int main()
 		host->red->SetDynamicOwner(enVuelo.objectId, peerC1);
 		ok(Esperar(hostYC1, [&] { return c1->red->DynamicOwner(enVuelo.objectId) == peerC1; }),
 			"el host confirma la propiedad al cliente");
+		ok(c1->red->PendingDynamicGrab(20.2) == 0,
+			"confirmed ownership replaces the temporary grab prediction");
 		ok(c1->red->RequestDynamicRelease(enVuelo.objectId, { 0, 0, 5 }), "cliente envia velocidad de lanzamiento");
 		solicitudes.clear();
 		const bool lanzamientoRecibido = Esperar(hostYC1, [&] {

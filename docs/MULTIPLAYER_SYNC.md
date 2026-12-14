@@ -10,7 +10,9 @@ Las modificaciones editoriales, cambios de propietario, agarres, estados finales
 
 Para habilitar el registro local opt-in del diagnóstico de agarre, consulta [Multiplayer grab diagnostics](MULTIPLAYER_DEBUG_GRAB.md).
 
-Los cuerpos dinámicos despiertos o agarrados se transmiten en `DynamicSnapshot` no fiable secuenciado a 25 Hz. Se mandan hasta 16 entradas por paquete, con rotación circular si hay más cuerpos activos. Cada entrada incluye ID, tick en milisegundos monotónicos del host, transform, velocidades lineal y angular, actividad y propietario. Los clientes descartan ticks obsoletos y reconstruyen los intervalos entre muestras desde esos ticks (no desde su tiempo de llegada), conservando hasta ocho muestras por objeto. Renderizan con 120 ms de retraso mediante mezcla lineal de posición y slerp de rotación. No extrapolan a través de posibles rebotes o colisiones: si falta una muestra futura, mantienen la última pose. Al pasar a reposo el host manda un `kEvEstadoFisicoFinal` fiable. El estado fiable de todos los objetos se conserva para clientes tardíos.
+Los cuerpos dinámicos despiertos o agarrados se transmiten en `DynamicSnapshot` no fiable secuenciado a 25 Hz. Se mandan hasta 16 entradas por paquete, con rotación circular si hay más cuerpos activos. Cada entrada incluye ID, tick en milisegundos monotónicos del host, transform, velocidades lineal y angular, actividad y propietario. Los clientes descartan ticks obsoletos y reconstruyen los intervalos entre muestras desde esos ticks (no desde su tiempo de llegada), conservando hasta ocho muestras por objeto. Renderizan con 80 ms de retraso (dos intervalos de publicación) mediante mezcla lineal de posición y slerp de rotación. No extrapolan a través de posibles rebotes o colisiones: si falta una muestra futura, mantienen la última pose. Al pasar a reposo el host manda un `kEvEstadoFisicoFinal` fiable. El estado fiable de todos los objetos se conserva para clientes tardíos.
+
+Para reducir el retardo percibido por quien recoge un objeto, el cliente predice localmente la pose visual desde que encola la solicitud. Si el host confirma la propiedad, el objeto sigue la pose local de cabeza o mando; si no confirma, esa predicción temporal expira a los 750 ms. La predicción solo mueve el cuerpo cinemático de ese cliente, conserva su rotación y comprueba que la nueva posición sea válida. El host sigue simulando Bullet y sus snapshots corrigen la réplica; los demás peers nunca reciben la pose predicha.
 
 Pose, física y eventos tienen canales ENet independientes. Así, un snapshot físico secuenciado no puede desplazar un snapshot de avatares. El orden solo se garantiza dentro de cada canal; los ticks de entidad y la comprobación de antigüedad del estado final resuelven el cruce entre el canal fiable y el canal dinámico no fiable.
 
@@ -25,7 +27,7 @@ Los cuerpos dinámicos de escena que se replican hoy son OBJ configurados como d
 | [Oculus Networked Physics Sample](https://github.com/fbsamples/oculus-networked-physics-sample) | Interacción VR, autoridad/propiedad por objeto y estado físico remoto; muestra de Unity/Rift archivada. | Reutilizamos la separación entre eventos de agarre/liberación y estado continuo, además de representar el objeto remoto con una sola autoridad. No se copia su stack Unity ni su topología de autoridad distribuida. |
 | [valverl/NetworkedPhysics](https://github.com/valverl/NetworkedPhysics) | Implementación de referencia de la serie Network Physics de Glenn Fiedler. | Sirve como contraste de buffering, orden y autoridad. Conservamos ENet, host autoritativo y el protocolo existente; no añadimos una dependencia ni una capa genérica nueva. |
 | [Bullet Physics](https://github.com/bulletphysics/bullet3) | Para mover un objeto cinemático se actualizan sus transforms del rigid body y motion state y se refresca el AABB del broadphase. | `SetKinematicPose` actualiza world/interpolation transforms y motion state, y llama `updateSingleAabb`. El cliente usa el mismo collider como representación visible; evita cuerpos duplicados y reconstrucciones por snapshot. |
-| [Snapshot Interpolation](https://www.gafferongames.com/post/snapshot_interpolation/) | Buffer de snapshots retrasados, secuencia para descartar datos antiguos y reconstrucción interpolada; extrapolar cuerpos con colisiones puede divergir. | Buffer de ocho muestras, ticks por entidad, 120 ms, mezcla de posición y slerp. Se eliminó extrapolación porque este juego depende de choques y rebotes; se prefiere una pausa breve ante pérdida a atravesar paredes. |
+| [Snapshot Interpolation](https://www.gafferongames.com/post/snapshot_interpolation/) | Buffer de snapshots retrasados, secuencia para descartar datos antiguos y reconstrucción interpolada; extrapolar cuerpos con colisiones puede divergir. | Buffer de ocho muestras, ticks por entidad, 80 ms, mezcla de posición y slerp. Se eliminó extrapolación porque este juego depende de choques y rebotes; se prefiere una pausa breve ante pérdida a atravesar paredes. |
 | [Networked Physics in VR](https://www.gafferongames.com/post/networked_physics_in_virtual_reality/) | Estado de propiedad para arbitrar agarres, estado físico suficiente para reconstrucción remota y poses de manos para interacción VR. | El host arbitra agarres PC/VR con IDs de peer, y reutiliza las poses de cabeza/manos ya transmitidas. El cliente pide la acción; el host decide, simula y replica. No se transmiten matrices de huesos ni se adopta transferencia de autoridad por objeto, que añadiría conflictos y reconciliación innecesarios aquí. |
 
 ## Deficiencias encontradas y correcciones de esta revisión
@@ -45,7 +47,9 @@ Al entrar un peer, el host manda de forma fiable el estado de configuración de 
 - Snapshots llevan hasta 16 objetos activos por paquete. Más de 16 objetos simultáneos se reparten de forma circular; la frecuencia efectiva por objeto baja con el número de objetos. Medir en la escena real antes de aumentar tráfico o cambiar el límite.
 - Al reposar, la posición final viaja fiable. Los objetos estáticos sin movimiento no consumen snapshots continuos.
 - Los clientes no son autoridades físicas: su agarre y lanzamiento se solicitan por eventos fiables; el host realiza el raycast, resuelve el conflicto y simula Bullet.
-- No se incorporó extrapolación, predicción local ni autoridad distribuida. Si una actualización se pierde, puede observarse una pausa de hasta que llegue otra muestra.
+- El seguimiento de cada agarre remoto consulta directamente la pose de ese cuerpo. La captura completa de estados se realiza una vez por fotograma, no una vez por cada objeto agarrado.
+- La predicción de agarre reduce solo la espera visual del cliente propietario; no acorta la latencia física/autoritaria observada por otros peers ni cambia el tráfico del protocolo.
+- No se incorporó extrapolación ni autoridad distribuida. La única predicción es la réplica cinemática local del peer que acaba de pedir un agarre; no se usa como estado de juego ni se retransmite. Si otra actualización se pierde, puede observarse una pausa hasta que llegue una muestra nueva.
 - El protocolo es v2; builds anteriores son incompatibles y el handshake debe rechazarlos.
 - Se soportan cuerpos OBJ dinámicos y puertas GLB. La física de GLB dinámicos, puzles adicionales, LAN/Tailscale entre dos máquinas y PC + Quest requieren validación de contenido y hardware.
 
@@ -58,6 +62,11 @@ Al entrar un peer, el host manda de forma fiable el estado de configuración de 
 5. Añadir pruebas de serialización, rechazo de IDs inválidos, actualización Bullet, agarre/liberación, estado final y conexión tardía.
 
 Para Puzle 1 y Puzle 2, los clientes deben solicitar acciones discretas y el host confirmarlas. Agregar estados iniciales al estado fiable de entrada tardía. Los eventos de puerta actuales conservan su camino separado.
+
+La revisión actual cubre con esa regla los tres puzles: tablero/llave/puerta (1), mezcla/validación/tarjeta (2) y
+limpieza/código (3). El cliente ejecuta las mismas acciones de juego y presenta los snapshots del host; la lógica
+que decide el resultado, el desbloqueo y la recompensa sigue siendo autoritativa en el host. Consulta el [plan de
+lag y puzles](MULTIPLAYER_INTERACTION_PLAN.md) para el estado de regresión y las comprobaciones manuales pendientes.
 
 ## Validación automatizada
 
