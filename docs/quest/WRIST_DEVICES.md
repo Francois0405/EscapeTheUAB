@@ -13,7 +13,8 @@ pantalla, tampoco al bajar las manos o al perder el seguimiento.
 | Tutorial inicial y diagrama de mandos | Hasta completarlo |
 | «Gira/Vuelve» por pared o límite del pasillo | Aviso de seguridad VR |
 | Entrada del código, destino de teletransporte, puerta cerrada | Mientras se usan |
-| Ayuda al apuntar a puertas, piezas u objetos (opción «Ayudas de interacción») | Solo mientras se apunta |
+| Ayuda de puzle al apuntar: puerta cerrada, pieza escondida, pieza junto al hueco, llave | Solo mientras se apunta (opción «Ayudas de interacción») |
+| «Abrir/cerrar puerta» y «Grip: agarrar» | Solo hasta completar el tutorial |
 | Verter/validar la mezcla | Con un frasco en la mano |
 | Victoria y derrota | Final de partida |
 

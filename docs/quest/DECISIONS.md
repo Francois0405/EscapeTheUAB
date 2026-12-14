@@ -18,4 +18,4 @@ Registro de decisiones que cambian o acotan lo pedido. Una decisión nueva va al
 | 2026-12-14 | Reloj procedural propio en vez de un asset externo. | Sin licencia que verificar ni recurso nuevo que empaquetar; 702 triángulos. |
 | 2026-12-14 | Las placas de misión dejan de dibujarse delante de los ojos; queda sonido, vibración derecha y marca «NUEVA». La pista de química pasa al panel de misión y a la pausa. | Eran ventanas fijas a la cabeza; la pista es ayuda de puzle y no puede perderse. |
 | 2026-12-14 | Subtítulos y descripciones desactivados por defecto; las preferencias sin la marca `immersive_ui` no cuentan. | Las versiones anteriores guardaban `subtitles=1` sin que nadie lo eligiera. |
-| 2026-12-14 | Se conservan las ayudas contextuales al apuntar; el recordatorio de soltar/lanzar solo durante el tutorial. | No son persistentes y explican puertas cerradas y la mezcla; se pueden desactivar en Accesibilidad. |
+| 2026-12-14 | Se conservan las ayudas de puzle al apuntar; abrir, cerrar, agarrar, soltar y lanzar solo durante el tutorial. | No son persistentes y explican puertas cerradas y la mezcla; se pueden desactivar en Accesibilidad. |

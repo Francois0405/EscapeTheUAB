@@ -297,9 +297,6 @@ bool QuestHandRenderer::WristPose(std::size_t side, vr::space::RigPose& pose) co
 	const auto& hand = hands_[side];
 	constexpr auto joint = XR_HAND_JOINT_WRIST_EXT;
 	if (!hand.visible || hand.joints.size() <= static_cast<std::size_t>(joint)) return false;
-	// "Valid" alone may be the runtime's last known pose; a worn device must not stay behind on it.
-	const XrSpaceLocationFlags tracked = XR_SPACE_LOCATION_POSITION_TRACKED_BIT | XR_SPACE_LOCATION_ORIENTATION_TRACKED_BIT;
-	if ((hand.joints[joint].locationFlags & tracked) != tracked) return false;
 	const auto& p = hand.joints[joint].pose;
 	const vr::space::RigPose candidate{{p.position.x,p.position.y,p.position.z},
 		{p.orientation.w,p.orientation.x,p.orientation.y,p.orientation.z}};

@@ -2428,9 +2428,9 @@ private:
 				? (hintTarget_.objetoAnimado && hintTarget_.objetoAnimado->id == game::inventory::kKeycardDoorId
 					? "Puerta cerrada: falta la tarjeta verde" : "Puerta cerrada: falta la llave")
 				: "Gatillo derecho: usar llave", accent});
-		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Open) {
+		} else if (hintsEnabled_ && !tutorialDone_ && hintTarget_.accion == gi::InteractionAction::Open) {
 			lines.push_back({"Gatillo derecho: abrir puerta", accent});
-		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Close) {
+		} else if (hintsEnabled_ && !tutorialDone_ && hintTarget_.accion == gi::InteractionAction::Close) {
 			lines.push_back({"Gatillo derecho: cerrar puerta", accent});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::PickUp) {
 			if (slidingPuzzle_ && slidingPuzzle_->piezaEscondidaPendiente(hintTarget_.indiceDinamico))
@@ -2443,7 +2443,7 @@ private:
 						? "Gatillo derecho: mover pieza" : "Solo piezas junto al hueco", accent});
 			else if (slidingPuzzle_ && hintTarget_.indiceDinamico == slidingPuzzle_->keyObjectIndex())
 				lines.push_back({"Gatillo derecho: recoger llave", accent});
-			else
+			else if (!tutorialDone_)
 				lines.push_back({"Grip: agarrar", accent});
 		} else if (!tutorialDone_ && gameplayReady_ && headOrientationValid_) {
 			if (!tutorialYawStartSet_) { tutorialYawStart_ = virtualYawRadians_; tutorialYawStartSet_ = true; }
@@ -3792,7 +3792,7 @@ private:
 					// World-space devices use the opaque scene/hand depth, before MSAA resolve and comfort fade.
 					if (drawWatch) hud_.CanvasDraw(viewProjection,vr::watch::ScreenTransform(watchPanel),vr::watch::kScreenPixelToMeter,1,
 						entornvgi::platform::android::CanvasLayer::Watch);
-					if (drawMissions) hud_.CanvasDraw(viewProjection,missionPanel,.00050f * (1+.35f*(TextScaleFactor()-1)),1,
+					if (drawMissions) hud_.CanvasDraw(viewProjection,missionPanel,.00050f * (1+.35f*(TextScaleFactor()-1)) * (1+.35f*(TextScaleFactor()-1)),1,
 						entornvgi::platform::android::CanvasLayer::Missions);
 					if (useMsaa) {
 						ResolveMsaa(framebuffer_, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));

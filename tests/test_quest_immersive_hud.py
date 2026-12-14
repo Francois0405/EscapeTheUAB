@@ -21,6 +21,12 @@ class ImmersiveHud(unittest.TestCase):
         for banned in ("HudText(", "CurrentMission(", "sanity_", "CORDURA", "watchAlertSeconds_", "Has despertado"):
             self.assertNotIn(banned, hud)
 
+    def test_generic_aiming_prompts_end_with_the_tutorial(self):
+        hud = body("UpdateHud")
+        for action in ("Open", "Close"):
+            self.assertIn(f"!tutorialDone_ && hintTarget_.accion == gi::InteractionAction::{action})", hud)
+        self.assertRegex(hud, r'else if \(!tutorialDone_\)\s+lines\.push_back\(\{"Grip: agarrar"')
+
     def test_last_tutorial_line_expires(self):
         self.assertIn("tutorialFinalLineSeconds_ < 8.0f", body("UpdateHud"))
 
