@@ -309,7 +309,7 @@ namespace netgame::session
 				const net::Transform7& poseAnclaje = desdeCabeza ? poseRemota.head : poseRemota.rightHand;
 				const glm::vec3 origenAgarre = netgame::PositionOfPose(poseAnclaje);
 				const glm::vec3 direccionAgarre = netgame::RotationOfPose(poseAnclaje) * glm::vec3(0, 1, 0);
-				const glm::vec3 destino = physics::PhysicsScene::GrabDestination(origenAgarre, direccionAgarre);
+				const glm::vec3 destino = physicsScene->RemoteGrabDestination(static_cast<int>(indice), origenAgarre, direccionAgarre);
 				glm::vec3 posicionActual(0.0f);
 				if (!physicsScene->DynamicObjectPosition(static_cast<int>(indice), posicionActual))
 				{
