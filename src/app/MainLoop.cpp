@@ -329,7 +329,7 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 				const auto room = audio::ServerRoomFromScene(sceneObjects, animatedObjects);
 				const glm::vec3 feet = physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f);
 				const bool inCore = room && audio::server::Contains(*room, feet.x, feet.y, feet.z);
-				const float multiplier = inCore ? audio::server::ExposureMultiplier(true, static_cast<float>(runClock.Elapsed())) : 0.0f;
+				const float multiplier = audio::server::ExposureMultiplier(inCore, static_cast<float>(runClock.Elapsed()));
 				sanitySystem.UpdateCoreExposure(static_cast<float>(delta), inCore);
 				if (sanitySystem.Update(static_cast<float>(delta), multiplier))
 					audioManager.playSound("sanity_heartbeat", sanitySystem.HeartbeatVolume() *
