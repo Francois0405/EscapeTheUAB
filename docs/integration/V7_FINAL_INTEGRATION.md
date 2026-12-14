@@ -29,12 +29,13 @@ El código conserva los puzles 1, 2 y 3, misiones progresivas, inventario, puert
 | Windows Debug y Release, ejecutable completo | Compilados en directorios separados del worktree de integración |
 | CTest Debug | 65/65; tras actualizar la expectativa de 17 a las 14 luminarias existentes |
 | CTest Release | 65/65 |
+| Copia habitual en `master` | `build/windows-release` recompilado, CTest 65/65 y escena de ejecución idéntica a la fuente |
 | Python `unittest discover` | 101/101; se actualizaron las comprobaciones del revestimiento y la orientación de la puerta de servidores |
 | Proyecto Visual Studio | 137 fuentes; regeneración y `--check` correctos |
 | Arranque Release automático | Escena y shaders cargados; fase `official` capturada, `gl_error=0` |
 | Android `:app:assembleLocalDebug` | APK ARM64 compilada y verificada contra los assets actuales |
 
-APK local: `android/app/build/outputs/apk/local/debug/app-local-debug.apk`, 68.768.431 bytes, SHA-256 `b71d648d3ee0a4ad85aa3f8a7d115b61fa8917ec20b4dda69c66ac921fa55210`. No publicar el APK sin resolver las licencias pendientes en `assets/licenses/README.md`.
+APK local verificada y preservada en la copia habitual: `build/quest-artifacts/app-local-debug-V7-184563e.apk`, 68.768.431 bytes, SHA-256 `b71d648d3ee0a4ad85aa3f8a7d115b61fa8917ec20b4dda69c66ac921fa55210`. Se copió con hash idéntico desde `android/app/build/outputs/apk/local/debug/app-local-debug.apk` del worktree de integración. No publicar el APK sin resolver las licencias pendientes en `assets/licenses/README.md`.
 
 La captura automática usa un estado de presentación pausado: prueba carga y render inicial, no recogida del móvil ni juego interactivo. CTest de red comprueba loopback local; no equivale a LAN física entre PC y Quest. No se ha compilado macOS ni se ha instalado o ejecutado la APK en un visor.
 
