@@ -10,6 +10,8 @@ namespace rendering::server_activity {
 inline constexpr std::string_view FixtureId = "hirity_core_violet_light";
 // White fluorescent over the classroom blackboard: same dip-based flicker as the server fixture, faster and deeper.
 inline constexpr std::string_view BoardLampId = "lab_v2_blackboard_light";
+// Damaged UAB sign in the classroom: not a light, only its emission and halo falter.
+inline constexpr std::string_view SignId = "obj_logo_uab_aula";
 // Lamps whose level changes over time. They are guaranteed a Phong slot (see BuildSceneLights).
 inline constexpr bool IsDynamicLamp(std::string_view id) { return id == FixtureId || id == BoardLampId; }
 using LedLevels = std::array<float, 3>;
@@ -19,9 +21,13 @@ inline void SetTime(double seconds) {
     visualSeconds = std::isfinite(seconds) && seconds >= 0.0 ? seconds : 0.0;
 }
 inline double Time() { return visualSeconds; }
-inline constexpr int RackCount = 7; // obj_servers, obj_servers_1 .. obj_servers_6
+// The rack bank of the current scene, east to west. Explicit ids: other scene models with "rack" in their
+// name (test tube racks) are not servers. tools/hirity_infection/config.json lists the same ids.
+inline constexpr std::array<std::string_view, 8> RackIds{"obj_servers_1_copy", "obj_servers_1", "obj_servers_2",
+    "obj_servers_3", "obj_servers_4", "obj_servers_5", "obj_servers_6", "obj_servers_1_copy_copy"};
+inline constexpr int RackCount = static_cast<int>(RackIds.size());
 inline bool IsRack(std::string_view id) {
-    return id == "obj_servers" || (id.size() == 13 && id.substr(0,12) == "obj_servers_" && id[12] >= '1' && id[12] <= '6');
+    return std::find(RackIds.begin(), RackIds.end(), id) != RackIds.end();
 }
 inline float Smooth(float x) { x = std::clamp(x,0.0f,1.0f); return x*x*(3.0f-2.0f*x); }
 inline float Dip(double t, double start, double duration, float floor) {
@@ -35,6 +41,13 @@ inline float FixtureScale(std::string_view id, double seconds) {
         const double t = std::fmod(seconds, 23.0);
         return std::min({Dip(t,2.0,0.45,0.10f), Dip(t,2.7,0.30,0.35f), Dip(t,9.4,0.55,0.15f),
             Dip(t,15.8,0.40,0.08f), Dip(t,16.4,0.35,0.30f), Dip(t,20.6,0.7,0.20f)});
+    }
+    if (id == SignId && std::isfinite(seconds) && seconds >= 0.0) {
+        // A tired sign: slow breathing plus a few soft, uneven sags. Never below 0.4, never a strobe.
+        const double t = std::fmod(seconds, 17.0);
+        const float breathe = 0.94f + 0.06f * static_cast<float>(std::sin(t * 6.283185307179586 * 3.0 / 17.0));
+        return breathe * std::min({Dip(t,1.6,0.9,0.55f), Dip(t,2.8,0.6,0.72f), Dip(t,6.9,1.6,0.45f),
+            Dip(t,11.2,0.6,0.62f), Dip(t,12.1,0.8,0.48f), Dip(t,15.0,1.1,0.74f)});
     }
     if (id != FixtureId || !std::isfinite(seconds) || seconds < 0.0) return 1.0f;
     const double t = std::fmod(seconds, 31.0);

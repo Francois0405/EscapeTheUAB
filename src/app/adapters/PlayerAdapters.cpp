@@ -435,6 +435,12 @@ void interactDesktopIntro()
 
 const char* desktopIntroNotice()
 {
+	// Persistent from the end of the cinematic until the pickup is confirmed, with the control in use.
+	if (intro.Current() == game::intro::Phase::AwaitPhone) {
+		static std::string prompt;
+		prompt = app::input::FormatPrompt("RECOGE EL MÓVIL | Míralo de cerca y pulsa E");
+		return prompt.c_str();
+	}
 	if (intro.Current() == game::intro::Phase::StandUp || intro.CompletionNotice()) return phonePickupPrompt();
 	return nullptr;
 }

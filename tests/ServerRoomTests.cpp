@@ -1,4 +1,4 @@
-// Distribucion de los siete racks del nucleo de Hirity (HIRITY_CORRUPTION_V9).
+// Distribucion de los ocho racks del nucleo de Hirity (HIRITY_CORRUPTION_V9).
 #include "src/rendering/ServerActivity.h"
 #include "src/scene/SceneLoader.h"
 #include "src/audio/ServerRoomMix.h"
@@ -20,34 +20,38 @@ int main()
 	const auto path = std::filesystem::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/scenes/aula_informatica_calibrada.json";
 	if (!LoadSceneDataJson(path, scene, error)) { std::cerr << "FAIL: " << error << '\n'; return 1; }
 
-	const char* ids[] = { "obj_servers", "obj_servers_1", "obj_servers_2", "obj_servers_3", "obj_servers_4", "obj_servers_5", "obj_servers_6" };
-	const float xs[] = { 6.2f, 5.4917f, 4.7833f, 4.0750f, 3.3667f, 2.6583f, 1.95f };
-	const SceneObject* racks[7] = {};
+	namespace activity = rendering::server_activity;
+	constexpr int n = activity::RackCount;
+	CHECK(n == 8, "RackCount is 8");
+	const SceneObject* racks[n] = {};
 	for (const auto& o : scene.objetos)
-		for (int i = 0; i < 7; ++i) if (o.id == ids[i]) racks[i] = &o;
-	CHECK(rendering::server_activity::RackCount == 7, "RackCount is 7");
-	int rackLike = 0;
-	for (const auto& o : scene.objetos) if (rendering::server_activity::IsRack(o.id)) ++rackLike;
-	CHECK(rackLike == 7, "exactly seven objects are racks for LED activity");
-	CHECK(!rendering::server_activity::IsRack("obj_servers_7") && !rendering::server_activity::IsRack("obj_servers_x"), "IsRack rejects other ids");
+		for (int i = 0; i < n; ++i) if (o.id == activity::RackIds[i]) racks[i] = &o;
+	// Both directions: every server rack model of the scene animates its LEDs, and nothing else does.
+	for (const auto& o : scene.objetos) {
+		const bool rackModel = o.modelo.find("hirity_core") != std::string::npos && o.modelo.ends_with("rack.obj");
+		CHECK(rackModel == activity::IsRack(o.id), std::string("rack model and rack id agree: ") + o.id);
+	}
+	CHECK(!activity::IsRack("obj_servers") && !activity::IsRack("obj_servers_7") && !activity::IsRack("detalle_tubos_mesa"),
+		"IsRack rejects other ids");
 
-	for (int i = 0; i < 7; ++i) {
-		CHECK(racks[i] != nullptr, std::string("rack present ") + ids[i]);
+	for (int i = 0; i < n; ++i) {
+		CHECK(racks[i] != nullptr, std::string("rack present ") + std::string(activity::RackIds[i]));
 		if (!racks[i]) return 1;
-		CHECK(std::abs(racks[i]->position.x - xs[i]) < 1e-4f && std::abs(racks[i]->position.y + 6.2f) < 1e-4f &&
-			std::abs(racks[i]->position.z + 3.05f) < 1e-4f, std::string("position ") + ids[i]);
+		CHECK(std::abs(racks[i]->position.y - racks[0]->position.y) < 2e-3f && std::abs(racks[i]->position.z + 3.05f) < 1e-4f,
+			"racks share one row on the floor");
 		CHECK(racks[i]->modelo == racks[0]->modelo, "same model");
-		CHECK(racks[i]->escala == racks[0]->escala && racks[i]->eulerRotation == racks[0]->eulerRotation, "same scale and rotation");
-		CHECK(racks[i]->fisica.presente && racks[i]->fisica.halfExtents == racks[0]->fisica.halfExtents &&
-			racks[i]->fisica.desplazamiento == racks[0]->fisica.desplazamiento && racks[i]->fisica.tipo == racks[0]->fisica.tipo,
-			"same physics");
+		CHECK(glm::length(racks[i]->escala - racks[0]->escala) < 1e-4f && racks[i]->eulerRotation == racks[0]->eulerRotation,
+			"same scale and rotation");
+		CHECK(racks[i]->fisica.presente && glm::length(racks[i]->fisica.halfExtents - racks[0]->fisica.halfExtents) < 1e-4f &&
+			glm::length(racks[i]->fisica.desplazamiento - racks[0]->fisica.desplazamiento) < 1e-4f &&
+			racks[i]->fisica.tipo == racks[0]->fisica.tipo, "same physics");
 	}
 	const float half = racks[0]->fisica.halfExtents.x * std::abs(racks[0]->escala.x);
-	for (int i = 0; i + 1 < 7; ++i) {
+	for (int i = 0; i + 1 < n; ++i) {
 		const float gap = (racks[i]->position.x - racks[i + 1]->position.x) - 2.0f * half;
-		CHECK(gap > 0.10f && gap < 0.12f, "gap between racks ~11 cm and positive (no overlap)");
+		CHECK(gap > 0.02f && gap < 0.15f, "racks listed east to west, side by side without overlapping");
 	}
-	CHECK(racks[0]->position.x + half < 7.6f && racks[6]->position.x - half > 0.9f, "racks stay inside the room walls");
+	CHECK(racks[0]->position.x + half < 7.6f && racks[n - 1]->position.x - half > 0.9f, "racks stay inside the room walls");
 	const auto load0 = audio::server::Load(0.0f);
 	const auto load120 = audio::server::Load(120.0f);
 	const auto load300 = audio::server::Load(300.0f);

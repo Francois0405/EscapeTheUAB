@@ -1,5 +1,7 @@
 #include "framework.h"
 #include "src/rendering/AccentFixtures.h"
+#include "src/rendering/SignGlow.h"
+#include "src/rendering/SpecimenGlass.h"
 
 #include <glm/gtc/type_ptr.hpp>
 #include <cstdio>
@@ -26,13 +28,10 @@ namespace rendering::accent
 			return 0;
 		}
 
-		unsigned int Link()
+		unsigned int Link(const std::string& vertexSource, const std::string& fragmentSource)
 		{
-			const GLuint vertex = Compile(GL_VERTEX_SHADER, std::string("#version 330 core\n") + kFixtureVertexBody);
-			// Desktop works in gamma space, with the same fog colour as the scene shader.
-			const GLuint fragment = Compile(GL_FRAGMENT_SHADER, std::string("#version 330 core\n"
-				"vec4 FixtureColor(vec3 lit, float clear) { return vec4(mix(vec3(0.045,0.055,0.080), lit, clear),1.0); }\n")
-				+ kFixtureFragmentBody);
+			const GLuint vertex = Compile(GL_VERTEX_SHADER, vertexSource);
+			const GLuint fragment = Compile(GL_FRAGMENT_SHADER, fragmentSource);
 			GLuint program = 0;
 			if (vertex && fragment) {
 				program = glCreateProgram();
@@ -86,7 +85,11 @@ namespace rendering::accent
 			const auto surface = bounds.Finish(false);
 			if (surface.Valid()) board_ = append(surface);
 		}
-		if (!program_) program_ = Link();
+		// Desktop works in gamma space, with the same fog colour as the scene shader.
+		if (!program_) program_ = Link(std::string("#version 330 core\n") + kFixtureVertexBody,
+			std::string("#version 330 core\n"
+				"vec4 FixtureColor(vec3 lit, float clear) { return vec4(mix(vec3(0.045,0.055,0.080), lit, clear),1.0); }\n")
+				+ kFixtureFragmentBody);
 		if (!vao_) { glGenVertexArrays(1, &vao_); glGenBuffers(1, &vbo_); }
 		GLint previous = 0;
 		glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previous);
@@ -151,8 +154,87 @@ namespace rendering::accent
 		glUseProgram(static_cast<GLuint>(previousProgram));
 	}
 
+	void DesktopFixtures::DrawSignGlow(const glm::mat4& viewProjection, const glm::mat4& model,
+		const glm::vec3& eye, float fogDensity, float level)
+	{
+		if (!glowProgram_) {
+			glowProgram_ = Link(std::string("#version 330 core\n") + sign::kGlowVertexBody,
+				std::string("#version 330 core\n"
+					"vec4 GlowColor(float g) { return vec4(vec3(0.0,0.20,0.085) * g, 1.0); }\n") + sign::kGlowFragmentBody);
+			glGenVertexArrays(1, &glowVao_);
+		}
+		if (!glowProgram_) return;
+		GLint previousProgram = 0, previousVao = 0, source = 0, destination = 0;
+		GLboolean depthWrite = GL_TRUE;
+		const GLboolean blend = glIsEnabled(GL_BLEND), culling = glIsEnabled(GL_CULL_FACE);
+		glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
+		glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVao);
+		glGetIntegerv(GL_BLEND_SRC_RGB, &source);
+		glGetIntegerv(GL_BLEND_DST_RGB, &destination);
+		glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_ONE, GL_ONE);
+		glDisable(GL_CULL_FACE);
+		glDepthMask(GL_FALSE);
+		glUseProgram(glowProgram_);
+		glUniformMatrix4fv(glGetUniformLocation(glowProgram_, "uViewProjection"), 1, GL_FALSE, glm::value_ptr(viewProjection));
+		glUniformMatrix4fv(glGetUniformLocation(glowProgram_, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+		glUniform3fv(glGetUniformLocation(glowProgram_, "uEyeGame"), 1, glm::value_ptr(eye));
+		glUniform1f(glGetUniformLocation(glowProgram_, "uFogDensity"), fogDensity);
+		glUniform1f(glGetUniformLocation(glowProgram_, "uLevel"), level);
+		glBindVertexArray(glowVao_);
+		glDrawArrays(GL_TRIANGLES, 0, 6);
+		glBindVertexArray(static_cast<GLuint>(previousVao));
+		glUseProgram(static_cast<GLuint>(previousProgram));
+		glBlendFunc(static_cast<GLenum>(source), static_cast<GLenum>(destination));
+		glDepthMask(depthWrite);
+		if (!blend) glDisable(GL_BLEND);
+		if (culling) glEnable(GL_CULL_FACE);
+	}
+
+	void DesktopFixtures::DrawSpecimenGlass(const glm::mat4& viewProjection, const glm::mat4& model,
+		const glm::vec3& eye, float fogDensity)
+	{
+		if (!glassProgram_) {
+			glassProgram_ = Link(std::string("#version 330 core\n") + glass::kVertexBody,
+				std::string("#version 330 core\n"
+					"vec4 GlassColor(vec3 c) { return vec4(c, 1.0); }\n") + glass::kFragmentBody);
+			glGenVertexArrays(1, &glassVao_);
+		}
+		if (!glassProgram_) return;
+		GLint previousProgram = 0, previousVao = 0, source = 0, destination = 0;
+		GLboolean depthWrite = GL_TRUE;
+		const GLboolean blend = glIsEnabled(GL_BLEND), culling = glIsEnabled(GL_CULL_FACE);
+		glGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
+		glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousVao);
+		glGetIntegerv(GL_BLEND_SRC_RGB, &source);
+		glGetIntegerv(GL_BLEND_DST_RGB, &destination);
+		glGetBooleanv(GL_DEPTH_WRITEMASK, &depthWrite);
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_ONE, GL_ONE);
+		glDisable(GL_CULL_FACE);
+		glDepthMask(GL_FALSE);
+		glUseProgram(glassProgram_);
+		glUniformMatrix4fv(glGetUniformLocation(glassProgram_, "uViewProjection"), 1, GL_FALSE, glm::value_ptr(viewProjection));
+		glUniformMatrix4fv(glGetUniformLocation(glassProgram_, "uModel"), 1, GL_FALSE, glm::value_ptr(model));
+		glUniform3fv(glGetUniformLocation(glassProgram_, "uEyeGame"), 1, glm::value_ptr(eye));
+		glUniform1f(glGetUniformLocation(glassProgram_, "uFogDensity"), fogDensity);
+		glBindVertexArray(glassVao_);
+		glDrawArrays(GL_TRIANGLES, 0, glass::kVertexCount);
+		glBindVertexArray(static_cast<GLuint>(previousVao));
+		glUseProgram(static_cast<GLuint>(previousProgram));
+		glBlendFunc(static_cast<GLenum>(source), static_cast<GLenum>(destination));
+		glDepthMask(depthWrite);
+		if (!blend) glDisable(GL_BLEND);
+		if (culling) glEnable(GL_CULL_FACE);
+	}
+
 	void DesktopFixtures::Release()
 	{
+		if (glassVao_) glDeleteVertexArrays(1, &glassVao_);
+		if (glassProgram_) glDeleteProgram(glassProgram_);
+		if (glowVao_) glDeleteVertexArrays(1, &glowVao_);
+		if (glowProgram_) glDeleteProgram(glowProgram_);
 		if (vao_) glDeleteVertexArrays(1, &vao_);
 		if (vbo_) glDeleteBuffers(1, &vbo_);
 		if (program_) glDeleteProgram(program_);

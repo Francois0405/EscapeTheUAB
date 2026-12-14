@@ -18,6 +18,7 @@ namespace game::feedback
 	inline constexpr char kDeniedText[] = "No puedo abrirla";
 	inline constexpr char kUnlockedText[] = "Desbloqueado";
 	inline constexpr char kMissingKeyText[] = "Falta 1 llave";
+	inline constexpr char kMissingCardText[] = "Falta la tarjeta verde";
 	inline constexpr char kKeyCollectedText[] = "Llave 1 recogida";
 	// The world label floats this fraction of the screen height above the point it is anchored to. The lift is
 	// applied on screen, not in the world, so it can never push the anchor behind the camera.
@@ -136,6 +137,10 @@ namespace game::feedback
 			case inventory::EventType::DoorDenied:
 				ShowWorld(kDeniedText, Tone::Denied, above);
 				ShowCorner(kMissingKeyText, Tone::Denied);
+				break;
+			case inventory::EventType::CardDenied:
+				ShowWorld(kDeniedText, Tone::Denied, above);
+				ShowCorner(kMissingCardText, Tone::Denied);
 				break;
 			case inventory::EventType::DoorUnlocked:
 				ShowWorld(kUnlockedText, Tone::Unlocked, above);

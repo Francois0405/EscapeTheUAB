@@ -205,6 +205,19 @@ int main()
 			"inventory FIFO drops the oldest pending event on overflow");
 	}
 	check(!keyInventory.PopEvent(), "inventory queue is bounded");
+	// Broom door: locked until the chemistry keycard is collected; free in scenes without that reward.
+	namespace inv = game::inventory;
+	check(keyInventory.Access(inv::kKeycardDoorId) == inv::DoorAccess::Normal, "no keycard reward, no lock");
+	keyInventory.SyncKeycard(true, false);
+	check(keyInventory.TryOpen(inv::kKeycardDoorId, glm::vec3(0.0f)) == inv::DoorAccess::Locked, "broom door needs the card");
+	{
+		const auto denied = keyInventory.PopEvent();
+		check(denied && denied->type == inv::EventType::CardDenied, "the denial asks for the card, not the key");
+	}
+	keyInventory.Reset();
+	check(keyInventory.Access(inv::kKeycardDoorId) == inv::DoorAccess::Locked, "a restart does not free the broom door");
+	keyInventory.SyncKeycard(true, true);
+	check(keyInventory.Access(inv::kKeycardDoorId) == inv::DoorAccess::Normal, "the collected card opens the broom door");
 
 	// Chemical bottles and the mixed vessel are carryable; the television validates the completed mixture.
 	physics::PhysicsWorld chemicalWorld;

@@ -24,18 +24,19 @@
   },
   "racks": {
     "ids": [
-      "obj_servers",
+      "obj_servers_1_copy",
       "obj_servers_1",
       "obj_servers_2",
       "obj_servers_3",
       "obj_servers_4",
       "obj_servers_5",
-      "obj_servers_6"
+      "obj_servers_6",
+      "obj_servers_1_copy_copy"
     ],
-    "y": -6.2,
-    "halfWidth": 0.29941419,
-    "halfDepth": 0.53263456,
-    "height": 2.00060034
+    "y": -6.295,
+    "halfWidth": 0.37426874,
+    "halfDepth": 0.53263497,
+    "height": 2.50075237
   },
   "atlas": {
     "size": 2048,
@@ -79,11 +80,11 @@
     "crossMinSpacing": 0.4,
     "attractorsPerSquareMeter": {
       "ceiling": 40.0,
-      "wall": 4.0,
+      "wall": 4.5,
       "floor": 8.0,
-      "rack_top": 8.0,
-      "rack_front": 34.0,
-      "rack_side": 12.0
+      "rack_top": 5.0,
+      "rack_front": 15.0,
+      "rack_side": 9.0
     },
     "floorBandRackFront": 1.1,
     "floorBandWall": 0.6,
@@ -100,7 +101,7 @@
   "roots": [
     {
       "name": "A",
-      "rack": 6,
+      "rack": 7,
       "route": [
         "rack_front",
         "rack_top",
@@ -114,7 +115,7 @@
     },
     {
       "name": "B",
-      "rack": 5,
+      "rack": 6,
       "route": [
         "rack_front",
         "rack_top",
@@ -128,7 +129,7 @@
     },
     {
       "name": "C",
-      "rack": 4,
+      "rack": 5,
       "route": [
         "rack_front",
         "floor",

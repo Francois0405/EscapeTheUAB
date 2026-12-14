@@ -11,9 +11,13 @@
 namespace game::inventory
 {
 	inline constexpr char kLockedDoorId[] = "Puerta_Lab_3";
+	// Only way into the broom room. It opens with the green keycard, the reward of the chemistry puzzle.
+	inline constexpr char kKeycardDoorId[] = "puerta_acceso_laboratorio";
 
 	enum class DoorAccess { Normal, Locked, Unlockable };
-	enum class EventType { KeyCollected, DoorDenied, DoorUnlocked };
+	enum class EventType { KeyCollected, DoorDenied, DoorUnlocked, CardDenied };
+
+	inline EventType DenialFor(std::string_view doorId) { return doorId == kKeycardDoorId ? EventType::CardDenied : EventType::DoorDenied; }
 
 	struct Event
 	{
@@ -78,8 +82,13 @@ namespace game::inventory
 
 		bool DoorUnlocked() const { return !doorLocked_; }
 
+		// Derived every frame from the replicated chemistry state, so late joiners and restarts need nothing
+		// else. `required` is false in scenes without the keycard reward, where the door stays free.
+		void SyncKeycard(bool required, bool collected) { keycardLocked_ = required && !collected; }
+
 		DoorAccess Access(std::string_view doorId) const
 		{
+			if (doorId == kKeycardDoorId) return keycardLocked_ ? DoorAccess::Locked : DoorAccess::Normal;
 			if (doorId != kLockedDoorId || !doorLocked_) return DoorAccess::Normal;
 			return key_ == KeyState::Held ? DoorAccess::Unlockable : DoorAccess::Locked;
 		}
@@ -88,7 +97,7 @@ namespace game::inventory
 		{
 			const DoorAccess access = Access(doorId);
 			if (access == DoorAccess::Locked)
-				PushEvent({EventType::DoorDenied, position});
+				PushEvent({DenialFor(doorId), position});
 			else if (access == DoorAccess::Unlockable) {
 				PushEvent({EventType::DoorUnlocked, position});
 				key_ = KeyState::Used;
@@ -108,6 +117,7 @@ namespace game::inventory
 		inline static constexpr std::string_view items_[] = {game::puzzle::kKeyId};
 		KeyState key_ = KeyState::Uncollected;
 		bool doorLocked_ = true;
+		bool keycardLocked_ = false;
 		std::deque<Event> events_;
 	};
 }

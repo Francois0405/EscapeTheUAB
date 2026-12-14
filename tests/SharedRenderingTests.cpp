@@ -100,16 +100,26 @@ int main()
 		check(lowest < 0.2f && highest == 1.0f, "the blackboard lamp visibly flickers and recovers");
 		check(near(server::FixtureScale(server::BoardLampId, -1.0), 1.0f), "invalid time leaves the blackboard lamp steady");
 	}
-	check(server::RackLevels("obj_servers",.5) != server::RackLevels("obj_servers_1",.5), "rack phases differ");
-	check(server::RackLevels("obj_servers",.5) != server::RackLevels("obj_servers",1.0), "rack LEDs change with time");
+	check(server::RackLevels("obj_servers_1_copy",.5) != server::RackLevels("obj_servers_1",.5), "rack phases differ");
+	check(server::RackLevels("obj_servers_1_copy",.5) != server::RackLevels("obj_servers_1_copy",1.0), "rack LEDs change with time");
 	check(server::RackLevels("other",.5) == server::Steady, "other models remain unchanged");
-	check(server::MaterialScale("rack_body",server::RackLevels("obj_servers",.5)) == 1, "rack body unaffected");
+	check(server::MaterialScale("rack_body",server::RackLevels("obj_servers_1_copy",.5)) == 1, "rack body unaffected");
 	for (int i=0;i<6200;++i) {
 		const double t=i*.01;
 		const float level=server::FixtureScale(server::FixtureId,t);
 		check(level >= .17f && level <= 1, "fixture bounded");
 		for (float x : server::RackLevels("obj_servers_5",t)) check(x >= 0 && x <= 1, "LED bounded");
 	}
+	// The UAB sign never goes dark and never strobes (72 Hz steps over two full cycles).
+	float lowest = 1.0f, step = 0.0f, previousSign = server::FixtureScale(server::SignId, 0.0);
+	for (int i = 1; i <= 34 * 72; ++i) {
+		const float level = server::FixtureScale(server::SignId, i / 72.0);
+		lowest = std::min(lowest, level);
+		step = std::max(step, std::abs(level - previousSign));
+		previousSign = level;
+	}
+	check(lowest >= 0.4f && lowest < 0.6f, "the sign falters but stays visible");
+	check(step < 0.06f, "the sign flicker is gradual");
 	server::SetTime(5); check(server::Time()==5, "render clock accepts gameplay time");
 	server::SetTime(0); check(server::Time()==0, "render clock resets");
 

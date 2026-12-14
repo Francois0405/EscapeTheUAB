@@ -1,4 +1,5 @@
 // HIRITY_CORRUPTION_V9: timeline, colours, reveal monotonicity, activity envelope, binary roots, shader sources.
+#include "src/rendering/ServerActivity.h"
 #include "src/gameplay/run/RunClock.h"
 #include "src/rendering/InfectionData.h"
 #include "src/rendering/InfectionShaders.h"
@@ -155,9 +156,13 @@ static void TestLayoutAndShaders()
 
 static bool IsRackListed()
 {
-	int racks = 0;
-	for (int i = 0; i < kReceiverCount; ++i) if (std::string(kReceivers[i]).rfind("obj_servers", 0) == 0) ++racks;
-	return racks == 7;
+	// Every rack of the scene list receives the infection, each exactly once.
+	for (const auto rack : rendering::server_activity::RackIds) {
+		int found = 0;
+		for (int i = 0; i < kReceiverCount; ++i) if (kReceivers[i] == rack) ++found;
+		if (found != 1) return false;
+	}
+	return true;
 }
 
 static void TestRootsFile()

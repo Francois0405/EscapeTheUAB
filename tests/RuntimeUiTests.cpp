@@ -261,6 +261,18 @@ static bool TestDesktopObjectives()
     r = Build(s); n.Update(s,r,9.0); OBJECTIVE_REQUIRE(!n.Label(9.0) && r.current == 0);
     s.phoneRequired=false; r=Build(s); OBJECTIVE_REQUIRE(r.count==4 && r.items[0].id==Id::Move);
     s.enabled=false; n.Update(s,Build(s),10.0); OBJECTIVE_REQUIRE(!n.Label(10.0));
+    {
+        // Chemistry sits between the key and the broom, and every row fits.
+        Snapshot c; c.enabled = true; c.phoneRequired = c.phoneCollected = c.moved = c.doorOpened = true;
+        c.puzzleAvailable = c.puzzleSolved = c.keyCollected = true; c.hiddenPieces = c.foundPieces = 2;
+        c.chemistryAvailable = true;
+        auto q = Build(c); OBJECTIVE_REQUIRE(q.items[q.current].id == Id::Chemical);
+        c.chemistrySolved = true; q = Build(c); OBJECTIVE_REQUIRE(q.items[q.current].id == Id::Keycard);
+        c.keycardCollected = true; c.broomAvailable = true; q = Build(c);
+        OBJECTIVE_REQUIRE(q.items[q.current].id == Id::Broom);
+        c.stainCleaned = true; c.escapeAvailable = true; q = Build(c);
+        OBJECTIVE_REQUIRE(q.count == kMaxRows && q.items[q.count - 1].id == Id::Escape);
+    }
     const auto a=ProjectPhone(0,0,0,1); OBJECTIVE_REQUIRE(a.active && a.visible && a.x==0.5f && a.y==0.5f);
     const auto b=ProjectPhone(1,-1,0,2); OBJECTIVE_REQUIRE(b.visible && b.x==0.75f && b.y==0.75f);
     OBJECTIVE_REQUIRE(!ProjectPhone(3,0,0,1).visible && !ProjectPhone(0,0,0,-1).visible);

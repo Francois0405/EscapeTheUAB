@@ -11,6 +11,7 @@
 #include "src/gameplay/hirity/HiritiAnimation.h"
 #include "src/physics/PhysicsWorld.h"
 #include "src/scene/SceneLoader.h"
+#include "src/vr/HeadWallGuard.h"
 #include "src/vr/StereoView.h"
 
 #include <algorithm>
@@ -1495,8 +1496,30 @@ namespace
 	}
 }
 
+// Quest: physically pushing the head (or a hand) through a wall must not reach the other room.
+void PruebaCabezaATravesDePared()
+{
+	PhysicsWorld mundo;
+	CrearSuelo(mundo);
+	mundo.CreateStaticBox({ 0, 0, 0 }, { 0.15f, 2, 2 });   // pared fina entre x = -0.15 y 0.15
+	const auto bloqueado = [&](const glm::vec3& a, const glm::vec3& b) { return mundo.SolidBetween(a, b); };
+	const glm::vec3 capsula{ -0.5f, 0, 0 };
+	vr::HeadWallGuard cabeza;
+	comprobar(!cabeza.Update(capsula, capsula, bloqueado), "junto a la pared, en el lado legal");
+	comprobar(!cabeza.Update(capsula, { -0.25f, 0, 0 }, bloqueado), "acercarse no bloquea");
+	comprobar(cabeza.Update(capsula, { 0.05f, 0, 0 }, bloqueado), "entrar en la pared bloquea");
+	comprobar(cabeza.Update(capsula, { 0.35f, 0, 0 }, bloqueado), "atravesada del todo sigue bloqueada");
+	comprobar(cabeza.Update(capsula, { 1.20f, 0, 0 }, bloqueado), "alejarse al otro lado sigue bloqueada");
+	comprobar(!cabeza.Update(capsula, { -0.25f, 0, 0 }, bloqueado), "volver la desbloquea");
+	// Rodear a pie el extremo de la pared es legal: cada tramo es corto y libre.
+	for (const glm::vec3& paso : { glm::vec3{ -0.25f, 0.4f, 0 }, { -0.25f, 0.8f, 0 }, { -0.25f, 1.2f, 0 },
+		{ -0.25f, 1.6f, 0 }, { -0.25f, 2.0f, 0 }, { -0.25f, 2.4f, 0 }, { 0.1f, 2.4f, 0 }, { 0.5f, 2.4f, 0 }, { 0.5f, 2.0f, 0 } })
+		comprobar(!cabeza.Update(capsula, paso, bloqueado), "rodear la pared andando no bloquea");
+}
+
 int main()
 {
+	PruebaCabezaATravesDePared();
 	PruebaRecursoIconoInteraccion();
 	PruebaGravedad();
 	PruebaAceleracionHorizontal();

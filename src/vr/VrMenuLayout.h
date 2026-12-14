@@ -38,15 +38,15 @@ namespace vr::menu::layout
 	inline std::vector<Row> MakePage(std::size_t count, bool keypad, bool pause, bool title = false)
 	{
 		auto rows = Make(count, keypad);
-		if (keypad || (!pause && !title) || count != 5) return rows;
-		const std::size_t actions = title ? 5 : 3;
+		if (keypad || (!pause && !title) || count != (title ? 5u : 6u)) return rows;
+		const std::size_t actions = title ? 5 : 4;
 		for (std::size_t i = 0; i < actions; ++i) {
-			const float y = (title ? -140.0f : -120.0f) + static_cast<float>(i) * (title ? 68.0f : 88.0f);
+			const float y = (title ? -140.0f : -130.0f) + static_cast<float>(i) * (title ? 68.0f : 74.0f);
 			rows[i] = {{-285.0f, y, 285.0f, y + 56.0f}, {}, {}};
 		}
 		if (pause) {
-			rows[3] = {{-400.0f, 226.0f, 400.0f, 249.0f}, {}, {}};
-			rows[4] = {{-400.0f, 251.0f, 400.0f, 275.0f}, {}, {}};
+			rows[4] = {{-400.0f, 226.0f, 400.0f, 249.0f}, {}, {}};
+			rows[5] = {{-400.0f, 251.0f, 400.0f, 275.0f}, {}, {}};
 		}
 		return rows;
 	}

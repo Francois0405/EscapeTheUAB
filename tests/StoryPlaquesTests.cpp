@@ -24,18 +24,26 @@ int main()
 		game::plaques::Queue queue;
 		const auto observe = [&] { queue.Observe(s, game::objectives::Build(s)); };
 		observe();
-		Check(queue.Pending() == 0, "no plaque over the phone notice");
+		Check(queue.Pending() == 1, "picking up the phone is announced as a mission");
+		{
+			const auto first = queue.Update(1.0, true);
+			Check(first.plaque && first.plaque->kind == Kind::NewMission && first.plaque->text == "Recoge el movil",
+				"phone mission title without key hint");
+			queue.Update(6.0, true);
+		}
+		Check(queue.Pending() == 0, "the phone plaque leaves; the persistent banner is separate");
 		s.phoneCollected = true; s.moved = true; observe();
-		Check(queue.Pending() == 1, "first mission announced after the phone and first steps");
+		Check(queue.Pending() == 2, "phone completed, then the next mission");
 		observe(); observe();
-		Check(queue.Pending() == 1, "repeated snapshots do not duplicate");
+		Check(queue.Pending() == 2, "repeated snapshots do not duplicate");
 		s.enabled = false; observe(); s.enabled = true; observe();
-		Check(queue.Pending() == 1, "a pause does not replay");
-		auto view = queue.Update(10.0, true);
+		Check(queue.Pending() == 2, "a pause does not replay");
+		queue.Update(6.5, true);
+		auto view = queue.Update(11.0, true);
 		Check(view.started && view.plaque && view.plaque->kind == Kind::NewMission && view.plaque->text == "Abre una puerta",
 			"title without key hint");
-		Check(!queue.Update(10.1, true).started, "one sound per plaque");
-		Check(!queue.Update(10.2, false).plaque, "held during cinematics");
+		Check(!queue.Update(11.1, true).started, "one sound per plaque");
+		Check(!queue.Update(11.2, false).plaque, "held during cinematics");
 		Check(queue.Update(20.0, true).started, "shown whole afterwards");
 		queue.Update(30.0, true);
 		Check(queue.Pending() == 0, "it leaves on its own");

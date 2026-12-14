@@ -874,6 +874,25 @@ namespace physics
 			: alcance;
 	}
 
+	bool PhysicsWorld::SolidBetween(const glm::vec3& from, const glm::vec3& to) const
+	{
+		if (!impl || glm::distance(from, to) < 1.0e-4f) return false;
+		struct SolidRay : btCollisionWorld::ClosestRayResultCallback
+		{
+			SolidRay(const btVector3& start, const btVector3& end) : ClosestRayResultCallback(start, end)
+			{
+				m_collisionFilterMask = btBroadphaseProxy::StaticFilter | btBroadphaseProxy::DefaultFilter;
+			}
+			bool needsCollision(btBroadphaseProxy* proxy) const override
+			{
+				const auto* object = static_cast<const btCollisionObject*>(proxy->m_clientObject);
+				return object->isStaticOrKinematicObject() && ClosestRayResultCallback::needsCollision(proxy);
+			}
+		} result(ABullet(from), ABullet(to));
+		impl->mundo.rayTest(ABullet(from), ABullet(to), result);
+		return result.hasHit();
+	}
+
 	bool PhysicsWorld::IsDynamic(IdCuerpo id) const
 	{
 		return IsBodyEnabled(id) && IsDynamicBody(impl->cuerpos[id].tipo);

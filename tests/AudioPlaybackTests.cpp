@@ -283,9 +283,17 @@ int main()
     {
         using namespace audio::server;
         const Room room{.85f,7.67f,-6.85f,-3.85f,5.2f,-3.75f,-3.05f,-.15f,true};
-        Check(Target(room,3,-5,-1.5f,false)==.42f,"inside room gain");
+        Check(std::abs(Target(room,3,-6.2f,-1.5f,false)-.105f)<1e-6f,"hum next to the racks is -12 dB from the old 0.42");
+        float previousGain=0;
+        for (const float y : {-3.9f,-4.5f,-5.2f,-6.2f}) {
+            const float gain=Target(room,5.2f,y,-1.5f,true);
+            Check(gain>previousGain,"hum grows from the door towards the racks"); previousGain=gain;
+        }
+        Check(std::abs(Target(room,5.2f,-3.84f,-1.5f,true)-Target(room,5.2f,-3.86f,-1.5f,true))<.002f,
+            "no level step at the open doorway");
+        Check(Target(room,5.2f,0,-1.5f,true)<Target(room,5.2f,-2,-1.5f,true),"hum grows while approaching from outside");
         const float closed=Target(room,5.2f,-3,-1.5f,false), opened=Target(room,5.2f,-3,-1.5f,true);
-        Check(closed>0 && opened>closed && opened<.42f,"door transmission varies");
+        Check(closed>0 && opened>closed && opened<RoomGain,"door transmission varies");
         Check(Target(room,3,-7.2f,-1.5f,true)==0 && Target(room,0,-5,-1.5f,true)==0,
             "no audio through adjacent walls");
         Check(Target(room,5.2f,1,-1.5f,true)==0,"far listener silent");

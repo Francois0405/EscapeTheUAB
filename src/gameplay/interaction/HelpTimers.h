@@ -2,6 +2,7 @@
 // Local, presentation-only help for a player who is stuck. No clock, physics or network effects.
 #include <glm/glm.hpp>
 #include <algorithm>
+#include <cmath>
 
 namespace game::help
 {
@@ -31,6 +32,14 @@ namespace game::help
 		float boost_{};
 		bool found_{};
 	};
+
+	// Reach of the warm light around a pending piece (game metres) and its slow breathing, shared by both
+	// renderers. The shader literals in phong_shdrML.frag and QuestShaderSources.h must match the radius.
+	inline constexpr float kPieceLampRadius = 1.1f;
+	inline float PiecePulse(float strength, double seconds)
+	{
+		return strength * (0.82f + 0.18f * static_cast<float>(std::sin(seconds * 3.0)));
+	}
 
 	// Hidden puzzle pieces: after a minute of active search without a confirmed find, mark the pending ones.
 	class PieceHelp
@@ -95,7 +104,7 @@ namespace game::help
 	// shape that needs no stencil and is hidden by walls and furniture like anything else.
 	inline glm::mat4 OutlineMatrix(const glm::mat4& model, const glm::vec3& lo, const glm::vec3& hi, const glm::vec3& eye)
 	{
-		constexpr float kRim = 0.022f;
+		constexpr float kRim = 0.035f;
 		const glm::vec3 centre = (lo + hi) * 0.5f, size = hi - lo;
 		glm::vec3 length(glm::length(glm::vec3(model[0])), glm::length(glm::vec3(model[1])), glm::length(glm::vec3(model[2])));
 		length = glm::max(length, glm::vec3(1e-5f));

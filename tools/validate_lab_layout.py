@@ -146,7 +146,7 @@ def main():
             assert all(abs(coll[i][j] - (lo, hi)[i][j]) < .02 for i in range(2) for j in range(3)), (id, 'collider does not match mesh')
     # Servers have pre-existing physics and are excluded from floor contact checks.
     route_boxes = dict(boxes)
-    for id in ('obj_servers', 'obj_servers_1'):
+    for id in ('obj_servers_1_copy', 'obj_servers_1'):
         route_boxes[id] = collider_bounds(objects[id])
     for id, other in itertools.combinations(route_boxes, 2):
         if id.startswith('obj_servers') and other.startswith('obj_servers'):

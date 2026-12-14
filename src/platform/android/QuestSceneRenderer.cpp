@@ -24,6 +24,9 @@
 #include "src/vr/QuestClueLighting.h"
 #include "src/vr/QuestAccentLighting.h"
 #include "src/rendering/AccentSurfaces.h"
+#include "src/rendering/SignGlow.h"
+#include "src/rendering/LocalFill.h"
+#include "src/rendering/SpecimenGlass.h"
 #include "src/gameplay/interaction/HelpTimers.h"
 #include "src/rendering/NightApparition.h"
 #include "src/vr/QuestHeadlamp.h"
@@ -226,6 +229,17 @@ const std::string kFixtureFragmentShader = std::string(
 	"#version 300 es\nprecision highp float;\n"
 	"vec4 FixtureColor(vec3 lit, float clear) { return vec4(mix(vec3(0.00109,0.00170,0.00386), pow(lit,vec3(2.2)), clear),1.0); }\n")
 	+ rendering::accent::kFixtureFragmentBody;
+// Halo of the UAB sign, added in linear space.
+const std::string kGlowVertexShader = std::string("#version 300 es\n") + rendering::sign::kGlowVertexBody;
+const std::string kGlowFragmentShader = std::string(
+	"#version 300 es\nprecision highp float;\n"
+	"vec4 GlowColor(float g) { return vec4(pow(vec3(0.0,0.20,0.085) * g, vec3(2.2)) * 1.5, 1.0); }\n")
+	+ rendering::sign::kGlowFragmentBody;
+const std::string kGlassVertexShader = std::string("#version 300 es\n") + rendering::glass::kVertexBody;
+const std::string kGlassFragmentShader = std::string(
+	"#version 300 es\nprecision highp float;\n"
+	"vec4 GlassColor(vec3 c) { return vec4(pow(c, vec3(2.2)) * 1.8, 1.0); }\n")
+	+ rendering::glass::kFragmentBody;
 
 // Separate tiny depth-tested pass, without post-processing, textures or per-eye simulation.
 constexpr char kDustVertexShader[] = R"(
@@ -417,6 +431,12 @@ struct QuestSceneRenderer::Impl {
 	std::unordered_map<std::string, vr::accent::Surface> doorAccents;
 	std::vector<vr::accent::FixtureVertex> fixtureVertices;
 	GLuint fixtureProgram{}, fixtureVao{}, fixtureVbo{};
+	GLuint glowProgram{}, glowVao{};
+	glm::mat4 signModel{1.0f};
+	bool hasSign{};
+	GLuint glassProgram{}, glassVao{};
+	glm::mat4 specimenModel{1.0f};
+	rendering::localfill::State localFill{};
 	GLint fixtureViewProjection{-1}, fixtureEye{-1}, fixtureFog{-1}, fixtureBoard{-1};
 	double accentSeconds{};
 	rendering::SceneLight corridorSpill{};
@@ -916,6 +936,92 @@ struct QuestSceneRenderer::Impl {
 		__android_log_print(ANDROID_LOG_INFO, kTag, "Quest dust ready: %zu emitters, max %d particles per stereo frame", dustEmitterCount, vr::atmosphere::kMaxDust);
 	}
 
+	void InitializeSignGlow()
+	{
+		if (!hasSign) return;
+		std::string error;
+		const GLuint vertex = Compile(GL_VERTEX_SHADER,kGlowVertexShader.c_str(),error);
+		const GLuint fragment = vertex ? Compile(GL_FRAGMENT_SHADER,kGlowFragmentShader.c_str(),error) : 0;
+		if (vertex && fragment) {
+			glowProgram = glCreateProgram();
+			glAttachShader(glowProgram,vertex); glAttachShader(glowProgram,fragment); glLinkProgram(glowProgram);
+			GLint linked = GL_FALSE; glGetProgramiv(glowProgram,GL_LINK_STATUS,&linked);
+			if (linked != GL_TRUE) { glDeleteProgram(glowProgram); glowProgram = 0; }
+		}
+		if (vertex) glDeleteShader(vertex);
+		if (fragment) glDeleteShader(fragment);
+		if (glowProgram) glGenVertexArrays(1,&glowVao);
+		else __android_log_print(ANDROID_LOG_WARN,kTag,"Quest sign halo shader unavailable: %s",error.c_str());
+	}
+
+	void InitializeSpecimenGlass()
+	{
+		if (localFill.specimen.w <= 0.0f) return;
+		std::string error;
+		const GLuint vertex = Compile(GL_VERTEX_SHADER,kGlassVertexShader.c_str(),error);
+		const GLuint fragment = vertex ? Compile(GL_FRAGMENT_SHADER,kGlassFragmentShader.c_str(),error) : 0;
+		if (vertex && fragment) {
+			glassProgram = glCreateProgram();
+			glAttachShader(glassProgram,vertex); glAttachShader(glassProgram,fragment); glLinkProgram(glassProgram);
+			GLint linked = GL_FALSE; glGetProgramiv(glassProgram,GL_LINK_STATUS,&linked);
+			if (linked != GL_TRUE) { glDeleteProgram(glassProgram); glassProgram = 0; }
+		}
+		if (vertex) glDeleteShader(vertex);
+		if (fragment) glDeleteShader(fragment);
+		if (glassProgram) glGenVertexArrays(1,&glassVao);
+		else __android_log_print(ANDROID_LOG_WARN,kTag,"Quest specimen glass shader unavailable: %s",error.c_str());
+	}
+
+	void DrawSpecimenGlass(const glm::mat4& vpGame, glm::vec3 eyeGame, float fog, RenderCounters& counters) const
+	{
+		if (!glassProgram) return;
+		GLboolean depthWrite = GL_TRUE;
+		const GLboolean blend = glIsEnabled(GL_BLEND), culling = glIsEnabled(GL_CULL_FACE);
+		GLint source = 0, destination = 0;
+		glGetIntegerv(GL_BLEND_SRC_RGB,&source); glGetIntegerv(GL_BLEND_DST_RGB,&destination);
+		glGetBooleanv(GL_DEPTH_WRITEMASK,&depthWrite);
+		glEnable(GL_BLEND); glBlendFunc(GL_ONE,GL_ONE); glDisable(GL_CULL_FACE); glDepthMask(GL_FALSE);
+		glUseProgram(glassProgram);
+		glUniformMatrix4fv(glGetUniformLocation(glassProgram,"uViewProjection"),1,GL_FALSE,glm::value_ptr(vpGame));
+		glUniformMatrix4fv(glGetUniformLocation(glassProgram,"uModel"),1,GL_FALSE,glm::value_ptr(specimenModel));
+		glUniform3fv(glGetUniformLocation(glassProgram,"uEyeGame"),1,glm::value_ptr(eyeGame));
+		glUniform1f(glGetUniformLocation(glassProgram,"uFogDensity"),fog);
+		glBindVertexArray(glassVao);
+		glDrawArrays(GL_TRIANGLES,0,rendering::glass::kVertexCount);
+		++counters.drawCalls; counters.triangles += static_cast<uint32_t>(rendering::glass::kVertexCount / 3);
+		glBindVertexArray(0); glUseProgram(0);
+		glBlendFunc(static_cast<GLenum>(source),static_cast<GLenum>(destination));
+		glDepthMask(depthWrite);
+		if (!blend) glDisable(GL_BLEND);
+		if (culling) glEnable(GL_CULL_FACE);
+	}
+
+	void DrawSignGlow(const glm::mat4& vpGame, glm::vec3 eyeGame, float fog, RenderCounters& counters) const
+	{
+		if (!glowProgram) return;
+		GLboolean depthWrite = GL_TRUE;
+		const GLboolean blend = glIsEnabled(GL_BLEND), culling = glIsEnabled(GL_CULL_FACE);
+		GLint source = 0, destination = 0;
+		glGetIntegerv(GL_BLEND_SRC_RGB,&source); glGetIntegerv(GL_BLEND_DST_RGB,&destination);
+		glGetBooleanv(GL_DEPTH_WRITEMASK,&depthWrite);
+		glEnable(GL_BLEND); glBlendFunc(GL_ONE,GL_ONE); glDisable(GL_CULL_FACE); glDepthMask(GL_FALSE);
+		glUseProgram(glowProgram);
+		glUniformMatrix4fv(glGetUniformLocation(glowProgram,"uViewProjection"),1,GL_FALSE,glm::value_ptr(vpGame));
+		glUniformMatrix4fv(glGetUniformLocation(glowProgram,"uModel"),1,GL_FALSE,glm::value_ptr(signModel));
+		glUniform3fv(glGetUniformLocation(glowProgram,"uEyeGame"),1,glm::value_ptr(eyeGame));
+		glUniform1f(glGetUniformLocation(glowProgram,"uFogDensity"),fog);
+		glUniform1f(glGetUniformLocation(glowProgram,"uLevel"),rendering::server_activity::FixtureScale(
+			rendering::sign::kObjectId, rendering::server_activity::Time()));
+		glBindVertexArray(glowVao);
+		glDrawArrays(GL_TRIANGLES,0,6);
+		++counters.drawCalls; counters.triangles += 2u;
+		glBindVertexArray(0); glUseProgram(0);
+		glBlendFunc(static_cast<GLenum>(source),static_cast<GLenum>(destination));
+		glDepthMask(depthWrite);
+		if (!blend) glDisable(GL_BLEND);
+		if (culling) glEnable(GL_CULL_FACE);
+	}
+
 	void InitializeFixtures()
 	{
 		if (fixtureVertices.empty()) return;
@@ -970,6 +1076,8 @@ struct QuestSceneRenderer::Impl {
 		} else glDrawArrays(GL_TRIANGLES,0,total);
 		++counters.drawCalls; counters.triangles += static_cast<uint32_t>(fixtureVertices.size()/3);
 		glBindVertexArray(0); glUseProgram(0);
+		DrawSignGlow(vpGame,eyeGame,fog,counters);
+		DrawSpecimenGlass(vpGame,eyeGame,fog,counters);
 	}
 
 	bool InitializeMazeDecals(std::string& error)
@@ -1095,7 +1203,7 @@ void main() {
 			glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1.0f, -1.0f); glDepthFunc(GL_LEQUAL);
 			glUseProgram(mazeDecalProgram); glBindVertexArray(mazeDecalVao);
 			glUniformMatrix4fv(mazeDecalViewProjection, 1, GL_FALSE, glm::value_ptr(viewProjectionXr));
-			glUniform1i(mazeDecalTexture, 0); glUniform1f(mazeDecalAmbient, std::clamp(ambient, 0.08f, 0.34f));
+			glUniform1i(mazeDecalTexture, 0); glUniform1f(mazeDecalAmbient, std::clamp(ambient, 0.55f, 0.75f));
 			const bool lightOn = headlamp.on;
 			const glm::vec3 lightPosition = glm::vec3(gameToXr * glm::vec4(glm::vec3(headlamp.position), 1.0f));
 			glm::vec3 lightDirection = glm::mat3(gameToXr) * headlamp.spotDirection;
@@ -1147,6 +1255,10 @@ void main() {
 		if (fixtureVao) glDeleteVertexArrays(1,&fixtureVao);
 		if (fixtureVbo) glDeleteBuffers(1,&fixtureVbo);
 		if (fixtureProgram) glDeleteProgram(fixtureProgram);
+		if (glowVao) glDeleteVertexArrays(1,&glowVao);
+		if (glowProgram) glDeleteProgram(glowProgram);
+		if (glassVao) glDeleteVertexArrays(1,&glassVao);
+		if (glassProgram) glDeleteProgram(glassProgram);
 		if (dustVao) glDeleteVertexArrays(1, &dustVao);
 		if (dustVbo) glDeleteBuffers(1, &dustVbo);
 		if (dustProgram) glDeleteProgram(dustProgram);
@@ -1467,6 +1579,8 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		const GLuint overrideNormalTexture = hasNormalOverride
 			? impl->LoadTexture((impl->sceneDirectory / object.material.texturaNormal).lexically_normal(), false) : 0;
 		Impl::DrawItem item{&found->second, i, overrideTexture, hasOverride, overrideNormalTexture, {}, {}, {}};
+		if (object.id == rendering::sign::kObjectId) { impl->signModel = ObjectMatrix(object); impl->hasSign = true; }
+		if (object.id == rendering::localfill::kSpecimenId) impl->specimenModel = ObjectMatrix(object);
 		if (object.id == "obj_pizarra") {
 			const glm::mat4 matrix = ObjectMatrix(object);
 			vr::accent::Bounds bounds(glm::mat3(matrix) * glm::vec3(-1,0,0));
@@ -1500,6 +1614,9 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	}
 
 	impl->InitializeFixtures();
+	impl->InitializeSignGlow();
+	impl->localFill = rendering::localfill::FromScene(loadedScene.objetos);
+	impl->InitializeSpecimenGlass();
 	__android_log_print(ANDROID_LOG_INFO,kTag,"Quest accent fixtures: %zu doors, %zu lamp housings",
 		impl->doorAccents.size(),impl->fixtureVertices.size()/72);
 	impl->lighting = rendering::LightingFromScene(loadedScene);
@@ -1533,6 +1650,16 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	__android_log_print(ANDROID_LOG_INFO, kTag,
 		"Quest atmosphere: %zu lamps, directScale=%.2f, indirect=%.2f, fog=%.3f",
 		impl->lights.size(), impl->lighting.directLightScale, impl->lighting.indirectIntensity, impl->lighting.fogDensity);
+	// Maze lift and capsule glow (LocalFill.h): fixed after load, for the native and the shared shader.
+	for (const GLuint program : {impl->program, impl->phong.ready ? impl->phong.program : 0u}) {
+		if (!program) continue;
+		glUseProgram(program);
+		glUniform1f(glGetUniformLocation(program, "uMazeFill"), impl->localFill.maze);
+		glUniform4fv(glGetUniformLocation(program, "uMazeFillRect"), 1, rendering::localfill::kMazeRect);
+		glUniform4f(glGetUniformLocation(program, "uSpecimenFill"), impl->localFill.specimen.x,
+			impl->localFill.specimen.y, impl->localFill.specimen.z, impl->localFill.specimen.w);
+		glUseProgram(0);
+	}
 	if (impl->phong.ready) {
 		auto& ph = impl->phong;
 		glUseProgram(ph.program);
@@ -1698,7 +1825,8 @@ namespace
 				const auto& object = objects[item.objectIndex];
 				const glm::mat4 matrix = physicsScene ? physicsScene->VisualMatrixOf(index, object) : ObjectMatrix(object);
 				const auto& bounds = item.model->bounds;
-				lamps[slot] = glm::vec4(glm::vec3(matrix * glm::vec4((bounds.lo + bounds.hi) * 0.5f, 1.0f)), strength);
+				lamps[slot] = glm::vec4(glm::vec3(matrix * glm::vec4((bounds.lo + bounds.hi) * 0.5f, 1.0f)),
+					game::help::PiecePulse(strength, rendering::server_activity::Time()));
 				outlines[slot] = {item.model, game::help::OutlineMatrix(matrix, bounds.lo, bounds.hi, eye)};
 			}
 		return outlines;
@@ -1939,6 +2067,10 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 				glUniform1i(impl_->hasTexture, textureName ? GL_TRUE : GL_FALSE);
 				glUniform2f(impl_->clueLight, apparition ? 0.6f : textureName && !item.hasOverride ? batch.clueLight : 0.0f,
 					apparition ? 0.9f : textureName && !item.hasOverride ? batch.clueCeiling : 0.0f);
+				// The UAB sign glows with its own paint: a flickering, texture-proportional floor.
+				if (object.id == rendering::sign::kObjectId && batch.materialName == rendering::sign::kLitMaterial)
+					glUniform2f(impl_->clueLight, rendering::server_activity::FixtureScale(object.id,
+						rendering::server_activity::Time()), 1.0f);
 				const glm::vec3 diffuse = batch.diffuse * runtimeTint;
 				glUniform4f(impl_->color, diffuse.r, diffuse.g, diffuse.b, 1.0f);
 				const auto ledLevels = rendering::server_activity::RackLevels(object.id, rendering::server_activity::Time());

@@ -104,8 +104,8 @@ namespace game::plaques
 		}
 
 	private:
-		// The phone and first steps have their own on-screen guidance; a plaque would cover or repeat it.
-		static bool Announced(objectives::Id id) { return id != objectives::Id::Phone && id != objectives::Id::Move; }
+		// First steps have their own on-screen guidance; a plaque would cover or repeat it.
+		static bool Announced(objectives::Id id) { return id != objectives::Id::Move; }
 		static bool Major(objectives::Id id)
 		{
 			return id == objectives::Id::Puzzle || id == objectives::Id::Code || id == objectives::Id::Escape;

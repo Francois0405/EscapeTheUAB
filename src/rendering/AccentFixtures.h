@@ -22,6 +22,12 @@ namespace rendering::accent
 		void BindBoard(unsigned int program) const;
 		static void Unbind(unsigned int program);
 		void Draw(const glm::mat4& viewProjection, const glm::vec3& eye, float fogDensity) const;
+		// Additive halo behind the UAB sign; `model` is the sign's object matrix, `level` its flicker.
+		void DrawSignGlow(const glm::mat4& viewProjection, const glm::mat4& model, const glm::vec3& eye,
+			float fogDensity, float level);
+		// Additive broken glass of the specimen capsule; `model` is the capsule's object matrix.
+		void DrawSpecimenGlass(const glm::mat4& viewProjection, const glm::mat4& model, const glm::vec3& eye,
+			float fogDensity);
 		void Release();
 
 	private:
@@ -32,6 +38,6 @@ namespace rendering::accent
 		std::string highlightId_;
 		float highlight_{}, boardIntensity_{1.0f};
 		std::size_t signature_{};
-		unsigned int program_{}, vao_{}, vbo_{};
+		unsigned int program_{}, vao_{}, vbo_{}, glowProgram_{}, glowVao_{}, glassProgram_{}, glassVao_{};
 	};
 }
