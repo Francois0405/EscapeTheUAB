@@ -146,17 +146,18 @@ int main()
 	Press(menu, "quit.no"); check(menu.CurrentPage() == Page::Title && probe.quit == 0, "No stays at title");
 	Press(menu, "quit"); Press(menu, "quit.yes"); check(probe.quit == 1, "Si exits");
 
-	// Watch preferences and accessible HUD alternative use real choice callbacks.
+	// Watch preferences: sound and vibration only. The former HUD alternative must not come back.
 	{
 		Probe p;
 		Model m(p.Make());
 		m.Open(); Press(m, "settings"); Press(m, "settings.watch");
 		check(m.CurrentPage() == Page::WatchSettings, "Watch settings are accessible");
-		for (const char* id : {"watch.mode", "watch.missions", "watch.sound", "watch.haptic"}) {
+		for (const char* id : {"watch.sound", "watch.haptic"}) {
 			m.Adjust(IndexOf(m, id), 1);
 			check(!p.adjusted.empty() && p.adjusted.back().first == id, "Watch preference forwards the correct id");
 		}
-		check(p.adjusted.size() == 4, "All four wrist preferences are adjustable");
+		check(p.adjusted.size() == 2, "Both watch preferences are adjustable");
+		check(IndexOf(m, "watch.mode") < 0 && IndexOf(m, "watch.missions") < 0, "no HUD mode for the watch or missions");
 		Press(m, "back"); check(m.CurrentPage() == Page::Settings, "Watch settings return to Ajustes");
 	}
 

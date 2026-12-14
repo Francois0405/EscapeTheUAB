@@ -807,5 +807,8 @@ if(Python3_Interpreter_FOUND)
 	add_test(NAME HirityInfectionGeneratorTests
 		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_hirity_infection.py
 		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	add_test(NAME QuestImmersiveHudTests
+		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_quest_immersive_hud.py
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 endif()
 

@@ -160,6 +160,7 @@ if(ANDROID)
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestHandRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestAvatarRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestHud.cpp"
+		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestWatchRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestAssets.cpp"
 		"${PROJECT_SOURCE_DIR}/src/platform/android/QuestSceneRenderer.cpp"
 		"${PROJECT_SOURCE_DIR}/src/gameplay/navigation/NavMap.cpp"
