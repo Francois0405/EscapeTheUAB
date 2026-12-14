@@ -103,6 +103,7 @@ try {
 
     $exe = Join-Path $buildDirectory 'bin\EntornVGI.exe'
     if (-not (Test-Path -LiteralPath $exe)) { throw "No se ha encontrado el ejecutable: $exe" }
+
     if ($NoRun) {
         Write-Host '[EscapeTheUAB] Compilacion completada (sin ejecutar).' -ForegroundColor Green
     } else {

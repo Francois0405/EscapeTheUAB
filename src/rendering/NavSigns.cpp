@@ -60,7 +60,7 @@ namespace rendering
 		for (const NavSignDraw& s : g_signs) {
 			const GLuint texture = g_arrows[s.variant % 4];
 			if (texture == 0) continue;
-			draws.push_back({ NavSignModel(s), texture, s.opacity, 1.5f });
+			draws.push_back({ NavSignModel(s), texture, s.opacity, 1.5f, false });
 		}
 		DrawBloodDecals(projection, view, draws);
 	}
