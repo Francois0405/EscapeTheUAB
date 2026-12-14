@@ -6,6 +6,7 @@
 #include "src/rendering/InfectionTimeline.h"
 #include "NightApparition.h"
 #include "src/rendering/SceneLightUniforms.h"
+#include "src/rendering/LocalFill.h"
 #include "src/rendering/AccentFixtures.h"
 #include "src/rendering/SignGlow.h"
 #include "src/gameplay/interaction/HelpTimers.h"
@@ -223,6 +224,11 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uFogDensity"), ctx.fogDensity);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uInsanity"), ctx.sanityInsanity);
 	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uInsanityTime"), ctx.sanityTime);
+	const rendering::localfill::State localFill = rendering::localfill::FromScene(ctx.sceneObjects);
+	glUniform1f(glcache::UniformLocation(ctx.shader_programID, "uMazeFill"), localFill.maze);
+	glUniform4fv(glcache::UniformLocation(ctx.shader_programID, "uMazeFillRect"), 1, rendering::localfill::kMazeRect);
+	glUniform4f(glcache::UniformLocation(ctx.shader_programID, "uSpecimenFill"),
+		localFill.specimen.x, localFill.specimen.y, localFill.specimen.z, localFill.specimen.w);
 	rendering::infection::BeginFrame(ctx.shader_programID, rendering::infection::FrameInput{
 		rendering::server_activity::Time(), rendering::infection::Activity(), ctx.fogDensity, !ctx.sceneEditor.IsEnabled() });
 	const bool renderizarMovil = ctx.fpsModeActive() && !ctx.sceneEditor.IsEnabled()
@@ -582,6 +588,15 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 					break;
 				}
 	}
+
+	// After every opaque object: the glass is additive and does not write depth.
+	if (localFill.specimen.w > 0.0f)
+		for (const SceneObject& obj : ctx.sceneObjects)
+			if (obj.id == rendering::localfill::kSpecimenId) {
+				accentFixtures.DrawSpecimenGlass(ctx.ProjectionMatrix * ctx.ViewMatrix, physics::ObjectMatrix(obj),
+					glm::vec3(glm::inverse(ctx.ViewMatrix)[3]), ctx.fogDensity);
+				break;
+			}
 
 	if (renderizarMovil)
 	{

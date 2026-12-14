@@ -355,6 +355,38 @@ bool segmentoBloqueadoParaRebote(vec3 origenMundo, vec3 destinoMundo)
 	return portalBlocks(origenMundo, destinoMundo);
 }
 
+// Local fill without light slots (src/rendering/LocalFill.h): maze lift and specimen capsule glow.
+uniform float uMazeFill;          // 0 = off
+uniform vec4 uMazeFillRect;       // xMin, yMin, xMax, yMax (game metres)
+uniform vec4 uSpecimenFill;       // capsule base (game space), strength (0 = off)
+vec3 localFill(vec3 p, vec3 n, float viewDistance)
+{
+    vec3 fill = vec3(0.0);
+    if (uMazeFill > 0.0) {
+        vec2 d = min(p.xy - uMazeFillRect.xy, uMazeFillRect.zw - p.xy);
+        float inside = smoothstep(0.0, 0.08, min(d.x, d.y));
+        // Floor darker than walls and the two wall directions differ, so corners and turns read.
+        float facing = n.z > 0.7 ? 1.05 : (n.z < -0.7 ? 0.35 : mix(0.62, 1.0, abs(n.x)));
+        float height = n.z > 0.7 ? 1.0 : mix(0.55, 1.0, smoothstep(-3.05, -1.6, p.z));
+        float falloff = mix(0.42, 1.0, 1.0 - smoothstep(2.0, 11.0, viewDistance));
+        fill += vec3(0.80, 0.90, 1.0) * uMazeFill * inside * facing * height * falloff;
+    }
+    if (uSpecimenFill.w > 0.0) {
+        vec3 q = p - uSpecimenFill.xyz;
+        float radial = length(q.xy);
+        if (radial < 1.9 && q.z < 2.45) {
+            vec3 fromRing = normalize(vec3(0.0, 0.0, 0.1) - q + vec3(0.0, 0.0, 1.0e-4));
+            vec3 fromCap = normalize(vec3(0.0, 0.0, 2.15) - q);
+            float inGlass = 1.0 - smoothstep(0.72, 0.80, radial);
+            float lit = 0.30 + 0.75 * max(dot(n, fromRing), 0.0) * (1.0 - smoothstep(0.2, 1.7, q.z))
+                + 0.55 * max(dot(n, fromCap), 0.0);
+            float spill = 0.30 * (1.0 - smoothstep(0.75, 1.9, radial)) * (1.0 - smoothstep(0.1, 0.4, q.z));
+            fill += vec3(0.20, 0.95, 0.52) * uSpecimenFill.w * mix(spill, 1.7 * lit, inGlass);
+        }
+    }
+    return fill;
+}
+
 vec3 phongModel(inout int numMat, inout float aValue)
 {
 // ---- L68- Calcul variables previes
@@ -665,7 +697,8 @@ vec3 phongModel(inout int numMat, inout float aValue)
     if (uLightingDebugMode == 2) return ILlums;
     if (uLightingDebugMode == 3) return indirect;
     if (uLightingDebugMode == 4) return normalWorld * 0.5 + 0.5;
-   return Iemissive + emisionMTL + Iambient * hemisphere + ILlums + indirect + ambientBase * hemisphere;
+   return Iemissive + emisionMTL + Iambient * hemisphere + ILlums + indirect + ambientBase * hemisphere
+       + baseDiffuse * localFill(vertexWorldPosition, normalWorld, length(vertexPV));
 }
 
 float hash21(vec2 p)

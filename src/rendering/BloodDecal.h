@@ -16,6 +16,7 @@ namespace rendering
 		glm::mat4 model{ 1.0f };   // el quad base mide 2 x 2 en el plano XY (normal +Z)
 		unsigned int texture = 0;
 		float opacity = 1.0f;      // 0..1
+		float shade = 0.62f;       // brillo sin iluminacion; las flechas del laberinto usan mas para leerse
 	};
 
 	// La mancha y el codigo que hay debajo (obj_puzzle3_codigo, definido antes en la escena para dibujarse antes).

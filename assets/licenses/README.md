@@ -142,3 +142,9 @@ Generado con `tools/uab_logo/generate.py` a partir de `tools/uab_logo/uab_logo.o
 que aportó Carlos el 14 de diciembre de 2026 (junto a un `uab_original.svg`). Las roturas y la textura son
 propias. Las siglas y el logotipo son marca de la Universitat Autònoma de Barcelona; no se ha comprobado el
 permiso de uso ni de distribución. Esto es un registro de procedencia, no una licencia.
+
+## Cápsula del espécimen (`models/capsula_especimen.*`)
+
+Geometría propia generada con `tools/specimen_capsule/generate.py`, sin texturas ni recursos externos. El
+espécimen que contiene es `models/Marc/troll2.obj`, ya presente en el repositorio; su procedencia no queda
+registrada aquí.
