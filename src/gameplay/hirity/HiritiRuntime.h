@@ -43,10 +43,12 @@ namespace game::hiriti
 		std::function<void(const std::string& record)> emitGrabDiagnostic;
 		std::function<void(const char* event, uint32_t id, net::PeerId peer, net::PeerId owner,
 			const glm::vec3& position, const glm::vec3& point, const char* detail)> traceGrab;
-		std::function<void(const std::string& path, float volume)> playVoice;
+		std::function<bool(const std::string& path, float volume)> playVoice;   // false si no llego a sonar
 	};
 
-	void PlayHiritiSound(const HiritiContext& context, const std::string& path,
+	// Posicion actual de Hirity (0 si la escena no lo tiene).
+	glm::vec3 HiritiPosition(const HiritiContext& context);
+	bool PlayHiritiSound(const HiritiContext& context, const std::string& path,
 		float baseVolume = 1.0f);
 	void UpdateHiriti(const HiritiContext& context, bool canDiscover,
 		bool canProcessCollisions, float delta);

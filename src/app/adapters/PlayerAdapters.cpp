@@ -64,13 +64,15 @@ namespace
 		hiritiAnimator.DiscoverByInteraction();
 		phoneReminderSeconds = 0.0f;
 		phoneReminderStage = 0;
-		triggerHirityDialogue("intro.phone", true);
+		// Chained after the wake-up line so that skipping the camera does not cut it off.
+		triggerHirityDialogueAfterCurrent("intro.phone");
 	}
 
 	bool collectIntroPhone(bool confirmedHit)
 	{
 		if (!intro.CollectPhone(confirmedHit)) return false;
 		phoneReminderStage = 2; // Pending reminders belong to the uncollected phone only.
+		cancelQueuedHirityDialogue();
 		phoneReminderSeconds = 0.0f;
 		playerSpawnCrouchPending = false;
 		audioManager.playSound("phone_vibration", 0.58f);

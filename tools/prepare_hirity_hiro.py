@@ -25,6 +25,7 @@ TAKES = {
     10: "intro/lets_go.ogg",
     11: "ambient/strange_11.ogg",
     12: "ambient/silence_12.ogg",
+    13: "ambient/terror_heard.ogg",
     14: "ambient/search_14.ogg",
     15: "ambient/door_15.ogg",
     16: "ambient/closed_16.ogg",
@@ -69,13 +70,18 @@ TAKES = {
     54: "search/where_54.ogg",
     55: "search/come_55.ogg",
     56: "interaction/damage_short_56.ogg",
+    57: "../damage/damegehiritylong.ogg",
+    58: "../../sfx/knock_table_58.ogg",
+    60: "../../sfx/whistle_60.ogg",
     61: "ambient/joke_61.ogg",
-    63: "ambient/joke_63.ogg",
+    62: "ambient/song_62.ogg",
     64: "ambient/song_64.ogg",
 }
 # Conservative peak-safe correction for two unusually quiet replacement takes.
 # No compression is applied to whispers or expressive dynamics.
-GAIN_DB = {55: 3.0, 56: 2.0}
+GAIN_DB = {55: 3.0, 56: 2.0, 58: 4.0}
+# Sounds placed in the world by the spatial mixer need a single channel.
+MONO = {58, 60}
 
 
 def sha(path: Path) -> str:
@@ -98,7 +104,7 @@ def main() -> int:
         if args.only is not None and take not in args.only:
             continue
         source = SOURCE / f"audioHirity-{take:02d}.wav"
-        target = DEST / relative
+        target = (DEST / relative).resolve()
         if not source.is_file():
             raise FileNotFoundError(source)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -106,7 +112,7 @@ def main() -> int:
             command = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source), "-vn"]
             if take in GAIN_DB:
                 command.extend(["-af", f"volume={GAIN_DB[take]:g}dB"])
-            command.extend(["-ac", "2", "-c:a", "libvorbis", "-q:a", "5", str(target)])
+            command.extend(["-ac", "1" if take in MONO else "2", "-c:a", "libvorbis", "-q:a", "5", str(target)])
             subprocess.run(command, check=True)
         if not target.is_file() or target.read_bytes()[:4] != b"OggS":
             raise RuntimeError(f"not an Ogg file: {target}")

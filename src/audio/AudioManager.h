@@ -27,7 +27,9 @@ public:
     void shutdown();
 
     // Devuelve un identificador de la reproduccion, o 0 si no se pudo iniciar.
-    unsigned int playOneShot(const std::string& filepath, float volume = 1.0f);
+    unsigned int playOneShot(const std::string& filepath, float volume = 1.0f, float pitch = 1.0f);
+    // Sonido del escenario en coordenadas de juego, siempre por la salida principal.
+    unsigned int playSpatialOneShot(const std::string& filepath, float volume, float x, float y, float z);
     // Hirity's logical playback keeps one ID/cursor while optionally routing a mono,
     // gain-limited copy to the DS4's explicit playback endpoint.
     unsigned int playHirityVoice(const std::string& filepath, float volume = 1.0f);
@@ -65,18 +67,24 @@ public:
     bool configureAudio(const std::string& root, const audioeditor::Settings& settings, bool allowMissing = false);
     void setMix(float effects, float ambience, float music);
     void resetMusicCursor();
+    void updateMusic();
+    void finishMusic();
     static bool readWaveform(const std::string& path, std::vector<float>& peaks, float& seconds);
 
     bool isSoundPlaying(const std::string& id) const;
     bool hasSound(const std::string& id) const { return m_initialized && m_sounds.contains(id); }
 
 private:
+    // Finished: the ending section already played; only a new run starts the music again.
+    enum class MusicState { Stopped, Start, Middle, End, Finished, Legacy };
+
     ma_engine* m_engine = nullptr;
     std::unique_ptr<HirityOutput> m_hirityOutput;
     int m_hirityMode = 0;
     float m_hirityDigitalGain = 1.0f;
     bool m_hirityControllerConnected = false;
     bool m_initialized = false;
+    MusicState m_musicState = MusicState::Stopped;
 
 	float m_masterVolume = 0.5f;
     float m_oneShotVolume = 1.0f;
@@ -110,4 +118,12 @@ private:
     std::vector<OneShot> m_oneShotSounds;
     unsigned int m_lastPlayback = 0;
     std::function<void(const std::string&, unsigned int, float)> m_playbackListener;
+    void startMusic();
+    void stopMusic();
+    void pauseMusic();
+    void resumeMusic();
+    const char* musicTrackId() const;
+    void startMusicTrack(const std::string& id, MusicState state);
+    void setMusicVolume();
+    unsigned int startOneShot(const std::string& filepath, float volume, float pitch, const float* position);
 };

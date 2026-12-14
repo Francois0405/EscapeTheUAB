@@ -42,6 +42,7 @@ namespace subtitles
 		std::vector<FaceStage> faceStages;
 		int faceFinal = 10;
 		float faceReturnDelay = 0.0f;
+		float gain = 1.0f;       // volumen respecto a una voz normal (clave "gain", ajustable)
 	};
 
 	struct Visible
@@ -72,9 +73,11 @@ namespace subtitles
 			const std::function<bool(unsigned int)>& isPlaying,
 			const std::function<void(unsigned int)>& stop, bool force = false,
 			const std::function<bool(const std::string&)>& recordingExists = {});
+		bool DialogueInProgress(const std::function<bool(unsigned int)>& isPlaying) const;
 		void Advance(float delta);
 		std::vector<Line> DialogueLines() const;
 		std::string IdForAudio(const std::string& path) const;
+		float GainForAudio(const std::string& path) const;
 		bool DialogueFace(const std::function<bool(unsigned int)>& isPlaying,
 			const std::function<float(unsigned int)>& cursorSeconds, int& face);
 		void ResetDialogue(const std::function<void(unsigned int)>& stop = {});

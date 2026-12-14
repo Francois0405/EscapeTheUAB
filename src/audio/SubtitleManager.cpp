@@ -40,6 +40,7 @@ namespace subtitles
 				l.event = e.value("event", std::string());
 				l.expression = e.value("expression", std::string("normal"));
 				l.cooldown = e.value("cooldown_seconds", 0.0f);
+				l.gain = std::clamp(e.value("gain", 1.0f), 0.0f, 2.0f);
 				l.silentDuration = e.value("subtitle_duration_seconds", 4.0f);
 				l.once = e.value("once", false);
 				if (e.contains("face_sequence"))
@@ -127,6 +128,12 @@ namespace subtitles
 		return found == lines.end() ? std::string() : found->second.id;
 	}
 
+	float Manager::GainForAudio(const std::string& path) const
+	{
+		const auto found = lines.find(Normalize(path));
+		return found == lines.end() ? 1.0f : found->second.gain;
+	}
+
 	void Manager::Advance(float delta)
 	{
 		if (!std::isfinite(delta) || delta <= 0) return;
@@ -175,6 +182,13 @@ namespace subtitles
 		dialogueKey = line->audio; dialogueStarted = elapsed; dialogueEnded = -1.0f;
 		lastPlayed[id] = elapsed; playedOnce.insert(id); lastId = id;
 		return true;
+	}
+
+	bool Manager::DialogueInProgress(const std::function<bool(unsigned int)>& isPlaying) const
+	{
+		if (dialoguePlayback) return isPlaying(dialoguePlayback);
+		const auto line = lines.find(Normalize(dialogueKey));
+		return line != lines.end() && elapsed - dialogueStarted < line->second.silentDuration;
 	}
 
 	bool Manager::DialogueFace(const std::function<bool(unsigned int)>& isPlaying,

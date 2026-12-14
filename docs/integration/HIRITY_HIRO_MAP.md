@@ -2,7 +2,7 @@
 
 Fuente: WAV originales de `assets/audio/hirity/AudiosNuevosHirity/` y primera/segunda hipótesis de Faster Whisper medium (CPU/int8). La agrupación 01–64 es la propuesta narrativa de Carlos; no prueba que cada clip pertenezca a ese evento. Ninguna toma nueva está verificada por escucha humana.
 
-El juego solo activa automáticamente las filas marcadas **activa**. Las 41–43 forman la cinemática de terror (ver «Cinemática 41–43»). La ruta OGG y hashes de cada conversión constan en `build/hirity-audio-analysis/conversion-manifest.json`. Las tomas 50–56 sustituyen las antiguas bajo sus IDs; 57 queda pendiente de confirmación auditiva. Los OGG antiguos sustituidos y las bromas heehee/rickroll se retiraron del runtime. Los WAV originales permanecen en Git y fuera del APK.
+El juego solo activa automáticamente las filas marcadas **activa**. Las 41–43 forman la cinemática de terror (ver «Cinemática 41–43»). La ruta OGG y hashes de cada conversión constan en `build/hirity-audio-analysis/conversion-manifest.json`. Las tomas 50–56 sustituyen las antiguas bajo sus IDs; Los OGG antiguos sustituidos y las bromas heehee/rickroll se retiraron del runtime. Los WAV originales permanecen en Git y fuera del APK.
 
 | WAV | Bloque | Literal automático | ID | Evento / condición | Prioridad | Cara | Estado |
 |---|---|---|---|---|---:|---|---|
@@ -18,7 +18,7 @@ El juego solo activa automáticamente las filas marcadas **activa**. Las 41–43
 | audioHirity-10.wav | Introducción/tutorial | ¡Vamos! ¡Tenemos muchas cosas que hacer! | tutorial.complete | Tutorial completado; evento existente compartido | 40 | happy | activa; escucha pendiente |
 | audioHirity-11.wav | Exploración/terror | ¿No te parece extraño que no haya nadie? | hiro.ambient.11 | Silencio de diálogo; host elige ID, clientes lo reciben | 8 | talking | activa; escucha pendiente |
 | audioHirity-12.wav | Exploración/terror | ¡Qué silencio! | hiro.ambient.12 | Silencio de diálogo; host elige ID, clientes lo reciben | 8 | talking | activa; escucha pendiente |
-| audioHirity-13.wav | Exploración/terror | 핫소리도 했어? | — | Audio corto ambiguo; primera hipótesis en coreano | — | — | pendiente |
+| audioHirity-13.wav | Exploración/terror | ¿Has oído eso? (confirmado por escucha) | ambient.terror_heard | Silencio de diálogo; host elige ID | 10 | scared | activa; verificada |
 | audioHirity-14.wav | Exploración/terror | Creo que deberíamos seguir buscando. | hiro.ambient.14 | Silencio de diálogo; host elige ID, clientes lo reciben | 8 | talking | activa; escucha pendiente |
 | audioHirity-15.wav | Exploración/terror | ¿Estás seguro de que quieres entrar ahí? | hiro.ambient.15 | OGG catalogado sin disparador; condicionado a evento real y revisión | 8 | talking | preparada, desactivada |
 | audioHirity-16.wav | Exploración/terror | No recuerdo que esta puerta estuviera cerrada. | hiro.ambient.16 | OGG catalogado sin disparador; condicionado a evento real y revisión | 8 | talking | preparada, desactivada |
@@ -46,11 +46,11 @@ El juego solo activa automáticamente las filas marcadas **activa**. Las 41–43
 | audioHirity-38.wav | Pistas/puzles | ¿Y si intentas golpear esa lámpara? | hiro.hint.38 | OGG catalogado sin disparador; condicionado a evento real y revisión | 25 | focused | preparada, desactivada |
 | audioHirity-39.wav | Pistas/puzles | Parece que ya tienes todo lo necesario para salir. | hiro.hint.39 | OGG catalogado sin disparador; condicionado a evento real y revisión | 25 | talking | preparada, desactivada |
 | audioHirity-40.wav | Terror/cambio | ¿Pero de verdad quieres salir? | hiro.terror.40 | Silencio de diálogo; host elige ID, clientes lo reciben | 12 | disturbing | activa; escucha pendiente |
-| audioHirity-41.wav | Terror/cambio | Hey, if anything that is! (2.ª hipótesis: «¡Hey! ¡Felicidades!») | terror.sequence_41 | Cinemática: fase 1 | 25 | happy | activa; escucha pendiente |
+| audioHirity-41.wav | Terror/cambio | ¡Hey! ¡Felicidades! (confirmado por escucha) | terror.sequence_41 | Cinemática: fase 1 | 25 | happy | activa; verificada |
 | audioHirity-42.wav | Terror/cambio | Pero, ¿de verdad crees que vas a salir de aquí? | terror.sequence_42 | OGG catalogado sin disparador; condicionado a evento real y revisión | 30 | disturbing | preparada, desactivada |
 | audioHirity-43.wav | Terror/cambio | ¡Bueno, sigamos jugando! | terror.sequence_43 | OGG catalogado sin disparador; condicionado a evento real y revisión | 30 | disturbing | preparada, desactivada |
 | audioHirity-44.wav | Terror/cambio | ¿De verdad crees que alguien va a venir a buscarte? | hiro.terror.44 | Silencio de diálogo; host elige ID, clientes lo reciben | 12 | disturbing | activa; escucha pendiente |
-| audioHirity-45.wav | Efecto/reacción | キッスー | hiro.reaction.45 | OGG catalogado sin disparador; condicionado a evento real y revisión | 8 | talking | preparada, desactivada |
+| audioHirity-45.wav | Efecto/reacción | Hee hee (confirmado por escucha) | hiro.reaction.45 | Reaparición por la espalda, alternando con la 50 (papel del antiguo heehee) | 8 | happy | activa; verificada |
 | audioHirity-46.wav | Efecto/reacción | Ah | hiro.reaction.46 | OGG catalogado sin disparador; condicionado a evento real y revisión | 8 | talking | preparada, desactivada |
 | audioHirity-47.wav | Efecto/reacción | Ugh. | hiro.reaction.47 | OGG catalogado sin disparador; condicionado a evento real y revisión | 8 | pain | preparada, desactivada |
 | audioHirity-48.wav | Efecto/reacción | Ugh. | hiro.reaction.48 | OGG catalogado sin disparador; condicionado a evento real y revisión | 8 | pain | preparada, desactivada |
@@ -62,13 +62,13 @@ El juego solo activa automáticamente las filas marcadas **activa**. Las 41–43
 | audioHirity-54.wav | Nueva toma de voz anterior | ¡Hey! ¿Dónde estás? | search.where | Reemplazo de toma anterior bajo ID estable | 20 | scared | activa; escucha pendiente |
 | audioHirity-55.wav | Nueva toma de voz anterior | ven aquí | search.come | Reemplazo de toma anterior bajo ID estable | 20 | talking | activa; escucha pendiente |
 | audioHirity-56.wav | Especial sin identificar | Ow! | damage.short | Reemplazo de toma anterior bajo ID estable | 10 | pain | activa; escucha pendiente |
-| audioHirity-57.wav | Especial sin identificar | Agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, agua, ag | — | Sin disparador aprobado; revisar contexto y escucha | — | — | pendiente |
-| audioHirity-58.wav | Especial sin identificar | Thanks for watching! | — | Sin disparador aprobado; revisar contexto y escucha | — | — | pendiente |
-| audioHirity-59.wav | Especial sin identificar |  | — | Sin disparador aprobado; revisar contexto y escucha | — | — | pendiente |
-| audioHirity-60.wav | Especial sin identificar |  | — | Sin disparador aprobado; revisar contexto y escucha | — | — | pendiente |
+| audioHirity-57.wav | Especial sin identificar | ¡Auauauauau! ¡No me hagas eso! ¡Para! (confirmado por escucha) | damage.long | Golpe fuerte a Hirity | 15 | pain | activa; verificada |
+| audioHirity-58.wav | Especial sin identificar | Tres golpes contra una mesa (sin diálogo) | fx.knock | Efecto espacial desde una mesa, solo tras la revelación | 2 | — | activa; subtítulo de accesibilidad |
+| audioHirity-59.wav | Especial sin identificar | Descartada tras escucha | — | No se convierte ni se empaqueta | — | — | descartada |
+| audioHirity-60.wav | Especial sin identificar | Silbidos | fx.whistle | Efecto espacial ocasional desde la posición de Hirity | 2 | — | activa; subtítulo de accesibilidad |
 | audioHirity-61.wav | Especial sin identificar | Excuse me, sir | hiro.joke.61 | Silencio de diálogo; host elige ID, clientes lo reciben | 5 | happy | activa; escucha pendiente |
-| audioHirity-62.wav | Especial sin identificar | シャ、シャパタ、シャパタタシャ、シャパタ、シャパタタFeel good! | — | Sin disparador aprobado; revisar contexto y escucha | — | — | pendiente |
-| audioHirity-63.wav | Especial sin identificar | Thanks for watching please subscribe and hit that like button..... | hiro.joke.63 | Silencio de diálogo; host elige ID, clientes lo reciben | 5 | happy | activa; escucha pendiente |
+| audioHirity-62.wav | Especial sin identificar | Hirity canta | hiro.song.62 | Director de canciones; ganancia 0,35 | 5 | happy | activa; subtítulo de accesibilidad |
+| audioHirity-63.wav | Especial sin identificar | Descartada tras escucha | — | Disparador y OGG retirados; no se empaqueta | — | — | descartada |
 | audioHirity-64.wav | Especial sin identificar | They call me Lord Hiriri, master of humanity I say Lord Hiriri, call me master, master | hiro.song.64 | Silencio de diálogo; host elige ID, clientes lo reciben | 5 | happy | activa; escucha pendiente |
 
 ## Decisiones de integración
@@ -80,6 +80,10 @@ El juego solo activa automáticamente las filas marcadas **activa**. Las 41–43
 - 41–43 están preparadas en ese orden narrativo. Falta un acontecimiento de terror aprobado que active la secuencia una sola vez; 44 queda reservado.
 - Las tomas nuevas, especialmente 45–50 y 56–64, requieren escucha. Las hipótesis de otros idiomas, texto repetitivo o vacío pueden ser efectos o alucinaciones del ASR. 50 y 56 tienen destino aprobado; 57–60 siguen sin sustitución ni evento.
 - El modelo local large-v3 no pudo cargarse con la memoria comprometida y VRAM disponibles. No se repitió todo el lote ni se descargó nada. Si se reintenta solo el subconjunto dudoso, usar otro directorio/checkpoint: `progress.json` no distingue modelo.
+
+## Decisiones tras la escucha manual (2026-12-14)
+
+Carlos escuchó las tomas ambiguas. Sustituyen a lo que las secciones siguientes digan sobre 13 y 57–63. Solo 13, 41, 45 y 57 tienen `verified: true`; las descripciones de 58, 60 y 62 siguen en `false` porque no son transcripciones. Los WAV originales, incluidos 59 y 63, se conservan en Git.
 
 ## Comprobaciones pendientes
 

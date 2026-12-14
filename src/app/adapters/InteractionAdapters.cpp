@@ -16,6 +16,7 @@
 #include "src/app/adapters/GrabTrace.h"
 #include "src/rendering/NightApparition.h"
 #include <filesystem>
+#include <random>
 #include <utility>
 
 namespace
@@ -29,6 +30,18 @@ namespace
 	std::uint64_t objectivesGeneration = 0;
 	std::string restartError;
 	glm::vec2 defeatStartLook(0.0f), defeatTargetLook(0.0f);
+	std::minstd_rand chemicalPickupPitchRng{20261213};
+
+	void playChemicalPuzzlePickup(bool glassware)
+	{
+		const auto& settings = audioManager.editorSettings();
+		const std::string& relativePath = glassware ? settings.glasswarePickup : settings.chemicalBottlePickup;
+		if (relativePath.empty()) return;
+		const std::string path = (std::filesystem::path("assets/audio") / relativePath).string();
+		const float pitch = std::uniform_real_distribution<float>(0.96f, 1.04f)(chemicalPickupPitchRng);
+		audioManager.playOneShot(path, settings.effects, pitch);
+	}
+
 	glm::vec2 LookAngles(const glm::vec3& direction)
 	{
 		return {std::atan2(direction.y, direction.x),
@@ -169,6 +182,7 @@ void showGameplayOutcome()
 	audioManager.stopSound("sanity_heartbeat");
 	audioManager.setEnvironmentActive(false);
 	audioManager.stopAllOneShots();
+	audioManager.finishMusic();
 	sanitySystem.SuspendHeartbeat();
 	subtitleManager.Clear();
 	syncFpsCursor(window);
@@ -224,6 +238,7 @@ bool restartCompletedGameplayRun()
 		return false;
 	}
 	audioManager.stopAllOneShots();
+	audioManager.resetMusicCursor();
 	resetHirityForNewRun();
 	subtitleManager.ResetDialogue();
 	subtitleManager.Clear();
@@ -341,7 +356,8 @@ game::interaction::InteractionContext interactionBindings()
 			else if (event == game::inventory::EventType::DoorUnlocked)
 				doorUnlockPlayback = audioManager.playOneShot("assets/audio/sfx/door_unlock.wav", audioManager.editorSettings().effects);
 		},
-		[](const glm::vec3& hit) { doorHitPoint = hit; }
+		[](const glm::vec3& hit) { doorHitPoint = hit; },
+		[](bool glassware) { playChemicalPuzzlePickup(glassware); }
 	};
 	return contexto;
 }

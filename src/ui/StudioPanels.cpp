@@ -151,7 +151,11 @@ void DrawAudioStudio(const DebugPanelsContext& context) {
     changed |= ImGui::SliderFloat("Musica", &mix.musicGain, 0, 1, "%.2f");
     if (changed) context.audio.setMix(mix.effects, mix.ambience, mix.musicGain);
     ImGui::SeparatorText("Asignar a eventos del juego");
-    SoundCombo("Musica de fondo (loop)", mix.music, true);
+    SoundCombo("Musica inicial (una vez)", mix.musicStart, true);
+    SoundCombo("Musica de bucle", mix.musicMiddle, true);
+    SoundCombo("Musica final (resultado)", mix.musicEnd, true);
+    SoundCombo("Recoger frasco quimico", mix.chemicalBottlePickup, true);
+    SoundCombo("Recoger Glassware", mix.glasswarePickup, true);
     SoundCombo("Viento (loop)", mix.wind);
     SoundCombo("Abrir puerta", mix.doorOpen);
     SoundCombo("Cerrar puerta", mix.doorClose);
@@ -160,7 +164,10 @@ void DrawAudioStudio(const DebugPanelsContext& context) {
         bool valid = audioeditor::Valid(mix);
         auto files = std::vector<std::string>{mix.wind, mix.doorOpen, mix.doorClose};
         files.insert(files.end(), mix.footsteps.begin(), mix.footsteps.end());
-        if (!mix.music.empty()) files.push_back(mix.music);
+        mix.music = mix.musicMiddle;
+        for (const auto& track : {mix.musicStart, mix.musicMiddle, mix.musicEnd,
+            mix.chemicalBottlePickup, mix.glasswarePickup})
+            if (!track.empty()) files.push_back(track);
         for (const auto& file : files) {
             std::error_code ec;
             if (!fs::is_regular_file(kAudio / file, ec)) { valid = false; break; }

@@ -25,6 +25,11 @@ PCM mono 16 bits, 22.05 kHz. El generador ya no sobrescribe las pisadas reales.
 sintetizados para EscapeTheUAB con `tools/generate_door_lock_audio.py`, que usa
 la biblioteca estándar de Python. PCM mono de 16 bits a 22,05 kHz.
 
+## Golpes y silbidos
+
+`knock_table_58.ogg` (tres golpes en una mesa, +4 dB) y `whistle_60.ogg` (silbidos) son las conversiones mono de
+las tomas 58 y 60 de Hiro, con `tools/prepare_hirity_hiro.py`. Autoría y licencia sin anotar.
+
 ## Reloj de noche (Quest)
 
 `hourly_chime.wav`: aviso original de dos tonos sintetizados (740 y 1040 Hz),

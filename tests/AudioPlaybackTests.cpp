@@ -50,6 +50,7 @@ int main()
 	manager.setPlaybackListener([&](const std::string&, unsigned int id, float) { avisos.push_back(id); });
 	Check(manager.playOneShot(audio + "no_existe.ogg") == 0, "missing file returns 0");
 	Check(manager.playOneShot(audio + "ambient/cough.ogg", -1.0f) == 0, "invalid volume returns 0");
+	Check(manager.playOneShot(audio + "ambient/cough.ogg", 1.0f, 0.0f) == 0, "invalid pitch returns 0");
 	Check(avisos.empty(), "failed playbacks are not announced");
 
 	const unsigned int tos = manager.playOneShot(audio + "ambient/cough.ogg");     // 2.4 s
@@ -70,6 +71,12 @@ int main()
 	manager.playOneShot(audio + "ambient/cough.ogg");   // libera las reproducciones terminadas
 	Check(!manager.isPlaying(tos) && manager.playbackCursorSeconds(tos) == 0.0f, "released ids stay safe");
 	Check(!manager.isPlaying(12345), "unknown id");
+	const unsigned int pitched = manager.playOneShot(audio + "ambient/cough.ogg", 1.0f, 1.03f);
+	Check(pitched != 0 && manager.isPlaying(pitched), "one-shot accepts a pitch-adjusted playback");
+	manager.advanceWithoutDevice(48000);
+	Check(manager.playbackCursorSeconds(pitched) > 1.02f &&
+		manager.playbackCursorSeconds(pitched) < 1.05f, "pitch adjustment changes playback rate");
+	manager.stopOneShot(pitched);
 
 	// Real decoder and scheduler together: a real OGG uses its cursor; a missing
 	// recording still has a timed subtitle without attempting playback.
@@ -114,10 +121,12 @@ int main()
 		Check(found->audio.find(expected.second) != std::string::npos && !found->verified,
 			"new Hiro recording replaces the old voice without inherited human verification");
 	}
+	// Only transcriptions a person confirmed by listening may be verified among the newer takes.
+	const std::set<std::string> humanVerified{"ambient.terror_heard", "terror.sequence_41", "hiro.reaction.45"};
 	for (const auto& line : realLines)
 	{
 		if (line.id.rfind("hiro.", 0) != 0) continue;
-		Check(!line.verified, "new Hiro ambient line remains unverified");
+		Check(line.verified == (humanVerified.count(line.id) != 0), "new Hiro line is verified only after listening");
 		std::ifstream ogg(std::string(ENTORNVGI_SOURCE_ASSETS_DIR "/../") + line.audio, std::ios::binary);
 		char magic[4]{};
 		ogg.read(magic, 4);
@@ -133,7 +142,8 @@ int main()
 			[id](const subtitles::Line& line) { return line.id == id; });
 		Check(found != realLines.end(), "Hiro dialogue ID is present");
 		if (found == realLines.end()) continue;
-		Check(!found->verified && !found->text.empty(), "unreviewed Hiro subtitle stays unverified and readable");
+		Check(found->verified == (humanVerified.count(found->id) != 0) && !found->text.empty(),
+			"Hiro subtitle is verified only after listening and stays readable");
 		std::ifstream ogg(std::string(ENTORNVGI_SOURCE_ASSETS_DIR "/../") + found->audio, std::ios::binary);
 		char magic[4]{};
 		ogg.read(magic, 4);
@@ -146,13 +156,19 @@ int main()
 	const auto stop = [&](unsigned int id) { manager.stopOneShot(id); };
 	const auto exists = [&](const std::string& path) { return path != "absent.ogg"; };
 	Check(subtitles.Trigger("recorded", play, playing, stop, false, exists), "recorded dialogue starts");
+	Check(subtitles.DialogueInProgress(playing), "dialogue reports active while its recording plays");
 	manager.advanceWithoutDevice(48000);
 	int face = -1;
 	Check(subtitles.DialogueFace(playing, cursor, face) && face == 12, "real OGG cursor advances expression");
+	manager.advanceWithoutDevice(2 * 48000);
+	Check(!subtitles.DialogueInProgress(playing), "dialogue reports finished when its recording ends");
 	Check(subtitles.Trigger("missing", play, playing, stop, false, exists), "missing dialogue interrupts recording");
+	Check(subtitles.DialogueInProgress(playing), "missing recording still waits for its subtitle duration");
 	subtitles::Visible visible;
 	Check(subtitles.Current(playing, cursor, {true, false}, visible) && visible.recordingPending && visible.text == "Sin grabar",
 		"unrecorded dialogue remains visible without unverified transcripts");
+	subtitles.Advance(3.1f);
+	Check(!subtitles.DialogueInProgress(playing), "missing recording sequence can continue after its subtitle duration");
 
 
 	// Real WAV decoder and world-events routing with the same no-device mixer.
@@ -302,6 +318,8 @@ int main()
     Check(AudioManager::readWaveform(audio + "ambient/cough.ogg", peaks, seconds) &&
         peaks.size() == 512 && seconds > 0.0f, "editor waveform decodes OGG");
     auto settings = manager.editorSettings();
+    // This block covers the single-loop mix; the project mix now ships the three music sections.
+    settings.musicStart.clear(); settings.musicMiddle.clear(); settings.musicEnd.clear();
     settings.music = "hirity/ambient/cough.ogg";
     settings.musicGain = 0.25f;
     Check(manager.configureAudio(ENTORNVGI_SOURCE_ASSETS_DIR "/audio", settings), "editor music assignment");
@@ -315,6 +333,44 @@ int main()
         "failed import preserves valid audio");
     manager.setEnvironmentActive(false);
     Check(!manager.isSoundPlaying("editor_music"), "pause stops music");
+
+    settings.music.clear();
+    settings.musicStart = "hirity/ambient/cough.ogg";
+    settings.musicMiddle = "hirity/ambient/pasosfuertes.ogg";
+    settings.musicEnd = "hirity/ambient/cough.ogg";
+    Check(manager.configureAudio(ENTORNVGI_SOURCE_ASSETS_DIR "/audio", settings), "segmented music assignment");
+    manager.resetMusicCursor();
+    Check(!manager.isSoundPlaying("editor_music_start"), "a rewind stays silent while the game is paused");
+    manager.setEnvironmentActive(true);
+    Check(manager.isSoundPlaying("editor_music_start") && !manager.isSoundPlaying("editor_music_middle"),
+        "music begins with its one-shot start section");
+    manager.setEnvironmentActive(false);
+    manager.advanceWithoutDevice(48000 * 3);
+    manager.updateMusic();
+    Check(!manager.isSoundPlaying("editor_music_start") && !manager.isSoundPlaying("editor_music_middle"),
+        "a paused opening section does not advance");
+    manager.setEnvironmentActive(true);
+    Check(manager.isSoundPlaying("editor_music_start"), "resuming continues the opening section");
+    manager.advanceWithoutDevice(48000 * 3);
+    manager.updateMusic();
+    Check(!manager.isSoundPlaying("editor_music_start") && manager.isSoundPlaying("editor_music_middle"),
+        "music enters its looping middle section when the start ends");
+    manager.advanceWithoutDevice(48000 * 7);
+    manager.updateMusic();
+    Check(manager.isSoundPlaying("editor_music_middle"), "middle section continues looping");
+    manager.finishMusic();
+    Check(!manager.isSoundPlaying("editor_music_middle") && manager.isSoundPlaying("editor_music_end"),
+        "game result switches from the loop to the ending section");
+    manager.setEnvironmentActive(false);
+    Check(manager.isSoundPlaying("editor_music_end"), "the ending survives the result screen pausing the world");
+    manager.advanceWithoutDevice(48000 * 3);
+    manager.updateMusic();
+    Check(!manager.isSoundPlaying("editor_music_end"), "ending section plays once");
+    manager.setEnvironmentActive(true);
+    Check(!manager.isSoundPlaying("editor_music_start") && !manager.isSoundPlaying("editor_music_middle"),
+        "a finished run does not restart the music by itself");
+    manager.resetMusicCursor();
+    Check(manager.isSoundPlaying("editor_music_start"), "a new run restarts from the opening section");
     manager.shutdown();
 	if (failures == 0) std::cout << "AudioPlaybackTests OK\n";
 	return failures == 0 ? 0 : 1;

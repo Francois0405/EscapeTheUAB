@@ -660,6 +660,9 @@
     <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzleObj.h">
       <Filter>src\gameplay\chemicalPuzzle</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\gameplay\hirity\AmbientEffects.h">
+      <Filter>src\gameplay\hirity</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\gameplay\hirity\HiritiAnimation.h">
       <Filter>src\gameplay\hirity</Filter>
     </ClInclude>

@@ -44,6 +44,9 @@ namespace game::hiriti
 		{
 			// Use the approved Hiro cue. Directory enumeration could select retired
 			// takes (including the old musical joke) from a stale runtime directory.
+			// Alterna el saludo y la risa "Hee hee"; el cooldown de catalogo evita que la risa se repita.
+			if (context.hiritiAnimation.TakeLaughTurn() &&
+				PlayHiritiSound(context, "assets/audio/hirity/dialogue/reaction/voice_45.ogg", 1.0f)) return;
 			PlayHiritiSound(context, "assets/audio/hirity/dialogue/appear/anotop_50.ogg", 1.0f);
 		}
 
@@ -84,9 +87,20 @@ namespace game::hiriti
 		}
 	}
 
-	void PlayHiritiSound(const HiritiContext& context, const std::string& ruta, float volumenBase)
+	glm::vec3 HiritiPosition(const HiritiContext& context)
 	{
-		if (context.playVoice) context.playVoice(ruta, volumenSonidoHiriti(context, volumenBase));
+		const auto it = std::find_if(context.sceneObjects.begin(), context.sceneObjects.end(),
+			[](const SceneObject& object) { return object.id == "hiriti"; });
+		if (it == context.sceneObjects.end()) return glm::vec3(0.0f);
+		glm::vec3 position = it->position;
+		if (context.physicsScene) context.physicsScene->DynamicObjectPosition(
+			static_cast<int>(std::distance(context.sceneObjects.begin(), it)), position);
+		return position;
+	}
+
+	bool PlayHiritiSound(const HiritiContext& context, const std::string& ruta, float volumenBase)
+	{
+		return context.playVoice && context.playVoice(ruta, volumenSonidoHiriti(context, volumenBase));
 	}
 
 	void UpdateHiriti(const HiritiContext& context, bool puedeDescubrir, bool puedeProcesarColisiones, float delta)

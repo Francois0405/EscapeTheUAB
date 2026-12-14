@@ -45,6 +45,7 @@
 #include "src/gameplay/hirity/HiritiDirector.h"
 #include "src/gameplay/interaction/Tutorial.h"
 #include <unistd.h>
+#include <random>
 #include "src/gameplay/interaction/ThrowCharge.h"
 #include "src/gameplay/interaction/InteractionQueries.h"
 #include "src/gameplay/slidingPuzzle/slidingPuzzleObj.h"
@@ -646,6 +647,11 @@ public:
 		UpdateNetworkHirity();
 		const bool environmentActive = gameplayReady_ && audioReady_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED && !pauseSim && !menuBlocking_;
+		if (audioReady_ && runClock_.Finished() && !endingMusicStarted_) {
+			endingMusicStarted_ = true;
+			audio_.finishMusic();
+		}
+		audio_.updateMusic();
 		audio_.updateHirityDucking(hiritySpeaking_ || hiritiDirector_.HorrorState().tension > 0.2f, deltaSeconds);
 		const bool walking = input_.moveActive && comfort_.locomotion == vr::input::LocomotionMode::Continuous &&
 			std::hypot(input_.move.x, input_.move.y) > 0.18f;
@@ -1475,6 +1481,11 @@ private:
 			networkGame_.TakeHirityDialogues(dialogues);
 			for (const std::string& id : dialogues) {
 				if (game::hiriti::IsKeyboardOnlyDialogue(id)) continue;
+				if (game::hiriti::IsAmbientEffectId(id)) {
+					if (audioReady_) hiritiDirector_.PlayEffect(id, sceneRenderer_.SceneForGameplay().objetos,
+						game::hiriti::HiritiPosition(MakeHiritiContext()));
+					continue;
+				}
 				hiritiDirector_.Trigger(id, true);
 			}
 			return;
@@ -1483,7 +1494,7 @@ private:
 		std::vector<std::string> requests;
 		networkGame_.TakeHirityDialogueRequests(requests);
 		for (const std::string& id : requests) {
-			if (game::hiriti::IsHorrorSequenceId(id)) continue;
+			if (game::hiriti::IsHorrorSequenceId(id) || game::hiriti::IsAmbientEffectId(id)) continue;
 			if (id == "interaction.grab") {
 				hiritiAnimator_.ApplyNetworkDiscovery(true);
 				hiritiAnimator_.MarkGrabbed();
@@ -1697,6 +1708,16 @@ private:
 					: "Llave usada: puerta desbloqueada";
 				doorNoticeUntil_ = gameClockSeconds_ + 2.5;
 				if (event == game::inventory::EventType::DoorDenied) PulseHaptic(0.5f, 0.06f);
+			},
+			{},
+			[this](bool glassware) {
+				// Same mixer selection and pitch variation as desktop; paths resolve against the staged bundle.
+				if (!audioReady_) return;
+				const auto& settings = audio_.editorSettings();
+				const std::string& track = glassware ? settings.glasswarePickup : settings.chemicalBottlePickup;
+				if (track.empty()) return;
+				audio_.playOneShot("assets/audio/" + track, settings.effects,
+					std::uniform_real_distribution<float>(0.96f, 1.04f)(pickupPitchRng_));
 			}
 		};
 	}
@@ -1725,8 +1746,8 @@ private:
 			},
 			[this](const std::string& path, float volume) {
 				// This legacy voice explicitly says "tecla E"; Quest uses Touch controls.
-				if (path == "assets/audio/hirity/dialogue/story/grab_me_keyboard_52.ogg") return;
-				hiritiDirector_.PlayVoiceCue(path, volume);
+				if (path == "assets/audio/hirity/dialogue/story/grab_me_keyboard_52.ogg") return false;
+				return hiritiDirector_.PlayVoiceCue(path, volume);
 			}
 		};
 	}
@@ -1853,6 +1874,13 @@ private:
 		hiritiDirector_.UpdateSilence(audioReady_ && !networkGame_.IsClient() && !titleMode_ &&
 			!menuBlocking_ && runClock_.Running() && !runClock_.Finished() &&
 			headOrientationValid_, tutorialDone_, deltaSeconds);
+		if (!networkGame_.IsClient()) {
+			const std::string effect = hiritiDirector_.UpdateEffects(audioReady_ && !titleMode_ && !menuBlocking_ &&
+				runClock_.Running() && !runClock_.Finished() && headOrientationValid_, tutorialDone_, deltaSeconds,
+				sceneRenderer_.SceneForGameplay().objetos, physicsWorld_.PlayerFeetPosition(),
+				game::hiriti::HiritiPosition(context));
+			if (!effect.empty() && networkGame_.IsHosting()) networkGame_.PublishHirityDialogue(effect);
+		}
 		game::hiriti::UpdateAmbientAudio(context, audioReady_ && headOrientationValid_ && !hiritiDirector_.HorrorActive() &&
 			!networkGame_.IsClient() && !menuBlocking_ && runClock_.Running(), deltaSeconds);
 		UpdateTutorialCues();
@@ -2501,7 +2529,9 @@ private:
 		if (id == "net.disconnect") return networkGame_.IsOnline();
 		if (id == "net.join") return !networkGame_.IsOnline();
 		if (id == "gfx.exposure") return !sceneRenderer_.SharedShaderActive();
-		if (id == "audio.music") return audioReady_ && audio_.hasSound("editor_music");
+		if (id == "audio.music") return audioReady_ && (audio_.hasSound("editor_music") ||
+			audio_.hasSound("editor_music_start") || audio_.hasSound("editor_music_middle") ||
+			audio_.hasSound("editor_music_end"));
 		if (id == "acc.tutorial.reset") return true;
 		return true;
 	}
@@ -2691,6 +2721,7 @@ private:
 				// Quest has no forced camera or phone cinematic; its host explicitly starts directly into play.
 				networkGame_.PublishSessionPhase(netgame::SessionPhase::Active);
 			}
+			endingMusicStarted_ = false;
 			if (audioReady_) audio_.resetMusicCursor();
 			// Align the real gaze to the level spawn only on the first play.
 			spawnHeadingAligned_ = vr::space::AlignSpawnHeading(virtualOrigin_, RawHead());
@@ -3524,6 +3555,8 @@ private:
 	bool hudTried_{};
 	AudioManager audio_;
 	audio::EnvironmentAudio environmentAudio_;
+	bool endingMusicStarted_ = false;
+	std::minstd_rand pickupPitchRng_{20261213};
 	bool audioReady_{}, audioInitAttempted_{};
 	game::HiritiAnimator hiritiAnimator_;
 	entornvgi::platform::android::QuestAvatarRenderer avatarRenderer_;

@@ -283,6 +283,9 @@ namespace game
 			return glm::vec3(aceleracion.x, aceleracion.y, 0.0f);
 		}
 
+		// Las reapariciones alternan la risa y el saludo, empezando por la risa.
+		bool TakeLaughTurn() { m_laughTurn = !m_laughTurn; return m_laughTurn; }
+
 		void Reset()
 		{
 			m_gaze = glm::quat(1, 0, 0, 0); m_hasGaze = false; m_gazeWeight = 0.0f; m_gazeTargetPeer = 0xffff; m_gazePeerHold = 0.0f; m_gazeMissing = 0.0f; m_gazeTargetAvailable = false;
@@ -296,11 +299,13 @@ namespace game
 			m_sonidoDanioPendiente = false;
 			m_habiaContacto = false;
 			m_siguienteSonidoDanio = 0;
+			m_laughTurn = false;
 			m_seguimientoSuspendido = false;
 			m_tiempoEstable = 0.0f;
 		}
 
 	private:
+		bool m_laughTurn = false;
 		static bool IsLookingAt(const glm::vec3& origen, const glm::vec3& direccion,
 			const glm::vec3& centro, float radio)
 		{

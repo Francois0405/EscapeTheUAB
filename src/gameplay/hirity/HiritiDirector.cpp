@@ -8,6 +8,15 @@
 
 namespace game::hiriti
 {
+	namespace
+	{
+		// Canciones, bromas y risas: comparten separacion con los efectos ambientales.
+		bool IsFlourish(const std::string& id)
+		{
+			return id.rfind("hiro.joke.", 0) == 0 || id.rfind("hiro.song.", 0) == 0 || id == "hiro.reaction.45";
+		}
+	}
+
 	int FaceForExpression(const std::string& expression)
 	{
 		// Los indices corresponden a las 13 variantes opcionales de captura local.
@@ -27,23 +36,32 @@ namespace game::hiriti
 		// (o llegan replicadas del anfitrion con `force`), nunca una peticion de un cliente.
 		const bool sequenceLine = IsHorrorSequenceId(id);
 		if (sequenceLine ? !force : m_horror.Active()) return false;
+		if (IsAmbientEffectId(id)) return false;   // los efectos no son voz: ver PlayEffect
 		const bool triggered = m_subtitles.Trigger(id,
-			[this](const std::string& path) { return m_lastPlayback = m_audio.playHirityVoice(path, m_voiceVolume); },
+			[this](const std::string& path) {
+				return m_lastPlayback = m_audio.playHirityVoice(path, m_voiceVolume * m_subtitles.GainForAudio(path)); },
 			[this](unsigned int playback) { return m_audio.isPlaying(playback); },
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, force,
 			[](const std::string& path) { std::error_code error; return std::filesystem::is_regular_file(path, error); });
 		if (!triggered) return false;
 		m_sinceDialogue = 0.0f;
-		if (id.rfind("hiro.ambient.", 0) != 0 && id.rfind("hiro.joke.", 0) != 0 &&
+		if (IsFlourish(id)) m_effects.NoteFlourish();
+		if (id.rfind("ambient.", 0) != 0 && id.rfind("hiro.ambient.", 0) != 0 && id.rfind("hiro.joke.", 0) != 0 &&
 			id.rfind("hiro.song.", 0) != 0 && id.rfind("hiro.terror.", 0) != 0)
 			m_sinceImportant = 0.0f;
 		if (id == "terror.sequence_43") m_revealed = true;
-		if (sequenceLine) { m_horror.OnDialogue(id); m_horrorPlayback = m_lastPlayback; }
+		if (sequenceLine)
+		{
+			CancelQueuedDialogue(); m_horror.OnDialogue(id); m_horrorPlayback = m_lastPlayback;
+			if (m_effectPlayback) m_audio.stopOneShot(m_effectPlayback);   // nada compite con la cinematica
+		}
 		if (m_acceptedDialogue) m_acceptedDialogue(id);
 		m_faceSequenceActive = false;
 		for (const auto& line : m_subtitles.DialogueLines())
 		{
 			if (line.id != id) continue;
+			// A hint or story line does not compete with a knock or a whistle.
+			if (line.priority >= 20 && m_effectPlayback) m_audio.stopOneShot(m_effectPlayback);
 			if (line.expression == "scared" || line.expression == "pain" || line.expression == "disturbing" || line.expression == "angry")
 				++m_anomalyEvents;
 			if (!line.faceStages.empty()) break;
@@ -53,24 +71,35 @@ namespace game::hiriti
 		return true;
 	}
 
-	void HiritiDirector::PlayVoiceCue(const std::string& path, float volume)
+	bool HiritiDirector::TriggerAfterCurrent(const std::string& id)
+	{
+		if (!m_subtitles.DialogueInProgress([this](unsigned int playback) { return m_audio.isPlaying(playback); }))
+			return Trigger(id, true);
+		m_queuedDialogue = id;
+		return true;
+	}
+
+	bool HiritiDirector::PlayVoiceCue(const std::string& path, float volume)
 	{
 		const auto id = m_subtitles.IdForAudio(path);
-		if (id.empty() || m_horror.Active()) return;
+		if (id.empty() || m_horror.Active()) return false;
 		const bool accepted = m_subtitles.Trigger(id,
-			[this, volume](const std::string& file) { return m_lastPlayback = m_audio.playHirityVoice(file, volume * m_voiceVolume); },
+			[this, volume](const std::string& file) {
+				return m_lastPlayback = m_audio.playHirityVoice(file, volume * m_voiceVolume * m_subtitles.GainForAudio(file)); },
 			[this](unsigned int playback) { return m_audio.isPlaying(playback); },
 			[this](unsigned int playback) { m_audio.stopOneShot(playback); }, false,
 			[](const std::string& file) { std::error_code error; return std::filesystem::is_regular_file(file, error); });
-		if (!accepted) return;
+		if (!accepted) return false;
 		// Coughs and footsteps are non-verbal ambience, so they do not count as
 		// a spoken interruption of the silence timer.
 		if (id != "ambient.cough" && id != "ambient.steps")
 			m_sinceDialogue = m_sinceImportant = 0.0f;
+		if (IsFlourish(id)) m_effects.NoteFlourish();
 		if (m_acceptedDialogue) m_acceptedDialogue(id);
 		if (m_faceSequenceActive) m_animator.SetFaceVariant(10);
 		m_faceSequenceActive = false;
 		if (id == "damage.short" || id == "damage.long") { m_animator.ReactFace(1, 2.0f); ++m_anomalyEvents; }
+		return true;
 	}
 
 	void HiritiDirector::UpdateSilence(bool active, bool allowSongs, float delta)
@@ -82,12 +111,12 @@ namespace game::hiriti
 		if (m_sinceDialogue < 45.0f) return;
 		static const std::vector<std::string> comments{
 			"hiro.ambient.11", "hiro.ambient.12", "hiro.ambient.14",
-			"hiro.ambient.17", "hiro.ambient.18"};
+			"hiro.ambient.17", "hiro.ambient.18", "ambient.terror_heard"};
 		static const std::vector<std::string> unsettling{
-			"hiro.ambient.18", "hiro.terror.40", "hiro.terror.44"};
+			"hiro.ambient.18", "hiro.terror.40", "hiro.terror.44", "ambient.terror_heard"};
 		static const std::vector<std::string> jokes{
-			"hiro.joke.01", "hiro.joke.61", "hiro.joke.63", "hiro.song.64"};
-		const bool joke = allowSongs && m_sinceImportant >= 75.0f &&
+			"hiro.joke.01", "hiro.joke.61", "hiro.song.62", "hiro.song.64"};
+		const bool joke = allowSongs && m_sinceImportant >= 75.0f && m_effects.FlourishReady() &&
 			std::uniform_int_distribution<int>(0, 3)(m_random) == 0;
 		const bool scary = m_revealed && std::uniform_int_distribution<int>(0, 2)(m_random) != 0;
 		const auto& pool = joke ? jokes : scary ? unsettling : comments;
@@ -96,6 +125,39 @@ namespace game::hiriti
 		if (choices.empty()) return;
 		const auto& id = choices[std::uniform_int_distribution<size_t>(0, choices.size() - 1)(m_random)];
 		if (Trigger(id)) m_lastSilenceId = id;
+	}
+
+	std::string HiritiDirector::UpdateEffects(bool active, bool allowed, float delta,
+		const std::vector<SceneObject>& objects, const glm::vec3& playerFeet, const glm::vec3& hirity)
+	{
+		const bool quiet = m_queuedDialogue.empty() &&
+			!m_subtitles.DialogueInProgress([this](unsigned int id) { return m_audio.isPlaying(id); });
+		const auto cue = m_effects.Update(active, allowed && m_animator.IsDiscovered() && !HorrorActive(),
+			quiet, m_revealed, delta);
+		if (cue == AmbientEffects::Cue::None) return {};
+		std::string id(kWhistleId);
+		if (cue == AmbientEffects::Cue::Knock)
+		{
+			const int table = PickKnockTable(objects, playerFeet, m_random);
+			if (table < 0) return {};
+			id = KnockId(objects[table]);
+		}
+		if (!PlayEffect(id, objects, hirity)) return {};
+		m_effects.Played(cue);
+		return id;
+	}
+
+	bool HiritiDirector::PlayEffect(const std::string& id, const std::vector<SceneObject>& objects,
+		const glm::vec3& hirity)
+	{
+		if (m_horror.Active()) return false;
+		glm::vec3 position = hirity;
+		const bool whistle = id == kWhistleId;
+		if (!whistle && !KnockPosition(id, objects, position)) return false;
+		const float volume = (whistle ? 0.7f : 1.0f) * m_audio.editorSettings().effects;
+		m_effectPlayback = m_audio.playSpatialOneShot(whistle ? kWhistleAudio : kKnockAudio, volume,
+			position.x, position.y, position.z);
+		return true;
 	}
 
 	void HiritiDirector::UpdateHorror(bool authority, bool canStart, float delta)
@@ -122,6 +184,13 @@ namespace game::hiriti
 	{
 		if (!active) return;
 		m_subtitles.Advance(delta);
+		if (!m_queuedDialogue.empty() && !m_subtitles.DialogueInProgress(
+			[this](unsigned int id) { return m_audio.isPlaying(id); }))
+		{
+			const std::string next = std::move(m_queuedDialogue);
+			m_queuedDialogue.clear();
+			Trigger(next, true);
+		}
 		m_animator.AdvanceFace(delta);
 		int face = 10;
 		if (!m_animator.AutomaticExpressions()) m_faceSequenceActive = false;
@@ -140,7 +209,8 @@ namespace game::hiriti
 		if (!wasDiscovered) ResetBehaviour();
 		const bool wasSuspended = m_animator.IsFollowSuspended();
 		UpdateHiriti(context, canDiscover, canProcessCollisions, delta);
-		if (!wasDiscovered && m_animator.IsDiscovered()) Trigger("intro.wakeup");
+		// One wake-up voice per run: the scripted intro plays the same line, which is `once`.
+		if (!wasDiscovered && m_animator.IsDiscovered()) Trigger("intro.awake_new");
 		if (wasSuspended && !m_animator.IsFollowSuspended() && m_animator.IsDiscovered()) Trigger("interaction.recovery");
 		if (!(canProcessCollisions && m_animator.IsDiscovered() && context.physicsWorld.HasPlayerBody() && delta > 0.0f)) return;
 		const auto it = std::find_if(context.sceneObjects.begin(), context.sceneObjects.end(),

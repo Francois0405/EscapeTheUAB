@@ -102,6 +102,9 @@ Sin autor, origen o licencia comprobables. **No publicar ni distribuir sin resol
 | Antiguos `audio/hirity/appear/rickroll.ogg` y `anotopat.ogg` | Retirados del árbol de trabajo de la integración de Hiro; su procedencia histórica consta abajo y en Git |
 | Resto de `audio/hirity/` | Sin autor en los metadatos. Preguntar al equipo quién los grabó |
 | `audio/hirity/AudiosNuevosHirity/` y sus OGG de `dialogue/` | 64 tomas WAV aportadas por Hiro para el proyecto; los OGG son conversiones de esas tomas. El archivo WAV se conserva en Git y se excluye del APK |
+| `audio/music/loop-01..03.ogg` | Aportados por Hiro (commit `1db0026`) como música inicial, de bucle y final. Sin autor, origen ni licencia anotados |
+| `audio/sfx/knock_table_58.ogg`, `audio/sfx/whistle_60.ogg`, `audio/hirity/damage/damegehiritylong.ogg` | Conversiones de las tomas 58, 60 y 57 de Hiro; mismo origen que las demás tomas, sin autoría ni licencia anotadas |
+| `audio/sfx/door open level fix.wav`, `door close level fix.wav`, `clink eq actually fix maybe.wav`, `clonk eq fix.wav` | Aportados por Hiro (commit `1db0026`) para puertas y recogida de recipientes. Sin autor, origen ni licencia anotados |
 | `models/escape_pack/lab/` (67 ficheros) | Los OBJ llevan la cabecera de la biblioteca `trimesh`, que no indica autor |
 | `models/escape_pack/extended/` y `models/escape_pack/variants/` | Los 79 registros `origen.json` presentes en el checkpoint `284cf8c` identificaban su procedencia como una exportación de CHERNOZEM. El commit `b5b8de6` eliminó esos registros; no consta licencia de redistribución ni una atribución de autor comprobada. No se añaden nuevos recursos de este origen en la revisión de transformaciones. |
 | `models/escape_pack/arquitectura/industrial_*.png` | Entraron en los commits de assets del equipo, sin fuente anotada |

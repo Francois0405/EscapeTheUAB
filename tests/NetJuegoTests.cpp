@@ -1063,6 +1063,14 @@ int main()
 			Esperar(hostYC1, [&] { c1->red->TakeHirityDialogues(hirityEvents); return !hirityEvents.empty(); }) &&
 			hirityEvents == std::vector<std::string>{ "interaction.grab" },
 			"cue de Hirity aceptado llega una vez separado del snapshot");
+		const std::vector<std::string> effects{ "fx.knock." + std::to_string(HashId("obj_table")), "fx.whistle" };
+		std::vector<std::string> received;
+		ok(host->red->PublishHirityDialogue(effects[0]) && host->red->PublishHirityDialogue(effects[1]) &&
+			Esperar(hostYC1, [&] {
+				c1->red->TakeHirityDialogues(hirityEvents);
+				received.insert(received.end(), hirityEvents.begin(), hirityEvents.end());
+				return received.size() >= effects.size();
+			}) && received == effects, "golpes y silbidos del host llegan con el mismo id");
 		std::vector<SceneObjectState> estadosEscena;
 		const bool inicialRecibido = Esperar(hostYC1, [&] {
 			c1->red->TakeSceneStates(estadosEscena);

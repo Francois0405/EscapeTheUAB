@@ -46,11 +46,25 @@ int main() {
     loaded.keys[1].frame = 0;
     assert(!ed::Build(model, loaded, animation));
     audioeditor::Settings mix;
-    mix.music = "music/test.ogg"; mix.effects = 0.5f;
+    mix.musicStart = "music/start.ogg";
+    mix.musicMiddle = "music/middle.ogg";
+    mix.musicEnd = "music/end.ogg";
+    mix.chemicalBottlePickup = "chemical/bottle.ogg";
+    mix.glasswarePickup = "chemical/glassware.ogg";
+    mix.effects = 0.5f;
     assert(audioeditor::Save(temp, mix));
     auto reloaded = audioeditor::Load(temp);
-    assert(reloaded.music == mix.music && reloaded.effects == mix.effects);
-    mix.music = "../outside.ogg";
+    assert(reloaded.musicStart == mix.musicStart && reloaded.musicMiddle == mix.musicMiddle &&
+        reloaded.musicEnd == mix.musicEnd && reloaded.music == mix.musicMiddle &&
+        reloaded.chemicalBottlePickup == mix.chemicalBottlePickup &&
+        reloaded.glasswarePickup == mix.glasswarePickup &&
+        reloaded.effects == mix.effects);
+    audioeditor::Settings legacyMix;
+    legacyMix.music = "music/legacy.ogg";
+    assert(audioeditor::Save(temp, legacyMix));
+    const auto legacyReloaded = audioeditor::Load(temp);
+    assert(legacyReloaded.music == legacyMix.music && legacyReloaded.musicMiddle == legacyMix.music);
+    mix.musicEnd = "../outside.ogg";
     assert(!audioeditor::Save(temp, mix));
     fs::remove_all(temp);
     std::cout << "StudioTests: PASS (keyframes, serialization, per-instance playback, mixer settings)\n";

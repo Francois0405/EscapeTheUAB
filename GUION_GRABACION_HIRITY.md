@@ -42,7 +42,7 @@ Copiar cada archivo Ogg Vorbis a su carpeta bajo `assets/audio/hirity/dialogue/`
 | `ambient.terror_uneasy` | Este sitio no me da ninguna confianza... | `ambient/terror_uneasy.ogg` | `ambient.terror_uneasy` | scared | Inquietante, contenido | 0.0 s: 1; 1.5 s: 0; final 10 | Baja |
 | `ambient.terror_not_here` | No deberías estar aquí. | `ambient/terror_not_here.ogg` | `ambient.terror_not_here` | disturbing | Inquietante, contenido | 0.0 s: 10; 1.2 s: 6/7; 3.0 s: 10; final 10 | Baja |
 | `ambient.terror_alone` | ¿Seguro que estás solo? | `ambient/terror_alone.ogg` | `ambient.terror_alone` | disturbing | Inquietante, contenido | 0.0 s: 10; 1.2 s: 6/7; 3.0 s: 10; final 10 | Baja |
-| `ambient.terror_heard` | ¿Has escuchado eso? | `ambient/terror_heard.ogg` | `ambient.terror_heard` | scared | Inquietante, contenido | 0.0 s: 1; 1.5 s: 0; final 10 | Baja |
+| `ambient.terror_heard` | ¿Has oído eso? | `ambient/terror_heard.ogg` | `ambient.terror_heard` | scared | Inquietante, contenido | 0.0 s: 1; 1.5 s: 0; final 10 | Baja |
 | `ambient.terror_behind` | No mires detrás de ti. Es broma... creo. | `ambient/terror_behind.ogg` | `ambient.terror_behind` | disturbing | Inquietante, contenido | 0.0 s: 10; 1.2 s: 6/7; 3.0 s: 10; final 10 | Baja |
 | `ambient.terror_nothing` | Tranquilo. Aquí no ha pasado nada. Todavía. | `ambient/terror_nothing.ogg` | `ambient.terror_nothing` | disturbing | Inquietante, contenido | 0.0 s: 10; 1.2 s: 6/7; 3.0 s: 10; final 10 | Baja |
 | `ambient.terror_escape` | Yo sé cómo salir... pero no sé si deberías hacerlo. | `ambient/terror_escape.ogg` | `ambient.terror_escape` | disturbing | Inquietante, contenido | 0.0 s: 10; 1.2 s: 6/7; 3.0 s: 10; final 10 | Baja |

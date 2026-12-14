@@ -743,6 +743,35 @@ target_compile_features(HiddenPieceTests PRIVATE cxx_std_20)
 target_link_libraries(HiddenPieceTests PRIVATE EntornVGI_physics EntornVGI_network_game EntornVGI_scene_loader)
 add_test(NAME HiddenPieceTests COMMAND HiddenPieceTests)
 
+add_executable(HirityDialogueTests
+	HirityDialogueTests.cpp
+	${PROJECT_SOURCE_DIR}/src/audio/AudioManager.cpp
+	${PROJECT_SOURCE_DIR}/src/audio/SubtitleManager.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/hirity/HiritiDirector.cpp
+	${PROJECT_SOURCE_DIR}/src/gameplay/hirity/HiritiRuntime.cpp
+	"${ENTORNVGI_STB_IMPLEMENTATION_SOURCE}"
+)
+target_include_directories(HirityDialogueTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(HirityDialogueTests SYSTEM PRIVATE
+	${PROJECT_SOURCE_DIR}/third_party
+	"${ENTORNVGI_STB_INCLUDE_DIR}"
+	"${PROJECT_SOURCE_DIR}/third_party/stb_compat"
+	"${PROJECT_SOURCE_DIR}/third_party/miniaudio"
+)
+target_compile_definitions(HirityDialogueTests PRIVATE GLM_ENABLE_EXPERIMENTAL
+	ENTORNVGI_SOURCE_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")
+target_compile_features(HirityDialogueTests PRIVATE cxx_std_20)
+target_link_libraries(HirityDialogueTests PRIVATE EntornVGI_physics EntornVGI_network_game EntornVGI_animated_glb
+	EntornVGI_scene_loader
+	Threads::Threads ${CMAKE_DL_LIBS})
+if(APPLE)
+	target_link_libraries(HirityDialogueTests PRIVATE "-framework CoreAudio" "-framework AudioToolbox" "-framework CoreFoundation")
+endif()
+if(WIN32)
+	target_compile_definitions(HirityDialogueTests PRIVATE NOMINMAX)
+endif()
+add_test(NAME HirityDialogueTests COMMAND HirityDialogueTests)
+
 add_executable(ServerRoomTests ServerRoomTests.cpp)
 target_include_directories(ServerRoomTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_definitions(ServerRoomTests PRIVATE GLM_ENABLE_EXPERIMENTAL ESCAPETHEUAB_SOURCE_DIR="${ENTORNVGI_TEST_SOURCE_ROOT}")

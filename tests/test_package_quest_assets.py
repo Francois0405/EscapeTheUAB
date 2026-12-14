@@ -127,6 +127,20 @@ class QuestAssetPackagingTests(unittest.TestCase):
         for name in names:
             self.assertEqual((bundled / name).read_bytes(), name.encode())
 
+    def test_every_mixer_channel_is_packaged_from_any_folder(self):
+        keys = ("music", "music_start", "music_middle", "music_end", "chemical_bottle_pickup",
+                "glassware_pickup")
+        names = {key: f"custom/{key} with spaces.ogg" for key in keys}
+        for name in names.values():
+            asset = self.root / "audio" / name
+            asset.parent.mkdir(parents=True, exist_ok=True)
+            asset.write_bytes(name.encode())
+        (self.root / "audio" / "editor_mix.json").write_text(json.dumps(names))
+        output = self.temp / "channels"
+        package(self.root, self.scene, output)
+        for name in names.values():
+            self.assertEqual((output / "quest" / "assets" / "audio" / name).read_bytes(), name.encode())
+
     def test_invalid_audio_reference_is_rejected(self):
         audio = self.root / "audio"
         audio.mkdir()

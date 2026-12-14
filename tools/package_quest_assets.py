@@ -140,8 +140,10 @@ def collect_assets(root: Path, scene: Path) -> tuple[str, list[Path]]:
             raise ValueError("audio/editor_mix.json: footsteps must contain three paths")
         refs = list(footsteps)
         refs.extend(settings[key] for key in ("wind", "door_open", "door_close") if key in settings)
-        if settings.get("music", "") != "":
-            refs.append(settings["music"])
+        # Optional channels: an empty string means "not assigned".
+        refs.extend(settings[key] for key in ("music", "music_start", "music_middle", "music_end",
+                                              "chemical_bottle_pickup", "glassware_pickup")
+                    if settings.get(key, "") != "")
         for ref in refs:
             if (not isinstance(ref, str) or not ref or "\\" in ref or
                     PurePosixPath(ref).is_absolute() or ":" in ref or

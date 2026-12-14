@@ -494,7 +494,8 @@ foreach(retired_voice IN ITEMS
 	appear/anotopat.ogg appear/heehee.ogg appear/rickroll.ogg
 	damage/damagehirity.ogg searching/heydondeestashirity.ogg
 	searching/venaquihirity.ogg story/agarrame.ogg
-	story/holahirity.ogg story/lohashechobien.ogg)
+	story/holahirity.ogg story/lohashechobien.ogg
+	dialogue/ambient/joke_63.ogg)
 	add_custom_command(TARGET EntornVGI_runtime_resources POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E rm -f
 			"${CMAKE_BINARY_DIR}/bin/assets/audio/hirity/${retired_voice}"

@@ -375,11 +375,20 @@ namespace game::interaction
 			context.lookRay(origen, direccion);
 			const uint32_t id = netgame::HashId(sceneObjects[objetivo.indiceDinamico].id);
 			bool agarrado = false;
+			const auto playChemicalPickupCue = [&] {
+				if (!context.chemicalPuzzle || !context.onChemicalPuzzlePickup) return;
+				if (context.chemicalPuzzle->indiceQuimicoDeObjeto(objetivo.indiceDinamico) >= 0)
+					context.onChemicalPuzzlePickup(false);
+				else if (context.chemicalPuzzle->esVasoPrincipal(objetivo.indiceDinamico))
+					context.onChemicalPuzzlePickup(true);
+			};
 			if (networkGame.IsActive() && networkGame.IsClient())
 			{
 				const bool encolada = networkGame.RequestDynamicGrab(id, origen, direccion);
 				context.traceGrab("request", id, networkGame.LocalPeerId(), networkGame.DynamicOwner(id),
 					origen, direccion, encolada ? "client-kinematic-request-queued" : "client-request-queue-failed");
+				// The host grants the grab later; the local cue answers the key press.
+				if (encolada && networkGame.DynamicOwner(id) == netgame::kSinDueno) playChemicalPickupCue();
 			}
 			else if (networkGame.IsActive() && networkGame.IsHosting())
 			{
@@ -403,6 +412,7 @@ namespace game::interaction
 				context.onHiritiGrabbed();
 			if (agarrado)
 			{
+				playChemicalPickupCue();
 				if (context.onConfirmedTutorialEvent) context.onConfirmedTutorialEvent(game::tutorial::Event::Grab);
 				glm::vec3 position(0.0f);
 				physicsScene->DynamicObjectPosition(objetivo.indiceDinamico, position);

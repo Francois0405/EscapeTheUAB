@@ -80,6 +80,8 @@ namespace game::interaction
 		// World point where the gaze ray hit the door, reported right before onDoorLockFeedback so the label can
 		// be anchored to the leaf the player is looking at (always in front of the camera).
 		std::function<void(const glm::vec3&)> onDoorHitPoint = {};
+		// Local pickup cue for the chemical puzzle: false = bottle, true = glassware.
+		std::function<void(bool glassware)> onChemicalPuzzlePickup = {};
 	};
 
 	bool PlayerHasGrab(const InteractionContext& context);

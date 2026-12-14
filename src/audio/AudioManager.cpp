@@ -188,13 +188,31 @@ bool AudioManager::configureAudio(const std::string& root, const audioeditor::Se
             }
         }
     }
-    if (!settings.music.empty()) load("editor_music", settings.music, true, false);
+    const bool segmentedMusic = !settings.musicStart.empty() || !settings.musicEnd.empty();
+    if (segmentedMusic) {
+        if (!settings.musicStart.empty()) load("editor_music_start", settings.musicStart, false, false);
+        const std::string& middle = settings.musicMiddle.empty() ? settings.music : settings.musicMiddle;
+        if (!middle.empty()) load("editor_music_middle", middle, true, false);
+        if (!settings.musicEnd.empty()) load("editor_music_end", settings.musicEnd, false, false);
+    } else {
+        const std::string& music = settings.musicMiddle.empty() ? settings.music : settings.musicMiddle;
+        if (!music.empty()) load("editor_music", music, true, false);
+    }
     if (!ok && !allowMissing) {
         for (auto& [id, sound] : staged) { ma_sound_uninit(sound); delete sound; }
         return false;
     }
     const bool active = m_environmentActive;
+    const MusicState previousMusicState = m_musicState;
+    stopMusic();
     setEnvironmentActive(false);
+    // Music slots the new mix leaves unassigned must not survive: startMusic() picks by the tracks that exist.
+    for (const char* id : {"editor_music", "editor_music_start", "editor_music_middle", "editor_music_end"}) {
+        if (staged.contains(id)) continue;
+        if (const auto it = m_sounds.find(id); it != m_sounds.end()) {
+            ma_sound_uninit(it->second); delete it->second; m_sounds.erase(it);
+        }
+    }
     for (auto& [id, sound] : staged) {
         const auto it = m_sounds.find(id);
         if (it != m_sounds.end()) { ma_sound_uninit(it->second); delete it->second; it->second = sound; }
@@ -203,7 +221,15 @@ bool AudioManager::configureAudio(const std::string& root, const audioeditor::Se
     m_editorSettings = settings;
     setMix(settings.effects, settings.ambience, settings.musicGain);
     setEnvironmentActive(active);
+    // Reassigned tracks restart from the beginning; a paused game stays silent until it resumes.
+    if (!active && previousMusicState == MusicState::End) finishMusic();
     return ok;
+}
+
+void AudioManager::setMusicVolume() {
+    const float volume = m_editorSettings.musicGain * m_ambientDuck;
+    for (const char* id : {"editor_music", "editor_music_start", "editor_music_middle", "editor_music_end"})
+        if (const auto it = m_sounds.find(id); it != m_sounds.end()) ma_sound_set_volume(it->second, volume);
 }
 
 void AudioManager::setMix(float effects, float ambience, float music) {
@@ -212,8 +238,7 @@ void AudioManager::setMix(float effects, float ambience, float music) {
     m_editorSettings.musicGain = std::clamp(music, 0.0f, 1.0f);
     if (const auto it = m_sounds.find("wind"); it != m_sounds.end())
         ma_sound_set_volume(it->second, 0.14f * m_ambientVolume * m_ambientDuck);
-    if (const auto it = m_sounds.find("editor_music"); it != m_sounds.end())
-        ma_sound_set_volume(it->second, m_editorSettings.musicGain * m_ambientDuck);
+    setMusicVolume();
 }
 
 void AudioManager::updateHirityDucking(bool dialogueActive, float delta) {
@@ -221,8 +246,7 @@ void AudioManager::updateHirityDucking(bool dialogueActive, float delta) {
     m_ambientDuck = audio::hirity_mix::Approach(m_ambientDuck, dialogueActive, delta);
     if (const auto it = m_sounds.find("wind"); it != m_sounds.end())
         ma_sound_set_volume(it->second, 0.14f * m_ambientVolume * m_ambientDuck);
-    if (const auto it = m_sounds.find("editor_music"); it != m_sounds.end())
-        ma_sound_set_volume(it->second, m_editorSettings.musicGain * m_ambientDuck);
+    setMusicVolume();
 }
 
 bool AudioManager::readWaveform(const std::string& path, std::vector<float>& peaks, float& seconds) {
@@ -289,13 +313,23 @@ void AudioManager::shutdown() {
     m_lastFootstep = -1;
 }
 
-unsigned int AudioManager::playOneShot(const std::string& filepath, float volume) {
+unsigned int AudioManager::playOneShot(const std::string& filepath, float volume, float pitch) {
+    return startOneShot(filepath, volume, pitch, nullptr);
+}
+
+unsigned int AudioManager::playSpatialOneShot(const std::string& filepath, float volume, float x, float y, float z) {
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return 0;
+    const float position[3] = {x, y, z};
+    return startOneShot(filepath, volume, 1.0f, position);
+}
+
+unsigned int AudioManager::startOneShot(const std::string& filepath, float volume, float pitch, const float* position) {
     if (!m_initialized) {
         std::cerr << "[AudioManager] No se puede reproducir sin inicializar el motor: " << filepath << "\n";
         return 0;
     }
-    if (!std::isfinite(volume) || volume < 0.0f) {
-        std::cerr << "[AudioManager] Volumen no valido para " << filepath << ".\n";
+    if (!std::isfinite(volume) || volume < 0.0f || !std::isfinite(pitch) || pitch <= 0.0f) {
+        std::cerr << "[AudioManager] Volumen o pitch no valido para " << filepath << ".\n";
         return 0;
     }
     if (!std::filesystem::exists(filepath)) {
@@ -321,7 +355,7 @@ unsigned int AudioManager::playOneShot(const std::string& filepath, float volume
 
     ma_sound* sound = new ma_sound();
     const ma_result initResult = ma_sound_init_from_file(m_engine, filepath.c_str(),
-        MA_SOUND_FLAG_NO_SPATIALIZATION, NULL, NULL, sound);
+        position ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION, NULL, NULL, sound);
     if (initResult != MA_SUCCESS) {
         delete sound;
         std::cerr << "[AudioManager] Error al cargar " << filepath << " (codigo " << initResult << ").\n";
@@ -329,6 +363,13 @@ unsigned int AudioManager::playOneShot(const std::string& filepath, float volume
     }
 
     ma_sound_set_volume(sound, volume * m_oneShotVolume);
+    ma_sound_set_pitch(sound, pitch);
+    if (position) {
+        ma_sound_set_position(sound, position[0], position[1], position[2]);
+        ma_sound_set_min_distance(sound, 2.5f);
+        ma_sound_set_max_distance(sound, 14.0f);
+        ma_sound_set_rolloff(sound, 0.9f);
+    }
     const ma_result startResult = ma_sound_start(sound);
     if (startResult != MA_SUCCESS) {
         ma_sound_uninit(sound);
@@ -690,9 +731,81 @@ void AudioManager::updateLampHum(const std::vector<CeilingLampSource>& sources,
     if (target <= audio::lamp::kStopGain && voice.gain <= audio::lamp::kStopGain) stopLampHum();
 }
 
+void AudioManager::stopMusic() {
+    for (const char* id : {"editor_music", "editor_music_start", "editor_music_middle", "editor_music_end"})
+        stopSound(id);
+    m_musicState = MusicState::Stopped;
+}
+
+void AudioManager::startMusicTrack(const std::string& id, MusicState state) {
+    if (!m_sounds.contains(id)) { m_musicState = MusicState::Stopped; return; }
+    playSound(id, m_editorSettings.musicGain * m_ambientDuck);
+    m_musicState = state;
+}
+
+void AudioManager::startMusic() {
+    stopMusic();
+    if (m_sounds.contains("editor_music_start")) {
+        startMusicTrack("editor_music_start", MusicState::Start);
+    } else if (m_sounds.contains("editor_music_middle")) {
+        startMusicTrack("editor_music_middle", MusicState::Middle);
+    } else if (m_sounds.contains("editor_music")) {
+        startMusicTrack("editor_music", MusicState::Legacy);
+    }
+}
+
+const char* AudioManager::musicTrackId() const {
+    switch (m_musicState) {
+    case MusicState::Start: return "editor_music_start";
+    case MusicState::Middle: return "editor_music_middle";
+    case MusicState::Legacy: return "editor_music";
+    default: return nullptr;
+    }
+}
+
+// Pausing keeps both the phase and the cursor. The ending section belongs to the result screen, not to the
+// environment, so it keeps playing.
+void AudioManager::pauseMusic() {
+    if (const char* id = musicTrackId()) stopSound(id);
+}
+
+void AudioManager::resumeMusic() {
+    if (m_musicState == MusicState::Stopped) { startMusic(); return; }
+    const char* id = musicTrackId();
+    if (!id) return;
+    const auto it = m_sounds.find(id);
+    if (it == m_sounds.end()) return;
+    // Starting a sound that reached its end would rewind it; updateMusic() moves on to the loop instead.
+    if (m_musicState != MusicState::Start || !ma_sound_at_end(it->second)) ma_sound_start(it->second);
+}
+
+// New run: rewind. It starts now when the environment is audible, otherwise on its next activation.
 void AudioManager::resetMusicCursor() {
-    const auto it = m_sounds.find("editor_music");
-    if (it != m_sounds.end()) ma_sound_seek_to_pcm_frame(it->second, 0);
+    stopMusic();
+    if (m_environmentActive) startMusic();
+}
+
+void AudioManager::updateMusic() {
+    if (!m_initialized) return;
+    if (m_musicState == MusicState::End) {
+        const auto end = m_sounds.find("editor_music_end");
+        if (end == m_sounds.end() || !ma_sound_is_playing(end->second)) m_musicState = MusicState::Finished;
+        return;
+    }
+    if (m_musicState != MusicState::Start || !m_environmentActive) return;
+    const auto start = m_sounds.find("editor_music_start");
+    if (start == m_sounds.end()) { m_musicState = MusicState::Stopped; return; }
+    if (ma_sound_is_playing(start->second) && !ma_sound_at_end(start->second)) return;
+    if (m_sounds.contains("editor_music_middle"))
+        startMusicTrack("editor_music_middle", MusicState::Middle);
+    else
+        m_musicState = MusicState::Stopped;
+}
+
+void AudioManager::finishMusic() {
+    stopMusic();
+    if (m_sounds.contains("editor_music_end"))
+        startMusicTrack("editor_music_end", MusicState::End);
 }
 
 void AudioManager::stopServerHum() {
@@ -740,18 +853,12 @@ void AudioManager::setEnvironmentActive(bool active) {
 #endif
     if (active) {
         playSound("wind", 0.14f * m_ambientVolume * m_ambientDuck);
-        if (!m_editorSettings.music.empty()) {
-            const auto it = m_sounds.find("editor_music");
-            if (it != m_sounds.end()) {
-                ma_sound_set_volume(it->second, m_editorSettings.musicGain * m_ambientDuck);
-                ma_sound_start(it->second);
-            }
-        }
+        resumeMusic();
     } else {
         stopLampHum();
         stopServerHum();
         stopSound("wind");
-        stopSound("editor_music");
+        pauseMusic();
         for (int i = 0; i < 3; ++i) stopSound("paso_" + std::to_string(i));
         for (int i = 0; i < kDoorVoices; ++i) {
             stopSound("door_open_" + std::to_string(i));

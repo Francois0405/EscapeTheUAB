@@ -279,6 +279,7 @@
     <ClInclude Include="..\src\gameplay\broomPuzzle\CodeLock.h" />
     <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzle.h" />
     <ClInclude Include="..\src\gameplay\chemicalPuzzle\chemicalPuzzleObj.h" />
+    <ClInclude Include="..\src\gameplay\hirity\AmbientEffects.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiAnimation.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiAudioTimer.h" />
     <ClInclude Include="..\src\gameplay\hirity\HiritiDirector.h" />

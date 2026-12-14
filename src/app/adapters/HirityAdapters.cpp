@@ -66,8 +66,8 @@ const game::hiriti::HiritiContext& hiritiBindings()
 			// The approved old take says "tecla E". Keep it for keyboard users,
 			// but never give that spoken instruction to a pad or OpenXR player.
 			if (path == "assets/audio/hirity/dialogue/story/grab_me_keyboard_52.ogg" &&
-				(networkGame.IsActive() || app::input::LastInputWasGamepad() || openXrManager.IsSessionRunning())) return;
-			director().PlayVoiceCue(path, volume);
+				(networkGame.IsActive() || app::input::LastInputWasGamepad() || openXrManager.IsSessionRunning())) return false;
+			return director().PlayVoiceCue(path, volume);
 		}
 	};
 	return contexto;
@@ -95,6 +95,15 @@ bool triggerHirityDialogue(const std::string& id, bool force)
 	return director().Trigger(id, force);
 }
 
+bool triggerHirityDialogueAfterCurrent(const std::string& id)
+{
+	// A client's lines are decided by the host, which receives the same request as before.
+	if (networkGame.IsClient()) return networkGame.RequestHirityDialogue(id);
+	return director().TriggerAfterCurrent(id);
+}
+
+void cancelQueuedHirityDialogue() { director().CancelQueuedDialogue(); }
+
 void updateHiritiNetwork()
 {
 	if (networkGame.IsClient()) {
@@ -108,6 +117,10 @@ void updateHiritiNetwork()
 		networkGame.TakeHirityDialogues(dialogues);
 		for (const std::string& id : dialogues) {
 			if (game::hiriti::IsKeyboardOnlyDialogue(id)) continue;
+			if (game::hiriti::IsAmbientEffectId(id)) {
+				director().PlayEffect(id, sceneObjects, game::hiriti::HiritiPosition(hiritiBindings()));
+				continue;
+			}
 			director().Trigger(id, true);   // sequence lines arrive in order and drive this device's own effects
 		}
 		return;
@@ -116,7 +129,8 @@ void updateHiritiNetwork()
 	std::vector<std::string> requests;
 	networkGame.TakeHirityDialogueRequests(requests);
 	for (const std::string& id : requests) {
-		if (game::hiriti::IsKeyboardOnlyDialogue(id) || game::hiriti::IsHorrorSequenceId(id)) continue;
+		if (game::hiriti::IsKeyboardOnlyDialogue(id) || game::hiriti::IsHorrorSequenceId(id) ||
+			game::hiriti::IsAmbientEffectId(id)) continue;
 		if (id == "interaction.grab") hiritiAnimator.ApplyNetworkDiscovery(true), hiritiAnimator.MarkGrabbed();
 		else if (id == "interaction.throw") hiritiAnimator.MarkThrownByPlayer(1.0f);
 		director().Trigger(id);
@@ -149,6 +163,14 @@ void updateAmbientSound(bool activo, float delta)
 	director().UpdateFaces(activo, delta);
 	director().UpdateSilence(activo && fpsInputActive() && !networkGame.IsClient() && !desktopIntroActive() &&
 		runClock.Running() && !runClock.Finished(), gameplayTutorialComplete(), delta);
+	if (!networkGame.IsClient()) {
+		const std::string effect = director().UpdateEffects(activo && fpsInputActive() &&
+			!desktopIntroActive() && runClock.Running() && !runClock.Finished(),
+			gameplayTutorialComplete() && ambientEnabled, delta,
+			sceneObjects, physicsWorld.HasPlayerBody() ? physicsWorld.PlayerFeetPosition() : glm::vec3(0.0f),
+			game::hiriti::HiritiPosition(hiritiBindings()));
+		if (!effect.empty() && networkGame.IsHosting()) networkGame.PublishHirityDialogue(effect);
+	}
 	game::hiriti::UpdateAmbientAudio(hiritiBindings(), activo && fpsInputActive() && ambientEnabled &&
 		!director().HorrorActive() &&
 		!networkGame.IsClient() && !desktopIntroActive() && runClock.Running(), delta);

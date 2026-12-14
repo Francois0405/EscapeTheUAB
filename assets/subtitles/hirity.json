@@ -195,7 +195,7 @@
       "id": "damage.long",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/damage/damegehiritylong.ogg",
-      "text": "¡Au, au, au! ¡No me hagas eso! ¡Para!",
+      "text": "¡Auauauauau! ¡No me hagas eso! ¡Para!",
       "language": "es",
       "priority": 15,
       "category": "dialogue",
@@ -317,11 +317,11 @@
       "language": "es",
       "priority": 40,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "intro.escape",
       "expression": "sad",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 4.7,
+      "subtitle_duration_seconds": 4,
       "once": true,
       "recording_tone": "Inquieto",
       "face_sequence": {
@@ -345,7 +345,7 @@
       "language": "es",
       "priority": 40,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "tutorial.door",
       "expression": "talking",
       "cooldown_seconds": 15,
@@ -375,11 +375,11 @@
       "language": "es",
       "priority": 40,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "tutorial.grab",
       "expression": "happy",
       "cooldown_seconds": 15,
-      "subtitle_duration_seconds": 4.9,
+      "subtitle_duration_seconds": 6.7,
       "once": true,
       "recording_tone": "Bromista",
       "face_sequence": {
@@ -405,7 +405,7 @@
       "language": "es",
       "priority": 40,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "tutorial.throw",
       "expression": "angry",
       "cooldown_seconds": 15,
@@ -436,7 +436,7 @@
       "language": "es",
       "priority": 40,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "tutorial.locked",
       "expression": "bored",
       "cooldown_seconds": 15,
@@ -464,7 +464,7 @@
       "language": "es",
       "priority": 40,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "tutorial.puzzle",
       "expression": "focused",
       "cooldown_seconds": 15,
@@ -732,7 +732,7 @@
       "language": "es",
       "priority": 20,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "interaction.held",
       "expression": "bored",
       "cooldown_seconds": 15,
@@ -821,11 +821,11 @@
       "id": "interaction.recovery",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/dialogue/interaction/recovery.ogg",
-      "text": "Estoy bien. Mi dignidad no, pero yo sí.",
+      "text": "Estoy bien. Aunque mi dignidad no tanto.",
       "language": "es",
       "priority": 20,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "interaction.recovery",
       "expression": "sad",
       "cooldown_seconds": 15,
@@ -1033,7 +1033,7 @@
       "id": "puzzle3.code_found",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/dialogue/puzzle3/code_found.ogg",
-      "text": "Ya tenemos el código. Introdúcelo en el dispositivo del laboratorio, el que parece un microondas, en la mesa de muestras.",
+      "text": "Hmm... Un código... Me pregunto dónde podría ir.",
       "language": "es",
       "priority": 20,
       "category": "dialogue",
@@ -1043,7 +1043,7 @@
       "cooldown_seconds": 10,
       "subtitle_duration_seconds": 6.5,
       "once": true,
-      "recording_tone": "Decidido",
+      "recording_tone": "Anti-AI slop",
       "face_sequence": {
         "stages": [
           {
@@ -1303,15 +1303,15 @@
       "id": "ambient.terror_heard",
       "speaker": "Hirity",
       "audio": "assets/audio/hirity/dialogue/ambient/terror_heard.ogg",
-      "text": "¿Has escuchado eso?",
+      "text": "¿Has oído eso?",
       "language": "es",
       "priority": 10,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "ambient.terror_heard",
       "expression": "scared",
       "cooldown_seconds": 600,
-      "subtitle_duration_seconds": 3.0,
+      "subtitle_duration_seconds": 2.1,
       "once": false,
       "recording_tone": "Inquietante, contenido",
       "face_sequence": {
@@ -1585,7 +1585,7 @@
       "language": "es",
       "priority": 25,
       "category": "dialogue",
-      "verified": false,
+      "verified": true,
       "event": "terror.sequence_41",
       "expression": "happy",
       "cooldown_seconds": 0,
@@ -2450,7 +2450,7 @@
         "return_delay": 0.3
       },
       "once": false,
-      "cooldown_seconds": 45
+      "cooldown_seconds": 300
     },
     {
       "id": "hiro.joke.61",
@@ -2478,35 +2478,7 @@
         "return_delay": 0.3
       },
       "once": false,
-      "cooldown_seconds": 45
-    },
-    {
-      "id": "hiro.joke.63",
-      "speaker": "",
-      "language": "es",
-      "priority": 5,
-      "category": "caption",
-      "audio": "assets/audio/hirity/dialogue/ambient/joke_63.ogg",
-      "text": "[Hirity imita el final de un vídeo]",
-      "verified": false,
-      "expression": "happy",
-      "subtitle_duration_seconds": 2.67,
-      "face_sequence": {
-        "stages": [
-          {
-            "at": 0.0,
-            "variants": [
-              10,
-              12
-            ],
-            "interval": 0.7
-          }
-        ],
-        "final": 10,
-        "return_delay": 0.3
-      },
-      "once": false,
-      "cooldown_seconds": 45
+      "cooldown_seconds": 300
     },
     {
       "id": "hiro.song.64",
@@ -2534,7 +2506,7 @@
         "return_delay": 0.3
       },
       "once": false,
-      "cooldown_seconds": 45
+      "cooldown_seconds": 600
     },
     {
       "id": "hiro.keyboard.08",
@@ -2594,15 +2566,15 @@
     },
     {
       "id": "hiro.reaction.45",
-      "speaker": "",
-      "language": "es",
+      "speaker": "Hirity",
+      "language": "und",
       "priority": 8,
-      "category": "caption",
+      "category": "dialogue",
       "audio": "assets/audio/hirity/dialogue/reaction/voice_45.ogg",
-      "text": "[Reacción vocal de Hirity]",
-      "verified": false,
-      "expression": "talking",
-      "subtitle_duration_seconds": 1.66,
+      "text": "Hee hee",
+      "verified": true,
+      "expression": "happy",
+      "subtitle_duration_seconds": 1.31,
       "face_sequence": {
         "stages": [
           {
@@ -2618,7 +2590,7 @@
         "return_delay": 0.3
       },
       "once": false,
-      "cooldown_seconds": 45
+      "cooldown_seconds": 180
     },
     {
       "id": "hiro.reaction.46",
@@ -2731,6 +2703,47 @@
       },
       "once": false,
       "cooldown_seconds": 45
+    },
+    {
+      "id": "hiro.song.62",
+      "speaker": "",
+      "language": "es",
+      "priority": 5,
+      "category": "caption",
+      "audio": "assets/audio/hirity/dialogue/ambient/song_62.ogg",
+      "text": "[Hirity canta]",
+      "verified": false,
+      "gain": 0.35,
+      "expression": "happy",
+      "subtitle_duration_seconds": 7.14,
+      "once": false,
+      "cooldown_seconds": 600
+    },
+    {
+      "id": "fx.knock",
+      "speaker": "",
+      "audio": "assets/audio/sfx/knock_table_58.ogg",
+      "text": "[Tres golpes en una mesa]",
+      "language": "es",
+      "priority": 2,
+      "category": "caption",
+      "verified": false,
+      "once": false,
+      "cooldown_seconds": 0,
+      "subtitle_duration_seconds": 2.41
+    },
+    {
+      "id": "fx.whistle",
+      "speaker": "",
+      "audio": "assets/audio/sfx/whistle_60.ogg",
+      "text": "[Silbidos]",
+      "language": "es",
+      "priority": 2,
+      "category": "caption",
+      "verified": false,
+      "once": false,
+      "cooldown_seconds": 0,
+      "subtitle_duration_seconds": 3.7
     }
   ]
 }

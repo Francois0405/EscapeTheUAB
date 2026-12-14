@@ -5,6 +5,7 @@
 // perdido/reencuentro). Es logica portable: el estado lo presta quien la instancia, sin globals de src/app.
 #include "src/audio/AudioManager.h"
 #include "src/audio/SubtitleManager.h"
+#include "src/gameplay/hirity/AmbientEffects.h"
 #include "src/gameplay/hirity/HiritiAnimation.h"
 #include "src/gameplay/hirity/HiritiRuntime.h"
 #include "src/gameplay/hirity/HorrorSequence.h"
@@ -34,12 +35,21 @@ namespace game::hiriti
 
 		// Dispara una entrada del catalogo (voz + subtitulos + expresion). Devuelve si fue aceptada.
 		bool Trigger(const std::string& id, bool force = false);
+		// Encadenado: `id` suena al terminar la frase actual (o ya, si no hay ninguna). Solo la autoridad.
+		bool TriggerAfterCurrent(const std::string& id);
+		void CancelQueuedDialogue() { m_queuedDialogue.clear(); }
 		// Voz de un evento ya existente (ruta de audio): la registra en el catalogo y reacciona con la cara.
-		void PlayVoiceCue(const std::string& path, float volume);
+		bool PlayVoiceCue(const std::string& path, float volume);
 		// Avanza subtitulos y la secuencia facial del dialogo activo. Sin `active` solo mantiene la ultima pose.
 		void UpdateFaces(bool active, float delta);
 		// Only the authoritative host/offline game calls this during active play.
 		void UpdateSilence(bool active, bool allowSongs, float delta);
+		// Golpes y silbidos. Solo la autoridad: devuelve el id del efecto que ha empezado ("" si ninguno) para
+		// replicarlo. `active` usa las mismas condiciones que el silencio; `allowed` exige el tutorial completado.
+		std::string UpdateEffects(bool active, bool allowed, float delta, const std::vector<SceneObject>& objects,
+			const glm::vec3& playerFeet, const glm::vec3& hirity);
+		// Reproduce un efecto decidido (aqui o por el anfitrion). No toca voz, cara ni subtitulos de dialogo.
+		bool PlayEffect(const std::string& id, const std::vector<SceneObject>& objects, const glm::vec3& hirity);
 		// Llama a UpdateHiriti y emite los dialogos de comportamiento.
 		void UpdateBehaviour(const HiritiContext& context, bool canDiscover, bool canProcessCollisions, float delta);
 		// Real distress events accepted since the last call (hurt/scared/disturbing/angry lines, damage cues).
@@ -51,10 +61,11 @@ namespace game::hiriti
 		void UpdateHorror(bool authority, bool canStart, float delta);
 		HorrorEffects HorrorState() const { return m_horror.Effects(); }
 		bool HorrorActive() const { return m_horror.Active() || m_horror.Pending(); }
-		void AbortHorror() { m_horror.Abort(); }
-		void ResetHorror() { m_horror.Reset(); }
+		void AbortHorror() { m_horror.Abort(); CancelQueuedDialogue(); }
+		void ResetHorror() { m_horror.Reset(); CancelQueuedDialogue(); }
 		void ResetBehaviour() { m_lostSeconds = 0.0f; m_wasLost = false;
-			m_sinceDialogue = m_sinceImportant = 0.0f; m_lastSilenceId.clear(); m_revealed = false; }
+			m_sinceDialogue = m_sinceImportant = 0.0f; m_lastSilenceId.clear(); m_revealed = false;
+			CancelQueuedDialogue(); m_effects.Reset(); }
 		void ResetFaceSequence() { m_faceSequenceActive = false; }
 
 	private:
@@ -63,6 +74,7 @@ namespace game::hiriti
 		HiritiAnimator& m_animator;
 		float m_voiceVolume = 1.0f;
 		bool m_faceSequenceActive = false;
+		std::string m_queuedDialogue;
 		float m_lostSeconds = 0.0f;
 		bool m_wasLost = false;
 		int m_anomalyEvents = 0;
@@ -72,6 +84,8 @@ namespace game::hiriti
 		unsigned int m_lastPlayback = 0;
 		unsigned int m_horrorPlayback = 0;
 		HorrorSequence m_horror;
+		AmbientEffects m_effects;
+		unsigned int m_effectPlayback = 0;
 		std::string m_lastSilenceId;
 		std::mt19937 m_random{std::random_device{}()};
 		std::function<void(const std::string&)> m_acceptedDialogue;
