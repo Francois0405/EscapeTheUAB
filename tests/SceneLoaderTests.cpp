@@ -441,8 +441,9 @@ int main()
     const auto poster = std::find_if(laboratorio.objetos.begin(), laboratorio.objetos.end(),
         [](const SceneObject& objeto) { return objeto.id == "viu_la_uab_cartel"; });
     comprobar(poster != laboratorio.objetos.end() &&
-        poster->modelo.find("viu_la_uab.obj") != std::string::npos && !poster->fisica.presente,
-        "el cartel Viu la UAB está en la escena como elemento decorativo sin collider");
+        poster->modelo.find("viu_la_uab.obj") != std::string::npos && poster->fisica.presente &&
+        poster->fisica.tipo == physics::BodyType::Static && poster->fisica.forma == physics::BodyShape::Box,
+        "el cartel Viu la UAB tiene un collider de caja estático");
     const fs::path sourceRoot = ESCAPETHEUAB_SOURCE_DIR;
     std::ifstream posterMaterial(sourceRoot / "assets/models/viu_la_uab.mtl", std::ios::binary);
     std::ostringstream posterMaterialText; posterMaterialText << posterMaterial.rdbuf();

@@ -434,14 +434,14 @@
       "model": "../animations/Puerta_servicio_original.glb",
       "openingId": "hirity_core_server_opening",
       "position": [
-        5.2,
+        5.199999809265137,
         -3.75,
-        -3.05
+        -3.049999952316284
       ],
       "rotation": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
       "scale": 1.0,
       "wallId": "hirity_core_front_wall"
@@ -2035,7 +2035,7 @@
           1.0
         ],
         "enabled": true,
-        "intensity": 7.2,
+        "intensity": 7.199999809265137,
         "offset": [
           0.0,
           -0.05400000140070915,
@@ -2085,7 +2085,7 @@
           1.0
         ],
         "enabled": true,
-        "intensity": 7.2,
+        "intensity": 7.199999809265137,
         "offset": [
           0.0,
           -0.05400000140070915,
@@ -2117,7 +2117,7 @@
         0.0
       ],
       "scale": [
-        0.9999993443489075,
+        0.9999991655349731,
         0.9999997019767761,
         1.0
       ]
@@ -2382,7 +2382,7 @@
       },
       "position": [
         -2.0,
-        2.25,
+        1.3937768936157227,
         -0.23999999463558197
       ],
       "rotation": [
@@ -2391,7 +2391,7 @@
         0.0
       ],
       "scale": [
-        1.0,
+        0.9999999403953552,
         1.0,
         1.0
       ]
@@ -2463,6 +2463,12 @@
     {
       "id": "microscopio_laboratorio",
       "model": "../models/escape_pack/lab/machine_microscope/machine_microscope.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.0801, 0.1287, 0.2202],
+        "offset": [0, 0, 0.2202]
+      },
       "position": [
         3.880000114440918,
         6.309999942779541,
@@ -2482,6 +2488,12 @@
     {
       "id": "detalle_tubos_mesa",
       "model": "../models/escape_pack/lab/bottle_test_tube_rack/bottle_test_tube_rack.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.183, 0.0463, 0.0713],
+        "offset": [0, 0, 0.0713]
+      },
       "position": [
         3.0299999713897705,
         6.320000171661377,
@@ -2501,6 +2513,12 @@
     {
       "id": "caja_abandonada_pared",
       "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2125, 0.2125, 0.281],
+        "offset": [0, 0, 0.281]
+      },
       "position": [
         -9.149999618530273,
         1.649999976158142,
@@ -2552,6 +2570,12 @@
     {
       "id": "terminal_isla_central",
       "model": "../models/escape_pack/scifi/Prop_Computer.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.3717, 0.7964, 0.2812],
+        "offset": [0, 0.7952, 0.065]
+      },
       "position": [
         -0.18000000715255737,
         2.490000009536743,
@@ -2667,6 +2691,12 @@
     {
       "id": "ventilacion_pared_fondo",
       "model": "../models/escape_pack/scifi/Prop_Vent_Wide.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.9691, 0.0298, 0.1455],
+        "offset": [0, 0.0298, 0.0134]
+      },
       "position": [
         -4.0,
         6.848002910614014,
@@ -2686,6 +2716,12 @@
     {
       "id": "cable_isla",
       "model": "../models/escape_pack/scifi/Prop_Cable_1.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.5092, 0.0741, 0.8235],
+        "offset": [0.0206, 0.0558, 0.2484]
+      },
       "position": [
         0.14000000059604645,
         2.5399999618530273,
@@ -2706,6 +2742,12 @@
       "allowArchitecturePenetration": true,
       "id": "cable_banco_lateral",
       "model": "../models/escape_pack/scifi/Prop_Cable_3.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.7799, 0.0585, 2.8673],
+        "offset": [0.6276, 0.0454, 0.04]
+      },
       "position": [
         -11.971711158752441,
         4.019733905792236,
@@ -2807,6 +2849,12 @@
     {
       "id": "centrifuga_muestras_sur",
       "model": "../models/escape_pack/lab/machine_centrifuge/machine_centrifuge.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.1426, 0.1147, 0.1068],
+        "offset": [0, 0, 0.1068]
+      },
       "position": [
         -4.630000114440918,
         2.3399999141693115,
@@ -2826,6 +2874,12 @@
     {
       "id": "bascula_muestras_sur",
       "model": "../models/escape_pack/lab/machine_electronic_scale/machine_electronic_scale.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.1124, 0.1164, 0.0398],
+        "offset": [0, 0, 0.0398]
+      },
       "position": [
         -3.9800000190734863,
         2.3299999237060547,
@@ -2910,6 +2964,12 @@
     {
       "id": "monitor_control_sur",
       "model": "../models/escape_pack/kenney/computerScreen.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.3927, 0.104, 0.2943],
+        "offset": [0, 0, 0.2943]
+      },
       "position": [
         -10.479999542236328,
         1.7300000190734863,
@@ -2929,6 +2989,12 @@
     {
       "id": "teclado_control_sur",
       "model": "../models/escape_pack/kenney/computerKeyboard.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2822, 0.1182, 0.0276],
+        "offset": [0, 0, 0.0276]
+      },
       "position": [
         -10.229999542236328,
         2.0199999809265137,
@@ -2980,6 +3046,12 @@
     {
       "id": "caja_material_embalaje",
       "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2125, 0.2125, 0.281],
+        "offset": [0, 0, 0.281]
+      },
       "position": [
         -8.75,
         1.7000000476837158,
@@ -3063,6 +3135,12 @@
     {
       "id": "analizador_investigacion_norte",
       "model": "../models/escape_pack/lab/machine_centrifuge/machine_centrifuge.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.1426, 0.1147, 0.1068],
+        "offset": [0, 0, 0.1068]
+      },
       "position": [
         0.47999998927116394,
         6.360000133514404,
@@ -3114,6 +3192,12 @@
     {
       "id": "papelera_lab_norte",
       "model": "../models/escape_pack/kenney/trashcan.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2077, 0.2341, 0.4279],
+        "offset": [0, 0, 0.4279]
+      },
       "position": [
         -6.650000095367432,
         -1.7799999713897705,
@@ -3233,38 +3317,6 @@
         1.9999998807907104,
         2.5,
         3.5
-      ]
-    },
-    {
-      "id": "obj_servers",
-      "model": "../models/hirity_core/optimizado/rack.obj",
-      "physics": {
-        "halfSize": [
-          0.299415,
-          1.000301,
-          0.532635
-        ],
-        "offset": [
-          0,
-          1.0003,
-          0
-        ],
-        "type": "static"
-      },
-      "position": [
-        6.2,
-        -6.2,
-        -3.05
-      ],
-      "rotation": [
-        90,
-        0,
-        180
-      ],
-      "scale": [
-        1,
-        1,
-        1
       ]
     },
     {
@@ -3413,31 +3465,31 @@
       "model": "../models/hirity_core/optimizado/rack.obj",
       "physics": {
         "halfSize": [
-          0.299415,
-          1.000301,
-          0.532635
+          0.2994149923324585,
+          1.0003010034561157,
+          0.532634973526001
         ],
         "offset": [
-          0,
-          1.0003,
-          0
+          0.0,
+          1.0003000497817993,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        5.4917,
-        -6.2,
-        -3.05
+        6.303999900817871,
+        -6.295000076293945,
+        -3.049999952316284
       ],
       "rotation": [
-        90,
-        0,
-        180
+        90.0,
+        0.0,
+        180.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.2499991655349731,
+        1.25,
+        1.0
       ]
     },
     {
@@ -3508,6 +3560,12 @@
     {
       "id": "obj_books",
       "model": "../models/escape_pack/kenney/books.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.1504, 0.0945, 0.1039],
+        "offset": [0, 0, 0.1039]
+      },
       "position": [
         3.5755462646484375,
         -9.64694881439209,
@@ -3591,6 +3649,12 @@
     {
       "id": "ventilacion_pared_fondo_copy",
       "model": "../models/escape_pack/scifi/Prop_Vent_Wide.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.9691, 0.0298, 0.1455],
+        "offset": [0, 0.0298, 0.0134]
+      },
       "position": [
         4.0,
         6.848003387451172,
@@ -3610,6 +3674,12 @@
     {
       "id": "ventilacion_pared_fondo_copy_copy",
       "model": "../models/escape_pack/scifi/Prop_Vent_Wide.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.9691, 0.0298, 0.1455],
+        "offset": [0, 0.0298, 0.0134]
+      },
       "position": [
         0.0,
         6.839448928833008,
@@ -4603,6 +4673,12 @@
     {
       "id": "obj_monstruoVentana",
       "model": "../models/Marc/monstruoVentana.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2769, 1.1565, 0.4522],
+        "offset": [0.5079, 0.0793, 0.4085]
+      },
       "position": [
         10.426741600036621,
         -21.179407119750977,
@@ -4622,6 +4698,12 @@
     {
       "id": "obj_tauler",
       "model": "../models/tauler.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1.05, 0.125, 1.05],
+        "offset": [0, 0.075, 0]
+      },
       "position": [
         5.249565124511719,
         2.0133769512176514,
@@ -4694,7 +4776,7 @@
       "position": [
         5.64956521987915,
         1.499999761581421,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4731,7 +4813,7 @@
       "position": [
         5.39956521987915,
         1.499999761581421,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4767,7 +4849,7 @@
       "position": [
         5.14956521987915,
         1.499999761581421,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4803,7 +4885,7 @@
       "position": [
         4.89956521987915,
         1.499999761581421,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4839,7 +4921,7 @@
       "position": [
         5.64956521987915,
         1.749999761581421,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4875,7 +4957,7 @@
       "position": [
         5.39956521987915,
         1.749999761581421,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4911,7 +4993,7 @@
       "position": [
         5.14956521987915,
         1.749999761581421,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4947,7 +5029,7 @@
       "position": [
         5.64956521987915,
         2.0,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -4983,7 +5065,7 @@
       "position": [
         4.89956521987915,
         1.749999761581421,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5019,7 +5101,7 @@
       "position": [
         5.39956521987915,
         2.0,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5055,7 +5137,7 @@
       "position": [
         5.14956521987915,
         2.0,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5091,7 +5173,7 @@
       "position": [
         5.64956521987915,
         2.25,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5127,7 +5209,7 @@
       "position": [
         4.89956521987915,
         2.0,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5163,7 +5245,7 @@
       "position": [
         5.39956521987915,
         2.25,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5199,7 +5281,7 @@
       "position": [
         5.14956521987915,
         2.25,
-        -2.2739639282226562
+        -2.2739639282226563
       ],
       "puzzle": {
         "type": "slidingPuzzle"
@@ -5245,70 +5327,6 @@
         0.8110699653625488,
         0.699999988079071,
         0.6999997496604919
-      ]
-    },
-    {
-      "id": "obj_Prop_Crate3",
-      "model": "../models/escape_pack/scifi/Prop_Crate3.obj",
-      "physics": {
-        "halfSize": [
-          0.5,
-          0.5,
-          0.5
-        ],
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        -10.0,
-        19.0,
-        -1.5921783447265625
-      ],
-      "rotation": [
-        103.66340637207031,
-        2.272146701812744,
-        -23.43495750427246
-      ],
-      "scale": [
-        0.24999991059303284,
-        0.2499999701976776,
-        0.24999985098838806
-      ]
-    },
-    {
-      "id": "obj_Prop_Fan_Small",
-      "model": "../models/escape_pack/scifi/Prop_Fan_Small.obj",
-      "physics": {
-        "halfSize": [
-          0.8384175300598145,
-          0.20086149871349335,
-          0.8384169936180115
-        ],
-        "offset": [
-          -4.76837158203125e-07,
-          0.18655051290988922,
-          0.0
-        ],
-        "type": "static"
-      },
-      "position": [
-        -10.0,
-        19.0,
-        -3.035688877105713
-      ],
-      "rotation": [
-        90.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.9999995231628418,
-        1.0,
-        1.0
       ]
     },
     {
@@ -7061,6 +7079,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         7.671311855316162,
         -16.010000228881836,
@@ -7093,6 +7117,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         7.671311855316162,
         -10.5,
@@ -7125,6 +7155,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         7.671311855316162,
         -8.489999771118164,
@@ -7157,6 +7193,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         7.671311855316162,
         -3.759999990463257,
@@ -7189,6 +7231,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         7.671311855316162,
         -1.1665738375299384e-09,
@@ -7221,6 +7269,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         7.671311855316162,
         3.759999990463257,
@@ -7253,6 +7307,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         7.671311855316162,
         8.489999771118164,
@@ -7285,6 +7345,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         7.671311855316162,
         10.5,
@@ -7317,6 +7383,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         7.671311855316162,
         16.010000228881836,
@@ -7528,6 +7600,12 @@
     {
       "id": "redesign_lab_teclado",
       "model": "../models/escape_pack/kenney/computerKeyboard.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2822, 0.1182, 0.0276],
+        "offset": [0, 0, 0.0276]
+      },
       "position": [
         -0.699999988079071,
         1.9900000095367432,
@@ -7547,6 +7625,12 @@
     {
       "id": "redesign_lab_raton",
       "model": "../models/escape_pack/kenney/computerMouse.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.0497, 0.0851, 0.0236],
+        "offset": [0, 0, 0.0236]
+      },
       "position": [
         -0.28999999165534973,
         1.9900000095367432,
@@ -7566,6 +7650,12 @@
     {
       "id": "redesign_lab_cuadernos",
       "model": "../models/escape_pack/kenney/books.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.1504, 0.0945, 0.1039],
+        "offset": [0, 0, 0.1039]
+      },
       "position": [
         -4.059999942779541,
         -4.579999923706055,
@@ -7649,6 +7739,12 @@
     {
       "id": "redesign_lab_kit_clinico",
       "model": "../models/escape_pack/lab_original/kit_proteccion.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.165, 0.1262, 0.0825],
+        "offset": [0, -0.0013, 0.0825]
+      },
       "position": [
         -5.070000171661377,
         5.949999809265137,
@@ -7668,6 +7764,12 @@
     {
       "id": "redesign_lab_lampara_clinica",
       "model": "../models/escape_pack/kenney/lampSquareTable.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.12, 0.12, 0.29],
+        "offset": [0, 0, 0.29]
+      },
       "position": [
         -4.659999847412109,
         5.949999809265137,
@@ -7719,6 +7821,12 @@
     {
       "id": "redesign_lab_kit_clinico_2",
       "model": "../models/escape_pack/lab_original/kit_proteccion.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.165, 0.1262, 0.0825],
+        "offset": [0, -0.0013, 0.0825]
+      },
       "position": [
         -2.390000104904175,
         5.150000095367432,
@@ -7770,6 +7878,12 @@
     {
       "id": "redesign_lab_reactivos_humedo",
       "model": "../models/escape_pack/lab_original/bandeja_reactivos.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2625, 0.16, 0.122],
+        "offset": [0, 0, 0.122]
+      },
       "position": [
         -4.619999885559082,
         -2.0399999618530273,
@@ -7789,6 +7903,12 @@
     {
       "id": "redesign_lab_placa_calefactora",
       "model": "../models/escape_pack/lab_original/placa_calefactora.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.15, 0.1492, 0.075],
+        "offset": [0, -0.0092, 0.075]
+      },
       "position": [
         -3.809999942779541,
         -2.0,
@@ -7808,6 +7928,12 @@
     {
       "id": "redesign_lab_gradilla_humedo",
       "model": "../models/escape_pack/lab_original/gradilla_muestras.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.16, 0.085, 0.0795],
+        "offset": [0, 0, 0.0795]
+      },
       "position": [
         -3.0199999809265137,
         -2.0,
@@ -7827,6 +7953,12 @@
     {
       "id": "redesign_lab_gradilla_muestras",
       "model": "../models/escape_pack/lab_original/gradilla_muestras.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.16, 0.085, 0.0795],
+        "offset": [0, 0, 0.0795]
+      },
       "position": [
         -3.6700000762939453,
         2.0299999713897705,
@@ -7846,6 +7978,12 @@
     {
       "id": "redesign_lab_reactivos_norte",
       "model": "../models/escape_pack/lab_original/bandeja_reactivos.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2625, 0.16, 0.122],
+        "offset": [0, 0, 0.122]
+      },
       "position": [
         1.3700000047683716,
         6.349999904632568,
@@ -7865,6 +8003,12 @@
     {
       "id": "redesign_lab_kit_norte",
       "model": "../models/escape_pack/lab_original/kit_proteccion.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.165, 0.1262, 0.0825],
+        "offset": [0, -0.0013, 0.0825]
+      },
       "position": [
         1.8600000143051147,
         6.28000020980835,
@@ -7884,6 +8028,12 @@
     {
       "id": "redesign_lab_gradilla_norte",
       "model": "../models/escape_pack/lab_original/gradilla_muestras.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.16, 0.085, 0.0795],
+        "offset": [0, 0, 0.0795]
+      },
       "position": [
         4.559999942779541,
         6.329999923706055,
@@ -7935,6 +8085,12 @@
     {
       "id": "redesign_lab_analizador_digital",
       "model": "../models/escape_pack/lab_original/analizador_digital.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.245, 0.187, 0.131],
+        "offset": [0, -0.012, 0.131]
+      },
       "position": [
         -0.9200000166893005,
         -2.0299999713897705,
@@ -7954,6 +8110,12 @@
     {
       "id": "redesign_lab_gradilla_analisis",
       "model": "../models/escape_pack/lab_original/gradilla_muestras.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.16, 0.085, 0.0795],
+        "offset": [0, 0, 0.0795]
+      },
       "position": [
         -0.20999999344348907,
         -2.0199999809265137,
@@ -7973,6 +8135,12 @@
     {
       "id": "redesign_lab_bandeja_analisis",
       "model": "../models/escape_pack/lab_original/bandeja_reactivos.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2625, 0.16, 0.122],
+        "offset": [0, 0, 0.122]
+      },
       "position": [
         0.550000011920929,
         -2.009999990463257,
@@ -8024,8 +8192,14 @@
     {
       "id": "redesign_lab_portatil",
       "model": "../models/escape_pack/kenney/laptop.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.264, 0.2401, 0.1618],
+        "offset": [0, 0, 0.1618]
+      },
       "position": [
-        0.6800000071525574,
+        0.7059440612792969,
         2.2699999809265137,
         -2.142573833465576
       ],
@@ -8139,6 +8313,12 @@
     {
       "id": "redesign_lab_radio",
       "model": "../models/escape_pack/kenney/radio.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.315, 0.0975, 0.2282],
+        "offset": [0, 0, 0.2282]
+      },
       "position": [
         -3.4700000286102295,
         -4.53000020980835,
@@ -8158,6 +8338,12 @@
     {
       "id": "redesign_lab_kit_documentos",
       "model": "../models/escape_pack/lab_original/kit_proteccion.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.165, 0.1262, 0.0825],
+        "offset": [0, -0.0013, 0.0825]
+      },
       "position": [
         -3.059999942779541,
         -4.550000190734863,
@@ -8177,6 +8363,12 @@
     {
       "id": "redesign_lab_monitor",
       "model": "../models/escape_pack/kenney/computerScreen.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.3927, 0.104, 0.2943],
+        "offset": [0, 0, 0.2943]
+      },
       "position": [
         -0.699999988079071,
         2.450000047683716,
@@ -8196,6 +8388,12 @@
     {
       "id": "redesign_lab_estante_libros_1",
       "model": "../models/escape_pack/kenney/books.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.1504, 0.0945, 0.1039],
+        "offset": [0, 0, 0.1039]
+      },
       "position": [
         -5.5,
         -6.46999979019165,
@@ -8215,6 +8413,12 @@
     {
       "id": "redesign_lab_estante_caja_1",
       "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2125, 0.2125, 0.281],
+        "offset": [0, 0, 0.281]
+      },
       "position": [
         -5.150000095367432,
         -6.46999979019165,
@@ -8234,6 +8438,12 @@
     {
       "id": "redesign_lab_estante_kit_1",
       "model": "../models/escape_pack/lab_original/kit_proteccion.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.165, 0.1262, 0.0825],
+        "offset": [0, -0.0013, 0.0825]
+      },
       "position": [
         -5.570000171661377,
         -6.46999979019165,
@@ -8253,6 +8463,12 @@
     {
       "id": "redesign_lab_estante_libros_2",
       "model": "../models/escape_pack/kenney/books.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.1504, 0.0945, 0.1039],
+        "offset": [0, 0, 0.1039]
+      },
       "position": [
         -5.179999828338623,
         -6.46999979019165,
@@ -8272,6 +8488,12 @@
     {
       "id": "redesign_lab_estante_caja_2",
       "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.2125, 0.2125, 0.281],
+        "offset": [0, 0, 0.281]
+      },
       "position": [
         -5.570000171661377,
         -6.46999979019165,
@@ -8556,6 +8778,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         8.727887153625488,
         -20.996999740600586,
@@ -8588,6 +8816,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         11.261231422424316,
         -20.996999740600586,
@@ -8620,6 +8854,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         10.002462387084961,
         -20.996999740600586,
@@ -8652,6 +8892,12 @@
         ]
       },
       "model": "../models/escape_pack/arquitectura/revestimiento_interior.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 0.02, 1],
+        "offset": [0, 0, 0]
+      },
       "position": [
         10.002462387084961,
         -20.996999740600586,
@@ -8753,6 +8999,12 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1.3202, 0.091, 0.2227],
+        "offset": [0, -0.0567, 0]
+      },
       "position": [
         4.5,
         2.0,
@@ -8771,40 +9023,46 @@
     },
     {
       "id": "hirity_core_violet_light",
-      "model": "../models/hirity_core/room_v3/violet_fixture.obj",
-      "position": [
-        4.1617,
-        -4.95,
-        -0.24
-      ],
-      "rotation": [
-        90,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
       "light": {
-        "enabled": true,
-        "offset": [
-          0,
-          -0.12,
-          0
+        "areaSize": [
+          1.2000000476837158,
+          0.17000000178813934
         ],
         "color": [
-          0.55,
-          0.16,
+          0.550000011920929,
+          0.1599999964237213,
           1.0
         ],
-        "intensity": 2.6,
-        "areaSize": [
-          1.2,
-          0.17
+        "enabled": true,
+        "intensity": 2.5999999046325684,
+        "offset": [
+          0.0,
+          -0.11999999731779099,
+          0.0
         ]
-      }
+      },
+      "model": "../models/hirity_core/room_v3/violet_fixture.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.66, 0.0405, 0.12],
+        "offset": [0, -0.0055, 0]
+      },
+      "position": [
+        4.1616997718811035,
+        -4.949999809265137,
+        -0.23999999463558197
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     },
     {
       "id": "lab_v2_main_door_light",
@@ -8827,8 +9085,14 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1.3202, 0.091, 0.2227],
+        "offset": [0, -0.0567, 0]
+      },
       "position": [
-        7.230000019073486,
+        7.5510993003845215,
         0.0,
         -0.550000011920929
       ],
@@ -8838,8 +9102,8 @@
         90.0
       ],
       "scale": [
-        0.3400000035762787,
-        0.3400000035762787,
+        0.3399999737739563,
+        0.3399999737739563,
         0.3400000035762787
       ]
     },
@@ -8864,6 +9128,12 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1.3202, 0.091, 0.2227],
+        "offset": [0, -0.0567, 0]
+      },
       "position": [
         -7.550000190734863,
         3.9000000953674316,
@@ -8901,6 +9171,12 @@
         ]
       },
       "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1.3202, 0.091, 0.2227],
+        "offset": [0, -0.0567, 0]
+      },
       "position": [
         -7.550000190734863,
         -3.875999927520752,
@@ -8968,7 +9244,7 @@
         "type": "dynamic"
       },
       "position": [
-        -10,
+        -10.0,
         -0.6700000166893005,
         -2.41668438911438
       ],
@@ -9021,31 +9297,31 @@
       "model": "../models/hirity_core/optimizado/rack.obj",
       "physics": {
         "halfSize": [
-          0.299415,
-          1.000301,
-          0.532635
+          0.2994149923324585,
+          1.0003010034561157,
+          0.532634973526001
         ],
         "offset": [
-          0,
-          1.0003,
-          0
+          0.0,
+          1.0003000497817993,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        4.7833,
-        -6.2,
-        -3.05
+        5.4770002365112305,
+        -6.295000076293945,
+        -3.049999952316284
       ],
       "rotation": [
-        90,
-        0,
-        180
+        90.0,
+        0.0,
+        180.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.249999761581421,
+        1.25,
+        1.0
       ]
     },
     {
@@ -9053,31 +9329,31 @@
       "model": "../models/hirity_core/optimizado/rack.obj",
       "physics": {
         "halfSize": [
-          0.299415,
-          1.000301,
-          0.532635
+          0.2994149923324585,
+          1.0003010034561157,
+          0.532634973526001
         ],
         "offset": [
-          0,
-          1.0003,
-          0
+          0.0,
+          1.0003000497817993,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        4.075,
-        -6.2,
-        -3.05
+        4.650000095367432,
+        -6.295000076293945,
+        -3.049999952316284
       ],
       "rotation": [
-        90,
-        0,
-        180
+        90.0,
+        0.0,
+        180.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.249999761581421,
+        1.25,
+        1.0
       ]
     },
     {
@@ -9085,36 +9361,35 @@
       "model": "../models/hirity_core/optimizado/rack.obj",
       "physics": {
         "halfSize": [
-          0.299415,
-          1.000301,
-          0.532635
+          0.2994149923324585,
+          1.0003010034561157,
+          0.532634973526001
         ],
         "offset": [
-          0,
-          1.0003,
-          0
+          0.0,
+          1.0003000497817993,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        3.3667,
-        -6.2,
-        -3.05
+        3.822999954223633,
+        -6.295000076293945,
+        -3.049999952316284
       ],
       "rotation": [
-        90,
-        0,
-        180
+        90.0,
+        0.0,
+        180.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.25,
+        1.25,
+        1.0
       ]
     },
     {
       "id": "hirity_core_left_wall",
-      "model": "../models/escape_pack/arquitectura/pared.obj",
       "material": {
         "dirtScale": 0.44999998807907104,
         "dirtSeed": 0.0,
@@ -9127,39 +9402,39 @@
           2.4000000953674316,
           2.4000000953674316
         ]
+      },
+      "model": "../models/escape_pack/arquitectura/pared.obj",
+      "physics": {
+        "halfSize": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": "static"
       },
       "position": [
         0.75,
-        -5.35,
-        -1.6
+        -5.349999904632568,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        90.0
       ],
       "scale": [
         1.5,
-        0.1,
-        1.45
-      ],
-      "rotation": [
-        0,
-        0,
-        90
-      ],
-      "physics": {
-        "halfSize": [
-          1,
-          1,
-          1
-        ],
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "type": "static"
-      }
+        0.10000000149011612,
+        1.4500000476837158
+      ]
     },
     {
       "id": "hirity_core_front_wall",
-      "model": "../models/escape_pack/arquitectura/pared.obj",
       "material": {
         "dirtScale": 0.44999998807907104,
         "dirtSeed": 0.0,
@@ -9173,43 +9448,44 @@
           2.4000000953674316
         ]
       },
-      "position": [
-        4.161655899882316,
-        -3.75,
-        -1.6
-      ],
-      "scale": [
-        3.511655899882316,
-        0.1,
-        1.45
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
+      "model": "../models/escape_pack/arquitectura/pared.obj",
       "physics": {
         "halfSize": [
-          1,
-          1,
-          1
+          1.0,
+          1.0,
+          1.0
         ],
         "offset": [
-          0,
-          0,
-          0
+          0.0,
+          0.0,
+          0.0
         ],
         "type": "static"
       },
+      "position": [
+        4.161655902862549,
+        -3.75,
+        -1.600000023841858
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        3.511655807495117,
+        0.10000000149011612,
+        1.4500000476837158
+      ],
       "wall": {
         "apertures": [
           {
-            "id": "hirity_core_server_opening",
+            "base": 2.384185791015625e-07,
+            "centerU": 1.038343906402588,
             "doorId": "hirity_core_server_door",
-            "centerU": 1.0383441001176843,
-            "width": 1.04,
-            "height": 2.1,
-            "base": 0
+            "height": 2.0999999046325684,
+            "id": "hirity_core_server_opening",
+            "width": 1.0399999618530273
           }
         ]
       }
@@ -9217,20 +9493,26 @@
     {
       "id": "hirity_core_server_sign",
       "model": "../models/hirity_core/room_v3/server_sign.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.44, 0.021, 0.12],
+        "offset": [0, 0.005, 0]
+      },
       "position": [
-        5.2,
-        -3.62,
-        -0.65
+        5.199999809265137,
+        -3.624835729598999,
+        -0.6499999761581421
       ],
       "rotation": [
-        0,
-        12,
-        0
+        0.0,
+        12.0,
+        0.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ]
     },
     {
@@ -9238,31 +9520,31 @@
       "model": "../models/hirity_core/optimizado/rack.obj",
       "physics": {
         "halfSize": [
-          0.299415,
-          1.000301,
-          0.532635
+          0.2994149923324585,
+          1.0003010034561157,
+          0.532634973526001
         ],
         "offset": [
-          0,
-          1.0003,
-          0
+          0.0,
+          1.0003000497817993,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        2.6583,
-        -6.2,
-        -3.05
+        2.996000051498413,
+        -6.295000076293945,
+        -3.049999952316284
       ],
       "rotation": [
-        90,
-        0,
-        180
+        90.0,
+        0.0,
+        180.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.25,
+        1.25,
+        1.0
       ]
     },
     {
@@ -9270,43 +9552,58 @@
       "model": "../models/hirity_core/optimizado/rack.obj",
       "physics": {
         "halfSize": [
-          0.299415,
-          1.000301,
-          0.532635
+          0.2994149923324585,
+          1.0003010034561157,
+          0.532634973526001
         ],
         "offset": [
-          0,
-          1.0003,
-          0
+          0.0,
+          1.0003000497817993,
+          0.0
         ],
         "type": "static"
       },
       "position": [
-        1.95,
-        -6.2,
-        -3.05
+        2.1689999103546143,
+        -6.295000076293945,
+        -3.049999952316284
       ],
       "rotation": [
-        90,
-        0,
-        180
+        90.0,
+        0.0,
+        180.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.25,
+        1.25,
+        1.0
       ]
     },
     {
       "id": "obj_puzzle3_codigo",
       "material": {
-        "texture": "../ui/puzzle3_code.png"
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 1.0,
+        "roughness": 0.8500000238418579,
+        "texture": "../ui/puzzle3_code.png",
+        "tileSize": [
+          1.0,
+          1.0
+        ]
       },
       "model": "../models/puzzle3/mancha_sangre.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 1, 0.02],
+        "offset": [0, 0, 0]
+      },
       "position": [
-        -9.2,
-        4.45,
-        -3.04
+        -9.199999809265137,
+        4.449999809265137,
+        -3.0399999618530273
       ],
       "rotation": [
         0.0,
@@ -9314,21 +9611,36 @@
         25.0
       ],
       "scale": [
-        0.45,
-        0.2188,
+        0.44999998807907104,
+        0.21879999339580536,
         1.0
       ]
     },
     {
       "id": "obj_mancha_sangre",
       "material": {
-        "texture": "../textures/puzzle3/blood_stain.png"
+        "dirtScale": 0.44999998807907104,
+        "dirtSeed": 0.0,
+        "dirtStrength": 0.0,
+        "normalStrength": 1.0,
+        "roughness": 0.8500000238418579,
+        "texture": "../textures/puzzle3/blood_stain.png",
+        "tileSize": [
+          1.0,
+          1.0
+        ]
       },
       "model": "../models/puzzle3/mancha_sangre.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1, 1, 0.02],
+        "offset": [0, 0, 0]
+      },
       "position": [
-        -9.2,
-        4.45,
-        -3.04
+        -9.199999809265137,
+        4.449999809265137,
+        -3.0399999618530273
       ],
       "rotation": [
         0.0,
@@ -9336,8 +9648,8 @@
         25.0
       ],
       "scale": [
-        0.55,
-        0.55,
+        0.550000011920929,
+        0.550000011920929,
         1.0
       ]
     },
@@ -9347,20 +9659,45 @@
       "physics": {
         "halfSize": [
           0.25,
-          0.19,
-          0.15
+          0.1899999976158142,
+          0.15000000596046448
         ],
         "offset": [
-          0,
-          0,
-          0.15
+          0.0,
+          0.0,
+          0.15000000596046448
         ],
         "type": "static"
       },
       "position": [
-        -2.9,
-        2.25,
-        -2.142573833465576
+        -10.0,
+        19.0,
+        -3.0002150535583496
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.0000001192092896,
+        1.0000001192092896,
+        0.9999998807907104
+      ]
+    },
+    {
+      "id": "viu_la_uab_cartel",
+      "model": "../models/viu_la_uab.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.02, 0.38, 0.5],
+        "offset": [0, 0, 0]
+      },
+      "position": [
+        7.635000228881836,
+        -16.010000228881836,
+        -1.5499999523162842
       ],
       "rotation": [
         0.0,
@@ -9374,25 +9711,47 @@
       ]
     },
     {
-      "id": "viu_la_uab_cartel",
-      "model": "../models/viu_la_uab.obj",
-      "position": [7.635, -16.01, -1.55],
-      "rotation": [0.0, 0.0, 0.0],
-      "scale": [1.0, 1.0, 1.0]
-    },
-    {
       "id": "lab_v2_blackboard_light",
-      "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
-      "position": [-2.15, -7.85, -0.24],
-      "rotation": [90.0, 0.0, 0.0],
-      "scale": [1.0, 1.0, 1.0],
       "light": {
-        "areaSize": [2.4, 0.38],
-        "color": [1.0, 1.0, 1.0],
+        "areaSize": [
+          2.4000000953674316,
+          0.3799999952316284
+        ],
+        "color": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "enabled": true,
         "intensity": 5.0,
-        "offset": [0.0, -0.054, 0.0]
-      }
+        "offset": [
+          0.0,
+          -0.05400000140070915,
+          0.0
+        ]
+      },
+      "model": "../models/escape_pack/scifi/Prop_Light_Wide.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [1.3202, 0.091, 0.2227],
+        "offset": [0, -0.0567, 0]
+      },
+      "position": [
+        -2.1500000953674316,
+        -7.849999904632568,
+        -0.23999999463558197
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ]
     },
     {
       "id": "obj_pieza14_copy",
@@ -9463,110 +9822,198 @@
     {
       "id": "story_last_escapee_skeleton",
       "model": "../models/story/last_escapee/skeleton.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.4596, 0.8935, 0.1316],
+        "offset": [-0.0313, -0.0511, 0.1316]
+      },
       "position": [
-        -10.15,
-        3.79,
-        -3.034
+        -10.149999618530273,
+        3.7899999618530273,
+        -3.0339999198913574
       ],
       "rotation": [
-        0,
-        0,
+        0.0,
+        0.0,
         -90.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ]
     },
     {
       "id": "story_last_escapee_note",
       "model": "../models/story/last_escapee/note.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.19, 0.19, 0.02],
+        "offset": [0, 0, 0]
+      },
       "position": [
-        -9.61,
-        3.19,
-        -3.029
+        -9.609999656677246,
+        3.190000057220459,
+        -3.0290000438690186
       ],
       "rotation": [
-        0,
-        0,
+        0.0,
+        0.0,
         -80.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ]
     },
     {
       "id": "story_flower_note",
       "model": "../models/story/last_escapee/note.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.19, 0.19, 0.02],
+        "offset": [0, 0, 0]
+      },
       "position": [
-        -11.38,
-        -2.42,
-        -2.401
+        -11.380000114440918,
+        -2.4200000762939453,
+        -2.4010000228881836
       ],
       "rotation": [
-        0,
-        0,
+        0.0,
+        0.0,
         96.0
       ],
       "scale": [
-        0.8,
-        0.8,
-        0.8
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
       ]
     },
     {
       "id": "story_maze_note",
       "model": "../models/story/last_escapee/note.obj",
+      "physics": {
+        "type": "static",
+        "shape": "box",
+        "halfSize": [0.19, 0.19, 0.02],
+        "offset": [0, 0, 0]
+      },
       "position": [
-        7.985,
-        11.72,
-        -1.62
+        7.985000133514404,
+        11.720000267028809,
+        -1.6200000047683716
       ],
       "rotation": [
         90.0,
-        0,
+        0.0,
         90.0
       ],
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ]
     },
     {
       "id": "lab_safe",
       "model": "../models/Marc/cajaFuerteCerrada.obj",
-      "position": [
-        -7.42,
-        19.32,
-        -2.628
-      ],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        0.2,
-        0.2,
-        0.2
-      ],
       "physics": {
-        "type": "static",
         "halfSize": [
           1.5,
-          1.47,
-          2.08
+          1.4700000286102295,
+          2.0799999237060547
         ],
         "offset": [
-          0.06,
-          0,
-          -0.02
-        ]
-      }
+          0.05999999865889549,
+          0.0,
+          -0.019999999552965164
+        ],
+        "type": "static"
+      },
+      "position": [
+        -7.420000076293945,
+        19.31999969482422,
+        -2.628000020980835
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.20000000298023224,
+        0.20000000298023224,
+        0.20000000298023224
+      ]
+    },
+    {
+      "id": "obj_servers_1_copy",
+      "model": "../models/hirity_core/optimizado/rack.obj",
+      "physics": {
+        "halfSize": [
+          0.2994149923324585,
+          1.0003010034561157,
+          0.532634973526001
+        ],
+        "offset": [
+          0.0,
+          1.0003000497817993,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        7.13100004196167,
+        -6.295041084289551,
+        -3.049999952316284
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.2499995231628418,
+        1.25,
+        1.0
+      ]
+    },
+    {
+      "id": "obj_servers_1_copy_copy",
+      "model": "../models/hirity_core/optimizado/rack.obj",
+      "physics": {
+        "halfSize": [
+          0.2994149923324585,
+          1.0003010034561157,
+          0.532634973526001
+        ],
+        "offset": [
+          0.0,
+          1.0003000497817993,
+          0.0
+        ],
+        "type": "static"
+      },
+      "position": [
+        1.3415000438690186,
+        -6.295000076293945,
+        -3.049999952316284
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        180.0
+      ],
+      "scale": [
+        1.2499998807907104,
+        1.25,
+        1.0
+      ]
     }
   ],
   "playerSpawn": {
