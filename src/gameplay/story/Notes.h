@@ -15,7 +15,7 @@ namespace game::story
 			"No pude terminar lo que empecé.\n\n"
 			"No te rindas. - El último que intentó escapar."},
 		{"story_flower_note", "La combinación",
-			"Esta es una flor especial, creada a partir de un experimento fallido con químicos. Si quieres salir de aquí, deberías"
+			"Esta es una flor especial, creada a partir de un experimento fallido con químicos. Si quieres salir de aquí, deberías "
 			"recrear la combinación que usaron en aquel experimento.\n\n"
 			"Cuando tengas la mezcla preparada, llévala al escáner para comprobarla. Si te equivocas, tendrás que "
 			"empezar de nuevo."},
