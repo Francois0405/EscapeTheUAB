@@ -45,6 +45,7 @@ if [[ ! -f "$exe" ]]; then
   echo "No aparece el ejecutable recien compilado: $exe" >&2
   exit 1
 fi
+
 if [[ "$run_game" -eq 1 ]]; then
   echo '[EscapeTheUAB] Iniciando juego...'
   "./$exe"

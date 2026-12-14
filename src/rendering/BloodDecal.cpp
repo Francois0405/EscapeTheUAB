@@ -8,11 +8,7 @@ namespace rendering
 	namespace
 	{
 		GLuint program = 0, vao = 0, vbo = 0;
-<<<<<<< HEAD
-		GLint uMvp = -1, uTexture = -1, uOpacity = -1, uInk = -1;
-=======
-		GLint uMvp = -1, uTexture = -1, uOpacity = -1, uShade = -1;
->>>>>>> integration/presentation-prep
+		GLint uMvp = -1, uTexture = -1, uOpacity = -1, uInk = -1, uShade = -1;
 
 		const char* kVertex = R"(#version 330 core
 layout(location = 0) in vec2 aPos;
@@ -27,21 +23,14 @@ void main() {
 in vec2 vUv;
 uniform sampler2D uTexture;
 uniform float uOpacity;
-<<<<<<< HEAD
 uniform int uInk;
-=======
 uniform float uShade;
->>>>>>> integration/presentation-prep
 out vec4 FragColor;
 void main() {
 	vec4 t = texture(uTexture, vUv);
 	// Sin iluminacion: se oscurece un poco para que no destaque en la penumbra del laboratorio.
-<<<<<<< HEAD
 	float a = uInk != 0 ? clamp(1.0 - min(t.r, min(t.g, t.b)), 0.0, 1.0) : t.a;
-	FragColor = vec4(t.rgb * 0.62, a * uOpacity);
-=======
-	FragColor = vec4(t.rgb * uShade, t.a * uOpacity);
->>>>>>> integration/presentation-prep
+	FragColor = vec4(t.rgb * uShade, a * uOpacity);
 })";
 
 		GLuint Compile(GLenum type, const char* source)
@@ -74,11 +63,8 @@ void main() {
 			uMvp = glGetUniformLocation(program, "uMvp");
 			uTexture = glGetUniformLocation(program, "uTexture");
 			uOpacity = glGetUniformLocation(program, "uOpacity");
-<<<<<<< HEAD
 			uInk = glGetUniformLocation(program, "uInk");
-=======
 			uShade = glGetUniformLocation(program, "uShade");
->>>>>>> integration/presentation-prep
 
 			const float quad[] = { -1.f, -1.f, 1.f, -1.f, 1.f, 1.f, -1.f, -1.f, 1.f, 1.f, -1.f, 1.f };
 			glGenVertexArrays(1, &vao);
