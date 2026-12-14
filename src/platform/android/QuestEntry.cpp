@@ -1442,13 +1442,15 @@ private:
 			const bool chemicalHeld = std::strncmp(heldId, "obj_bot2.", 9) == 0 ||
 				std::strcmp(heldId, "obj_Glassware") == 0;
 			const bool chemicalTarget = hintTarget_.accion == gi::InteractionAction::PourChemical ||
-				hintTarget_.accion == gi::InteractionAction::ValidateChemical;
+				hintTarget_.accion == gi::InteractionAction::ValidateChemical ||
+				hintTarget_.accion == gi::InteractionAction::UseWaterAtServers;
 			if (!chemicalHeld && !chemicalTarget) return;
 
 			const char* action = "none";
 			switch (hintTarget_.accion) {
 			case gi::InteractionAction::PourChemical: action = "pour"; break;
 			case gi::InteractionAction::ValidateChemical: action = "validate"; break;
+			case gi::InteractionAction::UseWaterAtServers: action = "server-escape"; break;
 			default: break;
 			}
 			const float reach = std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION);
@@ -1842,6 +1844,11 @@ private:
 				PulseHaptic();
 				if (storyJournal_.Add(note))
 					plaques_.Push({game::plaques::Kind::Note, game::story::kNotes[static_cast<std::size_t>(note)].title});
+			},
+			[this] {
+				if (gameplayReady_ && !titleMode_ && !menuBlocking_ &&
+					!networkGame_.IsOnline() && !networkGame_.IsActive())
+					runClock_.Escape();
 			}
 		};
 	}

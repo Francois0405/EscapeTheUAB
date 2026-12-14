@@ -8853,6 +8853,39 @@
       ]
     },
     {
+      "id": "obj_water",
+      "model": "../models/puzzle_final/vaso_agua/water.obj",
+      "physics": {
+        "halfSize": [
+          1.356743,
+          1.6008165,
+          1.3567425
+        ],
+        "mass": 0.1,
+        "offset": [
+          0.0,
+          1.6008165,
+          -0.0000005
+        ],
+        "type": "dynamic"
+      },
+      "position": [
+        -8.5,
+        -0.6700000166893005,
+        -2.3299999237060547
+      ],
+      "rotation": [
+        90.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        0.05999999865889549,
+        0.05999999865889549,
+        0.05999999865889549
+      ]
+    },
+    {
       "id": "obj_bot2.4",
       "model": "../models/Marc/bot2.4.obj",
       "physics": {

@@ -106,6 +106,29 @@ namespace game::interaction
 			return context.chemicalPuzzle->esTelevision(televisionIndex);
 		}
 
+		bool IsServerRack(std::string_view id)
+		{
+			return id == "obj_servers" || id.starts_with("obj_servers_");
+		}
+
+		bool HeldWaterAimedAtServers(const InteractionContext& context, int& serverIndex)
+		{
+			if (!context.physicsScene || !context.onValidatedEscape ||
+				context.session.IsOnline() || context.session.IsActive()) return false;
+			const int heldIndex = HeldObjectIndex(context);
+			if (heldIndex < 0 || heldIndex >= static_cast<int>(context.sceneObjects.size()) ||
+				context.sceneObjects[static_cast<std::size_t>(heldIndex)].id != "obj_water") return false;
+
+			glm::vec3 origin, direction;
+			context.lookRay(origin, direction);
+			const physics::IdCuerpo body = context.physicsWorld.BodyAtRayEnd(origin, direction,
+				std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION),
+				nullptr, context.physicsScene->BodyOfObject(heldIndex));
+			serverIndex = context.physicsScene->IndexObjectOfBody(body);
+			return serverIndex >= 0 && serverIndex < static_cast<int>(context.sceneObjects.size()) &&
+				IsServerRack(context.sceneObjects[static_cast<std::size_t>(serverIndex)].id);
+		}
+
 		std::string ChemicalPourPrompt(const ChemicalPuzzleObj& puzzle, int chemicalIndex)
 		{
 			const auto& amounts = puzzle.puzzle().getActuales();
@@ -235,6 +258,11 @@ namespace game::interaction
 			if (HeldMixedVesselAimedAtTelevision(context, televisionIndex))
 				return { InteractionAction::ValidateChemical, televisionIndex, nullptr, 0.0f,
 					ChemicalValidationPrompt(*context.chemicalPuzzle) };
+
+			int serverIndex = -1;
+			if (HeldWaterAimedAtServers(context, serverIndex))
+				return { InteractionAction::UseWaterAtServers, serverIndex, nullptr, 0.0f,
+					"[E] Usar el vaso de agua en los servidores" };
 
 			int bottleIndex = -1, glasswareIndex = -1, chemicalIndex = -1;
 			if (HeldChemicalAimedAtGlassware(context, bottleIndex, glasswareIndex, chemicalIndex))
@@ -371,6 +399,15 @@ namespace game::interaction
 		if (objetivo.accion == InteractionAction::ValidateChemical) {
 			if (networkGame.IsClient()) networkGame.RequestChemicalPuzzleAction(2);
 			else if (context.chemicalPuzzle) context.chemicalPuzzle->validarMezcla();
+			return;
+		}
+		if (objetivo.accion == InteractionAction::UseWaterAtServers) {
+			int serverIndex = -1;
+			if (HeldWaterAimedAtServers(context, serverIndex) &&
+				serverIndex == objetivo.indiceDinamico) {
+				CancelThrowCharge(context);
+				if (context.onValidatedEscape) context.onValidatedEscape();
+			}
 			return;
 		}
 		if (objetivo.accion == InteractionAction::DropBroom) {
@@ -525,6 +562,7 @@ namespace game::interaction
 	{
 		const InteractionAction held = context.currentTarget.accion;
 		if (!PlayerHasGrab(context) || held == InteractionAction::ValidateChemical ||
+			held == InteractionAction::UseWaterAtServers ||
 			held == InteractionAction::DropBroom) {
 			Interact(context);
 			return;
@@ -535,7 +573,8 @@ namespace game::interaction
 	bool HandleChemicalInteractInput(const InteractionContext& context)
 	{
 		const InteractionAction action = context.currentTarget.accion;
-		if (action != InteractionAction::PourChemical && action != InteractionAction::ValidateChemical)
+		if (action != InteractionAction::PourChemical && action != InteractionAction::ValidateChemical &&
+			action != InteractionAction::UseWaterAtServers)
 			return false;
 		CancelThrowCharge(context);
 		Interact(context);
@@ -658,6 +697,10 @@ namespace game::interaction
 	void StartThrowCharge(const InteractionContext& context)
 	{
 		if (!PlayerHasGrab(context)) return;
+		if (context.currentTarget.accion == InteractionAction::UseWaterAtServers) {
+			Interact(context);
+			return;
+		}
 		if (TryPourHeldChemical(context)) return;
 		if (TryValidateHeldObjectAtGlassware(context)) return;
 		context.throwChargeActive = true;
@@ -727,7 +770,8 @@ namespace game::interaction
 	// Gamepad Square: interact, or drop what is held. Pouring/validating a held chemical keeps priority.
 	void HandleGamepadInteractInput(const InteractionContext& context)
 	{
-		if (!PlayerHasGrab(context) || context.currentTarget.accion == InteractionAction::ValidateChemical) {
+		if (!PlayerHasGrab(context) || context.currentTarget.accion == InteractionAction::ValidateChemical ||
+			context.currentTarget.accion == InteractionAction::UseWaterAtServers) {
 			Interact(context);
 			return;
 		}
