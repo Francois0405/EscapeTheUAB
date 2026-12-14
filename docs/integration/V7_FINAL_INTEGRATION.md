@@ -14,7 +14,9 @@
 
 `esp` (`0b55dd0`, dos commits exclusivos) permanece sin fusionar. Su escena se basa en un estado anterior: mueve `obj_troll2` del laboratorio, omite `obj_capsula_especimen`, el logo, la caja fuerte, el esqueleto, las notas y los ocho racks; también recupera tres luces de puertas eliminadas por Carlos. El código añade una tercera pieza oculta (`obj_pieza3_copy`) cuando el juego y el protocolo actuales representan dos, e incluye un error de sintaxis en `slidingPuzzleObj.cpp` (`recogida);` dentro de una expresión). Incorporarlo requiere acordar la intención del puzle y portar su estado de red y sus tests. La rama y su historial se conservan; no se ha sustituido el JSON de escena por el de `esp`.
 
-El PR #25 cambia 13 imágenes de Hirity desde un fork y requiere revisión visual y de derechos. El PR #28 de Dependabot actualiza ocho Actions con cambios mayores y requiere validación de CI independiente. Ambos permanecen abiertos. Las demás ramas remotas auditadas ya son antecesoras de la integración; su actividad actual no está confirmada, por lo que no se borran.
+El PR #25 cambia 13 imágenes de Hirity desde un fork y requiere revisión visual y de derechos. El PR #28 de Dependabot actualiza ocho Actions con cambios mayores y requiere validación de CI independiente. Ambos permanecen abiertos.
+
+Tras la confirmación del equipo de que ya estaban inactivas, se borraron las once ramas remotas integradas: `Buscar`, `LLAVES-INVENTARIO`, `audiosHirity`, `feat/dualshock4-integration`, `feat/dualshock4-support`, `feat/story-progression`, `mejora-conectividad`, `pending-puzzle3`, `puzzle3`, `integration/presentation-prep` y `perf_and_sound_fixes`. Para cada una se comprobó su SHA remoto exacto y que era antecesora de `master`; el borrado se protegió con un lease ligado a ese SHA. Permanecen `master`, `esp` y la rama del PR #28.
 
 ## Escena y funcionalidad
 
