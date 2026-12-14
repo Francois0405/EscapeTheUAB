@@ -129,6 +129,8 @@ namespace physics
 		
 		bool HoldRemoteDynamic(int objectIndex, const glm::vec3& origen, const glm::vec3& direccion);
 		void UpdateRemoteGrab(int objectIndex, const glm::vec3& destino);
+		// Destino de la mano remota; si el objeto es el de agarre vertical (escoba) lo alinea y lo apoya en el suelo.
+		glm::vec3 RemoteGrabDestination(int objectIndex, const glm::vec3& origen, const glm::vec3& direccion);
 		bool ReleaseRemoteDynamic(int objectIndex, const glm::vec3& speed);
 		bool HeldDynamicObject(int objectIndex) const;
 		bool ApplyReplicatedState(const DynamicState& estado);
@@ -178,5 +180,6 @@ namespace physics
 		float uprightCenterHeight = 0.0f;
 		glm::quat UprightRotation(const glm::vec3& direccion) const;
 		void AlignUprightGrab(const glm::vec3& origen, const glm::vec3& direccion, glm::vec3& destino);
+		void AlignUprightBody(IdCuerpo cuerpo, const glm::vec3& origen, const glm::vec3& direccion, glm::vec3& destino);
 	};
 }

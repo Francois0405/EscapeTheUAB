@@ -16,10 +16,14 @@ namespace rendering
 		glm::mat4 model{ 1.0f };   // el quad base mide 2 x 2 en el plano XY (normal +Z)
 		unsigned int texture = 0;
 		float opacity = 1.0f;      // 0..1
+		bool inkMask = false;      // textura sin alfa (fondo blanco): la tinta pasa a ser el alfa
 	};
 
 	// La mancha y el codigo que hay debajo (obj_puzzle3_codigo, definido antes en la escena para dibujarse antes).
 	inline bool IsBloodDecalObject(std::string_view id) { return id == "obj_mancha_sangre" || id == "obj_puzzle3_codigo"; }
+
+	// El codigo es un PNG RGB opaco con fondo blanco: se dibuja como tinta, no como rectangulo.
+	inline bool IsInkMaskDecal(std::string_view id) { return id == "obj_puzzle3_codigo"; }
 
 	void DrawBloodDecals(const glm::mat4& projection, const glm::mat4& view, const std::vector<BloodDecalDraw>& decals);
 	// Antes de destruir el contexto OpenGL.

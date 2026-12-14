@@ -639,8 +639,9 @@ namespace game::interaction
 
 	bool UpdateBroomCleaning(const InteractionContext& context, float delta)
 	{
-		if (!context.broomPuzzle || !context.fpsInputActive() || context.session.IsClient()) return false;
-		const bool locallyHeld = context.broomPuzzle->escobaSujeta();
+		if (!context.broomPuzzle || context.session.IsClient()) return false;
+		// La escoba de un visitante se limpia aunque el host tenga un menu abierto; solo la local depende de su entrada.
+		const bool locallyHeld = context.fpsInputActive() && context.broomPuzzle->escobaSujeta();
 		const bool remotelyHeld = context.session.IsHosting() &&
 			context.session.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno;
 		if (!locallyHeld && !remotelyHeld) return false;

@@ -151,13 +151,20 @@ namespace rendering::infection
 		g_seconds = EffectiveSeconds(in.runSeconds);
 		g_enabled = in.enabled;
 		if (program == 0) return;
-		const GLint loc = glGetUniformLocation(program, "uInfectionTime");
+		// Las ubicaciones solo cambian si cambia el programa: no se consultan al driver en cada fotograma.
+		static GLuint cachedProgram = 0; static GLint timeLoc = -1, activityLoc = -1;
+		if (cachedProgram != program) {
+			timeLoc = glGetUniformLocation(program, "uInfectionTime");
+			activityLoc = glGetUniformLocation(program, "uInfectionActivity");
+			cachedProgram = program;
+		}
+		const GLint loc = timeLoc;
 		if (loc < 0) return;
 		if (!g_maskTried) { g_maskTried = true; g_mask = LoadMask(); }
 		glUseProgram(program);
 		if (g_uploadedProgram != program) { UploadTables(program); g_uploadedProgram = program; }
 		glUniform1f(loc, 0.0f);
-		glUniform1f(glGetUniformLocation(program, "uInfectionActivity"), in.enabled ? in.activity : 0.0f);
+		glUniform1f(activityLoc, in.enabled ? in.activity : 0.0f);
 		glActiveTexture(GL_TEXTURE0 + kMaskUnit);
 		glBindTexture(GL_TEXTURE_2D, g_mask);
 		glActiveTexture(GL_TEXTURE0);

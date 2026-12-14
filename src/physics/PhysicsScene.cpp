@@ -308,6 +308,17 @@ namespace physics
 		return false;
 	}
 
+	glm::vec3 PhysicsScene::RemoteGrabDestination(int objectIndex, const glm::vec3& origen, const glm::vec3& direccion)
+	{
+		glm::vec3 destino = GrabDestination(origen, direccion);
+		// Mismo agarre "de escoba" que el jugador local: vertical y apoyada en el suelo, para que las cerdas
+		// de la escoba de un visitante lleguen a la mancha en el host (que es quien la limpia).
+		if (objectIndex == uprightObjectIndex)
+			for (const DynamicEntry& d : dinamicos)
+				if (d.objectIndex == objectIndex && mundo.IsHeld(d.cuerpo)) AlignUprightBody(d.cuerpo, origen, direccion, destino);
+		return destino;
+	}
+
 	void PhysicsScene::UpdateRemoteGrab(int objectIndex, const glm::vec3& destino)
 	{
 		for (const DynamicEntry& d : dinamicos)
@@ -466,7 +477,11 @@ namespace physics
 
 	void PhysicsScene::AlignUprightGrab(const glm::vec3& origen, const glm::vec3& direccion, glm::vec3& destino)
 	{
-		const IdCuerpo sujeto = mundo.HeldBody();
+		AlignUprightBody(mundo.HeldBody(), origen, direccion, destino);
+	}
+
+	void PhysicsScene::AlignUprightBody(IdCuerpo sujeto, const glm::vec3& origen, const glm::vec3& direccion, glm::vec3& destino)
+	{
 		if (sujeto == CuerpoInvalido) return;
 		// Suelo (o superficie) bajo la mano: el rayo baja desde la altura de la mano ignorando el objeto sujeto.
 		constexpr float AlcanceHaciaAbajo = 4.0f;

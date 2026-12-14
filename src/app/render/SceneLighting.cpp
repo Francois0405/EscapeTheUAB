@@ -293,7 +293,11 @@ namespace
 			if (!directory.empty() && rendering::LoadLightVisibility(directory, key, result.grid)) result.fromCache = true;
 			else
 			{
-				result.grid = rendering::BakeLightVisibility(occluders, declared);
+				// Deja libres 2 nucleos (hilo de render y audio/red): con los 8 por defecto, en un portatil de 4-8
+				// nucleos el horneado compite con el render y baja los FPS mientras dura. El resultado es identico.
+				const unsigned cores = std::max(1u, std::thread::hardware_concurrency());
+				const unsigned bakeWorkers = cores > 2 ? cores - 2 : 1;
+				result.grid = rendering::BakeLightVisibility(occluders, declared, 0.2f, 1500000, bakeWorkers);
 				if (result.grid.valid && !directory.empty()) rendering::SaveLightVisibility(directory, key, result.grid);
 			}
 			result.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();

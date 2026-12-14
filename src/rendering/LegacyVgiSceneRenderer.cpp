@@ -376,7 +376,8 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 			{
 				// La opacidad la fija el puzzle en material.runtimeTint.x; sin puzzle (editor) se ve entera.
 				bloodDecals.push_back({ physics::ObjectMatrix(obj), ctx.materialTexture(obj.material),
-					obj.material.runtimeTintEnabled ? obj.material.runtimeTint.x : 1.0f });
+					obj.material.runtimeTintEnabled ? obj.material.runtimeTint.x : 1.0f,
+					rendering::IsInkMaskDecal(obj.id) });
 				continue;
 			}
 			auto geometry = GetWorldGeometry(ctx, i);
