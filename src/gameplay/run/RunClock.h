@@ -1,4 +1,6 @@
 #pragma once
+#include "src/gameplay/run/FinalSequence.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -78,10 +80,19 @@ public:
     static constexpr double kVictoryDuration = 3.8;
     static constexpr double kDefeatVoiceAt = 1.65;
     double EndingDuration() const {
-        return outcome_ == Outcome::Escaped ? kVictoryDuration :
+        return outcome_ == Outcome::Escaped ? kFinalSequenceSeconds + kVictoryDuration :
             outcome_ == Outcome::TimeExpired ? kDefeatDuration : 0.0;
     }
     double EndingTime() const { return endingTime_; }
+    // V7.5: la victoria empieza con la secuencia del agua en los servidores y despues viene el amanecer de siempre.
+    // Segundos desde la validacion mientras dura la secuencia; negativo si no es una victoria en curso.
+    double FinalSequenceTime() const {
+        return outcome_ == Outcome::Escaped && endingTime_ < kFinalSequenceSeconds ? endingTime_ : -1.0;
+    }
+    // Tiempo del amanecer (0 hasta que acaba la secuencia). Para la derrota es el tiempo normal del final.
+    double CinematicTime() const {
+        return outcome_ == Outcome::Escaped ? std::max(0.0, endingTime_ - kFinalSequenceSeconds) : endingTime_;
+    }
     bool EndingActive() const { return outcome_ != Outcome::None && endingTime_ < EndingDuration(); }
     // Return true exactly once when the defeat line should play. Ignore pause/focus loss;
     // cap frame steps so a slow load cannot skip the apparition.

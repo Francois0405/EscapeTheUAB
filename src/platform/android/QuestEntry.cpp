@@ -63,6 +63,7 @@
 #include "src/rendering/NightApparition.h"
 #include "src/gameplay/interaction/Plaques.h"
 #include "src/gameplay/story/Notes.h"
+#include "src/rendering/FinalSequenceVisuals.h"
 #include "src/rendering/AccentSurfaces.h"
 #include <filesystem>
 #include "src/gameplay/sanity/Sanity.h"
@@ -658,6 +659,15 @@ public:
 			networkGame_.CurrentSessionPhase() != netgame::SessionPhase::Finished)
 			networkGame_.PublishSessionPhase(netgame::SessionPhase::Finished);
 		rendering::server_activity::SetTime(runClock_.Elapsed());
+		{
+			// V7.5: water-at-the-servers sequence, driven only by the shared run clock; the player's view never moves.
+			const double finalTime = runClock_.FinalSequenceTime();
+			rendering::final_sequence::Apply(finalTime, runClock_.Result() == game::run::Outcome::Escaped, runClock_.Elapsed());
+			const auto cues = finalCueTracker_.Advance(finalTime);
+			if (cues.splash && audioReady_)
+				audio_.playOneShot("assets/audio/sfx/final_short_circuit.wav", audio_.editorSettings().effects);
+			if (cues.hirityReact) hiritiAnimator_.ReactFace(1, 2.6f);
+		}
 		// HIRITY_CORRUPTION_V9: temporary Hirity reaction; the permanent progression only follows runClock_.
 		if (!runActive) infectionActivity_.Reset();
 		const int anomalyEvents = hiritiDirector_.ConsumeAnomalyEvents();
@@ -4340,6 +4350,7 @@ private:
 	std::unique_ptr<ChemicalPuzzleObj> chemicalPuzzle_;
 		bool puzzleCodeEntryOpen_{}, puzzleCodePending_{};
 		bool waterStoredAnnounced_{};
+		game::run::FinalCueTracker finalCueTracker_;
 		bool broomDiagEnabled_{}; double broomDiagPropertyCheck_ = -10.0, broomDiagNextLog_ = 0.0;
 		int puzzleCodeDigit_{}, puzzleCodePreviousFailures_{};
 		float puzzleCodeRepeatSeconds_{};

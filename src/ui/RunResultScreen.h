@@ -17,7 +17,7 @@ inline void DrawNightCinematic(const game::run::Clock& clock)
     ImGui::SetMouseCursor(ImGuiMouseCursor_None);
     ImDrawList* d = ImGui::GetForegroundDrawList();
     const ImVec2 end(origin.x+size.x, origin.y+size.y);
-    const float t = static_cast<float>(clock.EndingTime());
+    const float t = static_cast<float>(clock.CinematicTime());
     const float s = std::max(0.1f, std::min(size.x/1000.0f,size.y/620.0f));
     const float cx = origin.x+size.x*0.5f, cy = origin.y+size.y*0.5f;
     const auto smooth = [](float a, float b, float x) {

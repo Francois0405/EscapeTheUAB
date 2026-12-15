@@ -216,6 +216,12 @@ add_test(NAME BroomPuzzleTests COMMAND BroomPuzzleTests)
 add_executable(DemoRunTests DemoRunTests.cpp ${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp)
 target_include_directories(DemoRunTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(DemoRunTests PRIVATE cxx_std_20)
+target_compile_definitions(DemoRunTests PRIVATE GLM_ENABLE_EXPERIMENTAL)
+if(TARGET glm::glm)
+	target_link_libraries(DemoRunTests PRIVATE glm::glm)
+else()
+	target_link_libraries(DemoRunTests PRIVATE glm)
+endif()
 add_test(NAME DemoRunTests COMMAND DemoRunTests)
 
 # Result UI is tested with the pinned ImGui implementation but no GL or GLFW.

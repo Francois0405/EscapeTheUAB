@@ -28,6 +28,7 @@
 #include "src/legacy_vgi/VgiTimer.h"
 #include "src/app/render/SceneLighting.h"
 #include "src/rendering/ServerActivity.h"
+#include "src/rendering/FinalSequenceVisuals.h"
 #include "src/rendering/InfectionTimeline.h"
 #include "src/app/ui/UiFrame.h"
 #include "src/rendering/Ps1Framebuffer.h"
@@ -603,6 +604,15 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 		if (currentGameState != GAME_STATE_PLAYING) llumGL[3].encesa = false;
 		const auto inicioLuces = std::chrono::steady_clock::now();
 		rendering::server_activity::SetTime(runClock.Elapsed());
+		{
+			// V7.5: secuencia del agua en los servidores (una sola vez; la fase la marca run::Clock tras la validacion).
+			static game::run::FinalCueTracker finalCues;
+			const double finalTime = runClock.FinalSequenceTime();
+			rendering::final_sequence::Apply(finalTime, runClock.Result() == game::run::Outcome::Escaped, runClock.Elapsed());
+			const auto cues = finalCues.Advance(finalTime);
+			if (cues.splash) audioManager.playOneShot("assets/audio/sfx/final_short_circuit.wav", audioManager.editorSettings().effects);
+			if (cues.hirityReact) hiritiAnimator.ReactFace(1, 2.6f);
+		}
 		// Temporary reaction of the infection to real Hirity state (speaking line, distress events); it never
 		// moves the permanent progression, which only follows runClock.
 		{
