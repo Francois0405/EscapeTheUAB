@@ -23,5 +23,6 @@ namespace game::interaction
 	// Select the nearest physics-visible gameplay target using the same ray for desktop and XR.
 	WorldTarget FindWorldTarget(const std::vector<SceneObject>& sceneObjects,
 		const physics::PhysicsScene& physicsScene, const physics::PhysicsWorld& physicsWorld,
-		glb::AnimatedScene& animatedObjects, const glm::vec3& origin, const glm::vec3& direction);
+		glb::AnimatedScene& animatedObjects, const glm::vec3& origin, const glm::vec3& direction,
+		physics::IdCuerpo ignoredBody = physics::CuerpoInvalido);
 }

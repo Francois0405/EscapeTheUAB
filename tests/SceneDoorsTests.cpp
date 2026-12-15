@@ -162,6 +162,10 @@ int main()
 			world.Update(1.0f / 60.0f);
 		}
 	};
+	int waterIndex = -1;
+	for (std::size_t i = 0; i < scene.objetos.size(); ++i)
+		if (scene.objetos[i].id == "obj_water") { waterIndex = static_cast<int>(i); break; }
+	bool testedHeldWaterDoor = false;
 
 	auto aimAtLeaf = [&](glb::AnimatedObject& door, glm::vec3& origin, glm::vec3& direction) {
 		for (const auto& data : scene.animados) {
@@ -178,7 +182,10 @@ int main()
 						glm::vec3(-0.65f * collider.halfExtents.x, 0.6f * collider.halfExtents.y, 0.0f), 1.0f));
 					direction = -side * glm::normalize(glm::vec3(transform[2]));
 					origin = point - 0.35f * direction;
-					const auto body = world.BodyAtRayEnd(origin, direction, glb::RADIO_INTERACCION);
+					const auto ignoredBody = physicsScene->HasGrab()
+						? physicsScene->BodyOfObject(physicsScene->GrabbedObject()) : physics::CuerpoInvalido;
+					const auto body = world.BodyAtRayEnd(origin, direction, glb::RADIO_INTERACCION,
+						nullptr, ignoredBody);
 					if (physicsScene->AnimatedObjectOfBody(body) == &door - animated.objetos.data()) return true;
 				}
 			}
@@ -212,6 +219,41 @@ int main()
 		// The axis-aligned search ray can graze the static frame (it also belongs to the door), e.g. a door whose
 		// frame posts lie along X. The leaf ray is the one that must clear when the door opens.
 		workingOrigin = leafOrigin; workingDirection = leafDirection;
+		if (!testedHeldWaterDoor && door.id != kLockedDoorId) {
+			testedHeldWaterDoor = true;
+			const bool waterHeld = waterIndex >= 0 &&
+				physicsScene->HoldDynamicObject(waterIndex, leafOrigin, leafDirection);
+			check(waterHeld, "the water object can be held for the door interaction test");
+			if (waterHeld) {
+				UpdateInteractionTarget(context, true);
+				check(interactionTarget.accion == InteractionAction::Open &&
+					interactionTarget.objetoAnimado == &door,
+					"holding obj_water still offers Open when aiming at a door");
+				HandleInteractInput(context);
+				check(door.estado == glb::DoorState::Opening &&
+					physicsScene->HasGrab() && physicsScene->GrabbedObject() == waterIndex && !charging,
+					"E opens the door without throwing or dropping obj_water");
+				runAnimation();
+				check(door.estado == glb::DoorState::Open, "the door opens while obj_water remains held");
+				check(aimAtLeaf(door, leafOrigin, leafDirection), "the open leaf can be targeted while holding obj_water");
+				UpdateInteractionTarget(context, true);
+				check(interactionTarget.accion == InteractionAction::Close &&
+					interactionTarget.objetoAnimado == &door,
+					"holding obj_water still offers Close when aiming at an open door");
+				HandleGamepadInteractInput(context);
+				check(door.estado == glb::DoorState::Closing && physicsScene->HasGrab() &&
+					physicsScene->GrabbedObject() == waterIndex,
+					"gamepad interaction closes the door without dropping obj_water");
+				runAnimation();
+				check(door.estado == glb::DoorState::Closed, "the door closes while obj_water remains held");
+				physicsScene->ReleaseGrab();
+				if (charging) CancelThrowCharge(context);
+				if (door.estado == glb::DoorState::Open) {
+					glb::ToggleDoor(door);
+					runAnimation();
+				}
+			}
+		}
 		UpdateInteractionTarget(context, true);
 		if (door.id == kLockedDoorId) {
 			foundLockedDoor = true;
@@ -349,6 +391,7 @@ int main()
 		}
 		std::cout << "  door '" << door.id << "': opened, collider moved, closed\n";
 	}
+	check(testedHeldWaterDoor, "at least one unlocked door is tested while holding obj_water");
 	check(foundLockedDoor, "the real scene includes the tested locked door");
 	auto* door = glb::FindAnimatedObject(animated, kLockedDoorId);
 	const auto hiriti = std::find_if(scene.objetos.begin(), scene.objetos.end(), [](const SceneObject& item) { return item.id == "hiriti"; });

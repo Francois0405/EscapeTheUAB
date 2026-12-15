@@ -56,6 +56,28 @@ namespace game::interaction
 			return context.keyInventory != nullptr;
 		}
 
+		InteractionTarget DoorInteractionTarget(const InteractionContext& context, const WorldTarget& target,
+			const glm::vec3& origin, const glm::vec3& direction)
+		{
+			if (target.kind != WorldTargetKind::AnimatedObject || target.animatedObject == nullptr) return {};
+			glb::AnimatedObject& door = *target.animatedObject;
+			const InteractionAction action =
+				(door.estado == glb::DoorState::Closed || door.estado == glb::DoorState::Closing)
+				? InteractionAction::Open : InteractionAction::Close;
+			const auto hitPoint = RayHitPoint(origin, direction, target.distance);
+			if (action == InteractionAction::Open && UsesDoorLock(context)) {
+				const auto access = context.keyInventory->Access(door.id);
+				if (access != inventory::DoorAccess::Normal)
+					return { InteractionAction::UseLockedDoor, -1, &door, target.distance,
+						access != inventory::DoorAccess::Locked ? "[E] Usar llave" :
+							door.id == inventory::kKeycardDoorId ? "[E] Puerta cerrada: falta la tarjeta verde" :
+							"[E] Puerta cerrada con llave",
+						hitPoint };
+			}
+			return { action, -1, &door, target.distance,
+				action == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar", hitPoint };
+		}
+
 		int HeldObjectIndex(const InteractionContext& context)
 		{
 			const int localIndex = context.physicsScene && context.physicsScene->HasGrab()
@@ -254,6 +276,17 @@ namespace game::interaction
 				return { InteractionAction::DropBroom, context.broomPuzzle->broomObjectIndex(), nullptr, 0.0f,
 					"[E] Soltar escoba" };
 			}
+			const int heldIndex = HeldObjectIndex(context);
+			if (heldIndex >= 0 && heldIndex < static_cast<int>(context.sceneObjects.size()) &&
+				context.sceneObjects[static_cast<std::size_t>(heldIndex)].id == "obj_water") {
+				glm::vec3 rayOrigin, rayDirection;
+				context.lookRay(rayOrigin, rayDirection);
+				const WorldTarget aimed = FindWorldTarget(context.sceneObjects, *context.physicsScene,
+					context.physicsWorld, context.animatedObjects, rayOrigin, rayDirection,
+					context.physicsScene->BodyOfObject(heldIndex));
+				if (aimed.kind == WorldTargetKind::AnimatedObject)
+					return DoorInteractionTarget(context, aimed, rayOrigin, rayDirection);
+			}
 			int televisionIndex = -1;
 			if (HeldMixedVesselAimedAtTelevision(context, televisionIndex))
 				return { InteractionAction::ValidateChemical, televisionIndex, nullptr, 0.0f,
@@ -268,7 +301,6 @@ namespace game::interaction
 			if (HeldChemicalAimedAtGlassware(context, bottleIndex, glasswareIndex, chemicalIndex))
 				return { InteractionAction::PourChemical, glasswareIndex, nullptr, 0.0f,
 					ChemicalPourPrompt(*context.chemicalPuzzle, chemicalIndex) };
-			const int heldIndex = HeldObjectIndex(context);
 			if (context.chemicalPuzzle && !context.chemicalPuzzle->usaValidacionEnTelevision() &&
 				HeldObjectAimedAtGlassware(context, heldIndex, glasswareIndex) &&
 				context.chemicalPuzzle->indiceQuimicoDeObjeto(heldIndex) < 0)
@@ -326,20 +358,7 @@ namespace game::interaction
 		}
 		if (target.kind != WorldTargetKind::AnimatedObject || target.animatedObject == nullptr) return {};
 
-		const InteractionAction accion =
-			(target.animatedObject->estado == glb::DoorState::Closed || target.animatedObject->estado == glb::DoorState::Closing)
-			? InteractionAction::Open : InteractionAction::Close;
-		if (accion == InteractionAction::Open && UsesDoorLock(context)) {
-			const auto access = context.keyInventory->Access(target.animatedObject->id);
-			if (access != inventory::DoorAccess::Normal)
-				return { InteractionAction::UseLockedDoor, -1, target.animatedObject, target.distance,
-					access != inventory::DoorAccess::Locked ? "[E] Usar llave" :
-						target.animatedObject->id == inventory::kKeycardDoorId ? "[E] Puerta cerrada: falta la tarjeta verde" : "[E] Puerta cerrada con llave",
-					RayHitPoint(origen, direccion, target.distance) };
-		}
-		return { accion, -1, target.animatedObject, target.distance,
-			accion == InteractionAction::Open ? "[E] Abrir" : "[E] Cerrar",
-			RayHitPoint(origen, direccion, target.distance) };
+		return DoorInteractionTarget(context, target, origen, direccion);
 	}
 
 	void UpdateInteractionTarget(const InteractionContext& context, bool allowed)
@@ -563,7 +582,8 @@ namespace game::interaction
 		const InteractionAction held = context.currentTarget.accion;
 		if (!PlayerHasGrab(context) || held == InteractionAction::ValidateChemical ||
 			held == InteractionAction::UseWaterAtServers ||
-			held == InteractionAction::DropBroom) {
+			held == InteractionAction::DropBroom || held == InteractionAction::Open ||
+			held == InteractionAction::Close || held == InteractionAction::UseLockedDoor) {
 			Interact(context);
 			return;
 		}
@@ -767,11 +787,14 @@ namespace game::interaction
 		ReleaseHeldObject(context, carga, ThrowSpeed(carga), true);
 	}
 
-	// Gamepad Square: interact, or drop what is held. Pouring/validating a held chemical keeps priority.
+	// Gamepad Square interacts with eligible targets while holding an object; otherwise it drops it.
 	void HandleGamepadInteractInput(const InteractionContext& context)
 	{
 		if (!PlayerHasGrab(context) || context.currentTarget.accion == InteractionAction::ValidateChemical ||
-			context.currentTarget.accion == InteractionAction::UseWaterAtServers) {
+			context.currentTarget.accion == InteractionAction::UseWaterAtServers ||
+			context.currentTarget.accion == InteractionAction::Open ||
+			context.currentTarget.accion == InteractionAction::Close ||
+			context.currentTarget.accion == InteractionAction::UseLockedDoor) {
 			Interact(context);
 			return;
 		}

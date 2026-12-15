@@ -6,11 +6,12 @@ namespace game::interaction
 {
 	WorldTarget FindWorldTarget(const std::vector<SceneObject>& sceneObjects,
 		const physics::PhysicsScene& physicsScene, const physics::PhysicsWorld& physicsWorld,
-		glb::AnimatedScene& animatedObjects, const glm::vec3& origin, const glm::vec3& direction)
+		glb::AnimatedScene& animatedObjects, const glm::vec3& origin, const glm::vec3& direction,
+		physics::IdCuerpo ignoredBody)
 	{
 		float distance = std::numeric_limits<float>::infinity();
 		const float reach = std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION);
-		const physics::IdCuerpo body = physicsWorld.BodyAtRayEnd(origin, direction, reach, &distance);
+		const physics::IdCuerpo body = physicsWorld.BodyAtRayEnd(origin, direction, reach, &distance, ignoredBody);
 		if (body == physics::CuerpoInvalido) return {};
 
 		const int dynamicIndex = physicsScene.DynamicObjectOfBody(body);
