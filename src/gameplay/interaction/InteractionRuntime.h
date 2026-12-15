@@ -27,7 +27,7 @@
 namespace game::interaction
 {
 	// El valor numerico aparece en los registros de diagnostico de agarre: no reordenar.
-	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical, DropBroom, EnterCode, UseLockedDoor, ReadNote };
+	enum class InteractionAction { None, PickUp, Open, Close, PourChemical, ValidateChemical, DropBroom, EnterCode, UseLockedDoor, ReadNote, UseWaterAtServers };
 
 	struct InteractionTarget
 	{
@@ -84,6 +84,8 @@ namespace game::interaction
 		std::function<void(bool glassware)> onChemicalPuzzlePickup = {};
 		// A paper of the last escapee was read (index into game::story::kNotes). Local to this player.
 		std::function<void(int note)> onReadNote = {};
+		// A validated gameplay escape was activated from a scene interaction.
+		std::function<void()> onValidatedEscape = {};
 	};
 
 	bool PlayerHasGrab(const InteractionContext& context);

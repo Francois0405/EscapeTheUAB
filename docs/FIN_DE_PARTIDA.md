@@ -3,9 +3,9 @@
 - El reto de 10 minutos termina en derrota al agotarse el tiempo activo. Pausa, F1,
   editor, perdida de foco y capturas no consumen el cronometro. La cordura no causa derrota.
 - `finishGameplayRun()` es el punto de entrada para el evento validado de escape.
-  Todavia no existe la condicion completa de salida; **no** conectar a la primera llave,
-  a una puerta generica ni dar por resuelto el puzle 2. El controlador de progresion debe
-  verificar los requisitos acordados y llamarlo una sola vez. No toca cerraduras ni puzle 2.
+  Apuntar a un rack de servidores mientras se sostiene exclusivamente `obj_water`
+  ofrece la interaccion que lo activa. No acepta `obj_Glassware` ni otros objetos.
+  No toca cerraduras ni puzle 2.
 - Resultado dorado (victoria) o rojo (derrota): tiempo final, cordura y split de primera llave.
   No inventa estados del segundo puzle. Se detienen controles, fisica, cronometro y audio
   ambiental; al volver a jugar se recarga la escena guardada, se crea el jugador en el spawn,
@@ -32,7 +32,8 @@
   luego HAS ESCAPADO con el tiempo real de la partida. No necesita esperar hasta 06:00
   si el evento de escape validado ocurre antes. La animación no consume tiempo de juego.
 - F1 permite probar ambos desenlaces completos; siguen marcados SIMULACION DEVELOPER.
-  La condición final real continúa pendiente del controlador de progresión.
+  El uso de `obj_water` en los servidores activa el evento de victoria; validar manualmente
+  la recogida y el uso en una partida normal.
 - Issue #10 (diseño histórico): fotografía botánica -> mezcla de cuatro recipientes
   -> llave del almacén -> recoger fregona y limpiar mancha/revelar pista ->
   lanzar Hirity contra una lámpara concreta para revelar/activar combinación -> salida.

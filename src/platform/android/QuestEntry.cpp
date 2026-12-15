@@ -2412,8 +2412,8 @@ private:
 				lines.push_back({input_.rightGrip.down ? "Suelta Grip: verter" : "Grip: verter", accent});
 				if (chemicalPuzzle_ && chemicalPuzzle_->usaValidacionEnTelevision())
 					lines.push_back({chemicalPuzzle_->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Incorrecto
-						? "Mezcla incorrecta: cuenta los colores de la flor"
-						: "Dosis según la flor; comprueba en el televisor", dim});
+						? "Solución incorrecta. Mezcla reiniciada"
+						: "Comprueba la mezcla en el escáner", dim});
 			}
 			else if (hintTarget_.accion == gi::InteractionAction::ValidateChemical)
 				lines.push_back({input_.rightGrip.down ? "Suelta Grip: validar" : "Grip: validar", accent});

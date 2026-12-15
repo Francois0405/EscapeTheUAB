@@ -4,7 +4,8 @@ Una orden por plataforma. Todas reutilizan los lanzadores existentes y no instal
 
 | Plataforma | Orden | Resultado |
 |---|---|---|
-| Windows x64 | `python tools/build.py windows [--release] [--test]` | `build/windows-<config>/bin/EntornVGI.exe` |
+| Linux x86_64 | `./run-linux.sh --release` | `build/linux-release/bin/EntornVGI` |
+| Windows x64 | `run-windows.cmd -Configuration Release -NoRun` | `build/windows-release/bin/EntornVGI.exe` |
 | macOS arm64 | `python tools/build.py macos [--release] [--test]` | `build/macos-<config>/bin/EntornVGI` |
 | Meta Quest 3 (APK arm64) | `python tools/build.py quest [--test]` | `build/dist/EscapeTheUAB-quest-<version>-<commit>.apk` |
 | Versión | `python tools/build.py version` | `<versionName> <commit>` |
@@ -78,6 +79,14 @@ Los pull requests nunca suben paquetes del juego. La publicación a Pages,
 además, solo se permite desde `master` con `workflow_dispatch` y
 `publish: true`, y requiere configurar el entorno protegido `release`
 con revisores y permisos de Pages. No se publica automáticamente.
+
+El empaquetado está separado de la compilación. Tras generar un build Release,
+`./package-linux-release.sh` crea un `.tar.gz`, o
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\package-windows-release.ps1` crea un `.zip`; ambos reutilizan el
+build existente y no recompilan. Incluyen el ejecutable, los assets y un
+lanzador. Son paquetes locales de preparación con un aviso de bloqueo de
+distribución mientras queden licencias pendientes. Linux usa además las
+bibliotecas compartidas y el controlador OpenGL instalados en el sistema.
 
 ## Comprobación de actualizaciones
 

@@ -373,7 +373,8 @@ game::interaction::InteractionContext interactionBindings()
 			cancelThrowChargeInput();
 			if (storyJournal.Add(note))
 				plaqueQueue.Push({game::plaques::Kind::Note, game::story::kNotes[static_cast<std::size_t>(note)].title});
-		}
+		},
+		[] { finishGameplayRun(); }
 	};
 	return contexto;
 }

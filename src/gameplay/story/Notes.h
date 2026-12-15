@@ -10,16 +10,14 @@ namespace game::story
 	inline constexpr std::array<Note, 3> kNotes{{
 		{"story_last_escapee_note", "Mi último intento",
 			"Si estás leyendo esto, significa que no conseguí escapar.\n\n"
-			"La flor del laboratorio no es un simple adorno. Sus colores esconden la combinación de los frascos. "
-			"Dejé mis apuntes cerca del experimento.\n\n"
 			"La sangre oculta algo importante. No abandones la búsqueda.\n\n"
 			"Hay algo al final del laberinto. Si consigues llegar hasta allí, busca la caja fuerte. "
 			"No pude terminar lo que empecé.\n\n"
 			"No te rindas. - El último que intentó escapar."},
 		{"story_flower_note", "La combinación",
-			"Cuenta cuántas veces aparece cada color de la flor. Cada aparición corresponde a una dosis del frasco "
-			"de ese color. Vierte las cantidades en el recipiente; el orden no importa.\n\n"
-			"Cuando tengas la mezcla preparada, llévala al televisor para comprobarla. Si te equivocas, tendrás que "
+			"Esta es una flor especial, creada a partir de un experimento fallido con químicos. Si quieres salir de aquí, deberías "
+			"recrear la combinación que usaron en aquel experimento.\n\n"
+			"Cuando tengas la mezcla preparada, llévala al escáner para comprobarla. Si te equivocas, tendrás que "
 			"empezar de nuevo."},
 		{"story_maze_note", "NO DES LA VUELTA",
 			"Al final del laberinto hay una caja fuerte. Llegué hasta ella, pero no conseguí terminar mi huida. "
