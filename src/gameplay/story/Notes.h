@@ -17,8 +17,12 @@ namespace game::story
 		{"story_flower_note", "La combinación",
 			"Esta es una flor especial, creada a partir de un experimento fallido con químicos. Si quieres salir de aquí, deberías "
 			"recrear la combinación que usaron en aquel experimento.\n\n"
-			"Cuando tengas la mezcla preparada, llévala al escáner para comprobarla. Si te equivocas, tendrás que "
-			"empezar de nuevo."},
+			"Necesitas usar los seis frascos de colores. Con un frasco en la mano, apunta al recipiente grande y "
+			"vierte una dosis con el botón de interactuar (en Quest, el botón lateral Grip del mando derecho). "
+			"Repite con cada color; el recipiente te muestra lo que llevas.\n\n"
+			"Cuando tengas la mezcla preparada, coge el recipiente y llévalo al escáner (el televisor del laboratorio) "
+			"para comprobarla. Si es correcta, podrás recoger la tarjeta verde. Si te equivocas, el recipiente se "
+			"vacía y tendrás que empezar de nuevo."},
 		{"story_maze_note", "NO DES LA VUELTA",
 			"Al final del laberinto hay una caja fuerte. Llegué hasta ella, pero no conseguí terminar mi huida. "
 			"Si has llegado hasta aquí, sigue adelante. Lo que buscas está al fondo.\n\n"
