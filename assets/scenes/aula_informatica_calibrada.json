@@ -9702,6 +9702,38 @@
       ]
     },
     {
+      "id": "caja_material_embalaje_copy_copy_1",
+      "model": "../models/escape_pack/kenney/cardboardBoxClosed.obj",
+      "physics": {
+        "halfSize": [
+          0.21250000596046448,
+          0.21250000596046448,
+          0.2809999883174896
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.2809999883174896
+        ],
+        "type": "static"
+      },
+      "position": [
+        -11.688074111938477,
+        6.57110071182251,
+        -3.058288097381592
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        -159.77828979492188
+      ],
+      "scale": [
+        1.2168972492218018,
+        0.7500001788139343,
+        0.550000011920929
+      ]
+    },
+    {
       "id": "obj_logo_uab_aula_copy",
       "model": "../models/uab_logo_danado.obj",
       "position": [
