@@ -121,6 +121,7 @@ namespace physics
 		void RemoveBody(IdCuerpo id);
 		bool SetBodyEnabled(IdCuerpo id, bool enabled);
 		bool IsBodyEnabled(IdCuerpo id) const;
+		bool SetBodyNoContactResponseWhileHeld(IdCuerpo id, bool enabled);
 
 		// Crea una caja estática (masa 0). 'mitadTamano' son las MEDIAS dimensiones
 		// (como en test.obj, que mide ±1 antes de escalarse).

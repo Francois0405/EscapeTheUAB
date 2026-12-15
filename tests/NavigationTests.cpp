@@ -127,10 +127,10 @@ static void TestRealScene()
 
 	struct Case { const char* name; glm::vec2 from, to; };
 	const glm::vec2 spawn(scene.spawn.pies.x, scene.spawn.pies.y);
-	const glm::vec2 device = Obj(scene, "obj_puzzle3_microondas"), broom = Obj(scene, "obj_escoba"),
+	const glm::vec2 safe = Obj(scene, "lab_safe"), broom = Obj(scene, "obj_escoba"),
 		stain = Obj(scene, "obj_mancha_sangre"), board = Obj(scene, "obj_tauler");
-	const MazeSignRoute shared = BuildMazeSignRoute(map, device);
-	const MazeSignRoute sharedAgain = BuildMazeSignRoute(map, device);
+	const MazeSignRoute shared = BuildMazeSignRoute(map, safe);
+	const MazeSignRoute sharedAgain = BuildMazeSignRoute(map, safe);
 	CHECK(shared.valid && shared.route.size() >= 2 && !shared.plan.signs.empty(),
 		"shared maze route has stable wall placements from the authored scene");
 	CHECK(shared.route.size() == sharedAgain.route.size() && shared.plan.signs.size() == sharedAgain.plan.signs.size(),
@@ -155,11 +155,11 @@ static void TestRealScene()
 		// The lab door starts locked: guidance must never send the player through a plugged door.
 		const glm::vec2 labDoor = DoorPos(map, "Puerta_Lab_3");
 		CHECK(labDoor != glm::vec2(0.0f), "the scene has the locked lab door");
-		const MazeSignRoute locked = BuildMazeSignRoute(map, device, {labDoor});
+		const MazeSignRoute locked = BuildMazeSignRoute(map, safe, {labDoor});
 		CHECK(locked.valid, "the maze route exists with the lab door locked");
 		for (const glm::vec2& p : locked.route)
 			CHECK(glm::length(p - labDoor) >= 0.9f, "a locked door is never part of the shared route");
-		for (const glm::vec2& target : {device, broom, stain, board}) {
+		for (const glm::vec2& target : {safe, broom, stain, board}) {
 			const auto path = grid.FindPath(spawn, target, {labDoor});
 			for (const glm::vec2& p : path) CHECK(glm::length(p - labDoor) >= 0.9f, "guidance routes avoid the locked door");
 		}
@@ -169,9 +169,9 @@ static void TestRealScene()
 		if (!grid.FindPath(spawn, candidate).empty()) { mazeEnd = candidate; break; }
 	const Case cases[] = {
 		{ "spawn_to_board", spawn, board }, { "spawn_to_broom", spawn, broom }, { "board_to_stain", board, stain },
-		{ "stain_to_device", stain, device }, { "spawn_to_device", spawn, device }, { "device_to_maze_end", device, mazeEnd },
+		{ "stain_to_safe", stain, safe }, { "spawn_to_safe", spawn, safe }, { "safe_to_maze_end", safe, mazeEnd },
 		{ "spawn_to_maze_end", spawn, mazeEnd }, { "maze_end_to_spawn", mazeEnd, spawn },
-		{ "wrong_way_start_in_maze", glm::vec2(2.0f, 14.0f), device },
+		{ "wrong_way_start_in_maze", glm::vec2(2.0f, 14.0f), safe },
 	};
 	CHECK(!InsideLabyrinthFootprint(map, spawn), "university spawn is outside the physical maze-mark region");
 	CHECK(InsideLabyrinthFootprint(map, mazeEnd), "maze destination is inside the physical maze-mark region");

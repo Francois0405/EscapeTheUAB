@@ -1838,10 +1838,10 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	impl->gameToXr_ = gameToXr_;
 	const float navFloorZ = loadedScene.animados.empty() ? -3.05f : loadedScene.animados.front().position.z;
 	impl->mazeNavMap = game::nav::BuildNavMap(loadedScene, navFloorZ);
-	const auto device = std::find_if(loadedScene.objetos.begin(), loadedScene.objetos.end(),
-		[](const SceneObject& object) { return object.id == "obj_puzzle3_microondas"; });
-	if (device != loadedScene.objetos.end())
-		impl->mazeNavRoute = game::nav::BuildMazeSignRoute(impl->mazeNavMap, glm::vec2(device->position.x, device->position.y));
+	const auto safe = std::find_if(loadedScene.objetos.begin(), loadedScene.objetos.end(),
+		[](const SceneObject& object) { return object.id == "lab_safe"; });
+	if (safe != loadedScene.objetos.end())
+		impl->mazeNavRoute = game::nav::BuildMazeSignRoute(impl->mazeNavMap, glm::vec2(safe->position.x, safe->position.y));
 	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest blood arrows: route=%s signs=%zu (scene-deterministic)",
 		impl->mazeNavRoute.valid ? "ready" : "unavailable", impl->mazeNavRoute.plan.signs.size());
 	scene_ = std::move(loadedScene);
@@ -1987,6 +1987,7 @@ void QuestSceneRenderer::PrepareHeadlamp(const vr::space::RigPose& head, bool ac
 		for (const auto& item : renderer.drawItems) {
 			if (!physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 			const SceneObject& object = scene_.objetos[item.objectIndex];
+			if (!object.visible) continue;
 			glm::mat4 model = physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object);
 			const ObjModel* drawModel = item.model;
 			// Match visible Hirity geometry, including the current face/gaze.
@@ -2100,6 +2101,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
+		if (!object.visible) continue;
 		if (rendering::IsBloodDecalObject(object.id)) {
 			const glm::mat4 decalModel = gameToXr_ * (physicsScene
 				? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object));
@@ -2389,6 +2391,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
+		if (!object.visible) continue;
 		if (rendering::IsBloodDecalObject(object.id)) {
 			const glm::mat4 decalModel = gameToXr_ * (physicsScene
 				? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object));

@@ -10,7 +10,7 @@ Rama: `integration/presentation-prep` (local, **sin push**). Commit inicial: `bd
 - `origin/master` ya estaba contenido (`a491d37`). `origin/pending-puzzle3` **no se integra**: es un WIP antiguo superseded por `puzzle3`.
 
 ## Cambios funcionales
-- Puzzle 3: dispositivo `obj_puzzle3_microondas` + teclado de código (4695; solo desde que la mancha está limpia), objetivos nuevos, marcador cian del dispositivo, líneas de Hirity `puzzle3.code_found`/`puzzle3.solved`.
+- Puzzle 3: `lab_safe` + teclado de código (4695; solo desde que la mancha está limpia); al acertarlo se abre la caja fuerte y aparece `obj_water`. Se retiró el localizador HUD; se conservan las líneas de Hirity `puzzle3.code_found`/`puzzle3.solved`.
 - Navegación: A* sobre rejilla de 0,10 m generada de la escena; carteles-flecha pegados a paredes en nudos de decisión, puertas y destino; ajuste «Ayuda de orientación» (desactivada / solo marcadores / flechas en paredes, por defecto flechas); tecla H pide ayuda. Solo activa tras descubrir a Hirity, en partida offline de escritorio.
 - Tests: ver abajo; se actualizaron 3 expectativas obsoletas de tests (llave junto al matraz, mapas normales ≥54, rayo de puerta por la hoja) con justificación en el commit `9f92306`.
 
@@ -18,16 +18,16 @@ Rama: `integration/presentation-prep` (local, **sin push**). Commit inicial: `bd
 `NavMap` (cajas orientadas y huecos de paredes) → `NavGrid` (A*, 8 vecinos sin cortar esquinas, simplificación por línea de vista, puertas bloqueables) → `SignPlanner` (candidatos en caras de pared, restricciones de longitud, altura libre, distancia a puertas/ventanas, visibilidad desde 4 m, puntuación por orientación). Lógica pura, sin GL, probada en `NavigationTests`. Recalcula al cambiar de objetivo, desviarse >1,6 m o fallar, nunca por frame. Render: pasada de decals existente; sin luces dinámicas.
 
 ## Destinos
-Puzzle→`obj_tauler`; llave→`obj_llave_puzle1`; escoba→`obj_escoba`; mancha→`obj_mancha_sangre`; código→`obj_puzzle3_microondas`. «Escapar» no tiene destino: la salida/fin de partida aún no existe en el juego (docs/FIN_DE_PARTIDA.md); no se inventa dirección.
+Puzzle→`obj_tauler`; llave→`obj_llave_puzle1`; escoba→`obj_escoba`; mancha→`obj_mancha_sangre`; código→`lab_safe`. «Escapar» no tiene destino: la salida/fin de partida aún no existe en el juego (docs/FIN_DE_PARTIDA.md); no se inventa dirección.
 
 ## Verificación
-- Debug: compilación OK; ctest 54/54 (incluye `CodeLockTests`, `NavigationTests`).
-- Release: compilación completa OK (434 pasos, ejecutable y tests enlazados). ctest en Release no ejecutado.
+- Base anterior a la sustitución: Debug 54/54; Release compilado, sin ctest.
+- Sustitución de la caja fuerte: compilación Debug OK; batería enfocada 8/9 y pruebas adicionales de editor/UI 5/5. `BroomPuzzleTests`, interacción compartida, puertas, red, navegación, código, pieza oculta, editor y UI pasan. `SceneLoaderTests` falla en las comprobaciones existentes de la tarjeta verde y el frasco químico; no se ha verificado si fallaban en la base anterior. No se ejecutaron CTest completo, Release ni validación visual manual; Quest no se pudo compilar porque faltan JDK y Android SDK en el entorno.
 - Capturas reales de carteles/rutas generadas con el script de desarrollo (`ENTORNVGI_UI_PAD_SCRIPT` + `ENTORNVGI_UI_CAPTURE`, comandos `tp`/`do`).
 
 ## Ejecución
 `pwsh -NoProfile -File .\run-windows.ps1 -Configuration Debug` ; tests: `ctest --test-dir build/windows-debug --output-on-failure`.
-Recorrido recomendado: intro → descubrir a Hirity → tablero deslizante (flechas) → llave → escoba → limpiar mancha → microondas (teclado 4695).
+Recorrido recomendado: intro → descubrir a Hirity → tablero deslizante (flechas) → llave → escoba → limpiar mancha → caja fuerte (teclado 4695).
 
 ## Limitaciones y pendientes (honestos)
 - **Sin validar físicamente** en esta fase: mando DS4, VR, pantalla 4K/DPI, multijugador LAN.

@@ -103,6 +103,7 @@ struct SceneObject
     SceneMaterial material; // opcional: material configurable por instancia
     SceneWall pared;       // opcional: definición lógica con aperturas, no altera el OBJ compartido
     bool permitirPenetracionArquitectura = false; // excepción deliberada, desactivada por defecto
+    bool visible = true;
 };
 
 // Caja de colisión de UN nodo de un modelo animado (la hoja de la puerta, su marco...).

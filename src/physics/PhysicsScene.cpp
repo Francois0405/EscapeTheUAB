@@ -134,6 +134,9 @@ namespace physics
 				return fallar("no se pudo crear la caja fisica de '" + objeto.id + "' (tamano o masa no validos)");
 			todos.push_back(id);
 			asociacionesObjetos.push_back({ i, id });
+			if (objeto.id == "obj_water" && IsDynamicBody(objeto.fisica.tipo) &&
+				!mundo.SetBodyNoContactResponseWhileHeld(id, true))
+				return fallar("no se pudo configurar obj_water para ignorar contactos mientras esta agarrado");
 			if (reward) mundo.SetBodyEnabled(id, false);
 			if (IsDynamicBody(objeto.fisica.tipo))
 				dinamicos.push_back({ i, id, desplazamiento, objeto.escala, objeto.fisica.forma,
@@ -248,15 +251,20 @@ namespace physics
 
 	bool PhysicsScene::SetDynamicObjectEnabled(int objectIndex, bool enabled)
 	{
-		for (const DynamicEntry& d : dinamicos)
-			if (d.objectIndex == objectIndex) return mundo.SetBodyEnabled(d.cuerpo, enabled);
+		return HasDynamicObject(objectIndex) && SetObjectEnabled(objectIndex, enabled);
+	}
+
+	bool PhysicsScene::SetObjectEnabled(int objectIndex, bool enabled)
+	{
+		for (const ObjectAssociation& asociacion : asociacionesObjetos)
+			if (asociacion.indiceObjeto == objectIndex) return mundo.SetBodyEnabled(asociacion.cuerpo, enabled);
 		return false;
 	}
 
 	bool PhysicsScene::IsObjectEnabled(int objectIndex) const
 	{
-		for (const DynamicEntry& d : dinamicos)
-			if (d.objectIndex == objectIndex) return mundo.IsBodyEnabled(d.cuerpo);
+		for (const ObjectAssociation& asociacion : asociacionesObjetos)
+			if (asociacion.indiceObjeto == objectIndex) return mundo.IsBodyEnabled(asociacion.cuerpo);
 		return true;
 	}
 

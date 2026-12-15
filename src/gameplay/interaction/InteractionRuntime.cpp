@@ -241,13 +241,13 @@ namespace game::interaction
 		if (PlayerHasGrab(context))
 		{
 			if (HeldBroom(context)) {
-				// Con la escoba aun en la mano tambien se puede apuntar al dispositivo (si no, habria que soltarla antes).
-				if (context.broomPuzzle->dispositivoAbierto()) {
+				// Con la escoba en la mano se puede introducir el codigo sin soltarla.
+				if (context.broomPuzzle->cajaFuerteAbierta()) {
 					glm::vec3 rayOrigin, rayDirection;
 					context.lookRay(rayOrigin, rayDirection);
 					const WorldTarget aimed = FindWorldTarget(context.sceneObjects, *context.physicsScene,
 						context.physicsWorld, context.animatedObjects, rayOrigin, rayDirection);
-					if (aimed.kind == WorldTargetKind::SceneObject && context.broomPuzzle->esDispositivo(aimed.objectIndex))
+					if (aimed.kind == WorldTargetKind::SceneObject && context.broomPuzzle->esCajaFuerte(aimed.objectIndex))
 						return { InteractionAction::EnterCode, aimed.objectIndex, nullptr, aimed.distance,
 							"[E] Introducir codigo" };
 				}
@@ -287,9 +287,9 @@ namespace game::interaction
 			return { InteractionAction::ReadNote, note, nullptr, noteDistance, "[E] Leer nota" };
 		if (target.kind == WorldTargetKind::SceneObject) {
 			const int index = target.objectIndex;
-			// El dispositivo solo ofrece interaccion cuando el codigo ya es legible: antes es un objeto mas.
-			if (context.broomPuzzle && context.broomPuzzle->esDispositivo(index) &&
-				context.broomPuzzle->dispositivoAbierto())
+			// La caja fuerte solo ofrece interaccion cuando el codigo ya es legible.
+			if (context.broomPuzzle && context.broomPuzzle->esCajaFuerte(index) &&
+				context.broomPuzzle->cajaFuerteAbierta())
 				return { InteractionAction::EnterCode, index, nullptr, target.distance, "[E] Introducir codigo" };
 			if (context.chemicalPuzzle &&
 				!context.chemicalPuzzle->usaValidacionEnTelevision() &&
@@ -388,7 +388,7 @@ namespace game::interaction
 			if (networkGame.ToggleAnimatedObject(origenRed, direccionRed, context.clockSeconds())) return;
 		}
 		if (objetivo.accion == InteractionAction::EnterCode) {
-			if (context.onOpenCodeEntry && context.broomPuzzle && context.broomPuzzle->dispositivoAbierto())
+			if (context.onOpenCodeEntry && context.broomPuzzle && context.broomPuzzle->cajaFuerteAbierta())
 				context.onOpenCodeEntry();
 			return;
 		}

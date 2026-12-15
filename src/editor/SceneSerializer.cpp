@@ -226,6 +226,8 @@ namespace editor
 					(*entrada)["position"] = VectorJSON(objeto.position);
 					(*entrada)["rotation"] = VectorJSON(objeto.eulerRotation);
 					(*entrada)["scale"] = VectorJSON(objeto.escala);
+					if (objeto.visible) entrada->erase("visible");
+					else (*entrada)["visible"] = false;
 					if (objeto.fisica.presente) (*entrada)["physics"] = PhysicsJSON(objeto.fisica);
 					else entrada->erase("physics");
 					if (objeto.permitirPenetracionArquitectura) (*entrada)["allowArchitecturePenetration"] = true;

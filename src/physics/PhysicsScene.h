@@ -73,6 +73,7 @@ namespace physics
 		bool SetKinematicDynamicObjectPosition(int objectIndex, const glm::vec3& centro);
 		bool HasDynamicObject(int objectIndex) const;
 		bool SetDynamicObjectEnabled(int objectIndex, bool enabled);
+		bool SetObjectEnabled(int objectIndex, bool enabled);
 		// Solo presentacion (animacion de recogida): 1 = tamano normal.
 		bool SetDynamicObjectVisualScale(int objectIndex, float factor);
 		bool IsObjectEnabled(int objectIndex) const;

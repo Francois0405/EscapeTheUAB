@@ -70,7 +70,7 @@ namespace vr::wrist
 			case Id::Keycard: return {"Recoge la tarjeta", "Recoge la tarjeta verde del laboratorio.", id, {}};
 			case Id::Broom: return {"Encuentra la escoba", "Abre la puerta y busca la escoba.", id, {}};
 			case Id::Stain: return {"Limpia la mancha", "Pasa las cerdas de la escoba sobre la mancha de sangre.", id, {}};
-			case Id::Code: return {"Introduce el código", "Lee el código y escríbelo en el dispositivo.", id, {}};
+			case Id::Code: return {"Introduce el código", "Usa el teclado de la caja fuerte con el código revelado.", id, {}};
 			default: return {"Busca una salida", "Explora el escenario.", id, {}};
 		}
 	}

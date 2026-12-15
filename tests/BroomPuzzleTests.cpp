@@ -61,6 +61,23 @@ int main()
 	const int keyIndex = static_cast<int>(objects.size());
 	objects.push_back(key);
 
+	SceneObject safe = MakeObject("lab_safe", { 100.0f, 100.0f, 0.0f }, glm::vec3(0.0f), glm::vec3(1.0f));
+	safe.fisica = { true, physics::BodyType::Static, physics::BodyShape::Box,
+		{ 0.5f, 0.5f, 0.5f }, glm::vec3(0.0f), 0.0f };
+	const int safeIndex = static_cast<int>(objects.size());
+	objects.push_back(safe);
+	SceneObject openSafe = MakeObject("lab_safe_open", safe.position, safe.eulerRotation, safe.escala);
+	openSafe.visible = false;
+	openSafe.fisica = { true, physics::BodyType::Static, physics::BodyShape::Box,
+		{ 0.5f, 0.5f, 0.05f }, { 0.0f, 0.0f, -0.45f }, 0.0f };
+	const int openSafeIndex = static_cast<int>(objects.size());
+	objects.push_back(openSafe);
+	SceneObject water = MakeObject("obj_water", { 100.0f, 100.0f, 0.1f }, glm::vec3(0.0f), glm::vec3(1.0f));
+	water.fisica = { true, physics::BodyType::Dynamic, physics::BodyShape::Box,
+		{ 0.2f, 0.2f, 0.2f }, glm::vec3(0.0f), 0.25f };
+	const int waterIndex = static_cast<int>(objects.size());
+	objects.push_back(water);
+
 	glb::AnimatedScene animated;
 	std::string error;
 	if (!scene->Create(objects, animated, {}, error)) {
@@ -71,6 +88,10 @@ int main()
 	BroomPuzzleObj puzzle(objects, *scene);
 	check(puzzle.iniciar(), "initialise the broom puzzle");
 	check(!scene->IsObjectEnabled(keyIndex) && !puzzle.llaveDisponible(), "key is hidden until the stain is clean");
+	check(objects[safeIndex].visible && !objects[openSafeIndex].visible &&
+		scene->IsObjectEnabled(safeIndex) && !scene->IsObjectEnabled(openSafeIndex) &&
+		!scene->IsObjectEnabled(waterIndex),
+		"the safe starts closed and its water reward is hidden");
 	check(objects[stainIndex].material.runtimeTintEnabled && objects[stainIndex].material.runtimeTint.x == 1.0f,
 		"the stain starts fully opaque");
 	check(objects[codeIndex].material.runtimeTintEnabled && objects[codeIndex].material.runtimeTint.x == 0.0f,
@@ -213,6 +234,13 @@ int main()
 		"the stain ends fully transparent and the code fully visible");
 	check(puzzle.llaveDisponible() && scene->IsObjectEnabled(keyIndex), "the key appears when the stain is clean");
 
+	rayOrigin = glm::vec3(100.0f, 99.0f, 0.0f);
+	rayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
+	refreshTarget();
+	check(target.accion == game::interaction::InteractionAction::EnterCode && target.indiceDinamico == safeIndex,
+		"the closed safe uses the code-entry interaction even while the broom is held");
+	rayOrigin = glm::vec3(1.5f, -1.0f, 1.5f);
+	rayDirection = glm::normalize(glm::vec3(0.0f, 1.0f, -0.05f));
 	refreshTarget();
 	check(target.accion == game::interaction::InteractionAction::DropBroom, "a clean floor still lets E drop the broom");
 
@@ -232,10 +260,28 @@ int main()
 	check(puzzle.llaveRecogida() && !scene->IsObjectEnabled(keyIndex) && keyEvents == 1, "the key is collected once");
 	check(!puzzle.recogerLlave(keyIndex), "duplicate pickup rejected");
 
+	for (char digit : std::string("4695")) puzzle.cerradura().Press(digit);
+	check(puzzle.cerradura().Submit() == game::puzzle3::CodeLock::Result::Correct &&
+		puzzle.actualizarCajaFuerte() && !objects[safeIndex].visible && objects[openSafeIndex].visible &&
+		!scene->IsObjectEnabled(safeIndex) && scene->IsObjectEnabled(openSafeIndex) && scene->IsObjectEnabled(waterIndex),
+		"the correct code opens the safe, enables its floor, and reveals the water");
+	for (int i = 0; i < 120; ++i) world.Update(1.0f / 60.0f);
+	glm::vec3 waterPosition(0.0f);
+	check(scene->DynamicObjectPosition(waterIndex, waterPosition) &&
+		std::abs(waterPosition.z - (openSafe.position.z - 0.2f)) < 0.03f,
+		"the revealed water rests on the open safe floor instead of falling through");
+	rayOrigin = waterPosition - glm::vec3(0.0f, 1.0f, 0.0f);
+	rayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
+	refreshTarget();
+	check(target.accion == game::interaction::InteractionAction::PickUp && target.indiceDinamico == waterIndex,
+		"the revealed water can be targeted for pickup inside the open safe");
+
 	// 6) Una partida nueva lo reinicia todo.
 	check(puzzle.iniciar() && !puzzle.llaveRecogida() && !puzzle.manchaLimpia() &&
-		!scene->IsObjectEnabled(keyIndex) && objects[stainIndex].material.runtimeTint.x == 1.0f,
-		"a new run restores the stain and hides the key");
+		!scene->IsObjectEnabled(keyIndex) && scene->IsObjectEnabled(safeIndex) && !objects[openSafeIndex].visible &&
+		!scene->IsObjectEnabled(openSafeIndex) && !scene->IsObjectEnabled(waterIndex) &&
+		objects[stainIndex].material.runtimeTint.x == 1.0f,
+		"a new run restores the stain and closed safe, and hides both rewards");
 
 	if (failures == 0) std::cout << "BroomPuzzleTests OK\n";
 	return failures;

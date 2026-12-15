@@ -26,7 +26,10 @@ configura el preset, compila y abre `build/windows-debug/bin/EntornVGI.exe`.
 configurar `$env:INCLUDE`, `$env:NINJA` o `$env:VCPKG_ROOT` manualmente en cada
 terminal, siempre que las herramientas estén instaladas en una ruta detectable.
 Se respeta `VCPKG_ROOT` si ya está definido. CMake reutiliza los resultados de
-compilación: los cambios posteriores se compilan incrementalmente.
+compilación: los cambios posteriores se compilan incrementalmente. En Windows
+se usa temporalmente la página de códigos UTF-8, que permite a CMake y Ninja
+registrar correctamente las dependencias de cabecera que MSVC emite mediante
+`/showIncludes`; al terminar se restaura la página anterior de la consola.
 
 En Linux y macOS se usa el compilador de CMake, Ninja y los presets del sistema.
 Los scripts **no instalan paquetes, no actualizan Git, no cambian de rama y no

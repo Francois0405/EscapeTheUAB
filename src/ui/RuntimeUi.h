@@ -89,7 +89,6 @@ namespace runtimeui
 		std::function<game::objectives::PhoneMarker()> phoneMarker;
 		std::function<std::string(const char*)> formatPrompt;
 		std::function<bool()> questPanelOpen;   // missions and sanity overlay (touchpad / Tab)
-		std::function<game::objectives::ObjectiveMarker()> deviceMarker;   // dispositivo del puzle 3 (tras limpiar la mancha)
 		CodeEntryHooks codeEntry;
 		// Transient banner drawn over the objectives panel (phone picked up -> how to switch the flashlight on).
 		std::function<const char*()> pickupBanner;

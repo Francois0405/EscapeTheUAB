@@ -267,7 +267,7 @@ game::objectives::Snapshot gameplayObjectives()
         s.hiddenPieces = slidingPuzzle->piezasEscondidas();
         s.foundPieces = slidingPuzzle->piezasEncontradas();
     }
-    if (broomPuzzle && broomPuzzle->hayDispositivo()) {
+    if (broomPuzzle && broomPuzzle->hayCajaFuerte()) {
         s.broomTaken = broomPuzzle->escobaCogida();
         s.stainCleaned = broomPuzzle->manchaLimpia();
         s.codeSolved = broomPuzzle->codigoResuelto();
@@ -282,7 +282,7 @@ game::objectives::Snapshot gameplayObjectives()
         s.chemistrySolved = s.keycardCollected ||
             chemicalPuzzle->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto;
         s.chemistryAvailable = !s.puzzleAvailable || s.keyCollected || s.chemistrySolved;
-        if (broomPuzzle && broomPuzzle->hayDispositivo())
+        if (broomPuzzle && broomPuzzle->hayCajaFuerte())
             s.broomAvailable = s.keycardCollected || s.broomTaken || s.stainCleaned;
     }
     s.escaped = runClock.Result() == game::run::Outcome::Escaped && !runClock.IsPreview();
@@ -465,7 +465,7 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 	}
 	if (game::interaction::UpdateBroomCleaning(interactionBindings(), delta)) {
 		// La mancha acaba de quedar limpia: el codigo ya se lee. Hirity (si ya ha sido descubierto) dice donde usarlo.
-		if (broomPuzzle && broomPuzzle->hayDispositivo() && hiritiAnimator.IsDiscovered()) {
+		if (broomPuzzle && broomPuzzle->hayCajaFuerte() && hiritiAnimator.IsDiscovered()) {
 			triggerHirityDialogue("puzzle3.code_found", true);
 		}
 	}
@@ -473,15 +473,20 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 		std::vector<netgame::NetworkGame::BroomPuzzleCodeRequest> requests;
 		networkGame.TakeBroomPuzzleCodeRequests(requests);
 		for (const auto& request : requests) {
-			if (!broomPuzzle->dispositivoAbierto() || broomPuzzle->codigoResuelto()) continue;
+			if (!broomPuzzle->cajaFuerteAbierta() || broomPuzzle->codigoResuelto()) continue;
 			net::PoseEntry peerPose;
-			glm::vec3 devicePosition(0.0f);
-			if (!networkGame.PoseOfPeer(request.peer, peerPose) || !broomPuzzle->posicionDispositivo(devicePosition) ||
-				glm::distance(netgame::PositionOfPose(peerPose.head), devicePosition) > 3.0f) continue;
+			glm::vec3 safePosition(0.0f);
+			if (!networkGame.PoseOfPeer(request.peer, peerPose) || !broomPuzzle->posicionCajaFuerte(safePosition) ||
+				glm::distance(netgame::PositionOfPose(peerPose.head), safePosition) > 3.0f) continue;
 			broomPuzzle->cerradura().Clear();
 			for (char digit : request.code) broomPuzzle->cerradura().Press(digit);
 			const auto result = broomPuzzle->cerradura().Submit();
 			if (result == game::puzzle3::CodeLock::Result::Correct) {
+				if (!broomPuzzle->actualizarCajaFuerte()) {
+					broomPuzzle->cerradura().ApplyAuthoritativeResult(false, broomPuzzle->cerradura().Failures());
+					std::cerr << "No se pudo abrir la caja fuerte del puzle 3\n";
+					continue;
+				}
 				if (hiritiAnimator.IsDiscovered()) triggerHirityDialogue("puzzle3.solved", true);
 			}
 		}
@@ -563,7 +568,7 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 
 void openCodeEntry()
 {
-	if (!broomPuzzle || !broomPuzzle->dispositivoAbierto()) return;
+	if (!broomPuzzle || !broomPuzzle->cajaFuerteAbierta()) return;
 	codeEntryOpen = true;
 	codeEntryMessage.clear();
 	broomPuzzle->cerradura().Clear();
@@ -608,16 +613,14 @@ void codeEntrySubmit()
 		codeEntryMessage = "Codigo incorrecto";
 		break;
 	case game::puzzle3::CodeLock::Result::Correct:
+		if (!broomPuzzle->actualizarCajaFuerte()) {
+			broomPuzzle->cerradura().ApplyAuthoritativeResult(false, broomPuzzle->cerradura().Failures());
+			codeEntryMessage = "No se pudo abrir la caja fuerte";
+			break;
+		}
 		codeEntryOpen = false;
 		codeEntryMessage.clear();
 		if (hiritiAnimator.IsDiscovered()) triggerHirityDialogue("puzzle3.solved", true);
 		break;
 	}
-}
-
-bool puzzle3DeviceMarkerTarget(glm::vec3& out)
-{
-	if (!broomPuzzle || codeEntryOpen ||
-		!broomPuzzle->dispositivoAbierto()) return false;
-	return broomPuzzle->posicionDispositivo(out);
 }

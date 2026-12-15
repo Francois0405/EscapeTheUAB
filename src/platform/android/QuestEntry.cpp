@@ -1603,6 +1603,11 @@ private:
 		if (result == game::puzzle3::CodeLock::Result::Incomplete) puzzleCodeMessage_ = "Faltan digitos";
 		else if (result == game::puzzle3::CodeLock::Result::Wrong) puzzleCodeMessage_ = "Codigo incorrecto";
 		else {
+			if (!broomPuzzle_->actualizarCajaFuerte()) {
+				broomPuzzle_->cerradura().ApplyAuthoritativeResult(false, broomPuzzle_->cerradura().Failures());
+				puzzleCodeMessage_ = "No se pudo abrir la caja fuerte";
+				return;
+			}
 			puzzleCodeEntryOpen_ = false;
 			puzzleCodeMessage_.clear();
 			if (hiritiAnimator_.IsDiscovered() && audioReady_) TriggerQuestHirityDialogue("puzzle3.solved", true);
@@ -1703,7 +1708,7 @@ private:
 			broomPuzzle_->recogerLlave(keyIndex);
 		if (activeDelta > 0.0f && gameplayReady_ && !menuBlocking_ && !runClock_.Finished() &&
 			game::interaction::UpdateBroomCleaning(MakeInteractionContext(), activeDelta)) {
-			if (broomPuzzle_->hayDispositivo() && hiritiAnimator_.IsDiscovered()) {
+			if (broomPuzzle_->hayCajaFuerte() && hiritiAnimator_.IsDiscovered()) {
 				if (audioReady_) TriggerQuestHirityDialogue("puzzle3.code_found", true);
 			}
 		}
@@ -1712,16 +1717,21 @@ private:
 			std::vector<netgame::NetworkGame::BroomPuzzleCodeRequest> requests;
 			networkGame_.TakeBroomPuzzleCodeRequests(requests);
 			for (const auto& request : requests) {
-				if (!broomPuzzle_->dispositivoAbierto() || broomPuzzle_->codigoResuelto()) continue;
+				if (!broomPuzzle_->cajaFuerteAbierta() || broomPuzzle_->codigoResuelto()) continue;
 				net::PoseEntry peerPose;
-				glm::vec3 devicePosition(0.0f);
+				glm::vec3 safePosition(0.0f);
 				if (!networkGame_.PoseOfPeer(request.peer, peerPose) ||
-					!broomPuzzle_->posicionDispositivo(devicePosition) ||
-					glm::distance(netgame::PositionOfPose(peerPose.head), devicePosition) > 3.0f) continue;
+					!broomPuzzle_->posicionCajaFuerte(safePosition) ||
+					glm::distance(netgame::PositionOfPose(peerPose.head), safePosition) > 3.0f) continue;
 				broomPuzzle_->cerradura().Clear();
 				for (char digit : request.code) broomPuzzle_->cerradura().Press(digit);
 				const auto result = broomPuzzle_->cerradura().Submit();
 				if (result == game::puzzle3::CodeLock::Result::Correct) {
+					if (!broomPuzzle_->actualizarCajaFuerte()) {
+						broomPuzzle_->cerradura().ApplyAuthoritativeResult(false, broomPuzzle_->cerradura().Failures());
+						Log(ANDROID_LOG_ERROR, "Failed to open puzzle 3 safe");
+						continue;
+					}
 					if (hiritiAnimator_.IsDiscovered() && audioReady_) TriggerQuestHirityDialogue("puzzle3.solved", true);
 				}
 			}
@@ -2131,7 +2141,7 @@ private:
 			s.foundPieces = slidingPuzzle_->piezasEncontradas();
 			s.keyCollected = slidingPuzzle_->llaveRecogida();
 		}
-		if (broomPuzzle_ && broomPuzzle_->hayDispositivo()) {
+		if (broomPuzzle_ && broomPuzzle_->hayCajaFuerte()) {
 			s.broomTaken = broomPuzzle_->escobaCogida();
 			s.stainCleaned = broomPuzzle_->manchaLimpia();
 			s.codeSolved = broomPuzzle_->codigoResuelto();
@@ -2143,7 +2153,7 @@ private:
 			s.chemistrySolved = s.keycardCollected ||
 				chemicalPuzzle_->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto;
 			s.chemistryAvailable = !s.puzzleAvailable || s.keyCollected || s.chemistrySolved;
-			if (broomPuzzle_ && broomPuzzle_->hayDispositivo())
+			if (broomPuzzle_ && broomPuzzle_->hayCajaFuerte())
 				s.broomAvailable = s.keycardCollected || s.broomTaken || s.stainCleaned;
 		}
 		return s;

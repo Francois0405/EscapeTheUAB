@@ -277,35 +277,6 @@ bool DrawDesktopObjectives(const HudContext& context, bool hudVisible)
             dl->AddCircleFilled(target,2.2f*s,amber,8);
         }
     }
-    // Dispositivo del puzle 3: mismo sistema de localizador que el movil, en el cian de Hirity. Solo existe
-    // cuando la mancha esta limpia y el codigo es legible; desaparece al aceptarlo.
-    if (snapshot.broomAvailable && snapshot.stainCleaned && !snapshot.codeSolved && context.deviceMarker) {
-        const auto m = context.deviceMarker();
-        const ImU32 cyan = IM_COL32(104, 214, 232, 255);
-        if (m.active && !m.visible) {
-            const char* hint = m.side < 0 ? "<  Dispositivo del laboratorio, a tu izquierda"
-                : m.side > 0 ? "Dispositivo del laboratorio, a tu derecha  >"
-                : "Dispositivo del laboratorio: date la vuelta";
-            text(x,yy+4*s,hint,cyan,0.91f,width);
-            // Flecha en el borde de la pantalla hacia el lado donde esta (no hay flecha si esta detras).
-            if (m.side != 0) {
-                const float ex = m.side < 0 ? 26*s : io.DisplaySize.x - 26*s, ey = io.DisplaySize.y * 0.5f, d = m.side * 12*s;
-                dl->AddTriangleFilled(ImVec2(ex + d, ey), ImVec2(ex - d, ey - 14*s), ImVec2(ex - d, ey + 14*s), cyan);
-            }
-        } else if (m.visible && io.DisplaySize.x > 70*s && io.DisplaySize.y > 95*s) {
-            const ImVec2 target(m.x*io.DisplaySize.x,m.y*io.DisplaySize.y);
-            const float cx = std::clamp(target.x,22*s,io.DisplaySize.x-22*s);
-            const float cy = std::clamp(target.y-48*s,25*s,io.DisplaySize.y-35*s);
-            dl->AddLine(ImVec2(cx,cy+17*s),target,IM_COL32(0,0,0,210),3*s);
-            dl->AddLine(ImVec2(cx,cy+17*s),target,cyan,(std::max)(1.0f,s));
-            dl->AddCircleFilled(ImVec2(cx,cy),19*s,IM_COL32(0,0,0,190),24);
-            // Icono de microondas: cuerpo, ventana y teclado.
-            dl->AddRect(ImVec2(cx-11*s,cy-7*s),ImVec2(cx+11*s,cy+7*s),cyan,2*s,0,1.6f*s);
-            dl->AddRect(ImVec2(cx-8*s,cy-4*s),ImVec2(cx+2*s,cy+4*s),cyan,1*s,0,1.2f*s);
-            dl->AddLine(ImVec2(cx+6*s,cy-4*s),ImVec2(cx+6*s,cy+4*s),cyan,1.6f*s);
-            dl->AddCircleFilled(target,2.2f*s,cyan,8);
-        }
-    }
     return true;
 }
 

@@ -128,7 +128,8 @@ namespace
 				const GLint modelLocation = glGetUniformLocation(program, "modelMatrix");
 				for (std::size_t i = 0; i < ctx.sceneObjects.size(); ++i)
 				{
-					if (!ctx.sceneEditor.IsObjectVisible(i) || !ctx.physicsScene->IsObjectEnabled(static_cast<int>(i))) continue;
+					if (!ctx.sceneObjects[i].visible || !ctx.sceneEditor.IsObjectVisible(i) ||
+						!ctx.physicsScene->IsObjectEnabled(static_cast<int>(i))) continue;
 					auto geometry = GetWorldGeometry(ctx, i);
 					if (!geometry.model) continue;
 					Vector3D lo{}, hi{};
@@ -384,6 +385,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 		for (std::size_t i = 0; i < ctx.sceneObjects.size(); ++i)
 		{
 			const SceneObject& obj = ctx.sceneObjects[i];
+			if (!obj.visible) continue;
 			if (!ctx.sceneEditor.IsEnabled() && !ctx.physicsScene->IsObjectEnabled(static_cast<int>(i))) continue;
 			if (!ctx.sceneEditor.IsObjectVisible(i)) continue;   // visibilidad TEMPORAL de la vista de edicion
 			if (rendering::IsBloodDecalObject(obj.id))

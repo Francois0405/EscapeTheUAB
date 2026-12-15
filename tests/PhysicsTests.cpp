@@ -1356,7 +1356,9 @@ namespace
 		CrearSuelo(mundo);   // fuera de la escena: suelo propio
 		const SceneObject pared = ObjetoCaja("pared", { 5.15f, 0, 0 }, { 0, 0, 0 }, { 1, 1, 1 }, BodyType::Static, { 0.15f, 5, 2 }, { 0, 0, 0 }, 0.0f);
 		const SceneObject caja = ObjetoCaja("caja", { 3.5f, 0, SueloZ + 0.2f }, { 0, 0, 0 }, { 0.2f, 0.2f, 0.2f }, BodyType::Dynamic, { 1, 1, 1 }, { 0, 0, 0 }, 2.0f);
-		comprobar(Create(escena, { pared, caja }, error), "crear pared y caja");
+		const SceneObject agua = ObjetoCaja("obj_water", { 3.5f, 3.0f, SueloZ + 0.2f }, { 0, 0, 0 },
+			{ 0.2f, 0.2f, 0.2f }, BodyType::Dynamic, { 1, 1, 1 }, { 0, 0, 0 }, 0.1f);
+		comprobar(Create(escena, { pared, caja, agua }, error), "crear pared, caja y obj_water");
 		Avanzar(mundo, 0.5f);
 		const glm::vec3 ojos(2.5f, 0, SueloZ + 0.2f);   // ojos a media altura de la caja, solo para el rayo
 		comprobar(escena.TryGrab(ojos, glm::vec3(1, 0, 0)) == 1, "la caja se agarra a 1 m");
@@ -1381,6 +1383,25 @@ namespace
 		// ActualizarAgarre suelta el objeto atascado cuando la mano queda a mas de 2 m.
 		escena.UpdateGrab(glm::vec3(6.5f, 0, SueloZ + 0.2f), glm::vec3(1, 0, 0));   // mano a ~7,6 m: a 2,8 m de la caja, mas de 2 m
 		comprobar(!escena.HasGrab(), "un objeto atascado lejos de la mano se suelta solo");
+
+		const glm::vec3 ojosAgua(2.5f, 3.0f, SueloZ + 0.2f);
+		comprobar(escena.TryGrab(ojosAgua, glm::vec3(1, 0, 0)) == 2, "obj_water se puede agarrar junto a la pared");
+		const glm::vec3 destinoTrasPared(6.5f, 3.0f, SueloZ + 0.2f);
+		for (int i = 0; i < 120; ++i)
+		{
+			mundo.SetHoldDestination(destinoTrasPared);
+			mundo.Update(PhysicsWorld::PasoFijo);
+		}
+		glm::vec3 posicionAgua(0.0f);
+		comprobar(escena.DynamicObjectPosition(2, posicionAgua) && posicionAgua.x > 5.3f,
+			"obj_water atraviesa la pared mientras esta agarrado sin respuesta de colision");
+		escena.ReleaseGrab();
+		comprobar(escena.TeleportDynamicObject(2, glm::vec3(4.5f, 3.0f, SueloZ + 0.2f)) &&
+			escena.PushDynamicObject(2, glm::vec3(1.0f, 0.0f, 0.0f)),
+			"obj_water se prepara para comprobar colisiones tras soltarlo");
+		Avanzar(mundo, 1.0f);
+		comprobar(escena.DynamicObjectPosition(2, posicionAgua) && posicionAgua.x < 4.95f,
+			"obj_water vuelve a chocar con la pared despues de soltarlo");
 	}
 
 	void PruebaSeleccionInteraccionConObstruccion()
