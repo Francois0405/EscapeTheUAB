@@ -11,6 +11,7 @@
 #include "src/rendering/InfectionData.h"
 #include "src/rendering/InfectionLayout.h"
 #include "src/rendering/InfectionShaders.h"
+#include "src/rendering/HirityOverload.h"
 #include "src/rendering/InfectionTimeline.h"
 #include "src/rendering/GlesPhongPatch.h"
 #include "src/rendering/BakedLightingController.h"
@@ -44,6 +45,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
@@ -2129,6 +2131,8 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			const auto corruption = rendering::infection::HirityTint(
 				rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
 			runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
+			runtimeTint *= rendering::hirity_overload::Tint(rendering::hirity_overload::Level(),
+				std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
 		}
 		glm::mat4 gameModel = physicsScene
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
@@ -2419,6 +2423,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 			const auto corruption = rendering::infection::HirityTint(
 				rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
 			runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
+			runtimeTint *= rendering::hirity_overload::Tint(rendering::hirity_overload::Level(),
+				std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
 		}
 		glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
 		const ObjModel* drawModel = item.model;

@@ -61,6 +61,18 @@ static void FinalSequenceChecks() {
     guest.ApplyAuthority(1.0, true, false, Outcome::None);
     guest.ApplyAuthority(42.0, false, true, Outcome::Escaped);
     assert(guest.FinalSequenceTime() == 0.0 && guest.EndingActive());   // a connected client plays it in step with the host
+    // Hirity green: exact palette, no change when off, never above the discrete spark budget.
+    namespace ho = rendering::hirity_overload;
+    assert(ho::Tint(0.0f, 3.0) == glm::vec3(1.0f));
+    assert(std::abs(ho::kMainSrgb[0] - 0x34 / 255.0f) < 1e-6f && std::abs(ho::kMainSrgb[1] - 0xCE / 255.0f) < 1e-6f &&
+        std::abs(ho::kCoreSrgb[2] - 0xB0 / 255.0f) < 1e-6f);
+    for (double s = 0.0; s < 6.0; s += 0.013) {
+        const glm::vec3 tint = ho::Tint(1.0f, s);
+        assert(tint.g > tint.r && tint.g > 1.0f && tint.r < tint.g * 0.6f && std::isfinite(tint.b));   // green dominates, not blue
+    }
+    int sparkSteps = 0;
+    for (int i = 0; i < 140; ++i) sparkSteps += ho::Spark(i / 14.0 + 0.001) > 0.0f;
+    assert(sparkSteps > 0 && sparkSteps < 40);   // discrete, sparse
 }
 
 int main() {

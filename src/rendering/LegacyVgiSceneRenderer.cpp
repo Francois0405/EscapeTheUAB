@@ -3,6 +3,7 @@
 #include "src/rendering/LightingFeatureMask.h"
 #include "src/rendering/ServerActivity.h"
 #include "src/rendering/InfectionRenderer.h"
+#include "src/rendering/HirityOverload.h"
 #include "src/rendering/InfectionTimeline.h"
 #include "NightApparition.h"
 #include "src/rendering/SceneLightUniforms.h"
@@ -453,6 +454,7 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 				const auto corruption = rendering::infection::HirityTint(
 					rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
 				runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
+				runtimeTint *= rendering::hirity_overload::Tint(rendering::hirity_overload::Level(), glfwGetTime());
 			}
 			model->SetInstanceMaterialOverride(texturaOverride, obj.material.presente ? brilloPhong : -1.0f, runtimeTint);
 			glUseProgram(ctx.shader_programID);
