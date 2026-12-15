@@ -29,8 +29,53 @@ namespace
 	}
 }
 
+namespace
+{
+	// Quest decides who advances puzzle 3 from the session role. The pre-V7.4 code returned when
+	// !IsHosting(), which is also true offline, so single-player cleaning never ran.
+	void CheckBroomRolePlan()
+	{
+		using game::interaction::BroomUpdateInputs;
+		using game::interaction::PlanBroomUpdate;
+		BroomUpdateInputs in;
+		in.gameplayReady = true;
+		in.localInputActive = true;
+		in.delta = 0.05f;
+
+		auto offline = PlanBroomUpdate(in);
+		check(offline.updateGameplay && !offline.processNetwork && !offline.applyReplicatedState &&
+			offline.cleanDelta == 0.05f, "offline Quest runs the puzzle locally without network work");
+
+		in.online = in.host = true;
+		auto host = PlanBroomUpdate(in);
+		check(host.updateGameplay && host.processNetwork && host.cleanDelta == 0.05f, "host cleans and handles requests");
+
+		in.localInputActive = false;   // host menu open
+		in.sharedRunActive = true;
+		auto hostMenu = PlanBroomUpdate(in);
+		check(hostMenu.updateGameplay && hostMenu.processNetwork && hostMenu.cleanDelta == 0.05f && !hostMenu.localInputActive,
+			"a visitor's broom keeps cleaning while the host menu is open, but the host's own hand does not count");
+		in.sharedRunActive = false;
+		check(PlanBroomUpdate(in).cleanDelta == 0.0f, "host with no active shared run does not advance");
+
+		in.host = false; in.client = true; in.localInputActive = true; in.sharedRunActive = true;
+		auto client = PlanBroomUpdate(in);
+		check(client.applyReplicatedState && !client.updateGameplay && !client.processNetwork && client.cleanDelta == 0.0f,
+			"a client only applies authoritative snapshots");
+
+		in = BroomUpdateInputs{};
+		in.gameplayReady = true; in.localInputActive = false; in.delta = 0.05f;   // offline, paused/menu
+		check(PlanBroomUpdate(in).cleanDelta == 0.0f, "offline pause or menu does not advance cleaning");
+		in.localInputActive = true; in.runFinished = true;
+		check(PlanBroomUpdate(in).cleanDelta == 0.0f, "a finished run does not advance cleaning");
+		in.runFinished = false; in.delta = -1.0f;
+		check(PlanBroomUpdate(in).cleanDelta == 0.0f, "invalid deltas are ignored");
+	}
+}
+
 int main()
 {
+	CheckBroomRolePlan();
 	physics::PhysicsWorld world;
 	auto scene = std::make_unique<physics::PhysicsScene>(world);
 	std::vector<SceneObject> objects;
@@ -233,6 +278,7 @@ int main()
 	check(cleanedNow && puzzle.manchaLimpia() && lastOpacity == 0.0f && lastCode == 1.0f,
 		"the stain ends fully transparent and the code fully visible");
 	check(puzzle.llaveDisponible() && scene->IsObjectEnabled(keyIndex), "the key appears when the stain is clean");
+	check(!game::interaction::UpdateBroomCleaning(context, dt), "the completion event (puzzle3.code_found) fires only once");
 
 	rayOrigin = glm::vec3(100.0f, 99.0f, 0.0f);
 	rayDirection = glm::vec3(0.0f, 1.0f, 0.0f);

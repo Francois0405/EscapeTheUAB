@@ -798,7 +798,7 @@ public:
 		networkGame_.TakePuzzleSanityPulses(sanityEvents);
 		for (uint8_t puzzleId : sanityEvents) if (puzzleId == 1 || puzzleId == 2 || puzzleId == 3)
 			sanity_.TriggerPuzzleEffect(0.28f + 0.22f * sanity_.Insanity(), 4.0f);
-		UpdateNetworkBroomPuzzle(runActive ? static_cast<float>(runDeltaSeconds) : 0.0f);
+		UpdateNetworkBroomPuzzle(static_cast<float>(runDeltaSeconds), runActive, sharedHostRunning);
 		UpdateNetworkChemicalPuzzle();
 		sceneRenderer_.SetAtmosphereExposure(std::clamp(
 			vr::atmosphere::Exposure(exposureLevel_) * (1.0f - 0.025f * sanity_.Exposure()) + 0.045f * sanity_.PuzzleEffect(), 0.8f, 1.15f));
@@ -1683,7 +1683,37 @@ private:
 		networkGame_.PublishHirityPresentation(state);
 	}
 
-	void UpdateNetworkBroomPuzzle(float activeDelta)
+	// `adb shell setprop debug.escapetheuab.broom 1`: rate-limited log of the broom/stain contact chain.
+	bool BroomDiagnosticsEnabled()
+	{
+		const double now = gameClockSeconds_;
+		if (now - broomDiagPropertyCheck_ >= 1.0 || broomDiagPropertyCheck_ > now) {
+			broomDiagPropertyCheck_ = now;
+			char value[PROP_VALUE_MAX] = {};
+			broomDiagEnabled_ = __system_property_get("debug.escapetheuab.broom", value) > 0 && value[0] == '1';
+		}
+		return broomDiagEnabled_;
+	}
+
+	void LogBroomDiagnostics(const game::interaction::BroomUpdatePlan& plan, bool cleanedNow)
+	{
+		if (!BroomDiagnosticsEnabled() || !broomPuzzle_) return;
+		const bool important = cleanedNow || plan.cleanDelta > 0.0f;
+		if (gameClockSeconds_ < broomDiagNextLog_ && !cleanedNow) return;
+		broomDiagNextLog_ = gameClockSeconds_ + (important ? 0.5 : 2.0);
+		const auto contact = broomPuzzle_->evaluarContacto(
+			networkGame_.IsHosting() && networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno);
+		const uint32_t owner = networkGame_.IsHosting() ? networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) : 0u;
+		Log(ANDROID_LOG_INFO,
+			"[broom] mode=%s planGameplay=%d planNet=%d delta=%.4f localInput=%d held=%d owner=%u center=(%.2f,%.2f,%.2f) tip=(%.2f,%.2f,%.2f) stainLocal=(%.2f,%.2f) dz=%.3f contact=%d reason=%s progress=%.3f done=%d",
+			networkGame_.IsClient() ? "client" : networkGame_.IsHosting() ? "host" : "offline",
+			plan.updateGameplay, plan.processNetwork, plan.cleanDelta, plan.localInputActive,
+			broomPuzzle_->escobaSujeta(), owner, contact.broomCenter.x, contact.broomCenter.y, contact.broomCenter.z,
+			contact.tip.x, contact.tip.y, contact.tip.z, contact.local.x, contact.local.y, contact.verticalDistance,
+			contact.touching, contact.reason, broomPuzzle_->progresoLimpieza(), cleanedNow);
+	}
+
+	void UpdateNetworkBroomPuzzle(float runDelta, bool localInputActive, bool sharedRunActive)
 	{
 		if (!broomPuzzle_) return;
 		if (!broomPuzzle_->codigoResuelto()) puzzle3EffectSent_ = false;
@@ -1717,22 +1747,40 @@ private:
 			}
 			return;
 		}
-		if (!networkGame_.IsHosting()) return;
+		game::interaction::BroomUpdateInputs inputs;
+		inputs.online = networkGame_.IsHosting() || networkGame_.IsClient();
+		inputs.host = networkGame_.IsHosting();
+		inputs.client = networkGame_.IsClient();
+		inputs.localInputActive = localInputActive;
+		inputs.sharedRunActive = sharedRunActive;
+		inputs.gameplayReady = gameplayReady_;
+		inputs.runFinished = runClock_.Finished();
+		inputs.delta = runDelta;
+		const auto plan = game::interaction::PlanBroomUpdate(inputs);
+		if (!plan.updateGameplay) return;
 
 		broomPuzzle_->observarEscoba();
-		if (networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno)
-			broomPuzzle_->marcarEscobaCogida();
-		const int keyIndex = broomPuzzle_->keyObjectIndex();
-		const auto& sceneObjects = sceneRenderer_.SceneForGameplay().objetos;
-		if (keyIndex >= 0 && keyIndex < static_cast<int>(sceneObjects.size()) && broomPuzzle_->llaveDisponible() &&
-			networkGame_.DynamicOwner(netgame::HashId(sceneObjects[static_cast<std::size_t>(keyIndex)].id)) != netgame::kSinDueno)
-			broomPuzzle_->recogerLlave(keyIndex);
-		if (activeDelta > 0.0f && gameplayReady_ && !menuBlocking_ && !runClock_.Finished() &&
-			game::interaction::UpdateBroomCleaning(MakeInteractionContext(), activeDelta)) {
-			if (broomPuzzle_->hayCajaFuerte() && hiritiAnimator_.IsDiscovered()) {
-				if (audioReady_) TriggerQuestHirityDialogue("puzzle3.code_found", true);
-			}
+		if (plan.processNetwork) {
+			if (networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno)
+				broomPuzzle_->marcarEscobaCogida();
+			const int keyIndex = broomPuzzle_->keyObjectIndex();
+			const auto& sceneObjects = sceneRenderer_.SceneForGameplay().objetos;
+			if (keyIndex >= 0 && keyIndex < static_cast<int>(sceneObjects.size()) && broomPuzzle_->llaveDisponible() &&
+				networkGame_.DynamicOwner(netgame::HashId(sceneObjects[static_cast<std::size_t>(keyIndex)].id)) != netgame::kSinDueno)
+				broomPuzzle_->recogerLlave(keyIndex);
 		}
+		bool cleanedNow = false;
+		if (plan.cleanDelta > 0.0f) {
+			// The local hand only counts while the player can act; a visitor's broom keeps cleaning under the host's menu.
+			auto context = MakeInteractionContext();
+			const bool localActive = plan.localInputActive;
+			context.fpsInputActive = [localActive] { return localActive; };
+			cleanedNow = game::interaction::UpdateBroomCleaning(context, plan.cleanDelta);
+			if (cleanedNow && broomPuzzle_->hayCajaFuerte() && hiritiAnimator_.IsDiscovered() && audioReady_)
+				TriggerQuestHirityDialogue("puzzle3.code_found", true);
+		}
+		LogBroomDiagnostics(plan, cleanedNow);
+		if (!plan.processNetwork) return;
 
 		if (gameplayReady_ && networkGame_.IsActive() && !runClock_.Finished()) {
 			std::vector<netgame::NetworkGame::BroomPuzzleCodeRequest> requests;
@@ -4271,6 +4319,7 @@ private:
 		std::unique_ptr<BroomPuzzleObj> broomPuzzle_;
 	std::unique_ptr<ChemicalPuzzleObj> chemicalPuzzle_;
 		bool puzzleCodeEntryOpen_{}, puzzleCodePending_{};
+		bool broomDiagEnabled_{}; double broomDiagPropertyCheck_ = -10.0, broomDiagNextLog_ = 0.0;
 		int puzzleCodeDigit_{}, puzzleCodePreviousFailures_{};
 		float puzzleCodeRepeatSeconds_{};
 		std::string puzzleCodeMessage_;

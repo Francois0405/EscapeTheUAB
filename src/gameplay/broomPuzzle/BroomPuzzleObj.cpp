@@ -184,17 +184,28 @@ void BroomPuzzleObj::aplicarOpacidad()
 
 bool BroomPuzzleObj::escobaSobreMancha(bool heldByAuthoritativeOwner) const
 {
-    if (m_stainIndex < 0 || manchaLimpia() || (!heldByAuthoritativeOwner && !escobaSujeta())) return false;
-    glm::vec3 center(0.0f);
-    if (!m_escenaFisica.DynamicObjectPosition(m_broomIndex, center)) return false;
+    return evaluarContacto(heldByAuthoritativeOwner).touching;
+}
+
+BroomPuzzleObj::Contact BroomPuzzleObj::evaluarContacto(bool heldByAuthoritativeOwner) const
+{
+    Contact c;
+    if (m_stainIndex < 0) { c.reason = "no-stain"; return c; }
+    if (manchaLimpia()) { c.reason = "already-clean"; return c; }
+    if (!heldByAuthoritativeOwner && !escobaSujeta()) { c.reason = "not-held"; return c; }
+    if (!m_escenaFisica.DynamicObjectPosition(m_broomIndex, c.broomCenter)) { c.reason = "no-broom-body"; return c; }
     // Sujeta, la escoba esta vertical: las cerdas (punto mas bajo) quedan centerHeight por debajo del centro.
-    const glm::vec3 tip = center - glm::vec3(0.0f, 0.0f, m_broomCenterHeight);
+    c.tip = c.broomCenter - glm::vec3(0.0f, 0.0f, m_broomCenterHeight);
 
     const SceneObject& stain = m_objetosEscena[static_cast<std::size_t>(m_stainIndex)];
-    if (std::abs(tip.z - stain.position.z) > kBristleHeight) return false;
-    const glm::vec3 local = glm::vec3(glm::inverse(physics::ObjectMatrix(stain)) * glm::vec4(tip, 1.0f));
+    c.verticalDistance = c.tip.z - stain.position.z;
+    if (std::abs(c.verticalDistance) > kBristleHeight) { c.reason = "bristles-out-of-height"; return c; }
+    c.local = glm::vec3(glm::inverse(physics::ObjectMatrix(stain)) * glm::vec4(c.tip, 1.0f));
     // El quad mide +-1; las salpicaduras utiles ocupan la zona central.
-    return std::abs(local.x) <= 0.9f && std::abs(local.y) <= 0.9f;
+    if (!(std::abs(c.local.x) <= 0.9f && std::abs(c.local.y) <= 0.9f)) { c.reason = "bristles-outside-stain"; return c; }
+    c.touching = true;
+    c.reason = "contact";
+    return c;
 }
 
 bool BroomPuzzleObj::barrer(float delta, bool heldByAuthoritativeOwner)

@@ -37,6 +37,15 @@ public:
         bool keyAvailable, bool keyCollected);
     // La escoba esta en la mano y sus cerdas estan sobre la mancha (que aun no esta limpia del todo).
     bool escobaSobreMancha(bool heldByAuthoritativeOwner = false) const;
+    // Mismo calculo con los datos que lo justifican (diagnostico Quest y tests).
+    struct Contact
+    {
+        bool touching = false;
+        const char* reason = "";
+        glm::vec3 broomCenter{0.0f}, tip{0.0f}, local{0.0f};
+        float verticalDistance = 0.0f;
+    };
+    Contact evaluarContacto(bool heldByAuthoritativeOwner = false) const;
 
     // Avanza la limpieza `delta` segundos. Devuelve true si la mancha acaba de quedar limpia.
     bool limpiar(float delta);

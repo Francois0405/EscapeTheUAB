@@ -818,5 +818,8 @@ if(Python3_Interpreter_FOUND)
 	add_test(NAME QuestV72ContractTests
 		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_quest_v72_contract.py
 		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	add_test(NAME QuestV74BroomTests
+		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_quest_v74_broom.py
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 endif()
 

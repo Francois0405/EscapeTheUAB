@@ -733,6 +733,22 @@ namespace game::interaction
 		return context.broomPuzzle->barrer(delta, true);
 	}
 
+	BroomUpdatePlan PlanBroomUpdate(const BroomUpdateInputs& in)
+	{
+		BroomUpdatePlan plan;
+		if (in.online && in.client) {
+			plan.applyReplicatedState = true;
+			return plan;
+		}
+		plan.updateGameplay = true;
+		plan.processNetwork = in.online && in.host;
+		plan.localInputActive = in.localInputActive;
+		const bool simulating = in.gameplayReady && !in.runFinished && std::isfinite(in.delta) && in.delta > 0.0f &&
+			(in.localInputActive || (plan.processNetwork && in.sharedRunActive));
+		plan.cleanDelta = simulating ? in.delta : 0.0f;
+		return plan;
+	}
+
 	void StartThrowCharge(const InteractionContext& context)
 	{
 		if (!PlayerHasGrab(context)) return;
