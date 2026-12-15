@@ -11,28 +11,39 @@ namespace vr::wrist
 	enum class Anchor { Controller, Joint };
 	// A real hand has a defined dorsal axis (+Y) and proximal direction (+Z).
 	// Grip space is only an approximation, so retain the legible controller panel.
-	// Mission reader of the RIGHT wrist: a head-facing plane that exists only while the player turns the
-	// back of that wrist to the eyes, with wider exit limits to prevent chatter. No eye tracking.
+	// Mission reader of the RIGHT wrist. V7.2: the panel is fixed to the wrist pose, exactly like the watch on
+	// the left: it lies parallel to the back of the hand, floats above the forearm (clear of knuckles, fingers
+	// and palm) and turns with the wrist. It used to be a billboard turned to the head, 4.5 cm above the joint:
+	// raising the hand about 30 degrees pushed the fingers through it. It exists only while the back of the
+	// wrist faces the eyes (wider exit limits against chatter). No eye tracking, nothing when tracking is lost.
+	inline constexpr float kPanelDorsalOffset = 0.095f;    // above the back of the hand
+	inline constexpr float kPanelProximalOffset = 0.0f;    // centred over the wrist joint (the forearm axis passes under it)
+	inline constexpr float kGripToWrist = 0.085f;          // palm centre to wrist (same as the watch)
 	inline bool Panel(const space::RigPose& head, const space::RigPose& hand,
 		bool tracked, Anchor anchor, bool wasVisible, glm::mat4& panel)
 	{
 		if (!tracked || !space::IsUsablePose(head.position, head.orientation) ||
 			!space::IsUsablePose(hand.position, hand.orientation)) return false;
 		const auto h = glm::normalize(head.orientation), g = glm::normalize(hand.orientation);
-		const glm::vec3 center = hand.position + g * (anchor == Anchor::Joint ?
-			glm::vec3(0, .045f, .020f) : glm::vec3(0, .065f, .065f));
+		// Back of the right hand: +Y for the tracked joint, +X for the grip pose (OpenXR: +X points into the
+		// right palm). Without this a controller held up to aim would open the panel over the target.
+		const bool joint = anchor == Anchor::Joint;
+		const glm::vec3 dorsalLocal = joint ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0);
+		const glm::vec3 proximalLocal = joint ? glm::vec3(0, 0, 1) : glm::normalize(glm::vec3(0.0f, 0.8f, 0.6f));
+		const glm::vec3 dorsal = g * dorsalLocal, proximal = g * proximalLocal;
+		const glm::vec3 center = hand.position + proximal * (kPanelProximalOffset + (joint ? 0.0f : kGripToWrist)) +
+			dorsal * kPanelDorsalOffset;
 		const auto delta = center - head.position;
 		const float distance = glm::length(delta);
 		if (!std::isfinite(distance) || distance < .23f || distance > (wasVisible ? .96f : .85f)) return false;
-		const auto normal = -delta / distance;
-		if (glm::dot(-normal, h * glm::vec3(0,0,-1)) < (wasVisible ? .80f : .88f)) return false;
-		// Back of the right hand: +Y for the tracked joint, +X for the grip pose (OpenXR). Without this a
-		// controller held up to aim would open the panel over the target.
-		const glm::vec3 dorsal = anchor == Anchor::Joint ? glm::vec3(0,1,0) : glm::vec3(1,0,0);
-		if (glm::dot(normal, g * dorsal) < (wasVisible ? .15f : .35f)) return false;
-		const auto right = glm::normalize(glm::cross(h * glm::vec3(0,1,0), normal));
-		panel = glm::mat4(glm::vec4(right,0),glm::vec4(glm::cross(normal,right),0),
-			glm::vec4(normal,0),glm::vec4(center,1));
+		const auto towardsHead = -delta / distance;
+		if (glm::dot(-towardsHead, h * glm::vec3(0,0,-1)) < (wasVisible ? .80f : .88f)) return false;
+		if (glm::dot(towardsHead, dorsal) < (wasVisible ? .30f : .50f)) return false;
+		// Text runs towards the fingers, like the watch face: up = away from the elbow.
+		const glm::vec3 up = -proximal;
+		const glm::vec3 right = glm::normalize(glm::cross(up, dorsal));
+		panel = glm::mat4(glm::vec4(right,0), glm::vec4(glm::cross(dorsal,right),0),
+			glm::vec4(dorsal,0), glm::vec4(center,1));
 		return true;
 	}
 
@@ -55,11 +66,11 @@ namespace vr::wrist
 				std::to_string(snapshot.hiddenPieces)};
 			case Id::Puzzle: return {"Completa el puzle", "Ordena las piezas junto al hueco.", id, {}};
 			case Id::Key: return {"Recoge la llave", "Gatillo derecho sobre la llave.", id, {}};
-			case Id::Chemical: return {"Prepara la mezcla", "Entra en la sala cerrada con la llave.", id, {}};
-			case Id::Keycard: return {"Recoge la tarjeta", "Gatillo derecho sobre la tarjeta verde.", id, {}};
-			case Id::Broom: return {"Encuentra la escoba", "Busca la escoba en el laboratorio.", id, {}};
-			case Id::Stain: return {"Limpia la mancha", "Pasa las cerdas de la escoba por la sangre.", id, {}};
-			case Id::Code: return {"Introduce el codigo", "Usa el teclado del dispositivo junto a la mancha.", id, {}};
+			case Id::Chemical: return {"Prepara la mezcla", "Usa los seis frascos de colores. Lleva el recipiente al escáner.", id, {}};
+			case Id::Keycard: return {"Recoge la tarjeta", "Recoge la tarjeta verde del laboratorio.", id, {}};
+			case Id::Broom: return {"Encuentra la escoba", "Abre la puerta y busca la escoba.", id, {}};
+			case Id::Stain: return {"Limpia la mancha", "Pasa las cerdas de la escoba sobre la mancha de sangre.", id, {}};
+			case Id::Code: return {"Introduce el código", "Lee el código y escríbelo en el dispositivo.", id, {}};
 			default: return {"Busca una salida", "Explora el escenario.", id, {}};
 		}
 	}

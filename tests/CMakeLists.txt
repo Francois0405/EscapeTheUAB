@@ -288,6 +288,11 @@ else()
 endif()
 add_test(NAME VrWatchTests COMMAND VrWatchTests)
 
+add_executable(VrSprintTests VrSprintTests.cpp)
+target_include_directories(VrSprintTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(VrSprintTests PRIVATE cxx_std_20)
+add_test(NAME VrSprintTests COMMAND VrSprintTests)
+
 add_executable(UpdateCheckTests UpdateCheckTests.cpp)
 target_include_directories(UpdateCheckTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(UpdateCheckTests PRIVATE cxx_std_20)
@@ -809,6 +814,9 @@ if(Python3_Interpreter_FOUND)
 		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 	add_test(NAME QuestImmersiveHudTests
 		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_quest_immersive_hud.py
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	add_test(NAME QuestV72ContractTests
+		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_quest_v72_contract.py
 		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 endif()
 

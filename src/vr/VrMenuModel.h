@@ -120,7 +120,7 @@ namespace vr::menu
 			return rows;
 		}
 		case Page::Controls:
-			return {info("c1", "Joystick izquierdo: moverte según la mirada"), info("c2", "  (o apuntar y soltar para teletransportarte)"),
+			return {info("c1", "Joystick izquierdo: moverte según la mirada"), info("c2", "  Mantén pulsado el joystick izquierdo para correr"), info("c2b", "  (o apuntar y soltar para teletransportarte)"),
 				info("c3", "Joystick derecho: girar"), info("c4", "Gatillo derecho: abrir puertas, puzles y confirmar"),
 				info("c5", "Grip derecho: agarrar y soltar objetos"), info("c6", "Gatillo con objeto: mantener y soltar = lanzar"),
 				info("c7", "Botón Menú (izquierdo): pausa"), info("c8", "Gira la muñeca: reloj (izq.) y misión (der.)"), button("back", "Atrás")};

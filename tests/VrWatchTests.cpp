@@ -148,7 +148,47 @@ int main(int argc, char** argv) {
 		RigPose wrist{{-.10f, 1.48f, -.55f}, glm::angleAxis(1.570796f, glm::vec3(1,0,0))};
 		glm::mat4 left(1), right(1);
 		check(w::Panel(head,wrist,true,w::Anchor::Joint,false,left),"dorsal wrist raised in gaze");
-		check(glm::length(glm::vec3(left[3])-wrist.position)<.06f,"panel follows real wrist joint");
+		{
+			// V7.2: hand-fixed panel. Parallel to the back of the hand, clear of the hand, same frame at any tilt.
+			const glm::quat g = glm::normalize(wrist.orientation);
+			const glm::vec3 dorsal = g * glm::vec3(0,1,0);
+			check(std::abs(glm::dot(glm::vec3(left[2]), dorsal) - 1.0f) < 1e-4f, "panel lies parallel to the back of the hand");
+			check(std::abs(glm::dot(glm::vec3(left[3]) - wrist.position, dorsal) - w::kPanelDorsalOffset) < 1e-4f,
+				"panel floats the authored distance above the wrist");
+			check(w::kPanelDorsalOffset >= .08f && w::kPanelDorsalOffset <= .12f, "panel is separated from the hand but not far away");
+			// Tilt the hand upwards and sideways: the panel moves rigidly with it (never a head billboard).
+			for (const float degrees : {0.0f, 15.0f, 30.0f, 45.0f, 60.0f, 90.0f}) {
+				for (const glm::vec3 axis : {glm::vec3(1,0,0), glm::vec3(0,0,1), glm::normalize(glm::vec3(1,0,1))}) {
+					RigPose tilted = wrist;
+					tilted.orientation = glm::angleAxis(glm::radians(degrees), axis) * wrist.orientation;
+					// Reach it from the eyes: put the head where it looks straight at the tilted panel's face.
+					const glm::quat t = glm::normalize(tilted.orientation);
+					const glm::vec3 d = t * glm::vec3(0,1,0);
+					glm::mat4 panel(1);
+					RigPose eye{tilted.position + d * .45f, glm::quatLookAt(-d, t * glm::vec3(0,0,-1))};
+					if (!w::Panel(eye,tilted,true,w::Anchor::Joint,false,panel)) continue;   // not facing the eyes: no panel
+					check(std::abs(glm::dot(glm::vec3(panel[2]), d) - 1.0f) < 1e-4f, "panel stays parallel to the back of the hand when tilted");
+					// Hand envelope in hand space: palm and fingers on the distal side (-Z), thin box around the joint.
+					const glm::mat4 toHand = glm::inverse(glm::mat4(glm::vec4(t * glm::vec3(1,0,0),0), glm::vec4(d,0),
+						glm::vec4(t * glm::vec3(0,0,1),0), glm::vec4(tilted.position,1)));
+					for (const glm::vec2 corner : {glm::vec2(-.067f,-.03f), glm::vec2(.067f,-.03f), glm::vec2(-.067f,.03f), glm::vec2(.067f,.03f), glm::vec2(0,0)}) {
+						const glm::vec3 p = glm::vec3(toHand * (panel * glm::vec4(corner.x, corner.y, 0, 1)));
+						check(p.y > .06f, "panel stays above the knuckles and fingers at every wrist tilt");
+					}
+				}
+			}
+			// Forearm (radius 4 cm, axis leaving the wrist towards the elbow) for the usual wrist extension range.
+			for (const float degrees : {0.0f, 15.0f, 30.0f, 45.0f}) {
+				const float a = glm::radians(degrees);
+				const glm::vec3 f(0, std::sin(a), std::cos(a));
+				for (const glm::vec2 corner : {glm::vec2(-.03f,0.0f), glm::vec2(.03f,0.0f), glm::vec2(0,.03f), glm::vec2(0,-.03f)}) {
+					// panel point in hand space: (x across, y dorsal offset, z along the forearm; up = -z)
+					const glm::vec3 p(corner.x, w::kPanelDorsalOffset, w::kPanelProximalOffset - corner.y);
+					const float along = std::max(0.0f, glm::dot(p, f));
+					check(glm::length(p - f * along) > .04f, "the forearm does not reach the panel up to 45 degrees of wrist extension");
+				}
+			}
+		}
 		auto palm=wrist; palm.orientation=glm::angleAxis(-1.570796f,glm::vec3(1,0,0));
 		check(!w::Panel(head,palm,true,w::Anchor::Joint,false,right),"palm facing user does not activate");
 		check(!w::Panel(head,wrist,false,w::Anchor::Joint,true,right),"lost hand never retains stale panel");

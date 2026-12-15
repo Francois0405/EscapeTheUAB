@@ -468,6 +468,7 @@
     <ClInclude Include="..\src\vr\VrMenuSpace.h" />
     <ClInclude Include="..\src\vr\VrMenuTheme.h" />
     <ClInclude Include="..\src\vr\VrSpaceTransforms.h" />
+    <ClInclude Include="..\src\vr\VrSprint.h" />
     <ClInclude Include="..\src\vr\VrTextLayout.h" />
     <ClInclude Include="..\src\vr\VrTitleCorridor.h" />
     <ClInclude Include="..\src\vr\VrView.h" />

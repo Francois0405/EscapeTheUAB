@@ -1228,6 +1228,9 @@
     <ClInclude Include="..\src\vr\VrSpaceTransforms.h">
       <Filter>src\vr</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\vr\VrSprint.h">
+      <Filter>src\vr</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\vr\VrTextLayout.h">
       <Filter>src\vr</Filter>
     </ClInclude>

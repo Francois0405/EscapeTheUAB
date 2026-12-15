@@ -76,7 +76,7 @@ namespace vr::controls
 		canvas.CanvasText(111, -61, "A", 0.75f, back);
 		canvas.CanvasText(111, -85, "B", 0.75f, back);
 
-		label(-108, -76, -1.0f, -116, teleport ? "Empujar y soltar: teletransporte" : "Joystick: moverte", Button::LeftStick);
+		label(-108, -76, -1.0f, -116, teleport ? "Empujar y soltar: teletransporte" : "Joystick: moverte (pulsado: correr)", Button::LeftStick);
 		label(-72, -36, -1.0f, -36, "Menú: pausa", Button::None);
 		label(92, -117, 1.0f, -160, "Gatillo: interactuar", Button::RightTrigger);
 		label(88, -82, 1.0f, -122, "Joystick: girar", Button::RightStick);
