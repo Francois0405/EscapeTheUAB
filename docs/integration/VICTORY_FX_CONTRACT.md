@@ -105,7 +105,7 @@ snapshot de reloj; (3) leerlo en `Presentation.impactRack`. Es un cambio de lóg
   la duración antigua de victoria (3.8 s; ahora 4.6 + 3.8). Test **sin modificar**. No se han vuelto a ejecutar CTest ni las
   suites hasta que Carlos lo pida; el resto de V7.5 sin validar a mano.
 - Al guardar con F6 la caja fuerte, hacerlo desde una build V7.5 para no sobrescribir el laberinto nuevo.
-- Implementado en V7.6 (`feat/hirity-victory-fx`, **sin compilar ni ejecutar todavía**): ver §11.
+- Implementado en V7.6 (`feat/hirity-victory-fx`; escritorio compilado, Quest sin compilar, sin validación visual): ver §11.
 
 ## 11. Efectos visuales de la victoria (V7.6)
 
@@ -135,5 +135,5 @@ colapso, es decir, es la matriz con la que se dibujó realmente; así los arcos 
 - Hirity se trata como un cubo [-1,1]³ local (su OBJ) con Z hacia arriba; los arcos salen de una carcasa de semilado 1.10.
 - Sigue valiendo la limitación del §7: el rack impactado es el primero de `RackIds` hasta que Carlos lo haga autoritativo; el efecto
   consume `impactRack/impactPosition` tal cual, sin asumir el primero.
-- Shaders GLES (`#version 300 es`) y GL (`330 core`) idénticos salvo cabecera; **no compilados ni probados**, ni en Quest ni en escritorio.
+- Validado: `EntornVGI` Release (Windows) compila; prueba aislada de `VictoryFx.h` (0–4.6 s, paso 10 ms): vértices finitos, color en [0,1], múltiplo de 6, determinista, máximo 936 de 3072, vacío sin secuencia o sin rack, pose identidad en t=0 y colapso (−2.0 locales = 0.4 m) en 4.6 s. **No validado:** compilación de los shaders en runtime (GL 330 / GLES 300), APK Quest y aspecto visual.
 - `RunResultScreenTests` sigue pendiente (ver arriba).
