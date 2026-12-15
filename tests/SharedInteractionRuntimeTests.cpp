@@ -318,6 +318,7 @@ int main()
 	}
 	ChemicalPuzzleObj chemistry(chemicalObjects, *chemicalScene);
 	check(chemistry.iniciar(), "initialise the six-color chemical mixture");
+	BroomPuzzleObj waterBroom(chemicalObjects, *chemicalScene);
 	check(game::interaction::ResolveHeldObjectIndex(chemicalObjects, -1,
 		netgame::HashId(chemicalObjects[0].id)) == 0 &&
 		game::interaction::ResolveHeldObjectIndex(chemicalObjects, -1, 0) == -1 &&
@@ -352,6 +353,9 @@ int main()
 		nullptr, {}, nullptr, {}, {}, [&](bool glasswarePickup) { chemicalPickupEvents.push_back(glasswarePickup); },
 		{}, [&] { ++validatedEscapeCount; }
 	};
+	auto waterContext = chemicalContext;
+	waterContext.slidingPuzzle = &puzzle;
+	waterContext.broomPuzzle = &waterBroom;
 	auto aimAtChemicalObject = [&](int objectIndex) {
 		glm::vec3 position = chemicalObjects[objectIndex].position;
 		chemicalScene->DynamicObjectPosition(objectIndex, position);
@@ -492,7 +496,7 @@ int main()
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	game::interaction::Interact(chemicalContext);
 	chemicalRayOrigin = serverRack.position - glm::vec3(0.0f, 1.0f, 0.0f);
-	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
+	chemicalTarget = game::interaction::FindInteractionTarget(waterContext);
 	check(chemicalTarget.accion != game::interaction::InteractionAction::UseWaterAtServers,
 		"water does not offer escape before the green keycard is collected");
 	chemicalScene->ReleaseGrab();
@@ -552,31 +556,42 @@ int main()
 	check(clientChemistry.aplicarEstado(chemistry.estado()) && clientChemistry.tarjetaVerdeRecogida() &&
 		!clientChemicalScene->IsObjectEnabled(keycardIndex),
 		"a client snapshot preserves reward collection without respawning it on reconnect");
+	check(chemicalScene->SetObjectEnabled(serverWallIndex, false), "expose the rack for the unsolved-code check");
 	aimAtChemicalObject(waterIndex);
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
 	game::interaction::Interact(chemicalContext);
 	chemicalRayOrigin = serverRack.position - glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalTarget = game::interaction::FindInteractionTarget(waterContext);
+	check(chemicalTarget.accion != game::interaction::InteractionAction::UseWaterAtServers,
+		"the water cannot finish the run while the safe code is unsolved");
+	chemicalScene->ReleaseGrab();
+	check(chemicalScene->SetObjectEnabled(serverWallIndex, true), "restore the wall for occlusion testing");
+	waterBroom.cerradura().ApplyAuthoritativeResult(true, 0);
+	aimAtChemicalObject(waterIndex);
 	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
+	game::interaction::Interact(chemicalContext);
+	chemicalRayOrigin = serverRack.position - glm::vec3(0.0f, 1.0f, 0.0f);
+	chemicalTarget = game::interaction::FindInteractionTarget(waterContext);
 	check(chemicalTarget.accion != game::interaction::InteractionAction::UseWaterAtServers &&
 		validatedEscapeCount == 0, "a wall between the held water and server blocks escape");
 	check(chemicalScene->SetObjectEnabled(serverWallIndex, false), "remove the test wall to expose the server");
-	chemicalTarget = game::interaction::FindInteractionTarget(chemicalContext);
+	chemicalTarget = game::interaction::FindInteractionTarget(waterContext);
 	check(chemicalTarget.accion == game::interaction::InteractionAction::UseWaterAtServers &&
 		chemicalTarget.indiceDinamico == serverRackIndex,
 		"holding only obj_water while aiming at a server rack offers the escape interaction");
 	chemicalCharging = true;
-	game::interaction::HandleInteractInput(chemicalContext);
+	game::interaction::HandleInteractInput(waterContext);
 	check(!chemicalCharging && validatedEscapeCount == 1 && chemicalScene->HasGrab(),
 		"the server interaction invokes the validated escape without throwing obj_water");
 	chemicalCharging = true;
-	game::interaction::StartThrowCharge(chemicalContext);
+	game::interaction::StartThrowCharge(waterContext);
 	check(!chemicalCharging && validatedEscapeCount == 2 && chemicalScene->HasGrab(),
 		"the gamepad throw control invokes the server interaction instead of charging a throw");
-	check(game::interaction::HandleChemicalInteractInput(chemicalContext) &&
+	check(game::interaction::HandleChemicalInteractInput(waterContext) &&
 		validatedEscapeCount == 3 && chemicalScene->HasGrab(),
 		"the shared grip interaction invokes the same escape action without dropping obj_water");
 	chemicalScene->ReleaseGrab();
-	game::interaction::Interact(chemicalContext);
+	game::interaction::Interact(waterContext);
 	check(validatedEscapeCount == 3,
 		"a cached server target cannot activate the escape after obj_water is released");
 

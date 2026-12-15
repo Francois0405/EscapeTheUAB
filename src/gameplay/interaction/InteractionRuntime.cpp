@@ -113,9 +113,9 @@ namespace game::interaction
 
 		bool WaterProgressReady(const InteractionContext& context)
 		{
-			return (!context.slidingPuzzle || context.slidingPuzzle->estaResuelto()) &&
-				(!context.chemicalPuzzle || context.chemicalPuzzle->tarjetaVerdeRecogida()) &&
-				(!context.broomPuzzle || context.broomPuzzle->codigoResuelto());
+			return context.slidingPuzzle && context.slidingPuzzle->estaResuelto() &&
+				context.chemicalPuzzle && context.chemicalPuzzle->tarjetaVerdeRecogida() &&
+				context.broomPuzzle && context.broomPuzzle->codigoResuelto();
 		}
 
 		bool WaterServerHit(const InteractionContext& context, int heldIndex,
@@ -256,6 +256,7 @@ namespace game::interaction
 			context.session.DynamicOwner(netgame::HashId("obj_water")) != request.peer) return false;
 		net::PoseEntry pose;
 		const int heldIndex = ResolveHeldObjectIndex(context.sceneObjects, -1, netgame::HashId("obj_water"));
+		if (heldIndex < 0) return false;
 		if (!context.session.PoseOfPeer(request.peer, pose)) return false;
 		const glm::vec3 head = netgame::PositionOfPose(pose.head);
 		const glm::vec3 headToHand = request.origin - head;
