@@ -45,12 +45,12 @@ si el host abría su menú.
 ## Diagnóstico ADB
 ```
 adb shell setprop debug.escapetheuab.broom 1
-adb logcat -s EscapeTheUAB | findstr /C:"[broom]"
+adb logcat -s EntornVGI_quest | findstr /C:"[broom]"
 adb shell setprop debug.escapetheuab.broom 0
 ```
 Líneas `[broom]` cada 2 s (0,5 s mientras se limpia) con modo, delta, agarre, propietario, centro/punta de cerdas, posición
 local en la mancha, dz, contacto, motivo, progreso y evento de finalización. Desactivado por defecto; la propiedad se
-consulta como máximo una vez por segundo. (La etiqueta de log es la de `kLogTag`; ajustar el filtro si difiere.)
+consulta como máximo una vez por segundo.
 
 ## APK
 `build/quest-artifacts/app-local-debug-V7_4-b9a23d8.apk` (copia de `android/app/build/outputs/apk/local/debug/app-local-debug.apk`),
