@@ -134,6 +134,9 @@ namespace physics
 				return fallar("no se pudo crear la caja fisica de '" + objeto.id + "' (tamano o masa no validos)");
 			todos.push_back(id);
 			asociacionesObjetos.push_back({ i, id });
+			if (objeto.id == "obj_water" && IsDynamicBody(objeto.fisica.tipo) &&
+				!mundo.SetBodyNoContactResponseWhileHeld(id, true))
+				return fallar("no se pudo configurar obj_water para ignorar contactos mientras esta agarrado");
 			if (reward) mundo.SetBodyEnabled(id, false);
 			if (IsDynamicBody(objeto.fisica.tipo))
 				dinamicos.push_back({ i, id, desplazamiento, objeto.escala, objeto.fisica.forma,

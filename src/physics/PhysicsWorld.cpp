@@ -53,6 +53,9 @@ namespace physics
 			std::unique_ptr<btCollisionShape> forma;
 			std::unique_ptr<btDefaultMotionState> estadoMovimiento;
 			std::unique_ptr<btRigidBody> cuerpo;
+			bool noContactResponseWhileHeld = false;
+			bool originalNoContactResponse = false;
+			bool contactResponseStateSaved = false;
 		};
 		std::vector<Cuerpo> cuerpos;
 		glm::vec3 velocidadDeseadaJugador{ 0.0f };
@@ -89,6 +92,18 @@ namespace physics
 		{
 			if (id < 0 || id >= static_cast<int>(cuerpos.size())) return nullptr;
 			return cuerpos[id].cuerpo.get();   // nullptr si ya fue eliminado
+		}
+
+		void RestoreHeldContactResponse(IdCuerpo id)
+		{
+			if (id < 0 || id >= static_cast<int>(cuerpos.size())) return;
+			Cuerpo& entry = cuerpos[static_cast<std::size_t>(id)];
+			if (!entry.cuerpo || !entry.contactResponseStateSaved) return;
+			int flags = entry.cuerpo->getCollisionFlags();
+			if (entry.originalNoContactResponse) flags |= btCollisionObject::CF_NO_CONTACT_RESPONSE;
+			else flags &= ~btCollisionObject::CF_NO_CONTACT_RESPONSE;
+			entry.cuerpo->setCollisionFlags(flags);
+			entry.contactResponseStateSaved = false;
 		}
 	};
 
@@ -404,6 +419,7 @@ namespace physics
 			impl->mundo.addRigidBody(body);
 			body->activate(true);
 		} else {
+			impl->RestoreHeldContactResponse(id);
 			if (id == impl->heldBodyId) impl->heldBodyId = CuerpoInvalido;
 			impl->destinosSujecion.erase(id);
 			body->setLinearVelocity(btVector3(0, 0, 0));
@@ -411,6 +427,13 @@ namespace physics
 			body->clearForces();
 			impl->mundo.removeRigidBody(body);
 		}
+		return true;
+	}
+
+	bool PhysicsWorld::SetBodyNoContactResponseWhileHeld(IdCuerpo id, bool enabled)
+	{
+		if (!impl->Buscar(id) || IsHeld(id)) return false;
+		impl->cuerpos[static_cast<std::size_t>(id)].noContactResponseWhileHeld = enabled;
 		return true;
 	}
 
@@ -927,6 +950,14 @@ namespace physics
 		cuerpo->setFlags(cuerpo->getFlags() | BT_DISABLE_WORLD_GRAVITY);
 		cuerpo->setGravity(btVector3(0, 0, 0));
 		cuerpo->activate(true);
+		Impl::Cuerpo& entry = impl->cuerpos[static_cast<std::size_t>(id)];
+		if (entry.noContactResponseWhileHeld)
+		{
+			entry.originalNoContactResponse =
+				(cuerpo->getCollisionFlags() & btCollisionObject::CF_NO_CONTACT_RESPONSE) != 0;
+			entry.contactResponseStateSaved = true;
+			cuerpo->setCollisionFlags(cuerpo->getCollisionFlags() | btCollisionObject::CF_NO_CONTACT_RESPONSE);
+		}
 		impl->destinosSujecion[id] = AGlm(cuerpo->getWorldTransform().getOrigin());
 		return true;
 	}
@@ -940,7 +971,9 @@ namespace physics
 	bool PhysicsWorld::ReleaseAuthoritativeBody(IdCuerpo id, const glm::vec3& speed)
 	{
 		btRigidBody* cuerpo = const_cast<btRigidBody*>(impl->Buscar(id));
-		if (!cuerpo || impl->destinosSujecion.erase(id) == 0) return false;
+		if (!cuerpo || impl->destinosSujecion.find(id) == impl->destinosSujecion.end()) return false;
+		impl->RestoreHeldContactResponse(id);
+		impl->destinosSujecion.erase(id);
 		cuerpo->setFlags(cuerpo->getFlags() & ~BT_DISABLE_WORLD_GRAVITY);
 		cuerpo->setGravity(impl->mundo.getGravity());
 		cuerpo->setLinearVelocity(ABullet(speed));
