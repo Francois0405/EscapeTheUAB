@@ -35,6 +35,7 @@ public:
 	// One shared world-space dust batch per stereo frame; opaque depth hides it in both eyes.
 	void PrepareDust(const glm::vec3& headXr, float seconds, int budget);
 	void DrawDust(const glm::mat4& viewProjection);
+	void DrawVictoryFx(const glm::mat4& projection, const glm::mat4& view);   // V7.6
 	void SetAtmosphereExposure(float exposure) { atmosphereExposure_ = exposure; }
 	// `projection`/`view` (OpenXR view, Y-up) let the shared phong_shdrML path draw; without them, or with the
 	// selector off, the original Quest shader is used.
