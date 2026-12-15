@@ -521,7 +521,9 @@ struct QuestSceneRenderer::Impl {
 	struct StainDecal { glm::mat4 model; GLuint texture; float opacity; bool ink; };
 	std::vector<StainDecal> stainDecals;
 	game::nav::NavMap mazeNavMap;
-	game::nav::MazeSignRoute mazeNavRoute;
+	game::nav::MazeSignRoute mazeNavRoute;      // ruta activa (copia de la fase vigente)
+	game::nav::MazeGuidance mazeGuidance;       // ida (hacia la caja fuerte) y regreso (hacia la salida)
+	bool mazeNavToExit{};
 	bool mazeNavigationActive{};
 	glm::vec3 mazeNavigationPosition{};
 	std::array<rendering::DustEmitter, rendering::kMaxLights - rendering::kFirstSceneLightSlot> dustEmitters{};
@@ -1840,10 +1842,16 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	impl->mazeNavMap = game::nav::BuildNavMap(loadedScene, navFloorZ);
 	const auto safe = std::find_if(loadedScene.objetos.begin(), loadedScene.objetos.end(),
 		[](const SceneObject& object) { return object.id == "lab_safe"; });
-	if (safe != loadedScene.objetos.end())
-		impl->mazeNavRoute = game::nav::BuildMazeSignRoute(impl->mazeNavMap, glm::vec2(safe->position.x, safe->position.y));
-	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest blood arrows: route=%s signs=%zu (scene-deterministic)",
-		impl->mazeNavRoute.valid ? "ready" : "unavailable", impl->mazeNavRoute.plan.signs.size());
+	const auto labDoor = std::find_if(impl->mazeNavMap.doors.begin(), impl->mazeNavMap.doors.end(),
+		[](const game::nav::DoorPoint& door) { return door.id == "Puerta_Lab_1"; });
+	if (safe != loadedScene.objetos.end() && labDoor != impl->mazeNavMap.doors.end()) {
+		impl->mazeGuidance = game::nav::BuildMazeGuidance(impl->mazeNavMap, labDoor->position,
+			glm::vec2(safe->position.x, safe->position.y));
+		impl->mazeNavRoute = impl->mazeGuidance.toSafe;
+	}
+	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest blood arrows: in=%s/%zu back=%s/%zu (maze only, scene-deterministic)",
+		impl->mazeGuidance.toSafe.valid ? "ready" : "unavailable", impl->mazeGuidance.toSafe.plan.signs.size(),
+		impl->mazeGuidance.toExit.valid ? "ready" : "unavailable", impl->mazeGuidance.toExit.plan.signs.size());
 	scene_ = std::move(loadedScene);
 	scenePath_ = scenePath;
 	impl_ = std::move(impl);
@@ -1851,9 +1859,13 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	return true;
 }
 
-void QuestSceneRenderer::SetBloodNavigation(bool active, const glm::vec3& playerGamePosition)
+void QuestSceneRenderer::SetBloodNavigation(bool active, const glm::vec3& playerGamePosition, bool toExit)
 {
 	if (!impl_) return;
+	if (impl_->mazeNavToExit != toExit) {
+		impl_->mazeNavToExit = toExit;
+		impl_->mazeNavRoute = toExit ? impl_->mazeGuidance.toExit : impl_->mazeGuidance.toSafe;
+	}
 	impl_->mazeNavigationActive = active;
 	impl_->mazeNavigationPosition = playerGamePosition;
 }

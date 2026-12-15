@@ -28,7 +28,8 @@ public:
 	void Update(float deltaSeconds);
 	// The mark layout is precomputed from the shared scene. The local pose only
 	// selects which already-authored marks are nearby; it never replans directions.
-	void SetBloodNavigation(bool active, const glm::vec3& playerGamePosition);
+	// `toExit`: tras recoger el vaso solo se guia hacia la salida del laberinto.
+	void SetBloodNavigation(bool active, const glm::vec3& playerGamePosition, bool toExit = false);
 	void UpdateMenuStorm(bool titleVisible, double deltaSeconds);
 	void PrepareHeadlamp(const vr::space::RigPose& head, bool active, const ::physics::PhysicsScene* physicsScene);
 	// One shared world-space dust batch per stereo frame; opaque depth hides it in both eyes.

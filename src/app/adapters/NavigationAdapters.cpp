@@ -25,7 +25,7 @@ namespace
 
 	NavMap navMap;
 	NavGrid navGrid;
-	MazeSignRoute sharedMazeRoute;
+	MazeGuidance sharedMazeGuidance;
 	bool navReady = false;
 
 	struct Guide
@@ -124,6 +124,27 @@ namespace
 			!stereoTestMode && physicsWorld.HasPlayerBody();
 	}
 
+	// Before the glass of water is taken the marks lead to the safe; afterwards only to the way out. Never both.
+	MazePhase currentMazePhase()
+	{
+		return broomPuzzle && broomPuzzle->vasoGuardado() ? MazePhase::ToExit : MazePhase::ToSafe;
+	}
+
+	const char* PhaseKey(MazePhase phase) { return phase == MazePhase::ToSafe ? "shared-maze-route-in" : "shared-maze-route-out"; }
+
+	void UseGuidanceRoute(MazePhase phase)
+	{
+		guide = Guide{};
+		const MazeSignRoute& route = phase == MazePhase::ToSafe ? sharedMazeGuidance.toSafe : sharedMazeGuidance.toExit;
+		if (!route.valid) return;
+		guide.key = PhaseKey(phase);
+		guide.target = route.destination;
+		guide.route = route.route;
+		guide.plan = route.plan;
+		guide.valid = true;
+		guide.fade.assign(guide.plan.signs.size(), 0.0f);
+	}
+
 	void ClearSigns()
 	{
 		rendering::SetNavSigns({});
@@ -140,19 +161,17 @@ void resetNavigation()
 	navMap = BuildNavMap(sceneObjects, sceneAnimatedData, floorZ);
 	navGrid.Build(navMap);
 	navReady = navGrid.Valid() && navGrid.CountWalkable() > 1000;
-	sharedMazeRoute = {};
 	guide = Guide{};
+	sharedMazeGuidance = {};
 	if (navReady) {
-		if (const SceneObject* safe = FindObject("lab_safe"))
-			sharedMazeRoute = BuildMazeSignRoute(navMap, glm::vec2(safe->position.x, safe->position.y), LockedDoorPlugs());
-		if (sharedMazeRoute.valid) {
-			guide.key = "shared-maze-route";
-			guide.target = sharedMazeRoute.destination;
-			guide.route = sharedMazeRoute.route;
-			guide.plan = sharedMazeRoute.plan;
-			guide.valid = true;
-			guide.fade.assign(guide.plan.signs.size(), 0.0f);
-		}
+		const SceneObject* safe = FindObject("lab_safe");
+		glm::vec2 door(0.0f);
+		for (const DoorPoint& d : navMap.doors) if (d.id == "Puerta_Lab_1") door = d.position;
+		// The safe position is read from the live scene so a hand-placed safe is respected. Doors are not plugged: the
+		// player is already inside the maze when the marks matter.
+		if (safe && door != glm::vec2(0.0f))
+			sharedMazeGuidance = BuildMazeGuidance(navMap, door, glm::vec2(safe->position.x, safe->position.y));
+		UseGuidanceRoute(currentMazePhase());
 	}
 }
 
@@ -207,13 +226,8 @@ void updateNavigation(float delta, bool gameplayActive)
 			guide.valid = guide.route.size() >= 2;
 			guide.fade.assign(guide.plan.signs.size(), 0.0f);
 		}
-	} else if (guide.key != "shared-maze-route") {
-		guide = Guide{};
-		if (sharedMazeRoute.valid) {
-			guide.key = "shared-maze-route"; guide.target = sharedMazeRoute.destination;
-			guide.route = sharedMazeRoute.route; guide.plan = sharedMazeRoute.plan;
-			guide.valid = true; guide.fade.assign(guide.plan.signs.size(), 0.0f);
-		}
+	} else if (guide.key != PhaseKey(currentMazePhase())) {
+		UseGuidanceRoute(currentMazePhase());
 	}
 	const glm::vec3 feet = physicsWorld.PlayerFeetPosition();
 	const glm::vec2 here(feet.x, feet.y);

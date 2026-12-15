@@ -57,6 +57,8 @@ public:
     bool esLlave(int indiceObjeto) const { return m_keyIndex >= 0 && indiceObjeto == m_keyIndex; }
     bool llaveDisponible() const { return m_keyAvailable; }
     bool llaveRecogida() const { return m_keyCollected; }
+    // El vaso de agua ya esta guardado como objeto de mision (V7.5): el laberinto solo senala la salida.
+    bool vasoGuardado() const { return m_waterStored; }
     bool recogerLlave(int indiceObjeto);
     int keyObjectIndex() const { return m_keyIndex; }
     int broomObjectIndex() const { return m_broomIndex; }
@@ -97,6 +99,7 @@ private:
     float m_progress = 0.0f;
     bool m_keyAvailable = false;
     bool m_keyCollected = false;
+    bool m_waterStored = false;
 
     void aplicarOpacidad();
     void revelarLlave();
