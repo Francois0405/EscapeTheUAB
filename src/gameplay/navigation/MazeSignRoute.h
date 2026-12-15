@@ -79,7 +79,6 @@ inline MazeSignRoute BuildMazeSignRoute(const NavMap& map, const glm::vec2& from
 		options.maxIntoWall = 0.45f;
 		options.maxNodeDistance = 3.2f;
 		options.alongRouteOnly = true;
-		options.extraNodes = StraightDecisionPoints(grid, route);
 		result.route = std::move(route);
 		result.destination = b;
 		result.clearance = clearance;
@@ -87,6 +86,26 @@ inline MazeSignRoute BuildMazeSignRoute(const NavMap& map, const glm::vec2& from
 		auto& signs = result.plan.signs;
 		signs.erase(std::remove_if(signs.begin(), signs.end(), [&](const SignPlacement& s) {
 			return !InsideLabyrinthFootprint(map, glm::vec2(s.position)); }), signs.end());
+		// V7.5: solo en intersecciones reales (>= 3 salidas libres en el punto de giro) y separados al menos 7 m a lo
+		// largo del recorrido: el jugador sigue explorando y no ve varias flechas a la vez.
+		{
+			const auto openExits = [&](const glm::vec2& p) {
+				int n = 0;
+				for (const glm::vec2 d : { glm::vec2(1, 0), glm::vec2(-1, 0), glm::vec2(0, 1), glm::vec2(0, -1) }) {
+					const glm::vec2 q = p + d * 1.1f;
+					if (grid.Walkable(q) && grid.LineWalkable(p, q)) ++n;
+				}
+				return n;
+			};
+			float lastS = -1.0e9f;
+			signs.erase(std::remove_if(signs.begin(), signs.end(), [&](const SignPlacement& s) {
+				if (s.destination) return false;
+				const glm::vec2 node = PointAlong(result.route, s.routeS);
+				if (openExits(node) < 3 || s.routeS - lastS < 7.0f) return true;
+				lastS = s.routeS;
+				return false;
+			}), signs.end());
+		}
 		// Un cartel de destino sustituye al de giro que queda a menos de 2 m (evita carteles apilados).
 		if (signs.size() >= 2 && signs.back().destination) {
 			const glm::vec2 dp(signs.back().position), pp(signs[signs.size() - 2].position);

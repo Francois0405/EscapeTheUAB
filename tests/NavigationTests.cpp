@@ -131,7 +131,7 @@ static void CheckGuidanceRoute(const NavMap& map, const MazeSignRoute& r, const 
 	const float total = PathLength(r.route);
 	for (float s = 0.0f; s <= total; s += 0.2f)
 		CHECK(MinWallDistance(map, PointAlong(r.route, s)) >= r.clearance - 0.06f, "route keeps its clearance from every wall" + tag);
-	CHECK(static_cast<int>(r.plan.signs.size()) <= maxSigns && r.plan.signs.size() >= 4, "only the necessary signs, not every corridor" + tag);
+	CHECK(static_cast<int>(r.plan.signs.size()) <= maxSigns && r.plan.signs.size() >= 2, "only the necessary signs, not every corridor" + tag);
 	for (std::size_t i = 0; i < r.plan.signs.size(); ++i) {
 		const SignPlacement& s = r.plan.signs[i];
 		const glm::vec2 p(s.position.x, s.position.y), n(s.normal.x, s.normal.y);
