@@ -662,7 +662,9 @@ public:
 		{
 			// V7.5: water-at-the-servers sequence, driven only by the shared run clock; the player's view never moves.
 			const double finalTime = runClock_.FinalSequenceTime();
-			rendering::final_sequence::Apply(finalTime, runClock_.Result() == game::run::Outcome::Escaped, runClock_.Elapsed());
+			rendering::final_sequence::Apply(finalTime, runClock_.Result() == game::run::Outcome::Escaped, runClock_.Elapsed(), runClock_.FinalSequenceSerial());
+			if (finalTime >= 0.0 && rendering::final_sequence::Current().impactRack < 0)
+				rendering::final_sequence::SetImpactFromScene(sceneRenderer_.SceneForGameplay().objetos);
 			const auto cues = finalCueTracker_.Advance(finalTime);
 			if (cues.splash && audioReady_)
 				audio_.playOneShot("assets/audio/sfx/final_short_circuit.wav", audio_.editorSettings().effects);

@@ -608,7 +608,8 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 			// V7.5: secuencia del agua en los servidores (una sola vez; la fase la marca run::Clock tras la validacion).
 			static game::run::FinalCueTracker finalCues;
 			const double finalTime = runClock.FinalSequenceTime();
-			rendering::final_sequence::Apply(finalTime, runClock.Result() == game::run::Outcome::Escaped, runClock.Elapsed());
+			rendering::final_sequence::Apply(finalTime, runClock.Result() == game::run::Outcome::Escaped, runClock.Elapsed(), runClock.FinalSequenceSerial());
+			if (finalTime >= 0.0 && rendering::final_sequence::Current().impactRack < 0) rendering::final_sequence::SetImpactFromScene(sceneObjects);
 			const auto cues = finalCues.Advance(finalTime);
 			if (cues.splash) audioManager.playOneShot("assets/audio/sfx/final_short_circuit.wav", audioManager.editorSettings().effects);
 			if (cues.hirityReact) hiritiAnimator.ReactFace(1, 2.6f);

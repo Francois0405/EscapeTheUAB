@@ -15,6 +15,9 @@ public:
         elapsed_ = 0.0; keySplit_ = -1.0; running_ = true; finished_ = false;
         outcome_ = Outcome::None; preview_ = false; endingTime_ = 0.0;
     }
+    // V7.5: identidad de la ejecucion de la secuencia final. Sube una vez por cada victoria que empieza (host/local al
+    // resolver, cliente al recibir el resultado); no es un reloj ni un estado de victoria nuevo.
+    unsigned FinalSequenceSerial() const { return finalSerial_; }
     // The deadline belongs to whoever owns the run: offline and the LAN host resolve the result,
     // a client only receives it (ApplyAuthority).
     void Advance(double seconds, bool active, bool enforceDeadline = false) {
@@ -38,6 +41,7 @@ public:
         preview_ = false;
         // A player who joins an already finished session gets the result, not a replay of its ending.
         if (outcomeChanged) endingTime_ = synced_ ? 0.0 : EndingDuration();
+        if (outcomeChanged && outcome == Outcome::Escaped) ++finalSerial_;
         synced_ = true;
     }
     void MarkKey() { if (running_ && keySplit_ < 0.0) keySplit_ = elapsed_; }
@@ -112,6 +116,7 @@ private:
     bool Resolve(Outcome result, bool preview) {
         if (outcome_ != Outcome::None || result == Outcome::None) return false;
         outcome_ = result; preview_ = preview; endingTime_ = 0.0;
+        if (result == Outcome::Escaped) ++finalSerial_;
         running_ = false; finished_ = true;
         return true;
     }
@@ -119,6 +124,7 @@ private:
     bool preview_ = false;
     double elapsed_ = 0.0, keySplit_ = -1.0, endingTime_ = 0.0;
     bool running_ = false, finished_ = false;
+    unsigned finalSerial_ = 0;
     bool synced_ = false; // at least one host snapshot seen
 };
 }

@@ -12,6 +12,7 @@
 #include "src/rendering/InfectionLayout.h"
 #include "src/rendering/InfectionShaders.h"
 #include "src/rendering/HirityOverload.h"
+#include "src/rendering/FinalSequenceVisuals.h"
 #include "src/rendering/InfectionTimeline.h"
 #include "src/rendering/GlesPhongPatch.h"
 #include "src/rendering/BakedLightingController.h"
@@ -2137,6 +2138,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		glm::mat4 gameModel = physicsScene
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
 			: ObjectMatrix(object);
+		if (object.id == "hiriti") rendering::final_sequence::SetHirityWorld(gameModel);   // espacio de juego
 		const ObjModel* drawModel = item.model;
 		const bool apparition = hirityApparition_ && object.id == "hiriti";
 		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {
@@ -2427,6 +2429,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 				std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
 		}
 		glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
+		if (object.id == "hiriti") rendering::final_sequence::SetHirityWorld(gameModel);   // espacio de juego
 		const ObjModel* drawModel = item.model;
 		const bool apparition = hirityApparition_ && object.id == "hiriti";
 		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {
