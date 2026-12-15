@@ -96,6 +96,9 @@ namespace game::interaction
 	bool CollectSlidingPuzzleKey(const InteractionContext& context, int index);
 	// Quien la llame debe comprobar antes la pausa, el foco y el teclado de ImGui.
 	void Interact(const InteractionContext& context);
+	// The host checks a client's real ownership, pose and unobstructed ray before accepting escape.
+	bool ValidateRemoteWaterEscape(const InteractionContext& context,
+		const netgame::NetworkGame::WaterEscapeRequest& request);
 	void HandleInteractInput(const InteractionContext& context);
 	bool HandleChemicalInteractInput(const InteractionContext& context);
 	void UpdatePlayerGrab(const InteractionContext& context, bool canPlay);

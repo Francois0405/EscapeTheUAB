@@ -86,6 +86,9 @@ namespace netgame
 		bool RequestBroomPuzzleCode(const std::string& code);
 		struct BroomPuzzleCodeRequest { net::PeerId peer = net::kUnassignedPeerId; std::string code; };
 		void TakeBroomPuzzleCodeRequests(std::vector<BroomPuzzleCodeRequest>& requests);
+		bool RequestWaterEscape(const glm::vec3& origin, const glm::vec3& direction);
+		struct WaterEscapeRequest { net::PeerId peer = net::kUnassignedPeerId; glm::vec3 origin{0.0f}, direction{0.0f}; };
+		void TakeWaterEscapeRequests(std::vector<WaterEscapeRequest>& requests);
 		// One-shot V9/puzzle story cues: never reconstructed from a snapshot or replayed on late join.
 		bool PublishBroomPuzzleNarrative(uint8_t eventId);
 		void TakeBroomPuzzleNarrative(std::vector<uint8_t>& events);
@@ -192,6 +195,7 @@ namespace netgame
 		bool broomPuzzleReceivedPending_ = false;
 		bool broomPuzzleNeedsPublish_ = false;
 		std::vector<BroomPuzzleCodeRequest> broomPuzzleCodeRequests_;
+		std::vector<WaterEscapeRequest> waterEscapeRequests_;
 		std::vector<uint8_t> broomPuzzleNarrativeEvents_;
 		std::optional<HirityPresentationState> hirityPresentationAuthoritative_, hirityPresentationReceived_;
 		bool hirityPresentationReceivedPending_ = false;

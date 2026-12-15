@@ -99,7 +99,7 @@ namespace netgame
 		relojRecibido_.reset(); hasRunClockSnapshot_ = authoritativeRunRunning_ = false; relojAutoritativo_.clear(); ultimoReloj_ = -1e9;
 		sessionPhase_ = SessionPhase::Waiting; hasSessionPhase_ = sessionPhaseReceivedPending_ = clientSawWaitingPhase_ = false;
 		broomPuzzleAuthoritative_.reset(); broomPuzzleReceived_.reset(); broomPuzzleReceivedPending_ = false;
-		broomPuzzleNeedsPublish_ = false; broomPuzzleCodeRequests_.clear(); broomPuzzleNarrativeEvents_.clear();
+		broomPuzzleNeedsPublish_ = false; broomPuzzleCodeRequests_.clear(); waterEscapeRequests_.clear(); broomPuzzleNarrativeEvents_.clear();
 		hirityPresentationAuthoritative_.reset(); hirityPresentationReceived_.reset(); hirityPresentationReceivedPending_ = false;
 		hirityDialogueRequests_.clear(); hirityDialoguesReceived_.clear();
 		hirityDialogueRequestTimes_.clear();
@@ -180,6 +180,19 @@ namespace netgame
 	void NetworkGame::TakeBroomPuzzleCodeRequests(std::vector<BroomPuzzleCodeRequest>& requests)
 	{
 		requests.clear(); requests.swap(broomPuzzleCodeRequests_);
+	}
+
+	bool NetworkGame::RequestWaterEscape(const glm::vec3& origin, const glm::vec3& direction)
+	{
+		if (!IsClient() || !MayControlWorld() ||
+			DynamicObjectOfPeer(LocalPeerId()) != HashId("obj_water")) return false;
+		auto payload = EncodeInteractionRay(origin, direction);
+		return !payload.empty() && Enqueue({ kEvWaterEscapeRequest, HashId("obj_water"), std::move(payload) });
+	}
+
+	void NetworkGame::TakeWaterEscapeRequests(std::vector<WaterEscapeRequest>& requests)
+	{
+		requests.clear(); requests.swap(waterEscapeRequests_);
 	}
 
 	bool NetworkGame::PublishBroomPuzzleNarrative(uint8_t eventId)
@@ -687,6 +700,15 @@ namespace netgame
 				broomPuzzleCodeRequests_.push_back({ e.peer, std::string(ev.payload.begin(), ev.payload.end()) });
 			else ++ignorados_;
 			return; // Requests are consumed by host gameplay, which validates the lock and publishes a new snapshot.
+		case kEvWaterEscapeRequest:
+		{
+			glm::vec3 origin, direction;
+			if (ev.targetId == HashId("obj_water") && e.peer != net::kHostPeerId &&
+				waterEscapeRequests_.size() < 8 && DecodeInteractionRay(ev.payload, origin, direction))
+				waterEscapeRequests_.push_back({ e.peer, origin, glm::normalize(direction) });
+			else ++ignorados_;
+			return; // The host gameplay validates ownership, progress, pose and unobstructed target.
+		}
 		case kEvPuzle1Solicitud:
 			if (ev.targetId == 0 && IsValidSlidingPuzzleMoveRequest(ev.payload) && e.peer != net::kHostPeerId)
 				slidingPuzzleMoveRequests_.push_back({ e.peer, ev.payload[0] });

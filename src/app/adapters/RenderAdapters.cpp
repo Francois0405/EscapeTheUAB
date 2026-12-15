@@ -143,7 +143,8 @@ void dibuixa_Escena()
 		const bool solved = chemicalPuzzle->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto ||
 			chemicalPuzzle->tarjetaVerdeRecogida();
 		if (const int event = chemistryHelp.Update(solved, nearBench,
-			currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled(), fillStep); event != 0)
+			currentGameState == GAME_STATE_PLAYING && !fpsPaused && !showDebugPanels &&
+			!sceneEditor.IsEnabled() && networkGame.MayControlWorld(), fillStep); event != 0)
 			plaqueQueue.Push({event == game::help::ChemistryHelp::kSolved ? game::plaques::Kind::Completed : game::plaques::Kind::Hint,
 				game::help::ChemistryHelp::Text(event), event == game::help::ChemistryHelp::kSolved});
 	}

@@ -154,7 +154,8 @@ namespace netgame
 		kEvPuzle1Estado = 0x0180, // host -> todos/cliente tardío: tablero autoritativo + estado de llave
 		kEvPuzle1Solicitud = 0x0181, // cliente -> host: pieza 1..15 o 0 para recoger la llave
 		kEvPuzle2Estado = 0x0190, // host -> todos/cliente tardio: mezcla, validacion y recompensa
-		kEvPuzle2Solicitud = 0x0191 // cliente -> host: accion validada de mezcla/recompensa
+		kEvPuzle2Solicitud = 0x0191, // cliente -> host: accion validada de mezcla/recompensa
+		kEvWaterEscapeRequest = 0x0192 // cliente -> host: rayo de uso del vaso; el host valida la victoria
 	};
 
 	struct ChemicalPuzzleState

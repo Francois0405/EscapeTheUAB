@@ -373,6 +373,36 @@ int main()
 		});
 		ok(lateSawActive && late->red->CurrentSessionPhase() == SessionPhase::Active,
 			"la transición autoritativa a partida activa llega al cliente tardío");
+		const uint32_t waterId = HashId("obj_water");
+		const glm::vec3 rayOrigin(0.0f, 0.0f, 1.5f), rayDirection(0.0f, 1.0f, 0.0f);
+		ok(!initial->red->RequestWaterEscape(rayOrigin, rayDirection),
+			"un cliente sin propiedad del vaso no puede solicitar la victoria");
+		host->red->PublishRunClock(1000u, true, false, 0);
+		host->red->SetDynamicOwner(waterId, initial->red->LocalPeerId());
+		Esperar({ host.get(), initial.get() }, [&] {
+			RunClockState clock;
+			initial->red->TakeRunClock(clock);
+			return initial->red->MayControlWorld() &&
+				initial->red->DynamicObjectOfPeer(initial->red->LocalPeerId()) == waterId;
+		});
+		ok(!initial->red->RequestWaterEscape(rayOrigin, glm::vec3(0.0f)) &&
+			initial->red->RequestWaterEscape(rayOrigin, rayDirection),
+			"solo un rayo válido del propietario del vaso se envía al host");
+		std::vector<NetworkGame::WaterEscapeRequest> waterRequests;
+		Esperar({ host.get(), initial.get() }, [&] {
+			host->red->TakeWaterEscapeRequests(waterRequests);
+			return !waterRequests.empty();
+		});
+		ok(waterRequests.size() == 1 && waterRequests[0].peer == initial->red->LocalPeerId() &&
+			cerca(waterRequests[0].origin, rayOrigin) && cerca(waterRequests[0].direction, rayDirection),
+			"el host recibe una solicitud identificada y el rayo completo; aún debe validar progreso, pose y objetivo");
+		host->red->PublishRunClock(1000u, false, true, 1);
+		Esperar({ host.get(), initial.get() }, [&] {
+			RunClockState clock;
+			return initial->red->TakeRunClock(clock) && (clock.flags & 2u) != 0;
+		});
+		ok(!initial->red->RequestWaterEscape(rayOrigin, rayDirection),
+			"el cliente no solicita otra victoria tras el resultado autoritativo");
 	}
 	{
 		auto bytes = EncodeRunClockState(0x12345678u, true, false, 0);

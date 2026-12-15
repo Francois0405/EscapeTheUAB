@@ -111,22 +111,33 @@ namespace game::interaction
 			return id == "obj_servers" || id.starts_with("obj_servers_");
 		}
 
-		bool HeldWaterAimedAtServers(const InteractionContext& context, int& serverIndex)
+		bool WaterProgressReady(const InteractionContext& context)
 		{
-			if (!context.physicsScene || !context.onValidatedEscape ||
-				context.session.IsOnline() || context.session.IsActive()) return false;
-			const int heldIndex = HeldObjectIndex(context);
-			if (heldIndex < 0 || heldIndex >= static_cast<int>(context.sceneObjects.size()) ||
-				context.sceneObjects[static_cast<std::size_t>(heldIndex)].id != "obj_water") return false;
+			return (!context.slidingPuzzle || context.slidingPuzzle->estaResuelto()) &&
+				(!context.chemicalPuzzle || context.chemicalPuzzle->tarjetaVerdeRecogida()) &&
+				(!context.broomPuzzle || context.broomPuzzle->codigoResuelto());
+		}
 
-			glm::vec3 origin, direction;
-			context.lookRay(origin, direction);
+		bool WaterServerHit(const InteractionContext& context, int heldIndex,
+			const glm::vec3& origin, const glm::vec3& direction, int& serverIndex)
+		{
+			if (!context.physicsScene || heldIndex < 0 || heldIndex >= static_cast<int>(context.sceneObjects.size()) ||
+				context.sceneObjects[static_cast<std::size_t>(heldIndex)].id != "obj_water") return false;
 			const physics::IdCuerpo body = context.physicsWorld.BodyAtRayEnd(origin, direction,
 				std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION),
 				nullptr, context.physicsScene->BodyOfObject(heldIndex));
 			serverIndex = context.physicsScene->IndexObjectOfBody(body);
 			return serverIndex >= 0 && serverIndex < static_cast<int>(context.sceneObjects.size()) &&
 				IsServerRack(context.sceneObjects[static_cast<std::size_t>(serverIndex)].id);
+		}
+
+		bool HeldWaterAimedAtServers(const InteractionContext& context, int& serverIndex)
+		{
+			if (!context.onValidatedEscape || !WaterProgressReady(context)) return false;
+			const int heldIndex = HeldObjectIndex(context);
+			glm::vec3 origin, direction;
+			context.lookRay(origin, direction);
+			return WaterServerHit(context, heldIndex, origin, direction, serverIndex);
 		}
 
 		std::string ChemicalPourPrompt(const ChemicalPuzzleObj& puzzle, int chemicalIndex)
@@ -234,6 +245,29 @@ namespace game::interaction
 			result = static_cast<int>(i);
 		}
 		return result;
+	}
+
+	bool ValidateRemoteWaterEscape(const InteractionContext& context,
+		const netgame::NetworkGame::WaterEscapeRequest& request)
+	{
+		if (!context.session.IsHosting() || !context.onValidatedEscape || !context.physicsScene ||
+			!context.slidingPuzzle || !context.chemicalPuzzle || !context.broomPuzzle ||
+			!WaterProgressReady(context) || request.peer == net::kUnassignedPeerId ||
+			context.session.DynamicOwner(netgame::HashId("obj_water")) != request.peer) return false;
+		net::PoseEntry pose;
+		const int heldIndex = ResolveHeldObjectIndex(context.sceneObjects, -1, netgame::HashId("obj_water"));
+		if (!context.session.PoseOfPeer(request.peer, pose)) return false;
+		const glm::vec3 head = netgame::PositionOfPose(pose.head);
+		const glm::vec3 headToHand = request.origin - head;
+		const float handDistance = glm::length(headToHand);
+		if (!std::isfinite(handDistance) || handDistance > 1.25f) return false;
+		if (handDistance > 0.05f && context.physicsWorld.BodyAtRayEnd(head,
+			headToHand / handDistance, handDistance, nullptr,
+			context.physicsScene->BodyOfObject(heldIndex)) != physics::CuerpoInvalido) return false;
+		int serverIndex = -1;
+		if (!WaterServerHit(context, heldIndex, request.origin, request.direction, serverIndex)) return false;
+		context.onValidatedEscape();
+		return true;
 	}
 
 	InteractionTarget FindInteractionTarget(const InteractionContext& context)
@@ -406,7 +440,11 @@ namespace game::interaction
 			if (HeldWaterAimedAtServers(context, serverIndex) &&
 				serverIndex == objetivo.indiceDinamico) {
 				CancelThrowCharge(context);
-				if (context.onValidatedEscape) context.onValidatedEscape();
+				if (context.session.IsClient()) {
+					glm::vec3 origin, direction;
+					context.lookRay(origin, direction);
+					context.session.RequestWaterEscape(origin, direction);
+				} else if (context.onValidatedEscape) context.onValidatedEscape();
 			}
 			return;
 		}

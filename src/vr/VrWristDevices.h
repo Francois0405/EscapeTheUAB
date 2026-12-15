@@ -71,6 +71,8 @@ namespace vr::wrist
 			case Id::Broom: return {"Encuentra la escoba", "Abre la puerta y busca la escoba.", id, {}};
 			case Id::Stain: return {"Limpia la mancha", "Pasa las cerdas de la escoba sobre la mancha de sangre.", id, {}};
 			case Id::Code: return {"Introduce el código", "Usa el teclado de la caja fuerte con el código revelado.", id, {}};
+			case Id::Water: return {"Recoge el vaso de agua", "Está en la caja fuerte. Usa Grip derecho para cogerlo.", id, {}};
+			case Id::Servers: return {"Lleva el vaso a los servidores", "Con el vaso en la mano, apunta a un rack y usa Grip o gatillo derecho.", id, {}};
 			default: return {"Busca una salida", "Explora el escenario.", id, {}};
 		}
 	}

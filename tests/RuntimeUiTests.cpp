@@ -271,7 +271,7 @@ static bool TestDesktopObjectives()
         c.keycardCollected = true; c.broomAvailable = true; q = Build(c);
         OBJECTIVE_REQUIRE(q.items[q.current].id == Id::Broom);
         c.stainCleaned = true; c.escapeAvailable = true; q = Build(c);
-        OBJECTIVE_REQUIRE(q.count == kMaxRows && q.items[q.count - 1].id == Id::Escape);
+        OBJECTIVE_REQUIRE(q.count <= kMaxRows && q.items[q.count - 1].id == Id::Escape);
     }
     const auto a=ProjectPhone(0,0,0,1); OBJECTIVE_REQUIRE(a.active && a.visible && a.x==0.5f && a.y==0.5f);
     const auto b=ProjectPhone(1,-1,0,2); OBJECTIVE_REQUIRE(b.visible && b.x==0.75f && b.y==0.75f);

@@ -646,10 +646,17 @@ public:
 				networkGame_.AuthoritativeRunRunning());
 		const bool runActive = gameplayReady_ && !titleMode_ && !menuBlocking_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED && sessionAllowsPlay;
-		const double runDeltaSeconds = watchDelta_.Step(rawRunDeltaSeconds, runActive);
+		const bool sharedHostRunning = networkGame_.IsHosting() && gameplayReady_ && !titleMode_ &&
+			sessionState_ == XR_SESSION_STATE_FOCUSED &&
+			networkGame_.CurrentSessionPhase() == netgame::SessionPhase::Active;
+		const bool clockActive = runActive || sharedHostRunning;
+		const double runDeltaSeconds = watchDelta_.Step(rawRunDeltaSeconds, clockActive);
 		const int previousHour = runClock_.NightHour();
-		runClock_.Advance(runDeltaSeconds, runActive &&
+		runClock_.Advance(runDeltaSeconds, clockActive &&
 			(!networkGame_.IsClient() || !networkGame_.HasAuthoritativeRunClock()), !networkGame_.IsClient());
+		if (networkGame_.IsHosting() && runClock_.Finished() &&
+			networkGame_.CurrentSessionPhase() != netgame::SessionPhase::Finished)
+			networkGame_.PublishSessionPhase(netgame::SessionPhase::Finished);
 		rendering::server_activity::SetTime(runClock_.Elapsed());
 		// HIRITY_CORRUPTION_V9: temporary Hirity reaction; the permanent progression only follows runClock_.
 		if (!runActive) infectionActivity_.Reset();
@@ -759,6 +766,15 @@ public:
 				networkGame_.PublishRunClock(elapsedMs, runClock_.Running(), runClock_.Finished(), static_cast<uint8_t>(runClock_.Result()));
 			}
 			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
+			if (networkGame_.IsHosting()) {
+				std::vector<netgame::NetworkGame::WaterEscapeRequest> requests;
+				networkGame_.TakeWaterEscapeRequests(requests);
+				for (const auto& request : requests) {
+					if (!runClock_.Running() || runClock_.Result() != game::run::Outcome::None ||
+						networkGame_.CurrentSessionPhase() != netgame::SessionPhase::Active) break;
+					game::interaction::ValidateRemoteWaterEscape(MakeInteractionContext(), request);
+				}
+			}
 			if (networkGame_.IsClient()) {
 				netgame::SessionPhase phase;
 				if (networkGame_.TakeSessionPhase(phase) && phase != netgame::SessionPhase::Waiting && titleMode_) {
@@ -1412,6 +1428,11 @@ private:
 	{
 		pointerValid_ = false;
 		if (!gameplayReady_ || !physicsScene_) return;
+		if (runClock_.Finished()) {
+			hintTarget_ = {};
+			if (physicsScene_->HasGrab()) ReleaseHeldObject();
+			return;
+		}
 		if (puzzleCodeEntryOpen_) {
 			puzzleCodeRepeatSeconds_ = std::max(0.0f, puzzleCodeRepeatSeconds_ - deltaSeconds);
 			if (!puzzleCodePending_ && puzzleCodeRepeatSeconds_ <= 0.0f && std::abs(input_.turnStickY) > 0.68f) {
@@ -1888,6 +1909,18 @@ private:
 				PulseHaptic();
 				if (storyJournal_.Add(note))
 					plaques_.Push({game::plaques::Kind::Note, game::story::kNotes[static_cast<std::size_t>(note)].title});
+			},
+			[this] {
+				if (networkGame_.IsClient() || !gameplayReady_ || titleMode_ ||
+					!runClock_.Running() || !slidingPuzzle_ || !slidingPuzzle_->estaResuelto() ||
+					!chemicalPuzzle_ || !chemicalPuzzle_->tarjetaVerdeRecogida() ||
+					!broomPuzzle_ || !broomPuzzle_->codigoResuelto()) return;
+				if (runClock_.Escape()) {
+					ReleaseHeldObject();
+					if (networkGame_.IsHosting())
+						networkGame_.SetDynamicOwner(netgame::HashId("obj_water"), netgame::kSinDueno);
+					PulseHaptic(0.35f, 0.08f, true);
+				}
 			}
 		};
 	}
@@ -2145,6 +2178,11 @@ private:
 			s.broomTaken = broomPuzzle_->escobaCogida();
 			s.stainCleaned = broomPuzzle_->manchaLimpia();
 			s.codeSolved = broomPuzzle_->codigoResuelto();
+			const int held = physicsScene_ && physicsScene_->HasGrab() ? physicsScene_->GrabbedObject() : -1;
+			const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+			s.waterHeld = (held >= 0 && held < static_cast<int>(objects.size()) &&
+				objects[static_cast<std::size_t>(held)].id == "obj_water") ||
+				(networkGame_.IsActive() && networkGame_.DynamicOwner(netgame::HashId("obj_water")) != netgame::kSinDueno);
 			s.broomAvailable = networkGame_.IsActive() || s.doorOpened || s.broomTaken || s.stainCleaned;
 		}
 		// Same rule as the door lock (KeyInventory::SyncKeycard): with a keycard reward, the broom waits for the card.
@@ -2156,6 +2194,7 @@ private:
 			if (broomPuzzle_ && broomPuzzle_->hayCajaFuerte())
 				s.broomAvailable = s.keycardCollected || s.broomTaken || s.stainCleaned;
 		}
+		s.escaped = runClock_.Result() == game::run::Outcome::Escaped;
 		return s;
 	}
 
@@ -2524,6 +2563,12 @@ private:
 
 	void UpdateDefeatEnding(float deltaSeconds)
 	{
+		if (runClock_.Result() == game::run::Outcome::Escaped) {
+			// Victory keeps the player's view fixed; advance only the shared result timing.
+			runClock_.AdvanceEnding(deltaSeconds, sessionState_ == XR_SESSION_STATE_FOCUSED && !menuBlocking_);
+			sceneRenderer_.ClearHirityApparition();
+			return;
+		}
 		if (!gameplayReady_ || runClock_.Result() != game::run::Outcome::TimeExpired) {
 			sceneRenderer_.ClearHirityApparition();
 			endingViewSet_ = false;
@@ -2585,6 +2630,8 @@ private:
 			lines.push_back({puzzleCardCue_, accent});
 		} else if (teleportAiming_ && hintsEnabled_) {
 			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no válido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
+		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::UseWaterAtServers) {
+			lines.push_back({"Grip o gatillo derecho: usar el vaso en los servidores", accent});
 		} else if (hintsEnabled_ && physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
 			// The generic "drop / throw" reminder is only for the tutorial; puzzle prompts stay.
 			if (rightGripChemicalActionFired_)
@@ -2614,6 +2661,11 @@ private:
 		} else if (hintsEnabled_ && !tutorialDone_ && hintTarget_.accion == gi::InteractionAction::Close) {
 			lines.push_back({"Gatillo derecho: cerrar puerta", accent});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::PickUp) {
+			if (hintTarget_.indiceDinamico >= 0 && hintTarget_.indiceDinamico <
+				static_cast<int>(sceneRenderer_.SceneForGameplay().objetos.size()) &&
+				sceneRenderer_.SceneForGameplay().objetos[static_cast<std::size_t>(hintTarget_.indiceDinamico)].id == "obj_water")
+				lines.push_back({"Grip derecho: recoger el vaso de agua", accent});
+			else
 			if (slidingPuzzle_ && slidingPuzzle_->piezaEscondidaPendiente(hintTarget_.indiceDinamico))
 				lines.push_back({"Gatillo derecho: recoger pieza escondida", accent});
 			else if (hintTarget_.indiceDinamico >= 0 && IsSlidingPuzzlePiece(hintTarget_.indiceDinamico))

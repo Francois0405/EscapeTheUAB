@@ -66,6 +66,22 @@ int main()
 		Check(queue.Pending() == 1 && view.plaque && view.plaque->kind == Kind::NewMission, "no historical completions");
 	}
 	{
+		game::objectives::Snapshot s;
+		s.enabled = s.moved = s.doorOpened = s.broomAvailable = s.broomTaken =
+			s.stainCleaned = s.codeSolved = true;
+		auto rows = game::objectives::Build(s);
+		Check(rows.current < rows.count && rows.items[rows.current].id == game::objectives::Id::Water,
+			"opening the safe directs the player to pick up the water");
+		s.waterHeld = true;
+		rows = game::objectives::Build(s);
+		Check(rows.current < rows.count && rows.items[rows.current].id == game::objectives::Id::Servers,
+			"holding the water directs the player to the server racks");
+		s.escaped = true;
+		rows = game::objectives::Build(s);
+		Check(rows.current == rows.count || rows.current == game::objectives::kMaxRows,
+			"the final objective completes after the authoritative victory");
+	}
+	{
 		game::story::Journal journal;
 		Check(journal.Empty(), "empty journal");
 		Check(game::story::NoteIndex("story_maze_note") == 2 && game::story::NoteIndex("obj_radio") == -1, "note ids");
@@ -78,6 +94,9 @@ int main()
 		// The chemistry solution is never written down.
 		for (const auto& note : game::story::kNotes)
 			Check(std::string(note.body).find_first_of("0123456789") == std::string::npos, "no quantities in notes");
+		Check(std::string(game::story::kNotes[0].body).find("flor") == std::string::npos &&
+			std::string(game::story::kNotes[1].body).find("Cada aparición") == std::string::npos,
+			"team-approved chemistry notes preserve the deduction without revealing the color-to-dose rule");
 	}
 	if (failures) return 1;
 	std::puts("StoryPlaques: OK");

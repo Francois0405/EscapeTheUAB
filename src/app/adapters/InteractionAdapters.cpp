@@ -160,9 +160,11 @@ unsigned int takeGameplayDoorUnlockPlayback() { return std::exchange(doorUnlockP
 bool canUseGameplayResult()
 {
 	// Never end a shared session locally or discard unsaved editor work on retry.
-	return currentGameState == GAME_STATE_PLAYING && fpsModeActive() && !sceneEditor.IsEnabled() &&
-		!sceneEditor.HasUnsavedChanges() && sceneSerializer.IsLoaded() &&
-		!networkGame.IsOnline() && !networkGame.IsActive() && !openXrManager.IsSessionRunning() &&
+	return currentGameState == GAME_STATE_PLAYING && (fpsModeActive() || networkGame.IsHosting()) &&
+		(!networkGame.IsHosting() || networkGame.CurrentSessionPhase() == netgame::SessionPhase::Active) &&
+		!sceneEditor.IsEnabled() &&
+		(!sceneEditor.HasUnsavedChanges() || networkGame.IsHosting()) && sceneSerializer.IsLoaded() &&
+		!networkGame.IsClient() && !openXrManager.IsSessionRunning() &&
 		!stereoTestMode && !retroCaptureEnabled();
 }
 
@@ -177,6 +179,9 @@ void showGameplayOutcome()
 	restartError.clear();
 	cancelThrowChargeInput();
 	currentInteractionTarget = {};
+	if (physicsScene && physicsScene->HasGrab()) physicsScene->ReleaseGrab();
+	if (networkGame.IsHosting())
+		networkGame.SetDynamicOwner(netgame::HashId("obj_water"), netgame::kSinDueno);
 	physicsWorld.SetPlayerVelocity(glm::vec3(0.0f));
 	physicsWorld.SetPaused(true);
 	audioManager.stopSound("sanity_heartbeat");
@@ -271,6 +276,10 @@ game::objectives::Snapshot gameplayObjectives()
         s.broomTaken = broomPuzzle->escobaCogida();
         s.stainCleaned = broomPuzzle->manchaLimpia();
         s.codeSolved = broomPuzzle->codigoResuelto();
+		const int held = physicsScene && physicsScene->HasGrab() ? physicsScene->GrabbedObject() : -1;
+		s.waterHeld = (held >= 0 && held < static_cast<int>(sceneObjects.size()) &&
+			sceneObjects[static_cast<std::size_t>(held)].id == "obj_water") ||
+			(networkGame.IsActive() && networkGame.DynamicOwner(netgame::HashId("obj_water")) != netgame::kSinDueno);
         // No se anuncia el puzle hasta que el jugador ha salido del arranque (abierto una puerta) o ya ha cogido la escoba.
         s.broomAvailable = sharedSession || s.doorOpened || s.broomTaken || s.stainCleaned;
         if (sharedSession) { s.moved = true; s.doorOpened = true; }
