@@ -1489,7 +1489,7 @@ private:
 		if (openNote_ >= 0 && input_.rightA.pressed) openNote_ = storyJournal_.Step(openNote_, 1);
 		bool chemicalGripActionHandled = false;
 		const auto logChemicalGripAttempt = [this, &origin, &direction](const char* event, bool handled) {
-			const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+			const auto& objects = sceneRenderer_.Scene().objetos;
 			const auto objectId = [&objects](int index) -> const char* {
 				return index >= 0 && index < static_cast<int>(objects.size())
 					? objects[static_cast<std::size_t>(index)].id.c_str() : "none";
@@ -2179,7 +2179,7 @@ private:
 			s.stainCleaned = broomPuzzle_->manchaLimpia();
 			s.codeSolved = broomPuzzle_->codigoResuelto();
 			const int held = physicsScene_ && physicsScene_->HasGrab() ? physicsScene_->GrabbedObject() : -1;
-			const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+			const auto& objects = sceneRenderer_.Scene().objetos;
 			s.waterHeld = (held >= 0 && held < static_cast<int>(objects.size()) &&
 				objects[static_cast<std::size_t>(held)].id == "obj_water") ||
 				(networkGame_.IsActive() && networkGame_.DynamicOwner(netgame::HashId("obj_water")) != netgame::kSinDueno);
