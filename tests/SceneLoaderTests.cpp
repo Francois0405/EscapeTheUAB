@@ -1,3 +1,4 @@
+#include "src/scene/SafeVariantAlignment.h"
 #include "src/scene/SceneLoader.h"
 #include "src/physics/PhysicsWorld.h"
 
@@ -45,6 +46,29 @@ namespace
 
 int main()
 {
+    {
+        // V7.5: la caja abierta adopta la pose de la cerrada (movida a mano) y el vaso que seguia dentro la acompana.
+        std::vector<SceneObject> objetos(3);
+        objetos[0].id = "lab_safe"; objetos[1].id = "lab_safe_open"; objetos[2].id = "obj_water";
+        for (int i = 0; i < 2; ++i) { objetos[i].position = {-8.8f, 19.1f, -2.6f}; objetos[i].eulerRotation = {0, 0, -105.0f}; objetos[i].escala = glm::vec3(0.2f); }
+        objetos[2].position = {-8.7f, 19.0f, -2.8f};
+        const glm::vec3 waterBefore = objetos[2].position;
+        comprobar(!scene::AlignSafeVariants(objetos) && objetos[2].position == waterBefore,
+            "variantes ya alineadas: no se toca nada");
+        objetos[0].position = {-10.1f, 18.9f, -1.7f};   // el equipo la sube a la mesa
+        comprobar(scene::AlignSafeVariants(objetos), "la caja abierta se alinea con la cerrada");
+        comprobar(objetos[1].position == objetos[0].position && objetos[1].eulerRotation == objetos[0].eulerRotation &&
+            objetos[1].escala == objetos[0].escala, "la variante abierta copia posicion, rotacion y escala");
+        comprobar(std::abs(glm::length(objetos[2].position - objetos[0].position) -
+            glm::length(waterBefore - glm::vec3(-8.8f, 19.1f, -2.6f))) < 1.0e-4f &&
+            std::abs((objetos[2].position - objetos[0].position).z - (waterBefore.z + 2.6f)) < 1.0e-4f,
+            "el vaso conserva su sitio relativo dentro de la caja");
+        objetos[0].position = {-9.0f, 19.0f, -1.7f};
+        objetos[2].position = {-3.0f, 12.0f, -2.8f};   // vaso movido a mano a otro sitio: no se arrastra
+        const glm::vec3 waterElsewhere = objetos[2].position;
+        scene::AlignSafeVariants(objetos);
+        comprobar(objetos[2].position == waterElsewhere, "un vaso colocado aparte no se mueve");
+    }
     {
         std::vector<SceneWallSection> secciones;
         std::string errorPared;

@@ -279,7 +279,8 @@ game::objectives::Snapshot gameplayObjectives()
 		const int held = physicsScene && physicsScene->HasGrab() ? physicsScene->GrabbedObject() : -1;
 		s.waterHeld = (held >= 0 && held < static_cast<int>(sceneObjects.size()) &&
 			sceneObjects[static_cast<std::size_t>(held)].id == "obj_water") ||
-			(networkGame.IsActive() && networkGame.DynamicOwner(netgame::HashId("obj_water")) != netgame::kSinDueno);
+			(networkGame.IsActive() && networkGame.DynamicOwner(netgame::HashId("obj_water")) != netgame::kSinDueno) ||
+			broomPuzzle->vasoGuardado();
         // No se anuncia el puzle hasta que el jugador ha salido del arranque (abierto una puerta) o ya ha cogido la escoba.
         s.broomAvailable = sharedSession || s.doorOpened || s.broomTaken || s.stainCleaned;
         if (sharedSession) { s.moved = true; s.doorOpened = true; }
@@ -461,7 +462,7 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 			const uint8_t flags = state.flags;
 			broomPuzzle->aplicarEstadoReplicado(state.cleanPermille / 1000.0f,
 				(flags & 0x01u) != 0, (flags & 0x04u) != 0, state.failedAttempts,
-				(flags & 0x08u) != 0, (flags & 0x10u) != 0);
+				(flags & 0x08u) != 0, (flags & 0x10u) != 0, (flags & 0x20u) != 0);
 		}
 	} else if (broomPuzzle) {
 		broomPuzzle->observarEscoba();
@@ -478,6 +479,18 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 			triggerHirityDialogue("puzzle3.code_found", true);
 		}
 	}
+	// V7.5: el vaso de agua pasa a objeto de mision en cuanto alguien lo coge (host/local); todos lo ven replicado.
+	if (broomPuzzle) {
+		static bool waterStoredAnnounced = false;
+		game::interaction::UpdateWaterStorage(interactionBindings());
+		if (broomPuzzle->vasoGuardado() && !waterStoredAnnounced)
+			plaqueQueue.Push({game::plaques::Kind::Completed, "Vaso de agua obtenido"});
+		waterStoredAnnounced = broomPuzzle->vasoGuardado();
+	}
+	// V7.5: el codigo del puzle se anota en el diario cuando la mancha esta limpia (tambien para quien se une tarde:
+	// el estado limpio llega replicado). Nunca antes y sin duplicar la constante del puzle.
+	if (broomPuzzle && broomPuzzle->manchaLimpia() && storyJournal.Add(game::story::kCodeNote))
+		plaqueQueue.Push({game::plaques::Kind::Note, game::story::kNotes[game::story::kCodeNote].title});
 	if (broomPuzzle && networkGame.IsHosting()) {
 		std::vector<netgame::NetworkGame::BroomPuzzleCodeRequest> requests;
 		networkGame.TakeBroomPuzzleCodeRequests(requests);
@@ -504,7 +517,8 @@ void updateThrowChargeInput(GLFWwindow* window, float delta, bool controllerHeld
 		state.cleanPermille = static_cast<uint16_t>(std::lround(broomPuzzle->progresoLimpieza() * 1000.0f));
 		state.flags = (broomPuzzle->escobaCogida() ? 0x01u : 0u) |
 			(broomPuzzle->manchaLimpia() ? 0x02u : 0u) | (lock.Solved() ? 0x04u : 0u) |
-			(broomPuzzle->llaveDisponible() ? 0x08u : 0u) | (broomPuzzle->llaveRecogida() ? 0x10u : 0u);
+			(broomPuzzle->llaveDisponible() ? 0x08u : 0u) | (broomPuzzle->llaveRecogida() ? 0x10u : 0u) |
+			(broomPuzzle->vasoGuardado() ? 0x20u : 0u);
 		state.failedAttempts = static_cast<uint8_t>(std::clamp(lock.Failures(), 0, 255));
 		networkGame.PublishBroomPuzzleState(state);
 	}

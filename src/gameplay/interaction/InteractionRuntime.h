@@ -97,6 +97,9 @@ namespace game::interaction
 	// Quien la llame debe comprobar antes la pausa, el foco y el teclado de ImGui.
 	void Interact(const InteractionContext& context);
 	// The host checks a client's real ownership, pose and unobstructed ray before accepting escape.
+	// V7.5 (host o partida local): si alguien tiene en la mano el vaso de la caja abierta, se guarda como objeto de
+	// mision (cuerpo oculto, mano libre). Devuelve true el fotograma en que se guarda.
+	bool UpdateWaterStorage(const InteractionContext& context);
 	bool ValidateRemoteWaterEscape(const InteractionContext& context,
 		const netgame::NetworkGame::WaterEscapeRequest& request);
 	void HandleInteractInput(const InteractionContext& context);

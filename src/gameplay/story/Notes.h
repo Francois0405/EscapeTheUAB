@@ -1,13 +1,35 @@
 #pragma once
 // The last escapee's papers. Reading is local to each player: it grants no key, solves nothing and pauses nothing.
+#include "src/gameplay/broomPuzzle/CodeLock.h"
+
 #include <array>
+#include <cstddef>
 #include <string_view>
 
 namespace game::story
 {
 	struct Note { const char* objectId; const char* title; const char* body; };
 
-	inline constexpr std::array<Note, 3> kNotes{{
+	namespace detail
+	{
+		// El cuerpo de la nota del codigo se compone en compilacion con CodeLock::kSolution: una sola fuente de verdad.
+		constexpr std::string_view kCodeHead = "Has limpiado la sangre y has podido leer el numero que ocultaba.\n\n"
+			"CODIGO DE LA CAJA FUERTE:  ";
+		constexpr std::string_view kCodeTail = "\n\nEs el que hay que teclear en la caja fuerte del fondo del laberinto. Puedes volver a leerlo aqui cuando quieras.";
+		constexpr auto BuildCodeBody()
+		{
+			std::array<char, kCodeHead.size() + game::puzzle3::kSolution.size() + kCodeTail.size() + 1> out{};
+			std::size_t n = 0;
+			for (const char c : kCodeHead) out[n++] = c;
+			for (const char c : game::puzzle3::kSolution) out[n++] = c;
+			for (const char c : kCodeTail) out[n++] = c;
+			out[n] = '\0';
+			return out;
+		}
+		inline constexpr auto kCodeBody = BuildCodeBody();
+	}
+
+	inline constexpr std::array<Note, 4> kNotes{{
 		{"story_last_escapee_note", "Mi último intento",
 			"Si estás leyendo esto, significa que no conseguí escapar.\n\n"
 			"La sangre oculta algo importante. No abandones la búsqueda.\n\n"
@@ -27,12 +49,16 @@ namespace game::story
 			"Al final del laberinto hay una caja fuerte. Llegué hasta ella, pero no conseguí terminar mi huida. "
 			"Si has llegado hasta aquí, sigue adelante. Lo que buscas está al fondo.\n\n"
 			"- El último que intentó escapar."},
+		// Entrada del diario que no es un papel de la escena: se anota sola al limpiar la mancha (V7.5).
+		{"", "Código descubierto", detail::kCodeBody.data()},
 	}};
 	inline constexpr int kNoteCount = static_cast<int>(kNotes.size());
+	inline constexpr int kCodeNote = 3;          // indice de la entrada del codigo
+	inline constexpr int kPaperNoteCount = 3;    // papeles reales de la escena
 
 	inline int NoteIndex(std::string_view objectId)
 	{
-		for (int i = 0; i < kNoteCount; ++i)
+		for (int i = 0; i < kPaperNoteCount; ++i)
 			if (objectId == kNotes[static_cast<std::size_t>(i)].objectId) return i;
 		return -1;
 	}

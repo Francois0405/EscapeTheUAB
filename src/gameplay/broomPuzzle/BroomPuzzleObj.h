@@ -18,6 +18,7 @@ public:
     struct State {
         float progress = 0.0f;
         bool broomTaken = false, solved = false, keyAvailable = false, keyCollected = false;
+        bool waterStored = false;   // V7.5: el vaso de agua esta guardado como objeto de mision
         int failures = 0;
     };
     static constexpr float kCleanSeconds = 7.0f;   // segundos con las cerdas sobre la mancha para limpiarla del todo
@@ -34,7 +35,7 @@ public:
     bool escobaSujeta() const;
     void marcarEscobaCogida() { m_broomTaken = true; }
     bool aplicarEstadoReplicado(float progress, bool broomTaken, bool solved, int failures,
-        bool keyAvailable, bool keyCollected);
+        bool keyAvailable, bool keyCollected, bool waterStored = false);
     // La escoba esta en la mano y sus cerdas estan sobre la mancha (que aun no esta limpia del todo).
     bool escobaSobreMancha(bool heldByAuthoritativeOwner = false) const;
     // Mismo calculo con los datos que lo justifican (diagnostico Quest y tests).
@@ -59,6 +60,12 @@ public:
     bool llaveRecogida() const { return m_keyCollected; }
     // El vaso de agua ya esta guardado como objeto de mision (V7.5): el laberinto solo senala la salida.
     bool vasoGuardado() const { return m_waterStored; }
+    bool hayVaso() const { return m_waterIndex >= 0; }
+    int waterObjectIndex() const { return m_waterIndex; }
+    // El vaso esta en la caja fuerte abierta, listo para cogerse (nunca antes del codigo ni despues de guardarlo).
+    bool vasoDisponible() const { return m_waterIndex >= 0 && m_safeOpened && !m_waterStored; }
+    // Guarda el vaso como objeto de mision: oculta el cuerpo y lo marca. Solo con la caja abierta. Idempotente.
+    bool guardarVaso();
     bool recogerLlave(int indiceObjeto);
     int keyObjectIndex() const { return m_keyIndex; }
     int broomObjectIndex() const { return m_broomIndex; }

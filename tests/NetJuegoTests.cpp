@@ -426,6 +426,10 @@ int main()
 			!DecodeBroomPuzzleState({ 1, 0, 0x20, 0 }, broomDecoded) &&
 			!DecodeBroomPuzzleState({ 1, 0, 0x02, 0 }, broomDecoded),
 			"snapshot de puzle 3 rechaza progreso fuera de rango, flags desconocidos y revelacion prematura");
+		ok(DecodeBroomPuzzleState({ 0xE8, 0x03, 0x27, 0 }, broomDecoded) && (broomDecoded.flags & 0x20u) != 0 &&
+			!DecodeBroomPuzzleState({ 0xE8, 0x03, 0x22, 0 }, broomDecoded) &&
+			!DecodeBroomPuzzleState({ 0xE8, 0x03, 0x47, 0 }, broomDecoded),
+			"V7.5: el vaso guardado (bit 5) solo es valido con la caja resuelta y no hay mas flags");
 		netgame::SlidingPuzzleState sliding, slidingDecoded;
 		const auto slidingBytes = netgame::EncodeSlidingPuzzleState(sliding);
 		ok(slidingBytes.size() == 17 && netgame::DecodeSlidingPuzzleState(slidingBytes, slidingDecoded) &&

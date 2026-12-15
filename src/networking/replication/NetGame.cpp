@@ -184,8 +184,8 @@ namespace netgame
 
 	bool NetworkGame::RequestWaterEscape(const glm::vec3& origin, const glm::vec3& direction)
 	{
-		if (!IsClient() || !MayControlWorld() ||
-			DynamicObjectOfPeer(LocalPeerId()) != HashId("obj_water")) return false;
+		// V7.5: el vaso puede estar guardado como objeto de mision; el host valida pertenencia/estado, no el cliente.
+		if (!IsClient() || !MayControlWorld()) return false;
 		auto payload = EncodeInteractionRay(origin, direction);
 		return !payload.empty() && Enqueue({ kEvWaterEscapeRequest, HashId("obj_water"), std::move(payload) });
 	}

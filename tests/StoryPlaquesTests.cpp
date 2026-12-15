@@ -92,8 +92,20 @@ int main()
 		journal.Reset();
 		Check(journal.Empty(), "new run");
 		// The chemistry solution is never written down.
-		for (const auto& note : game::story::kNotes)
-			Check(std::string(note.body).find_first_of("0123456789") == std::string::npos, "no quantities in notes");
+		for (int i = 0; i < game::story::kPaperNoteCount; ++i)
+			Check(std::string(game::story::kNotes[static_cast<std::size_t>(i)].body).find_first_of("0123456789") == std::string::npos,
+				"no quantities in notes");
+		// V7.5: the discovered-code entry is composed from the puzzle's own constant and is not a scene paper.
+		{
+			const std::string code = game::story::kNotes[game::story::kCodeNote].body;
+			Check(code.find(std::string(game::puzzle3::kSolution)) != std::string::npos, "code entry shows the lock solution");
+			Check(game::story::NoteIndex("") == -1, "the code entry is not reachable as a scene object");
+			game::story::Journal found;
+			Check(!found.Has(game::story::kCodeNote), "code hidden before the stain is clean");
+			Check(found.Add(game::story::kCodeNote) && !found.Add(game::story::kCodeNote), "code is registered once");
+			found.Reset();
+			Check(!found.Has(game::story::kCodeNote), "restart forgets the code entry");
+		}
 		Check(std::string(game::story::kNotes[0].body).find("flor") == std::string::npos &&
 			std::string(game::story::kNotes[1].body).find("Cada aparición") == std::string::npos,
 			"team-approved chemistry notes preserve the deduction without revealing the color-to-dose rule");

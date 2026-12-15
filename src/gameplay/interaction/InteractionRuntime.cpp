@@ -118,14 +118,19 @@ namespace game::interaction
 				context.broomPuzzle && context.broomPuzzle->codigoResuelto();
 		}
 
+		// V7.5: el vaso se usa en la mano (como antes) o, ya guardado como objeto de mision, desde la zona de los
+		// servidores sin llevarlo en la mano. En ambos casos hace falta un rack valido al alcance y a la vista.
 		bool WaterServerHit(const InteractionContext& context, int heldIndex,
 			const glm::vec3& origin, const glm::vec3& direction, int& serverIndex)
 		{
-			if (!context.physicsScene || heldIndex < 0 || heldIndex >= static_cast<int>(context.sceneObjects.size()) ||
-				context.sceneObjects[static_cast<std::size_t>(heldIndex)].id != "obj_water") return false;
+			if (!context.physicsScene) return false;
+			const bool heldWater = heldIndex >= 0 && heldIndex < static_cast<int>(context.sceneObjects.size()) &&
+				context.sceneObjects[static_cast<std::size_t>(heldIndex)].id == "obj_water";
+			const bool storedWater = heldIndex < 0 && context.broomPuzzle && context.broomPuzzle->vasoGuardado();
+			if (!heldWater && !storedWater) return false;
 			const physics::IdCuerpo body = context.physicsWorld.BodyAtRayEnd(origin, direction,
 				std::max(physics::PhysicsScene::AlcanceDeAgarre, glb::RADIO_INTERACCION),
-				nullptr, context.physicsScene->BodyOfObject(heldIndex));
+				nullptr, heldWater ? context.physicsScene->BodyOfObject(heldIndex) : physics::CuerpoInvalido);
 			serverIndex = context.physicsScene->IndexObjectOfBody(body);
 			return serverIndex >= 0 && serverIndex < static_cast<int>(context.sceneObjects.size()) &&
 				IsServerRack(context.sceneObjects[static_cast<std::size_t>(serverIndex)].id);
@@ -252,11 +257,13 @@ namespace game::interaction
 	{
 		if (!context.session.IsHosting() || !context.onValidatedEscape || !context.physicsScene ||
 			!context.slidingPuzzle || !context.chemicalPuzzle || !context.broomPuzzle ||
-			!WaterProgressReady(context) || request.peer == net::kUnassignedPeerId ||
-			context.session.DynamicOwner(netgame::HashId("obj_water")) != request.peer) return false;
+			!WaterProgressReady(context) || request.peer == net::kUnassignedPeerId) return false;
+		// Con el vaso en la mano del peer, o guardado como objeto de mision (equipo): el host decide.
+		const bool heldByPeer = context.session.DynamicOwner(netgame::HashId("obj_water")) == request.peer;
+		if (!heldByPeer && !context.broomPuzzle->vasoGuardado()) return false;
 		net::PoseEntry pose;
-		const int heldIndex = ResolveHeldObjectIndex(context.sceneObjects, -1, netgame::HashId("obj_water"));
-		if (heldIndex < 0) return false;
+		const int heldIndex = heldByPeer ? ResolveHeldObjectIndex(context.sceneObjects, -1, netgame::HashId("obj_water")) : -1;
+		if (heldByPeer && heldIndex < 0) return false;
 		if (!context.session.PoseOfPeer(request.peer, pose)) return false;
 		const glm::vec3 head = netgame::PositionOfPose(pose.head);
 		const glm::vec3 headToHand = request.origin - head;
@@ -264,7 +271,7 @@ namespace game::interaction
 		if (!std::isfinite(handDistance) || handDistance > 1.25f) return false;
 		if (handDistance > 0.05f && context.physicsWorld.BodyAtRayEnd(head,
 			headToHand / handDistance, handDistance, nullptr,
-			context.physicsScene->BodyOfObject(heldIndex)) != physics::CuerpoInvalido) return false;
+			heldIndex >= 0 ? context.physicsScene->BodyOfObject(heldIndex) : physics::CuerpoInvalido) != physics::CuerpoInvalido) return false;
 		int serverIndex = -1;
 		if (!WaterServerHit(context, heldIndex, request.origin, request.direction, serverIndex)) return false;
 		context.onValidatedEscape();
@@ -315,6 +322,14 @@ namespace game::interaction
 		context.lookRay(origen, direccion);
 		const WorldTarget target = FindWorldTarget(context.sceneObjects, *context.physicsScene,
 			context.physicsWorld, context.animatedObjects, origen, direccion);
+		// V7.5: vaso guardado como objeto de mision -> se recupera y usa apuntando a un rack desde la zona de servidores.
+		if (context.broomPuzzle && context.broomPuzzle->vasoGuardado() && context.onValidatedEscape &&
+			WaterProgressReady(context)) {
+			int storedServer = -1;
+			if (WaterServerHit(context, -1, origen, direccion, storedServer))
+				return { InteractionAction::UseWaterAtServers, storedServer, nullptr, 0.0f,
+					"[E] Sacar el vaso de agua y usarlo en los servidores" };
+		}
 		float noteDistance = 0.0f;
 		const int note = AimedNote(context, origen, direccion, noteDistance);
 		if (note >= 0 && !((target.kind == WorldTargetKind::DynamicObject || target.kind == WorldTargetKind::AnimatedObject) &&
@@ -720,6 +735,21 @@ namespace game::interaction
 		}
 		SyncInventoryWithPuzzle(context, true);
 		session.PublishSlidingPuzzleState(NetworkPuzzleState(context.slidingPuzzle->estado()));
+	}
+
+	bool UpdateWaterStorage(const InteractionContext& context)
+	{
+		if (!context.broomPuzzle || context.session.IsClient() || !context.physicsScene) return false;
+		if (!context.broomPuzzle->vasoDisponible()) return false;
+		const int water = context.broomPuzzle->waterObjectIndex();
+		const bool heldLocally = context.physicsScene->HasGrab() && context.physicsScene->GrabbedObject() == water;
+		const bool heldRemotely = context.session.IsHosting() &&
+			context.session.DynamicOwner(netgame::HashId("obj_water")) != netgame::kSinDueno;
+		if (!heldLocally && !heldRemotely) return false;
+		if (!context.broomPuzzle->guardarVaso()) return false;
+		if (context.session.IsHosting())
+			context.session.SetDynamicOwner(netgame::HashId("obj_water"), netgame::kSinDueno);
+		return true;
 	}
 
 	bool UpdateBroomCleaning(const InteractionContext& context, float delta)

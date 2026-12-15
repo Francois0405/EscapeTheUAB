@@ -595,6 +595,32 @@ int main()
 	check(validatedEscapeCount == 3,
 		"a cached server target cannot activate the escape after obj_water is released");
 
+	// V7.5: with the glass stored as a mission item the hands are free; the rack interaction is contextual.
+	{
+		const int escapesBefore = validatedEscapeCount;
+		chemicalRayOrigin = serverRack.position - glm::vec3(0.0f, 1.0f, 0.0f);
+		chemicalTarget = game::interaction::FindInteractionTarget(waterContext);
+		check(chemicalTarget.accion != game::interaction::InteractionAction::UseWaterAtServers,
+			"without the glass (not held, not stored) the server rack offers nothing");
+		check(waterBroom.aplicarEstadoReplicado(1.0f, true, true, 0, false, false, true) && waterBroom.vasoGuardado(),
+			"the glass is stored as a mission item");
+		chemicalTarget = game::interaction::FindInteractionTarget(waterContext);
+		check(chemicalTarget.accion == game::interaction::InteractionAction::UseWaterAtServers &&
+			chemicalTarget.indiceDinamico == serverRackIndex && !chemicalScene->HasGrab(),
+			"a stored glass is retrieved and used contextually when aiming at a valid rack, with free hands");
+		game::interaction::Interact(waterContext);
+		check(validatedEscapeCount == escapesBefore + 1, "using the stored glass goes through the same validated escape");
+		chemicalRayOrigin = serverRack.position - glm::vec3(0.0f, 1.0f, 0.0f) + glm::vec3(0.0f, -20.0f, 0.0f);
+		chemicalTarget = game::interaction::FindInteractionTarget(waterContext);
+		check(chemicalTarget.accion != game::interaction::InteractionAction::UseWaterAtServers,
+			"a stored glass cannot be used from far away or without a rack in range");
+		waterBroom.cerradura().ApplyAuthoritativeResult(false, 0);
+		chemicalRayOrigin = serverRack.position - glm::vec3(0.0f, 1.0f, 0.0f);
+		chemicalTarget = game::interaction::FindInteractionTarget(waterContext);
+		check(chemicalTarget.accion != game::interaction::InteractionAction::UseWaterAtServers,
+			"the progression check still applies to a stored glass");
+	}
+
 	ChemicalPuzzle boundedChemistry;
 	check(boundedChemistry.anadirQuimico(0, 1000) && !boundedChemistry.anadirQuimico(0, 1) &&
 		!boundedChemistry.anadirQuimico(1, 1001) && boundedChemistry.getCantidad(0) == 1000,

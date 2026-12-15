@@ -799,6 +799,20 @@ public:
 		for (uint8_t puzzleId : sanityEvents) if (puzzleId == 1 || puzzleId == 2 || puzzleId == 3)
 			sanity_.TriggerPuzzleEffect(0.28f + 0.22f * sanity_.Insanity(), 4.0f);
 		UpdateNetworkBroomPuzzle(static_cast<float>(runDeltaSeconds), runActive, sharedHostRunning);
+		// V7.5: the glass becomes a mission item as soon as somebody grabs it (host/offline); everyone sees it replicated.
+		if (broomPuzzle_ && gameplayReady_ && physicsScene_) {
+			game::interaction::UpdateWaterStorage(MakeInteractionContext());
+			if (broomPuzzle_->vasoGuardado() && !waterStoredAnnounced_) {
+				plaques_.Push({game::plaques::Kind::Completed, "Vaso de agua obtenido"});
+				PulseHaptic();
+			}
+			waterStoredAnnounced_ = broomPuzzle_ && broomPuzzle_->vasoGuardado();
+		}
+		// V7.5: the code is written in the journal once the stain is clean (also for late joiners: clean state is replicated).
+		if (broomPuzzle_ && broomPuzzle_->manchaLimpia() && storyJournal_.Add(game::story::kCodeNote)) {
+			plaques_.Push({game::plaques::Kind::Note, game::story::kNotes[game::story::kCodeNote].title});
+			PulseHaptic();
+		}
 		UpdateNetworkChemicalPuzzle();
 		sceneRenderer_.SetAtmosphereExposure(std::clamp(
 			vr::atmosphere::Exposure(exposureLevel_) * (1.0f - 0.025f * sanity_.Exposure()) + 0.045f * sanity_.PuzzleEffect(), 0.8f, 1.15f));
@@ -1568,7 +1582,8 @@ private:
 				const bool puzzlePiece = (interactionTarget_.indiceDinamico >= 0 &&
 					IsSlidingPuzzlePiece(interactionTarget_.indiceDinamico)) || reward;
 				// Grip only grabs loose objects; the trigger also toggles doors and moves puzzle pieces.
-				if (triggerPressed || (pickUp && !puzzlePiece)) {
+				if (triggerPressed || (pickUp && !puzzlePiece) ||
+					interactionTarget_.accion == gi::InteractionAction::UseWaterAtServers) {
 					const bool doorTarget = interactionTarget_.accion == gi::InteractionAction::Open || interactionTarget_.accion == gi::InteractionAction::Close ||
 						interactionTarget_.accion == gi::InteractionAction::UseLockedDoor;
 					if (triggerPressed && doorTarget) {
@@ -1732,7 +1747,7 @@ private:
 				const uint8_t flags = state.flags;
 				if (!broomPuzzle_->aplicarEstadoReplicado(state.cleanPermille / 1000.0f,
 					(flags & 0x01u) != 0, (flags & 0x04u) != 0, state.failedAttempts,
-					(flags & 0x08u) != 0, (flags & 0x10u) != 0)) {
+					(flags & 0x08u) != 0, (flags & 0x10u) != 0, (flags & 0x20u) != 0)) {
 					Log(ANDROID_LOG_WARN, "Rejected invalid authoritative puzzle 3 snapshot");
 				} else {
 					if (puzzleCodePending_ && state.failedAttempts > puzzleCodePreviousFailures_) {
@@ -1813,7 +1828,8 @@ private:
 		const auto& lock = broomPuzzle_->cerradura();
 		state.flags = (broomPuzzle_->escobaCogida() ? 0x01u : 0u) |
 			(broomPuzzle_->manchaLimpia() ? 0x02u : 0u) | (lock.Solved() ? 0x04u : 0u) |
-			(broomPuzzle_->llaveDisponible() ? 0x08u : 0u) | (broomPuzzle_->llaveRecogida() ? 0x10u : 0u);
+			(broomPuzzle_->llaveDisponible() ? 0x08u : 0u) | (broomPuzzle_->llaveRecogida() ? 0x10u : 0u) |
+			(broomPuzzle_->vasoGuardado() ? 0x20u : 0u);
 		state.failedAttempts = static_cast<uint8_t>(std::clamp(lock.Failures(), 0, 255));
 		networkGame_.PublishBroomPuzzleState(state);
 	}
@@ -2233,7 +2249,8 @@ private:
 			const auto& objects = sceneRenderer_.Scene().objetos;
 			s.waterHeld = (held >= 0 && held < static_cast<int>(objects.size()) &&
 				objects[static_cast<std::size_t>(held)].id == "obj_water") ||
-				(networkGame_.IsActive() && networkGame_.DynamicOwner(netgame::HashId("obj_water")) != netgame::kSinDueno);
+				(networkGame_.IsActive() && networkGame_.DynamicOwner(netgame::HashId("obj_water")) != netgame::kSinDueno) ||
+				broomPuzzle_->vasoGuardado();
 			s.broomAvailable = networkGame_.IsActive() || s.doorOpened || s.broomTaken || s.stainCleaned;
 		}
 		// Same rule as the door lock (KeyInventory::SyncKeycard): with a keycard reward, the broom waits for the card.
@@ -2682,7 +2699,7 @@ private:
 		} else if (teleportAiming_ && hintsEnabled_) {
 			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no válido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::UseWaterAtServers) {
-			lines.push_back({"Grip o gatillo derecho: usar el vaso en los servidores", accent});
+			lines.push_back({"Grip o gatillo derecho: sacar y usar el vaso en los servidores", accent});
 		} else if (hintsEnabled_ && physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
 			// The generic "drop / throw" reminder is only for the tutorial; puzzle prompts stay.
 			if (rightGripChemicalActionFired_)
@@ -4322,6 +4339,7 @@ private:
 		std::unique_ptr<BroomPuzzleObj> broomPuzzle_;
 	std::unique_ptr<ChemicalPuzzleObj> chemicalPuzzle_;
 		bool puzzleCodeEntryOpen_{}, puzzleCodePending_{};
+		bool waterStoredAnnounced_{};
 		bool broomDiagEnabled_{}; double broomDiagPropertyCheck_ = -10.0, broomDiagNextLog_ = 0.0;
 		int puzzleCodeDigit_{}, puzzleCodePreviousFailures_{};
 		float puzzleCodeRepeatSeconds_{};

@@ -322,6 +322,26 @@ int main()
 	check(target.accion == game::interaction::InteractionAction::PickUp && target.indiceDinamico == waterIndex,
 		"the revealed water can be targeted for pickup inside the open safe");
 
+	// V7.5: el vaso se guarda como objeto de mision (mano libre), sin duplicarse ni poder perderse.
+	check(puzzle.vasoDisponible() && !puzzle.vasoGuardado() && !game::interaction::UpdateWaterStorage(context),
+		"the glass stays in the safe until somebody takes it");
+	check(scene->TryGrab(rayOrigin, rayDirection) == waterIndex, "the glass is grabbed from the open safe");
+	check(game::interaction::UpdateWaterStorage(context) && puzzle.vasoGuardado() && !puzzle.vasoDisponible() &&
+		!scene->HasGrab() && !scene->IsObjectEnabled(waterIndex),
+		"taking the glass stores it as a mission item: hand free and body hidden");
+	check(!game::interaction::UpdateWaterStorage(context) && puzzle.guardarVaso(), "storing twice is a no-op (no duplication)");
+	{
+		const auto stored = puzzle.estado();
+		check(stored.waterStored && puzzle.aplicarEstado(stored) && puzzle.vasoGuardado() && !scene->IsObjectEnabled(waterIndex) &&
+			objects[openSafeIndex].visible && !objects[safeIndex].visible,
+			"a late joiner or a rebuilt scene keeps the glass stored and the safe open");
+		check(!puzzle.aplicarEstadoReplicado(1.0f, true, false, 0, true, false, true),
+			"the glass cannot be stored before the code is solved");
+		check(puzzle.aplicarEstadoReplicado(1.0f, true, true, 0, false, true, false) && puzzle.vasoDisponible() &&
+			scene->IsObjectEnabled(waterIndex), "an authoritative snapshot without the flag puts the glass back in the safe once");
+		check(puzzle.aplicarEstado(stored) && puzzle.vasoGuardado() && !scene->IsObjectEnabled(waterIndex), "and stores it again");
+	}
+
 	// 6) Una partida nueva lo reinicia todo.
 	check(puzzle.iniciar() && !puzzle.llaveRecogida() && !puzzle.manchaLimpia() &&
 		!scene->IsObjectEnabled(keyIndex) && scene->IsObjectEnabled(safeIndex) && !objects[openSafeIndex].visible &&
