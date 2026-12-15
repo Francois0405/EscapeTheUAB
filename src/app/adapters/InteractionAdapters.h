@@ -27,8 +27,6 @@ void closeCodeEntry();
 void codeEntryPress(char digit);
 void codeEntryBackspace();
 void codeEntrySubmit();
-// Centro del dispositivo si hay que senalarlo (codigo legible y sin resolver), para el marcador del HUD.
-bool puzzle3DeviceMarkerTarget(glm::vec3& out);
 void resetGameplayTutorial();
 void resetGameplayInventory();
 // Door/key messages and the Tab panel (inventory + missions). The board is advanced once per frame.

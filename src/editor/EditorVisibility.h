@@ -40,6 +40,7 @@ namespace editor
 
 		bool Visible(const SceneObject& objeto, ElementClass clase, bool vistaSuperior) const
 		{
+			if (!objeto.visible) return false;
 			if (isolateSelection) return objeto.id == isolatedId;
 			if (ocultos.contains(objeto.id)) return false;
 			if (clase == ElementClass::Ceiling && (hideCeiling || (autoOcultarTechoEnVistaSuperior && vistaSuperior))) return false;

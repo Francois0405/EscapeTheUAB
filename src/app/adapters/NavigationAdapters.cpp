@@ -110,7 +110,7 @@ namespace
 		case game::objectives::Id::Stain:
 			return at("obj_mancha_sangre", "puzzle3.stain");
 		case game::objectives::Id::Code:
-			return at("obj_puzzle3_microondas", "puzzle3.device");
+			return at("lab_safe", "puzzle3.safe");
 		default:
 			// Movil, movimiento, puertas y salida: o ya tienen su propio marcador o el destino aun no esta definido por
 			// la historia (docs/FIN_DE_PARTIDA.md). Sin destino no hay flechas.
@@ -143,8 +143,8 @@ void resetNavigation()
 	sharedMazeRoute = {};
 	guide = Guide{};
 	if (navReady) {
-		if (const SceneObject* device = FindObject("obj_puzzle3_microondas"))
-			sharedMazeRoute = BuildMazeSignRoute(navMap, glm::vec2(device->position.x, device->position.y), LockedDoorPlugs());
+		if (const SceneObject* safe = FindObject("lab_safe"))
+			sharedMazeRoute = BuildMazeSignRoute(navMap, glm::vec2(safe->position.x, safe->position.y), LockedDoorPlugs());
 		if (sharedMazeRoute.valid) {
 			guide.key = "shared-maze-route";
 			guide.target = sharedMazeRoute.destination;

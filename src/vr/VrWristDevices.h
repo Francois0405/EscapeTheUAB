@@ -85,7 +85,7 @@ namespace vr::wrist
 			case Id::Keycard: return {"Recoge la tarjeta", "Gatillo derecho sobre la tarjeta verde.", "OBJETIVO: Recoge la tarjeta verde", 0, 0, shared};
 			case Id::Broom: return {"Encuentra la escoba", "Busca la escoba en el laboratorio.", "OBJETIVO: Encuentra la escoba", 0, 0, shared};
 			case Id::Stain: return {"Limpia la mancha", "Pasa las cerdas de la escoba por la sangre.", "OBJETIVO: Limpia la mancha de sangre", 0, 0, shared};
-			case Id::Code: return {"Introduce el codigo", "Usa el teclado del dispositivo junto a la mancha.", "OBJETIVO: Introduce el codigo revelado", 0, 0, shared};
+			case Id::Code: return {"Introduce el codigo", "Usa el teclado de la caja fuerte.", "OBJETIVO: Introduce el codigo revelado", 0, 0, shared};
 			default: return {"Busca una salida", "Explora el escenario.", "OBJETIVO: Busca una salida", 0, 0, shared};
 		}
 	}

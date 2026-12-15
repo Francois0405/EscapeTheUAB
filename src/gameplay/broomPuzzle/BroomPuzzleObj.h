@@ -54,15 +54,13 @@ public:
     int stainObjectIndex() const { return m_stainIndex; }
     int codeObjectIndex() const { return m_codeIndex; }
 
-    // Dispositivo del laboratorio (aspecto de microondas) donde se introduce el codigo. Es opcional: sin el
-    // objeto obj_puzzle3_microondas la escena conserva el comportamiento anterior (solo se revela el codigo).
-    bool hayDispositivo() const { return m_deviceIndex >= 0; }
-    bool esDispositivo(int indiceObjeto) const { return m_deviceIndex >= 0 && indiceObjeto == m_deviceIndex; }
-    int deviceObjectIndex() const { return m_deviceIndex; }
-    // Centro del dispositivo en el mundo (para el marcador); false si no existe.
-    bool posicionDispositivo(glm::vec3& out) const;
-    // El codigo es legible (mancha limpia) y el dispositivo aun espera que se lo introduzca.
-    bool dispositivoAbierto() const { return hayDispositivo() && manchaLimpia() && !m_lock.Solved(); }
+    // Caja fuerte del laboratorio, disponible cuando la mancha esta limpia.
+    bool hayCajaFuerte() const { return m_safeIndex >= 0; }
+    bool esCajaFuerte(int indiceObjeto) const { return m_safeIndex >= 0 && indiceObjeto == m_safeIndex; }
+    int safeObjectIndex() const { return m_safeIndex; }
+    bool posicionCajaFuerte(glm::vec3& out) const;
+    bool cajaFuerteAbierta() const { return hayCajaFuerte() && manchaLimpia() && !m_lock.Solved(); }
+    bool actualizarCajaFuerte();
     bool codigoResuelto() const { return m_lock.Solved(); }
     bool escobaCogida() const { return m_broomTaken; }
     // Llamar cada fotograma de juego: recuerda que la escoba ya se cogio alguna vez.
@@ -79,9 +77,12 @@ private:
     int m_broomIndex = -1;
     int m_stainIndex = -1;
     int m_codeIndex = -1;   // opcional: el codigo bajo la mancha
-    int m_deviceIndex = -1; // opcional: el dispositivo donde se introduce
+    int m_safeIndex = -1;
+    int m_openSafeIndex = -1;
+    int m_waterIndex = -1;
     game::puzzle3::CodeLock m_lock;
     bool m_broomTaken = false;
+    bool m_safeOpened = false;
     float m_broomCenterHeight = 0.0f;
     int m_keyIndex = -1;
     float m_progress = 0.0f;
@@ -90,4 +91,5 @@ private:
 
     void aplicarOpacidad();
     void revelarLlave();
+    bool aplicarEstadoCajaFuerte(bool solved);
 };

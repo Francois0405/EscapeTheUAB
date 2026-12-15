@@ -24,8 +24,7 @@ struct Snapshot {
     bool chemistryAvailable = false;
     bool chemistrySolved = false;
     bool keycardCollected = false;
-    // Puzzle 3 (escoba -> mancha -> codigo -> dispositivo). El adaptador solo lo activa cuando el jugador ya
-    // puede saber de el; el dispositivo no aparece hasta que la mancha esta limpia y el codigo es legible.
+    // Puzzle 3 (escoba -> mancha -> codigo -> caja fuerte).
     bool broomAvailable = false;
     bool broomTaken = false;
     bool stainCleaned = false;
@@ -71,7 +70,7 @@ inline Rows Build(const Snapshot& s) {
         add(Id::Broom, "Encuentra una escoba [E]", s.broomTaken || s.stainCleaned);
         add(Id::Stain, "Limpia la mancha de sangre con la escoba", s.stainCleaned);
         if (s.stainCleaned)
-            add(Id::Code, "Introduce el codigo en el dispositivo del laboratorio [E]", s.codeSolved);
+            add(Id::Code, "Introduce el codigo en la caja fuerte [E]", s.codeSolved);
     }
     if (s.escapeAvailable || s.escaped) add(Id::Escape, "Encuentra la salida", s.escaped);
     return result;
@@ -102,10 +101,9 @@ private:
     const char* label_ = nullptr;
     double until_ = 0.0;
 };
-// Marcador de un objetivo en pantalla. Se usa para el movil y para el dispositivo del puzle 3.
+// Marcador de un objetivo en pantalla.
 // side: hacia donde esta el objetivo cuando no se ve (-1 izquierda, +1 derecha, 0 detras o indeterminado).
 struct PhoneMarker { bool active = false; bool visible = false; float x = 0.0f, y = 0.0f; int side = 0; };
-using ObjectiveMarker = PhoneMarker;
 inline PhoneMarker ProjectPhone(float x, float y, float z, float w) {
     PhoneMarker out; out.active = true;
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) || !std::isfinite(w) || w <= 0.001f)

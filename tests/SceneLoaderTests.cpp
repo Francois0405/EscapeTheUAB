@@ -378,6 +378,19 @@ int main()
     const SceneObject* hiriti = dinamico("hiriti");
     const SceneObject* vasoQuimico = dinamico("obj_Glassware");
     const SceneObject* tarjetaVerde = dinamico("obj_keycard");
+    const SceneObject* cajaFuerte = dinamico("lab_safe");
+    const SceneObject* cajaFuerteAbierta = dinamico("lab_safe_open");
+    const SceneObject* agua = dinamico("obj_water");
+    comprobar(cajaFuerte && cajaFuerte->modelo.find("cajaFuerteCerrada.obj") != std::string::npos &&
+        cajaFuerte->fisica.presente && cajaFuerte->fisica.tipo == physics::BodyType::Static &&
+        cajaFuerteAbierta && cajaFuerteAbierta->modelo.find("cajaFuerteAbierta.obj") != std::string::npos &&
+        !cajaFuerteAbierta->visible && cajaFuerteAbierta->fisica.presente &&
+        cajaFuerteAbierta->fisica.tipo == physics::BodyType::Static &&
+        agua && agua->fisica.presente && agua->fisica.tipo == physics::BodyType::Dynamic && agua->fisica.masa > 0.0f,
+        "la caja fuerte cerrada, su variante abierta oculta y el agua recogible están configurados en la escena");
+    comprobar(std::none_of(laboratorio.objetos.begin(), laboratorio.objetos.end(),
+        [](const SceneObject& objeto) { return objeto.id == "obj_puzzle3_microondas"; }),
+        "la escena ya no incluye el microondas del puzle 3");
     comprobar(hiriti && hiriti->modelo == "../models/Hiriti.obj" &&
         hiriti->fisica.tipo == physics::BodyType::Bouncer &&
         hiriti->fisica.forma == physics::BodyShape::Sphere &&

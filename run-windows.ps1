@@ -92,7 +92,16 @@ $env:VCPKG_ROOT = $vcpkg
 $env:NINJA = $ninja
 
 Push-Location $repoRoot
+$codePageOutput = & $env:ComSpec /d /c 'chcp'
+if ($LASTEXITCODE -ne 0 -or $codePageOutput -notmatch '(\d+)\s*$') {
+    Pop-Location
+    throw "No se pudo determinar la pagina de codigos de la consola: $codePageOutput"
+}
+$previousCodePage = $Matches[1]
 try {
+    # CMake y Ninja deben decodificar /showIncludes de MSVC con la misma pagina UTF-8.
+    & $env:ComSpec /d /c 'chcp 65001 >nul'
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo activar UTF-8 para el rastreo de dependencias MSVC.' }
     Write-Host "[EscapeTheUAB] Configurando $preset..." -ForegroundColor Cyan
     & $cmake --preset $preset -B $buildDirectory
     if ($LASTEXITCODE -ne 0) { throw "Fallo de configuracion CMake ($LASTEXITCODE)." }
@@ -112,4 +121,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "El juego termino con codigo $LASTEXITCODE." }
     }
 }
-finally { Pop-Location }
+finally {
+    & $env:ComSpec /d /c "chcp $previousCodePage >nul"
+    if ($LASTEXITCODE -ne 0) { Write-Warning "No se pudo restaurar la pagina de codigos $previousCodePage." }
+    Pop-Location
+}

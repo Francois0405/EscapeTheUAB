@@ -608,6 +608,12 @@ bool LoadSceneDataJson(const std::filesystem::path& ruta, SceneData& datosSalida
                 objeto.id = entrada["id"].get<std::string>();
                 objeto.categoria = coleccion;
                 objeto.modelo = entrada["model"].get<std::string>();
+                if (entrada.contains("visible"))
+                {
+                    if (!entrada["visible"].is_boolean())
+                    { error = contexto + ".visible debe ser booleano."; return false; }
+                    objeto.visible = entrada["visible"].get<bool>();
+                }
                 if (entrada.contains("allowArchitecturePenetration"))
                 {
                     if (!entrada["allowArchitecturePenetration"].is_boolean())

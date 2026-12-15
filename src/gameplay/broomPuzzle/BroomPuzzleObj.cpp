@@ -11,7 +11,9 @@ namespace {
 constexpr const char* kBroomId = "obj_escoba";
 constexpr const char* kStainId = "obj_mancha_sangre";
 constexpr const char* kCodeId = "obj_puzzle3_codigo";
-constexpr const char* kDeviceId = "obj_puzzle3_microondas";
+constexpr const char* kSafeId = "lab_safe";
+constexpr const char* kOpenSafeId = "lab_safe_open";
+constexpr const char* kWaterId = "obj_water";
 }
 
 BroomPuzzleObj::BroomPuzzleObj(std::vector<SceneObject>& objetosEscena, physics::PhysicsScene& escenaFisica)
@@ -19,9 +21,11 @@ BroomPuzzleObj::BroomPuzzleObj(std::vector<SceneObject>& objetosEscena, physics:
 
 bool BroomPuzzleObj::iniciar()
 {
-    m_broomIndex = m_stainIndex = m_keyIndex = m_codeIndex = m_deviceIndex = -1;
+    m_broomIndex = m_stainIndex = m_keyIndex = m_codeIndex = -1;
+    m_safeIndex = m_openSafeIndex = m_waterIndex = -1;
     m_lock.Reset();
     m_broomTaken = false;
+    m_safeOpened = false;
     m_progress = 0.0f;
     m_keyAvailable = m_keyCollected = false;
     m_escenaFisica.ConfigureUprightGrab(-1, 0.0f);
@@ -31,11 +35,30 @@ bool BroomPuzzleObj::iniciar()
         if (id == kBroomId) m_broomIndex = i;
         else if (id == kStainId) m_stainIndex = i;
         else if (id == kCodeId) m_codeIndex = i;
-        else if (id == kDeviceId) m_deviceIndex = i;
+        else if (id == kSafeId) m_safeIndex = i;
+        else if (id == kOpenSafeId) m_openSafeIndex = i;
+        else if (id == kWaterId) m_waterIndex = i;
         else if (game::puzzle::IsBroomKey(id)) m_keyIndex = i;
     }
     // La llave es opcional (de momento la escena solo revela el codigo bajo la mancha).
     if (m_broomIndex < 0 || m_stainIndex < 0) return false;
+    if (m_safeIndex >= 0) {
+        if (m_openSafeIndex < 0 || !m_objetosEscena[static_cast<std::size_t>(m_safeIndex)].fisica.presente ||
+            m_objetosEscena[static_cast<std::size_t>(m_safeIndex)].fisica.tipo != physics::BodyType::Static ||
+            !m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].fisica.presente ||
+            m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].fisica.tipo != physics::BodyType::Static) {
+            std::cerr << "La caja fuerte necesita colision estatica cerrada y suelo estatico en la variante abierta\n";
+            return false;
+        }
+        if (!m_escenaFisica.SetObjectEnabled(m_safeIndex, true) ||
+            !m_escenaFisica.SetObjectEnabled(m_openSafeIndex, false)) return false;
+        m_objetosEscena[static_cast<std::size_t>(m_safeIndex)].visible = true;
+        m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].visible = false;
+    }
+    if (m_waterIndex >= 0 && !m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, false)) {
+        std::cerr << "obj_water debe tener fisicas dinamicas para ocultarse como recompensa\n";
+        return false;
+    }
 
     const SceneObject& broom = m_objetosEscena[static_cast<std::size_t>(m_broomIndex)];
     if (!broom.fisica.presente) {
@@ -71,13 +94,37 @@ bool BroomPuzzleObj::aplicarEstado(const State& state)
         state.keyAvailable, state.keyCollected);
 }
 
-bool BroomPuzzleObj::posicionDispositivo(glm::vec3& out) const
+bool BroomPuzzleObj::posicionCajaFuerte(glm::vec3& out) const
 {
-    if (m_deviceIndex < 0) return false;
-    const SceneObject& device = m_objetosEscena[static_cast<std::size_t>(m_deviceIndex)];
-    // El origen del modelo esta en la base: el marcador apunta al centro aproximado del cuerpo.
-    out = device.position + glm::vec3(0.0f, 0.0f, std::abs(device.escala.z) * device.fisica.halfExtents.z);
+    if (m_safeIndex < 0) return false;
+    const SceneObject& safe = m_objetosEscena[static_cast<std::size_t>(m_safeIndex)];
+    out = safe.position + glm::vec3(0.0f, 0.0f, std::abs(safe.escala.z) * safe.fisica.halfExtents.z);
     return true;
+}
+
+bool BroomPuzzleObj::aplicarEstadoCajaFuerte(bool solved)
+{
+    if (m_safeIndex < 0) return true;
+    if (m_waterIndex >= 0 && m_safeOpened != solved &&
+        !m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, solved)) return false;
+    if (m_safeOpened != solved && !m_escenaFisica.SetObjectEnabled(m_safeIndex, !solved)) {
+        if (m_waterIndex >= 0) m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, m_safeOpened);
+        return false;
+    }
+    if (m_safeOpened != solved && !m_escenaFisica.SetObjectEnabled(m_openSafeIndex, solved)) {
+        m_escenaFisica.SetObjectEnabled(m_safeIndex, m_safeOpened);
+        if (m_waterIndex >= 0) m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, m_safeOpened);
+        return false;
+    }
+    m_objetosEscena[static_cast<std::size_t>(m_safeIndex)].visible = !solved;
+    m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].visible = solved;
+    m_safeOpened = solved;
+    return true;
+}
+
+bool BroomPuzzleObj::actualizarCajaFuerte()
+{
+    return aplicarEstadoCajaFuerte(m_lock.Solved());
 }
 
 void BroomPuzzleObj::observarEscoba()
@@ -107,6 +154,7 @@ bool BroomPuzzleObj::aplicarEstadoReplicado(float progress, bool broomTaken, boo
     m_broomTaken = broomTaken;
     m_keyAvailable = keyAvailable;
     m_keyCollected = keyCollected;
+    if (!aplicarEstadoCajaFuerte(solved)) return false;
     m_lock.ApplyAuthoritativeResult(solved, failures);
     aplicarOpacidad();
     return true;

@@ -45,7 +45,7 @@ int main()
 	s.stainCleaned = true;
 	rows = Build(s);
 	CHECK(rows.count == 6 && rows.items[rows.current].id == Id::Code &&
-		std::strstr(rows.items[rows.current].label, "dispositivo"), "cleaning the stain makes the device the objective");
+		std::strstr(rows.items[rows.current].label, "caja fuerte"), "cleaning the stain makes the safe the objective");
 	s.codeSolved = true;
 	rows = Build(s);
 	CHECK(rows.current == kMaxRows && rows.count == 6,

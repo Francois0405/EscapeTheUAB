@@ -185,6 +185,11 @@ entornvgi_vendor_imgui_warnings(${IMGUI_SOURCES} "${REPO_ROOT}/third_party/imgui
     "${REPO_ROOT}/third_party/implot/implot.cpp"
     "${REPO_ROOT}/third_party/implot/implot_items.cpp")
 add_executable(EntornVGI ${ENTORNVGI_SOURCES} ${IMGUI_SOURCES})
+# AppState emits the unique_ptr deleter for BroomPuzzleObj; track layout changes explicitly.
+set_source_files_properties(
+	${REPO_ROOT}/src/app/AppState.cpp
+	PROPERTIES OBJECT_DEPENDS "${REPO_ROOT}/src/gameplay/broomPuzzle/BroomPuzzleObj.h"
+)
 if(ENTORNVGI_HIDAPI_TARGET)
 	target_sources(EntornVGI PRIVATE ${REPO_ROOT}/src/platform/dualshock4/DualShock4HidDevice.cpp)
 	target_link_libraries(EntornVGI PRIVATE ${ENTORNVGI_HIDAPI_TARGET})

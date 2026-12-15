@@ -15,8 +15,8 @@ Decisiones de esta fase. El protocolo LAN sigue en v4 y no se cambian ids ni cla
 - Textos en `src/gameplay/story/Notes.h`. Leer una nota es local de cada jugador, no pausa el reloj y no
   otorga nada. En escritorio se releen desde el inventario (Tab). Quest no tiene inventario: se releen
   volviendo al papel.
-- **Pendiente:** la caja fuerte solo está colocada (modelo y colisión). No existe una regla acordada de
-  apertura ni recompensa, así que no se puede abrir.
+- Puzzle 3: el teclado de código 4695 abre `lab_safe`; se muestra `cajaFuerteAbierta.obj`, se desactiva la
+  colisión cerrada y aparece `obj_water` dentro como objeto recogible.
 - Pistas químicas: tres avisos, uno cada 75 s junto a la planta, sin cantidades.
 
 ## Susto «No mires detrás de ti»

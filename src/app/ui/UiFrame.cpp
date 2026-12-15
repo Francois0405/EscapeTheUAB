@@ -86,28 +86,6 @@ namespace
         return projectDesktopWorldPoint(glm::vec3(desktopIntroPhoneWorldMatrix()[3]));
     }
 
-    // Dispositivo del puzle 3. Si hay una pared de por medio no se dibuja el localizador sobre la pared:
-    // se queda solo la indicacion lateral.
-    game::objectives::ObjectiveMarker desktopDeviceMarker()
-    {
-        glm::vec3 target(0.0f);
-        if (!puzzle3DeviceMarkerTarget(target)) return {};
-        auto marker = projectDesktopWorldPoint(target);
-        if (marker.visible && broomPuzzle) {
-            glm::vec3 origin(0.0f), direction(0.0f);
-            gazeOriginAndDirection(origin, direction);
-            const glm::vec3 toTarget = target - origin;
-            const float distance = glm::length(toTarget);
-            if (distance > 0.05f) {
-                float hitDistance = 0.0f;
-                const auto body = physicsWorld.BodyAtRayEnd(origin, toTarget / distance, distance + 0.5f, &hitDistance);
-                const int hit = body == physics::CuerpoInvalido || !physicsScene ? -1 : physicsScene->IndexObjectOfBody(body);
-                if (!broomPuzzle->esDispositivo(hit)) marker.visible = false;
-            }
-        }
-        return marker;
-    }
-
 }
 
 // Ventanas ImGui heredadas del entorno VGI (demo, EntornVGI y "Status Menu").
@@ -229,7 +207,6 @@ void draw_Menu_ImGui()
 			[] { return gameplayTutorialPrompt(); }, sanitySystem, sanityEffects, &runClock,
 			gameplayObjectives, desktopPhoneMarker, [](const char* text) { return app::input::FormatPrompt(text); },
 			[] { return questPanelOpen; },
-			desktopDeviceMarker,
 			{ [] { return codeEntryOpen; }, [] { return broomPuzzle ? broomPuzzle->cerradura().Entry() : std::string(); },
 				[] { return codeEntryMessage; }, [](char digit) { codeEntryPress(digit); }, [] { codeEntryBackspace(); },
 				[] { codeEntrySubmit(); }, [] { closeCodeEntry(); } },

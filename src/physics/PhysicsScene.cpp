@@ -248,15 +248,20 @@ namespace physics
 
 	bool PhysicsScene::SetDynamicObjectEnabled(int objectIndex, bool enabled)
 	{
-		for (const DynamicEntry& d : dinamicos)
-			if (d.objectIndex == objectIndex) return mundo.SetBodyEnabled(d.cuerpo, enabled);
+		return HasDynamicObject(objectIndex) && SetObjectEnabled(objectIndex, enabled);
+	}
+
+	bool PhysicsScene::SetObjectEnabled(int objectIndex, bool enabled)
+	{
+		for (const ObjectAssociation& asociacion : asociacionesObjetos)
+			if (asociacion.indiceObjeto == objectIndex) return mundo.SetBodyEnabled(asociacion.cuerpo, enabled);
 		return false;
 	}
 
 	bool PhysicsScene::IsObjectEnabled(int objectIndex) const
 	{
-		for (const DynamicEntry& d : dinamicos)
-			if (d.objectIndex == objectIndex) return mundo.IsBodyEnabled(d.cuerpo);
+		for (const ObjectAssociation& asociacion : asociacionesObjetos)
+			if (asociacion.indiceObjeto == objectIndex) return mundo.IsBodyEnabled(asociacion.cuerpo);
 		return true;
 	}
 
