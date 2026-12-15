@@ -1704,13 +1704,15 @@ private:
 		const auto contact = broomPuzzle_->evaluarContacto(
 			networkGame_.IsHosting() && networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno);
 		const uint32_t owner = networkGame_.IsHosting() ? networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) : 0u;
-		Log(ANDROID_LOG_INFO,
+		char line[512];
+		std::snprintf(line, sizeof(line),
 			"[broom] mode=%s planGameplay=%d planNet=%d delta=%.4f localInput=%d held=%d owner=%u center=(%.2f,%.2f,%.2f) tip=(%.2f,%.2f,%.2f) stainLocal=(%.2f,%.2f) dz=%.3f contact=%d reason=%s progress=%.3f done=%d",
 			networkGame_.IsClient() ? "client" : networkGame_.IsHosting() ? "host" : "offline",
 			plan.updateGameplay, plan.processNetwork, plan.cleanDelta, plan.localInputActive,
 			broomPuzzle_->escobaSujeta(), owner, contact.broomCenter.x, contact.broomCenter.y, contact.broomCenter.z,
 			contact.tip.x, contact.tip.y, contact.tip.z, contact.local.x, contact.local.y, contact.verticalDistance,
 			contact.touching, contact.reason, broomPuzzle_->progresoLimpieza(), cleanedNow);
+		Log(ANDROID_LOG_INFO, line);
 	}
 
 	void UpdateNetworkBroomPuzzle(float runDelta, bool localInputActive, bool sharedRunActive)
