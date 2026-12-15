@@ -30,11 +30,14 @@ public:
 	void Draw(const glm::mat4& viewProjection, const glm::vec3& playerOffset,
 		const vr::space::VirtualOriginTransform& origin);
 	void Shutdown();
+	// V7.2: a hand that is on the far side of a wall is not drawn this frame (visual only; no collider).
+	void SetSuppressed(std::size_t side, bool suppressed) { if (side < suppressed_.size()) suppressed_[side] = suppressed; }
 	[[nodiscard]] bool IsAvailable() const { return available_; }
 	// Current frame wrist joint, in appSpace; no second locate or extension.
 	[[nodiscard]] bool WristPose(std::size_t side, vr::space::RigPose& pose) const;
 
 private:
+	std::array<bool, 2> suppressed_{};
 	struct Vertex { glm::vec3 position; glm::vec3 normal; };
 	struct Hand {
 		XrHandTrackerEXT tracker{XR_NULL_HANDLE};

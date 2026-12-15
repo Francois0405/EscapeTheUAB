@@ -318,8 +318,9 @@ void QuestHandRenderer::Draw(const glm::mat4& viewProjection, const glm::vec3& p
 	glEnable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
 	glUniform3f(colorLocation_, 0.78f, 0.57f, 0.47f);
-	for (const Hand& hand : hands_) {
-		if (!hand.visible) continue;
+	for (std::size_t side = 0; side < hands_.size(); ++side) {
+		const Hand& hand = hands_[side];
+		if (!hand.visible || (side < suppressed_.size() && suppressed_[side])) continue;
 		glBindVertexArray(hand.vao);
 		glDrawElements(GL_TRIANGLES, hand.indexCount, GL_UNSIGNED_SHORT, nullptr);
 	}
