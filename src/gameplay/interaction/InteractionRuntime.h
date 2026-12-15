@@ -96,6 +96,12 @@ namespace game::interaction
 	bool CollectSlidingPuzzleKey(const InteractionContext& context, int index);
 	// Quien la llame debe comprobar antes la pausa, el foco y el teclado de ImGui.
 	void Interact(const InteractionContext& context);
+	// The host checks a client's real ownership, pose and unobstructed ray before accepting escape.
+	// V7.5 (host o partida local): si alguien tiene en la mano el vaso de la caja abierta, se guarda como objeto de
+	// mision (cuerpo oculto, mano libre). Devuelve true el fotograma en que se guarda.
+	bool UpdateWaterStorage(const InteractionContext& context);
+	bool ValidateRemoteWaterEscape(const InteractionContext& context,
+		const netgame::NetworkGame::WaterEscapeRequest& request);
 	void HandleInteractInput(const InteractionContext& context);
 	bool HandleChemicalInteractInput(const InteractionContext& context);
 	void UpdatePlayerGrab(const InteractionContext& context, bool canPlay);
@@ -106,6 +112,26 @@ namespace game::interaction
 	// Con la escoba en la mano, pasarla sobre la mancha la va aclarando. Devuelve true el fotograma en que
 	// la mancha queda limpia.
 	bool UpdateBroomCleaning(const InteractionContext& context, float delta);
+
+	// Que parte del puzle 3 corre en cada rol. Offline y host avanzan el gameplay; solo el host toca la red;
+	// el cliente aplica snapshots y nunca avanza el progreso por su cuenta.
+	struct BroomUpdateInputs
+	{
+		bool online = false, host = false, client = false;
+		bool localInputActive = false;   // el jugador local puede actuar (sin menu, con foco y tracking)
+		bool sharedRunActive = false;    // el host sigue simulando una sesion activa aunque su menu este abierto
+		bool gameplayReady = false, runFinished = false;
+		float delta = 0.0f;              // delta de reloj de la partida
+	};
+	struct BroomUpdatePlan
+	{
+		bool applyReplicatedState = false;
+		bool updateGameplay = false;
+		bool processNetwork = false;     // solicitudes de codigo, propietario remoto y publicacion de estado
+		bool localInputActive = false;
+		float cleanDelta = 0.0f;
+	};
+	BroomUpdatePlan PlanBroomUpdate(const BroomUpdateInputs& in);
 	void StartThrowCharge(const InteractionContext& context);
 	void CancelThrowCharge(const InteractionContext& context);
 	void ThrowChargedObject(const InteractionContext& context);

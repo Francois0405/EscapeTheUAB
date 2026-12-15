@@ -83,6 +83,11 @@ int main()
 		audio::server::HapticLevel(testRoom, player, 0.1f, 600.0f, false) == 0.0f &&
 		audio::server::HapticLevel(testRoom, player, 2.0f, 600.0f, true) == 0.0f,
 		"server haptics stop outside, while inactive, or at two metres");
+	// V7.2: a further 6-12 dB below the former trim of 0.5 (-6 dB), without touching the load curve above.
+	const float fanTrimChangeDb = 20.0f * std::log10(audio::server::FanTrim / 0.5f);
+	CHECK(fanTrimChangeDb <= -6.0f && fanTrimChangeDb >= -12.0f, "server fan trim drops 6-12 dB from the V7.1 level");
+	CHECK(audio::server::Load(600.0f).gain == 1.0f && audio::server::Load(0.0f).gain < audio::server::Load(600.0f).gain,
+		"the crescendo of the server hum is preserved");
 	if (failures == 0) std::cout << "ServerRoomTests OK\n";
 	return failures == 0 ? 0 : 1;
 }

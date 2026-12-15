@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include "src/scene/SceneLoader.h"
+#include "src/scene/SafeVariantAlignment.h"
 #include <nlohmann/json.hpp>
 
 using nlohmann::json;
@@ -734,6 +735,9 @@ bool LoadSceneDataJson(const std::filesystem::path& ruta, SceneData& datosSalida
             error = "La escena debe contener al menos un elemento.";
             return false;
         }
+
+        // La caja fuerte abierta adopta la pose de la cerrada (ver SafeVariantAlignment.h) antes de crear la fisica.
+        scene::AlignSafeVariants(candidatos);
 
         // Todo es valido: ahora si se publica (nunca un resultado parcial).
         datosSalida.nombre = documento["name"].get<std::string>();

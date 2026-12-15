@@ -57,6 +57,13 @@ inline float FixtureScale(std::string_view id, double seconds) {
 inline std::uint32_t Hash(std::string_view text) {
     std::uint32_t h=2166136261u; for (unsigned char c : text) { h ^= c; h *= 16777619u; } return h;
 }
+// V7.5: apagado progresivo de los racks en la secuencia final (1 = normal). Hilo de render.
+inline std::array<float, RackCount>& Shutdown() { static std::array<float, RackCount> v = [] { std::array<float, RackCount> a{}; a.fill(1.0f); return a; }(); return v; }
+inline void SetShutdown(const std::array<float, RackCount>& v) { for (int i = 0; i < RackCount; ++i) Shutdown()[static_cast<std::size_t>(i)] = std::clamp(std::isfinite(v[static_cast<std::size_t>(i)]) ? v[static_cast<std::size_t>(i)] : 1.0f, 0.0f, 1.0f); }
+inline float ShutdownOf(std::string_view id) {
+    for (int i = 0; i < RackCount; ++i) if (RackIds[static_cast<std::size_t>(i)] == id) return Shutdown()[static_cast<std::size_t>(i)];
+    return 1.0f;
+}
 inline LedLevels RackLevels(std::string_view id, double seconds) {
     if (!IsRack(id)) return Steady;
     if (!std::isfinite(seconds) || seconds < 0.0) seconds=0.0;
@@ -70,6 +77,8 @@ inline LedLevels RackLevels(std::string_view id, double seconds) {
         // Existing Ke values exceed one: scale before shader saturation.
         out[i]=(i==0 ? 0.12f : 0.035f)+(i==0 ? 0.54f : 0.63f)*pulse;
     }
+    const float shutdown = ShutdownOf(id);
+    if (shutdown < 1.0f) for (float& level : out) level *= shutdown;
     return out;
 }
 inline float MaterialScale(std::string_view name, const LedLevels& levels) {

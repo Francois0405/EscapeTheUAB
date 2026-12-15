@@ -5,8 +5,8 @@
 #include <cstdint>
 
 namespace game::objectives {
-enum class Id : unsigned { Phone, Move, Door, Puzzle, Key, Escape, Broom, Stain, Code, Pieces, Chemical, Keycard };
-inline constexpr unsigned kMaxRows = 12;
+enum class Id : unsigned { Phone, Move, Door, Puzzle, Key, Escape, Broom, Stain, Code, Pieces, Chemical, Keycard, Water, Servers };
+inline constexpr unsigned kMaxRows = 14;
 struct Snapshot {
     bool enabled = false;
     bool cinematic = false;
@@ -29,6 +29,7 @@ struct Snapshot {
     bool broomTaken = false;
     bool stainCleaned = false;
     bool codeSolved = false;
+    bool waterHeld = false;
     // The escape objective is shown only after the approved progression unlocks a real exit.
     // Solving the current final puzzle does not by itself prove that an exit exists.
     bool escapeAvailable = false;
@@ -71,6 +72,10 @@ inline Rows Build(const Snapshot& s) {
         add(Id::Stain, "Limpia la mancha de sangre con la escoba", s.stainCleaned);
         if (s.stainCleaned)
             add(Id::Code, "Introduce el codigo en la caja fuerte [E]", s.codeSolved);
+        if (s.codeSolved) {
+            add(Id::Water, "Recoge el vaso de agua de la caja fuerte [E]", s.waterHeld || s.escaped);
+            add(Id::Servers, "Usa el vaso de agua en los servidores [E]", s.escaped);
+        }
     }
     if (s.escapeAvailable || s.escaped) add(Id::Escape, "Encuentra la salida", s.escaped);
     return result;

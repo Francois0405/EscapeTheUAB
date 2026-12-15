@@ -38,3 +38,9 @@ EscapeTheUAB; no procede de otro videojuego.
 
 `plaque.wav` (0,68 s, placas de misión) es un sonido original sintetizado con `tools/generate_plaque_audio.py`.
 `behind_scare.wav` (1,05 s, susto «No mires detrás de ti») es un sonido original sintetizado con `tools/generate_scare_audio.py`; no usa grabaciones ni material de otros juegos.
+
+## Tramo final (V7.5)
+
+`final_short_circuit.wav` (2,6 s: salpicadura breve, cortocircuito y apagado de los servidores) es un efecto original
+sintetizado con `tools/generate_final_sfx.py` (numpy, semilla fija, sin muestras de terceros). PCM mono 16 bits, 22,05 kHz.
+Es un marcador de posición de derechos conocidos: el equipo puede sustituirlo por una grabación propia con el mismo nombre.

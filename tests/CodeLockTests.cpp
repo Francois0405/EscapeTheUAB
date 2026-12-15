@@ -48,12 +48,17 @@ int main()
 		std::strstr(rows.items[rows.current].label, "caja fuerte"), "cleaning the stain makes the safe the objective");
 	s.codeSolved = true;
 	rows = Build(s);
-	CHECK(rows.current == kMaxRows && rows.count == 6,
-		"do not direct the player to an unavailable exit after the final known puzzle");
+	CHECK(rows.count == 8 && rows.items[rows.current].id == Id::Water,
+		"opening the safe directs the player to the water without inventing an exit");
+	s.waterHeld = true;
+	rows = Build(s);
+	CHECK(rows.items[rows.current].id == Id::Servers,
+		"holding the water directs the player to the server racks");
 	s.escapeAvailable = true;
 	rows = Build(s);
-	CHECK(rows.count == 7 && rows.items[rows.current].id == Id::Escape,
-		"show the exit objective only after progression unlocks a real exit");
+	CHECK(rows.count == 9 && rows.items[rows.current].id == Id::Servers &&
+		rows.items[rows.count - 1].id == Id::Escape,
+		"an optional real exit does not replace the required water interaction");
 	QuestPanelInput in; in.rows = rows;
 	CHECK(BuildQuestPanelModel(in).completed.size() >= 5, "the panel lists the puzzle 3 steps as completed");
 

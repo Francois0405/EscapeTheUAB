@@ -1,3 +1,4 @@
+#include "src/scene/SafeVariantAlignment.h"
 #include "src/scene/SceneLoader.h"
 #include "src/physics/PhysicsWorld.h"
 
@@ -45,6 +46,29 @@ namespace
 
 int main()
 {
+    {
+        // V7.5: la caja abierta adopta la pose de la cerrada (movida a mano) y el vaso que seguia dentro la acompana.
+        std::vector<SceneObject> objetos(3);
+        objetos[0].id = "lab_safe"; objetos[1].id = "lab_safe_open"; objetos[2].id = "obj_water";
+        for (int i = 0; i < 2; ++i) { objetos[i].position = {-8.8f, 19.1f, -2.6f}; objetos[i].eulerRotation = {0, 0, -105.0f}; objetos[i].escala = glm::vec3(0.2f); }
+        objetos[2].position = {-8.7f, 19.0f, -2.8f};
+        const glm::vec3 waterBefore = objetos[2].position;
+        comprobar(!scene::AlignSafeVariants(objetos) && objetos[2].position == waterBefore,
+            "variantes ya alineadas: no se toca nada");
+        objetos[0].position = {-10.1f, 18.9f, -1.7f};   // el equipo la sube a la mesa
+        comprobar(scene::AlignSafeVariants(objetos), "la caja abierta se alinea con la cerrada");
+        comprobar(objetos[1].position == objetos[0].position && objetos[1].eulerRotation == objetos[0].eulerRotation &&
+            objetos[1].escala == objetos[0].escala, "la variante abierta copia posicion, rotacion y escala");
+        comprobar(std::abs(glm::length(objetos[2].position - objetos[0].position) -
+            glm::length(waterBefore - glm::vec3(-8.8f, 19.1f, -2.6f))) < 1.0e-4f &&
+            std::abs((objetos[2].position - objetos[0].position).z - (waterBefore.z + 2.6f)) < 1.0e-4f,
+            "el vaso conserva su sitio relativo dentro de la caja");
+        objetos[0].position = {-9.0f, 19.0f, -1.7f};
+        objetos[2].position = {-3.0f, 12.0f, -2.8f};   // vaso movido a mano a otro sitio: no se arrastra
+        const glm::vec3 waterElsewhere = objetos[2].position;
+        scene::AlignSafeVariants(objetos);
+        comprobar(objetos[2].position == waterElsewhere, "un vaso colocado aparte no se mueve");
+    }
     {
         std::vector<SceneWallSection> secciones;
         std::string errorPared;
@@ -384,10 +408,10 @@ int main()
     comprobar(cajaFuerte && cajaFuerte->modelo.find("cajaFuerteCerrada.obj") != std::string::npos &&
         cajaFuerte->fisica.presente && cajaFuerte->fisica.tipo == physics::BodyType::Static &&
         cajaFuerteAbierta && cajaFuerteAbierta->modelo.find("cajaFuerteAbierta.obj") != std::string::npos &&
-        !cajaFuerteAbierta->visible && cajaFuerteAbierta->fisica.presente &&
+        cajaFuerteAbierta->fisica.presente &&
         cajaFuerteAbierta->fisica.tipo == physics::BodyType::Static &&
         agua && agua->fisica.presente && agua->fisica.tipo == physics::BodyType::Dynamic && agua->fisica.masa > 0.0f,
-        "la caja fuerte cerrada, su variante abierta oculta y el agua recogible están configurados en la escena");
+        "ambas variantes de la caja fuerte tienen colision y el vaso de agua es recogible; el estado inicial lo aplica BroomPuzzleObj");
     comprobar(std::none_of(laboratorio.objetos.begin(), laboratorio.objetos.end(),
         [](const SceneObject& objeto) { return objeto.id == "obj_puzzle3_microondas"; }),
         "la escena ya no incluye el microondas del puzle 3");
@@ -396,15 +420,15 @@ int main()
         hiriti->fisica.forma == physics::BodyShape::Sphere &&
         hiriti->fisica.desplazamiento == glm::vec3(0.0f),
         "Hiriti mantiene su esfera rebotadora centrada en la malla");
-    comprobar(vasoQuimico && tarjetaVerde &&
-        std::abs(vasoQuimico->position.y - tarjetaVerde->position.y) < 0.01f &&
-            glm::length(glm::vec2(vasoQuimico->position.x - tarjetaVerde->position.x,
-                                  vasoQuimico->position.z - tarjetaVerde->position.z)) < 1.0f,
-        "la green keycard está en el JSON junto al frasco químico (misma mesa, a menos de 1 m; reubicada en 0127a46)");
+    comprobar(vasoQuimico && tarjetaVerde && vasoQuimico->fisica.presente &&
+        vasoQuimico->fisica.tipo == physics::BodyType::Dynamic && tarjetaVerde->fisica.presente &&
+        tarjetaVerde->fisica.tipo == physics::BodyType::Dynamic &&
+        glm::distance(vasoQuimico->position, tarjetaVerde->position) < 1.5f,
+        "el recipiente y la tarjeta siguen siendo recompensas recogibles y cercanas tras las ediciones F6");
     const SceneObject* frasco = dinamico("frasco_muestras_sur");
     const SceneObject* escritorio = dinamico("mesa_control_sur");
-    comprobar(frasco && frasco->fisica.presente && frasco->fisica.tipo == physics::BodyType::Dynamic && frasco->fisica.masa > 0.0f,
-        "frasco de muestras está configurado como manipulable dinámico");
+    comprobar(frasco && frasco->fisica.presente && frasco->fisica.tipo == physics::BodyType::Static,
+        "el frasco decorativo de muestras conserva su colision estática en la escena F6");
     comprobar(escritorio && (!escritorio->fisica.presente || escritorio->fisica.tipo == physics::BodyType::Static),
         "mobiliario grande permanece estático");
     std::size_t suelos = 0;

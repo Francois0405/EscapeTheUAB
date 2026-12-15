@@ -34,6 +34,11 @@ struct SignOptions {
 	float approachDistance = 4.0f;
 	float maxCandidateDistance = 6.5f;
 	float minSignSpacing = 1.6f;
+	float minViewCos = 0.30f;      // cos del angulo entre la normal de la senal y la direccion al lector que se acerca
+	float maxIntoWall = 1.0f;      // una flecha no puede apuntar mas hacia la pared que esto (1 = sin limite); destino exento
+	float maxNodeDistance = 0.0f;  // > 0: la senal debe quedar a menos de esto del punto de decision (m)
+	bool alongRouteOnly = false;   // la flecha indica siempre el sentido del recorrido y se lee ANTES del punto de decision
+	std::vector<float> extraNodes; // distancias del recorrido (m) con decision recta (cruces) que tambien llevan senal
 };
 
 struct PlanResult {

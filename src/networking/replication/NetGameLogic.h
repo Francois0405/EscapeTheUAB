@@ -154,7 +154,8 @@ namespace netgame
 		kEvPuzle1Estado = 0x0180, // host -> todos/cliente tardío: tablero autoritativo + estado de llave
 		kEvPuzle1Solicitud = 0x0181, // cliente -> host: pieza 1..15 o 0 para recoger la llave
 		kEvPuzle2Estado = 0x0190, // host -> todos/cliente tardio: mezcla, validacion y recompensa
-		kEvPuzle2Solicitud = 0x0191 // cliente -> host: accion validada de mezcla/recompensa
+		kEvPuzle2Solicitud = 0x0191, // cliente -> host: accion validada de mezcla/recompensa
+		kEvWaterEscapeRequest = 0x0192 // cliente -> host: rayo de uso del vaso; el host valida la victoria
 	};
 
 	struct ChemicalPuzzleState
@@ -260,16 +261,17 @@ namespace netgame
 	struct BroomPuzzleState
 	{
 		uint16_t cleanPermille = 0;
-		uint8_t flags = 0; // bit 0 escoba tomada, bit 1 código visible, bit 2 resuelto, bit 3 llave disponible, bit 4 llave recogida
+		uint8_t flags = 0; // bit 0 escoba tomada, bit 1 código visible, bit 2 resuelto, bit 3 llave disponible, bit 4 llave recogida, bit 5 vaso de agua guardado (V7.5)
 		uint8_t failedAttempts = 0;
 	};
 
 	inline bool IsValidBroomPuzzleState(const BroomPuzzleState& s)
 	{
-		return s.cleanPermille <= 1000 && (s.flags & 0xE0u) == 0 &&
+		return s.cleanPermille <= 1000 && (s.flags & 0xC0u) == 0 &&
 			(((s.flags & 0x02u) != 0) == (s.cleanPermille == 1000)) &&
 			(((s.flags & 0x1Cu) == 0) || ((s.flags & 0x02u) != 0)) &&
-			(((s.flags & 0x10u) == 0) || ((s.flags & 0x08u) == 0));
+			(((s.flags & 0x10u) == 0) || ((s.flags & 0x08u) == 0)) &&
+			(((s.flags & 0x20u) == 0) || ((s.flags & 0x04u) != 0));   // el vaso solo se guarda con la caja resuelta
 	}
 
 	inline std::vector<uint8_t> EncodeBroomPuzzleState(const BroomPuzzleState& s)

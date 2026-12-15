@@ -101,8 +101,8 @@ namespace vr::menu
 				choice("audio.effects", "Pasos y puertas"), choice("audio.ambience", "Viento ambiental"),
 				choice("audio.music", "Música"), button("back", "Atrás")};
 		case Page::WatchSettings:
-			return {choice("watch.mode", "Mostrar reloj"), choice("watch.missions", "Mostrar misiones"), choice("watch.sound", "Aviso sonoro"), choice("watch.haptic", "Vibración"),
-				info("watch.hint", "Mira la muñeca izquierda (reloj) o derecha (misiones)."), info("watch.hour", "Cada hora son 100 segundos activos."),
+			return {choice("watch.sound", "Aviso sonoro"), choice("watch.haptic", "Vibración"),
+				info("watch.hint", "Gira la muñeca: izquierda reloj, derecha misión."), info("watch.hour", "Cada hora son 100 segundos activos."),
 				button("back", "Atrás")};
 		case Page::AccessibilitySettings:
 			return {choice("acc.subtitles", "Subtítulos"), choice("acc.captions", "Describir sonidos"), choice("acc.textsize", "Tamaño del texto"),
@@ -120,10 +120,10 @@ namespace vr::menu
 			return rows;
 		}
 		case Page::Controls:
-			return {info("c1", "Joystick izquierdo: moverte según la mirada"), info("c2", "  (o apuntar y soltar para teletransportarte)"),
+			return {info("c1", "Joystick izquierdo: moverte según la mirada"), info("c2", "  Mantén pulsado el joystick izquierdo para correr"), info("c2b", "  (o apuntar y soltar para teletransportarte)"),
 				info("c3", "Joystick derecho: girar"), info("c4", "Gatillo derecho: abrir puertas, puzles y confirmar"),
 				info("c5", "Grip derecho: agarrar y soltar objetos"), info("c6", "Gatillo con objeto: mantener y soltar = lanzar"),
-				info("c7", "Botón Menú (izquierdo): pausa"), info("c8", "Mira el mando izquierdo para ver la hora"), button("back", "Atrás")};
+				info("c7", "Botón Menú (izquierdo): pausa"), info("c8", "Gira la muñeca: reloj (izq.) y misión (der.)"), button("back", "Atrás")};
 		case Page::Credits:
 			return {info("credits.project", "PROYECTO ACADEMICO / UAB"), info("credits.subject", "Desarrollado para la asignatura VGI"),
 				info("credits.game", "ESCAPE THE UAB"), info("credits.about", "Proyecto colaborativo de videojuego 3D"),

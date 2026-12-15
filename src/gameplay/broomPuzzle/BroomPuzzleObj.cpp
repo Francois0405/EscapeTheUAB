@@ -28,6 +28,7 @@ bool BroomPuzzleObj::iniciar()
     m_safeOpened = false;
     m_progress = 0.0f;
     m_keyAvailable = m_keyCollected = false;
+    m_waterStored = false;
     m_escenaFisica.ConfigureUprightGrab(-1, 0.0f);
 
     for (int i = 0; i < static_cast<int>(m_objetosEscena.size()); ++i) {
@@ -85,13 +86,13 @@ bool BroomPuzzleObj::iniciar()
 
 BroomPuzzleObj::State BroomPuzzleObj::estado() const
 {
-    return { m_progress, m_broomTaken, m_lock.Solved(), m_keyAvailable, m_keyCollected, m_lock.Failures() };
+    return { m_progress, m_broomTaken, m_lock.Solved(), m_keyAvailable, m_keyCollected, m_waterStored, m_lock.Failures() };
 }
 
 bool BroomPuzzleObj::aplicarEstado(const State& state)
 {
     return aplicarEstadoReplicado(state.progress, state.broomTaken, state.solved, state.failures,
-        state.keyAvailable, state.keyCollected);
+        state.keyAvailable, state.keyCollected, state.waterStored);
 }
 
 bool BroomPuzzleObj::posicionCajaFuerte(glm::vec3& out) const
@@ -105,15 +106,16 @@ bool BroomPuzzleObj::posicionCajaFuerte(glm::vec3& out) const
 bool BroomPuzzleObj::aplicarEstadoCajaFuerte(bool solved)
 {
     if (m_safeIndex < 0) return true;
+    const bool waterOut = solved && !m_waterStored;   // guardado en el inventario de mision: nunca reaparece en la caja
     if (m_waterIndex >= 0 && m_safeOpened != solved &&
-        !m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, solved)) return false;
+        !m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, waterOut)) return false;
     if (m_safeOpened != solved && !m_escenaFisica.SetObjectEnabled(m_safeIndex, !solved)) {
-        if (m_waterIndex >= 0) m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, m_safeOpened);
+        if (m_waterIndex >= 0) m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, m_safeOpened && !m_waterStored);
         return false;
     }
     if (m_safeOpened != solved && !m_escenaFisica.SetObjectEnabled(m_openSafeIndex, solved)) {
         m_escenaFisica.SetObjectEnabled(m_safeIndex, m_safeOpened);
-        if (m_waterIndex >= 0) m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, m_safeOpened);
+        if (m_waterIndex >= 0) m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, m_safeOpened && !m_waterStored);
         return false;
     }
     m_objetosEscena[static_cast<std::size_t>(m_safeIndex)].visible = !solved;
@@ -137,11 +139,22 @@ bool BroomPuzzleObj::escobaSujeta() const
     return m_broomIndex >= 0 && m_escenaFisica.HasGrab() && m_escenaFisica.GrabbedObject() == m_broomIndex;
 }
 
+bool BroomPuzzleObj::guardarVaso()
+{
+    if (m_waterStored) return true;
+    if (!vasoDisponible()) return false;
+    if (m_escenaFisica.HasGrab() && m_escenaFisica.GrabbedObject() == m_waterIndex) m_escenaFisica.ReleaseGrab();
+    if (!m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, false)) return false;
+    m_waterStored = true;
+    return true;
+}
+
 bool BroomPuzzleObj::aplicarEstadoReplicado(float progress, bool broomTaken, bool solved, int failures,
-    bool keyAvailable, bool keyCollected)
+    bool keyAvailable, bool keyCollected, bool waterStored)
 {
     if (!std::isfinite(progress) || progress < 0.0f || progress > 1.0f || failures < 0 ||
-        (solved && progress < 1.0f) || (keyCollected && keyAvailable) || ((keyAvailable || keyCollected) && progress < 1.0f))
+        (solved && progress < 1.0f) || (keyCollected && keyAvailable) || ((keyAvailable || keyCollected) && progress < 1.0f) ||
+        (waterStored && !solved))
         return false;
     if (m_keyIndex >= 0 && m_keyAvailable != keyAvailable) {
         if (!m_escenaFisica.SetDynamicObjectEnabled(m_keyIndex, keyAvailable)) return false;
@@ -154,7 +167,13 @@ bool BroomPuzzleObj::aplicarEstadoReplicado(float progress, bool broomTaken, boo
     m_broomTaken = broomTaken;
     m_keyAvailable = keyAvailable;
     m_keyCollected = keyCollected;
-    if (!aplicarEstadoCajaFuerte(solved)) return false;
+    const bool storedBefore = m_waterStored;
+    m_waterStored = waterStored;
+    if (!aplicarEstadoCajaFuerte(solved)) { m_waterStored = storedBefore; return false; }
+    // La caja ya estaba abierta y cambia solo el estado del vaso: el cuerpo sigue al estado replicado.
+    if (m_waterIndex >= 0 && m_safeOpened && storedBefore != waterStored &&
+        !m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, !waterStored)) { m_waterStored = storedBefore; return false; }
+    if (waterStored && m_escenaFisica.HasGrab() && m_escenaFisica.GrabbedObject() == m_waterIndex) m_escenaFisica.ReleaseGrab();
     m_lock.ApplyAuthoritativeResult(solved, failures);
     aplicarOpacidad();
     return true;
@@ -184,17 +203,28 @@ void BroomPuzzleObj::aplicarOpacidad()
 
 bool BroomPuzzleObj::escobaSobreMancha(bool heldByAuthoritativeOwner) const
 {
-    if (m_stainIndex < 0 || manchaLimpia() || (!heldByAuthoritativeOwner && !escobaSujeta())) return false;
-    glm::vec3 center(0.0f);
-    if (!m_escenaFisica.DynamicObjectPosition(m_broomIndex, center)) return false;
+    return evaluarContacto(heldByAuthoritativeOwner).touching;
+}
+
+BroomPuzzleObj::Contact BroomPuzzleObj::evaluarContacto(bool heldByAuthoritativeOwner) const
+{
+    Contact c;
+    if (m_stainIndex < 0) { c.reason = "no-stain"; return c; }
+    if (manchaLimpia()) { c.reason = "already-clean"; return c; }
+    if (!heldByAuthoritativeOwner && !escobaSujeta()) { c.reason = "not-held"; return c; }
+    if (!m_escenaFisica.DynamicObjectPosition(m_broomIndex, c.broomCenter)) { c.reason = "no-broom-body"; return c; }
     // Sujeta, la escoba esta vertical: las cerdas (punto mas bajo) quedan centerHeight por debajo del centro.
-    const glm::vec3 tip = center - glm::vec3(0.0f, 0.0f, m_broomCenterHeight);
+    c.tip = c.broomCenter - glm::vec3(0.0f, 0.0f, m_broomCenterHeight);
 
     const SceneObject& stain = m_objetosEscena[static_cast<std::size_t>(m_stainIndex)];
-    if (std::abs(tip.z - stain.position.z) > kBristleHeight) return false;
-    const glm::vec3 local = glm::vec3(glm::inverse(physics::ObjectMatrix(stain)) * glm::vec4(tip, 1.0f));
+    c.verticalDistance = c.tip.z - stain.position.z;
+    if (std::abs(c.verticalDistance) > kBristleHeight) { c.reason = "bristles-out-of-height"; return c; }
+    c.local = glm::vec3(glm::inverse(physics::ObjectMatrix(stain)) * glm::vec4(c.tip, 1.0f));
     // El quad mide +-1; las salpicaduras utiles ocupan la zona central.
-    return std::abs(local.x) <= 0.9f && std::abs(local.y) <= 0.9f;
+    if (!(std::abs(c.local.x) <= 0.9f && std::abs(c.local.y) <= 0.9f)) { c.reason = "bristles-outside-stain"; return c; }
+    c.touching = true;
+    c.reason = "contact";
+    return c;
 }
 
 bool BroomPuzzleObj::barrer(float delta, bool heldByAuthoritativeOwner)

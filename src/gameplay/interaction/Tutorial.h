@@ -15,7 +15,7 @@ namespace game::tutorial
         const char* Prompt(Platform platform) const
         {
             const bool vr = platform == Platform::QuestControllers;
-            if (!Has(Event::Move)) return vr ? "Joystick izquierdo: moverte" : "WASD: moverte";
+            if (!Has(Event::Move)) return vr ? "Joystick izquierdo: moverte. Mantén pulsado el joystick izquierdo para correr" : "WASD: moverte";
             if (!Has(Event::OpenDoor)) return vr ? "Apunta a una puerta y pulsa el gatillo derecho" : "Apunta a una puerta y pulsa E para abrir";
             if (!Has(Event::Grab)) return vr ? "Apunta a un objeto y manten Grip para agarrar" : "Apunta a un objeto y pulsa E para cogerlo";
             if (!Has(Event::Throw)) return vr ? "Manten y suelta el gatillo derecho para lanzar" : "Manten E y sueltala para lanzar";

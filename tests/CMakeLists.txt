@@ -216,6 +216,12 @@ add_test(NAME BroomPuzzleTests COMMAND BroomPuzzleTests)
 add_executable(DemoRunTests DemoRunTests.cpp ${PROJECT_SOURCE_DIR}/src/gameplay/slidingPuzzle/slidingPuzzle.cpp)
 target_include_directories(DemoRunTests PRIVATE ${PROJECT_SOURCE_DIR})
 target_compile_features(DemoRunTests PRIVATE cxx_std_20)
+target_compile_definitions(DemoRunTests PRIVATE GLM_ENABLE_EXPERIMENTAL)
+if(TARGET glm::glm)
+	target_link_libraries(DemoRunTests PRIVATE glm::glm)
+else()
+	target_link_libraries(DemoRunTests PRIVATE glm)
+endif()
 add_test(NAME DemoRunTests COMMAND DemoRunTests)
 
 # Result UI is tested with the pinned ImGui implementation but no GL or GLFW.
@@ -287,6 +293,11 @@ else()
 	target_link_libraries(VrWatchTests PRIVATE glm)
 endif()
 add_test(NAME VrWatchTests COMMAND VrWatchTests)
+
+add_executable(VrSprintTests VrSprintTests.cpp)
+target_include_directories(VrSprintTests PRIVATE ${PROJECT_SOURCE_DIR})
+target_compile_features(VrSprintTests PRIVATE cxx_std_20)
+add_test(NAME VrSprintTests COMMAND VrSprintTests)
 
 add_executable(UpdateCheckTests UpdateCheckTests.cpp)
 target_include_directories(UpdateCheckTests PRIVATE ${PROJECT_SOURCE_DIR})
@@ -806,6 +817,18 @@ find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
 	add_test(NAME HirityInfectionGeneratorTests
 		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_hirity_infection.py
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	add_test(NAME QuestImmersiveHudTests
+		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_quest_immersive_hud.py
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	add_test(NAME QuestV72ContractTests
+		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_quest_v72_contract.py
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	add_test(NAME QuestV74BroomTests
+		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_quest_v74_broom.py
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	add_test(NAME MazeArrowTextureTests
+		COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/test_maze_arrows.py
 		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 endif()
 

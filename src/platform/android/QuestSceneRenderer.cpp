@@ -11,6 +11,8 @@
 #include "src/rendering/InfectionData.h"
 #include "src/rendering/InfectionLayout.h"
 #include "src/rendering/InfectionShaders.h"
+#include "src/rendering/HirityOverload.h"
+#include "src/rendering/FinalSequenceVisuals.h"
 #include "src/rendering/InfectionTimeline.h"
 #include "src/rendering/GlesPhongPatch.h"
 #include "src/rendering/BakedLightingController.h"
@@ -19,6 +21,7 @@
 #include "src/rendering/MenuStorm.h"
 #include "src/rendering/HirityGaze.h"
 #include "src/rendering/NavSigns.h"
+#include "src/rendering/BloodDecal.h"
 #include "src/gameplay/navigation/MazeSignRoute.h"
 #include "src/vr/QuestAtmosphere.h"
 #include "src/vr/QuestClueLighting.h"
@@ -32,6 +35,7 @@
 #include "src/vr/QuestHeadlamp.h"
 #include "src/vr/VrSpaceTransforms.h"
 
+#include <cstring>
 #include <GLES3/gl3.h>
 #include "src/rendering/WindowGlassPass.h"
 #define STBI_NO_PKM
@@ -42,6 +46,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
@@ -399,6 +404,27 @@ bool LoadObj(const std::filesystem::path& path, ObjModel& model, std::string& er
 	return !model.batches.empty();
 }
 
+// V7.2 maze comfort (Quest only; desktop keeps its look). The maze corridors are long, grazing views of one
+// dark-brick texture with a full-strength normal map: the fine mortar detail aliased and shimmered while the
+// head moved. Anisotropic filtering keeps grazing walls stable and the normal strength is halved there.
+// Geometry, UVs, lights, collisions and the blood arrows are untouched.
+bool IsMazeWall(const std::string& id) { return id.rfind("laberinto_sala3_pared", 0) == 0; }
+float MazeNormalStrengthScale(const std::string& id) { return IsMazeWall(id) ? 0.45f : 1.0f; }
+void SetAnisotropy(GLuint texture, float level)
+{
+	if (!texture) return;
+	static float maxAnisotropy = -1.0f;
+	if (maxAnisotropy < 0.0f) {
+		maxAnisotropy = 1.0f;
+		const char* extensions = reinterpret_cast<const char*>(glGetString(GL_EXTENSIONS));
+		if (extensions && std::strstr(extensions, "GL_EXT_texture_filter_anisotropic"))
+			glGetFloatv(0x84FF /* GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT */, &maxAnisotropy);
+	}
+	if (maxAnisotropy <= 1.0f) return;
+	glBindTexture(GL_TEXTURE_2D, texture);
+	glTexParameterf(GL_TEXTURE_2D, 0x84FE /* GL_TEXTURE_MAX_ANISOTROPY_EXT */, std::min(level, maxAnisotropy));
+}
+
 glm::mat4 ObjectMatrix(const SceneObject& object)
 {
 	glm::mat4 model = glm::translate(glm::mat4(1.0f), object.position);
@@ -490,12 +516,17 @@ struct QuestSceneRenderer::Impl {
 	GLuint dustProgram{}, dustVao{}, dustVbo{};
 	GLint dustViewProjection{-1};
 	GLuint mazeDecalProgram{}, mazeDecalVao{}, mazeDecalVbo{};
-	GLint mazeDecalViewProjection{-1}, mazeDecalModel{-1}, mazeDecalTexture{-1}, mazeDecalOpacity{-1},
+	GLint mazeDecalInk{-1}, mazeDecalViewProjection{-1}, mazeDecalModel{-1}, mazeDecalTexture{-1}, mazeDecalOpacity{-1},
 		mazeDecalAmbient{-1}, mazeDecalLightOn{-1}, mazeDecalLightPosition{-1}, mazeDecalLightDirection{-1},
 		mazeDecalLightColor{-1}, mazeDecalLightCone{-1}, mazeDecalLightAttenuation{-1};
 	std::array<GLuint, 4> mazeDecalTextures{};
+	// Puzzle 3 blood stain and the code beneath it: transparent decals, as on desktop (BloodDecal.*).
+	struct StainDecal { glm::mat4 model; GLuint texture; float opacity; bool ink; };
+	std::vector<StainDecal> stainDecals;
 	game::nav::NavMap mazeNavMap;
-	game::nav::MazeSignRoute mazeNavRoute;
+	game::nav::MazeSignRoute mazeNavRoute;      // ruta activa (copia de la fase vigente)
+	game::nav::MazeGuidance mazeGuidance;       // ida (hacia la caja fuerte) y regreso (hacia la salida)
+	bool mazeNavToExit{};
 	bool mazeNavigationActive{};
 	glm::vec3 mazeNavigationPosition{};
 	std::array<rendering::DustEmitter, rendering::kMaxLights - rendering::kFirstSceneLightSlot> dustEmitters{};
@@ -1106,6 +1137,7 @@ in vec3 vWorldNormal;
 uniform sampler2D uTexture;
 uniform float uOpacity;
 uniform float uAmbient;
+uniform int uInk;
 uniform int uLightOn;
 uniform vec3 uLightPosition;
 uniform vec3 uLightDirection;
@@ -1115,6 +1147,8 @@ uniform vec3 uLightAttenuation;
 out vec4 FragColor;
 void main() {
 	vec4 mark = texture(uTexture, vUv);
+	// uInk: opaque white-background art (the puzzle 3 code): the ink becomes the alpha, as on desktop.
+	if (uInk != 0) mark.a = clamp(1.0 - min(mark.r, min(mark.g, mark.b)), 0.0, 1.0);
 	if (mark.a < 0.025) discard;
 	float illumination = uAmbient;
 	if (uLightOn != 0) {
@@ -1141,6 +1175,7 @@ void main() {
 			error = std::string("Quest maze decal shader link: ") + log.data();
 			glDeleteProgram(mazeDecalProgram); mazeDecalProgram = 0; return false;
 		}
+		mazeDecalInk = glGetUniformLocation(mazeDecalProgram, "uInk");
 		mazeDecalViewProjection = glGetUniformLocation(mazeDecalProgram, "uViewProjection");
 		mazeDecalModel = glGetUniformLocation(mazeDecalProgram, "uModel");
 		mazeDecalTexture = glGetUniformLocation(mazeDecalProgram, "uTexture");
@@ -1228,6 +1263,55 @@ void main() {
 				glBindTexture(GL_TEXTURE_2D, mazeDecalTextures[sign.variant % mazeDecalTextures.size()]);
 				glDrawArrays(GL_TRIANGLES, 0, 6); ++counters.drawCalls; ++counters.textureBinds; counters.triangles += 2;
 			}
+		}
+		glDepthFunc(static_cast<GLenum>(oldDepthFunc)); glPolygonOffset(oldOffsetFactor, oldOffsetUnits);
+		if (!oldOffset) glDisable(GL_POLYGON_OFFSET_FILL);
+		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(oldTexture)); glActiveTexture(static_cast<GLenum>(oldActive));
+		glBindVertexArray(static_cast<GLuint>(oldVao)); glUseProgram(static_cast<GLuint>(oldProgram));
+	}
+
+	// V7.2: Quest used to draw the stain and the code as ordinary opaque OBJs, ignoring the puzzle's runtime
+	// opacity: the blood never faded and the white-background code PNG z-fought with it. Same decal pass
+	// as desktop: ink-masked code first, then the stain, both blended without writing depth.
+	void DrawStainDecals(const glm::mat4& viewProjectionXr, const glm::mat4& gameToXr,
+		const rendering::SceneLight& headlamp, const glm::vec3& attenuation, float ambient, RenderCounters& counters)
+	{
+		const auto visible = [](const StainDecal& d) { return d.texture != 0 && d.opacity > 0.002f; };
+		if (std::none_of(stainDecals.begin(), stainDecals.end(), visible)) return;
+		std::string error;
+		if (!InitializeMazeDecals(error)) { __android_log_print(ANDROID_LOG_WARN, kTag, "%s", error.c_str()); return; }
+		GLint oldProgram = 0, oldVao = 0, oldActive = 0, oldTexture = 0, oldDepthFunc = GL_LESS;
+		GLfloat oldOffsetFactor = 0.0f, oldOffsetUnits = 0.0f;
+		const GLboolean oldOffset = glIsEnabled(GL_POLYGON_OFFSET_FILL);
+		glGetIntegerv(GL_CURRENT_PROGRAM, &oldProgram); glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &oldVao);
+		glGetIntegerv(GL_ACTIVE_TEXTURE, &oldActive); glGetIntegerv(GL_DEPTH_FUNC, &oldDepthFunc);
+		glGetFloatv(GL_POLYGON_OFFSET_FACTOR, &oldOffsetFactor); glGetFloatv(GL_POLYGON_OFFSET_UNITS, &oldOffsetUnits);
+		glActiveTexture(GL_TEXTURE0); glGetIntegerv(GL_TEXTURE_BINDING_2D, &oldTexture);
+		{
+			rendering::WindowGlassPass pass;
+			glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-2.0f, -2.0f); glDepthFunc(GL_LEQUAL);
+			glUseProgram(mazeDecalProgram); glBindVertexArray(mazeDecalVao);
+			glUniformMatrix4fv(mazeDecalViewProjection, 1, GL_FALSE, glm::value_ptr(viewProjectionXr));
+			glUniform1i(mazeDecalTexture, 0); glUniform1f(mazeDecalAmbient, std::clamp(ambient, 0.55f, 0.75f));
+			const glm::vec3 lightPosition = glm::vec3(gameToXr * glm::vec4(glm::vec3(headlamp.position), 1.0f));
+			glm::vec3 lightDirection = glm::mat3(gameToXr) * headlamp.spotDirection;
+			if (glm::length(lightDirection) > 1e-4f) lightDirection = glm::normalize(lightDirection);
+			else lightDirection = glm::vec3(0.0f, -1.0f, 0.0f);
+			glUniform1i(mazeDecalLightOn, headlamp.on ? GL_TRUE : GL_FALSE);
+			glUniform3fv(mazeDecalLightPosition, 1, glm::value_ptr(lightPosition));
+			glUniform3fv(mazeDecalLightDirection, 1, glm::value_ptr(lightDirection));
+			glUniform3fv(mazeDecalLightColor, 1, glm::value_ptr(glm::vec3(headlamp.diffuse)));
+			glUniform2f(mazeDecalLightCone, headlamp.spotCosCutoff, headlamp.spotInnerCosCutoff);
+			glUniform3fv(mazeDecalLightAttenuation, 1, glm::value_ptr(attenuation));
+			for (const StainDecal& decal : stainDecals) {
+				if (!visible(decal)) continue;
+				glUniformMatrix4fv(mazeDecalModel, 1, GL_FALSE, glm::value_ptr(decal.model));
+				glUniform1i(mazeDecalInk, decal.ink ? 1 : 0);
+				glUniform1f(mazeDecalOpacity, std::min(decal.opacity, 1.0f));
+				glBindTexture(GL_TEXTURE_2D, decal.texture);
+				glDrawArrays(GL_TRIANGLES, 0, 6); ++counters.drawCalls; ++counters.textureBinds; counters.triangles += 2;
+			}
+			glUniform1i(mazeDecalInk, 0);
 		}
 		glDepthFunc(static_cast<GLenum>(oldDepthFunc)); glPolygonOffset(oldOffsetFactor, oldOffsetUnits);
 		if (!oldOffset) glDisable(GL_POLYGON_OFFSET_FILL);
@@ -1578,6 +1662,7 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 		const bool hasNormalOverride = object.material.presente && !object.material.texturaNormal.empty();
 		const GLuint overrideNormalTexture = hasNormalOverride
 			? impl->LoadTexture((impl->sceneDirectory / object.material.texturaNormal).lexically_normal(), false) : 0;
+		if (IsMazeWall(object.id)) { SetAnisotropy(overrideTexture, 8.0f); SetAnisotropy(overrideNormalTexture, 8.0f); }
 		Impl::DrawItem item{&found->second, i, overrideTexture, hasOverride, overrideNormalTexture, {}, {}, {}};
 		if (object.id == rendering::sign::kObjectId) { impl->signModel = ObjectMatrix(object); impl->hasSign = true; }
 		if (object.id == rendering::localfill::kSpecimenId) impl->specimenModel = ObjectMatrix(object);
@@ -1760,10 +1845,16 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	impl->mazeNavMap = game::nav::BuildNavMap(loadedScene, navFloorZ);
 	const auto safe = std::find_if(loadedScene.objetos.begin(), loadedScene.objetos.end(),
 		[](const SceneObject& object) { return object.id == "lab_safe"; });
-	if (safe != loadedScene.objetos.end())
-		impl->mazeNavRoute = game::nav::BuildMazeSignRoute(impl->mazeNavMap, glm::vec2(safe->position.x, safe->position.y));
-	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest blood arrows: route=%s signs=%zu (scene-deterministic)",
-		impl->mazeNavRoute.valid ? "ready" : "unavailable", impl->mazeNavRoute.plan.signs.size());
+	const auto labDoor = std::find_if(impl->mazeNavMap.doors.begin(), impl->mazeNavMap.doors.end(),
+		[](const game::nav::DoorPoint& door) { return door.id == "Puerta_Lab_1"; });
+	if (safe != loadedScene.objetos.end() && labDoor != impl->mazeNavMap.doors.end()) {
+		impl->mazeGuidance = game::nav::BuildMazeGuidance(impl->mazeNavMap, labDoor->position,
+			glm::vec2(safe->position.x, safe->position.y));
+		impl->mazeNavRoute = impl->mazeGuidance.toSafe;
+	}
+	__android_log_print(ANDROID_LOG_INFO, kTag, "Quest blood arrows: in=%s/%zu back=%s/%zu (maze only, scene-deterministic)",
+		impl->mazeGuidance.toSafe.valid ? "ready" : "unavailable", impl->mazeGuidance.toSafe.plan.signs.size(),
+		impl->mazeGuidance.toExit.valid ? "ready" : "unavailable", impl->mazeGuidance.toExit.plan.signs.size());
 	scene_ = std::move(loadedScene);
 	scenePath_ = scenePath;
 	impl_ = std::move(impl);
@@ -1771,9 +1862,13 @@ bool QuestSceneRenderer::Load(const std::filesystem::path& scenePath, std::strin
 	return true;
 }
 
-void QuestSceneRenderer::SetBloodNavigation(bool active, const glm::vec3& playerGamePosition)
+void QuestSceneRenderer::SetBloodNavigation(bool active, const glm::vec3& playerGamePosition, bool toExit)
 {
 	if (!impl_) return;
+	if (impl_->mazeNavToExit != toExit) {
+		impl_->mazeNavToExit = toExit;
+		impl_->mazeNavRoute = toExit ? impl_->mazeGuidance.toExit : impl_->mazeGuidance.toSafe;
+	}
 	impl_->mazeNavigationActive = active;
 	impl_->mazeNavigationPosition = playerGamePosition;
 }
@@ -2016,21 +2111,34 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 	const auto outlines = CollectPieces(impl_->drawItems, scene_.objetos, physicsScene, pieceHelpObjects_, pieceHelp_,
 		glm::vec3(glm::inverse(gameToXr_) * glm::vec4(eye, 1.0f)), lamps);
 	glUniform4f(impl_->hintFlat, 0.0f, 0.0f, 0.0f, 0.0f);
+	impl_->stainDecals.clear();
 	glUniform4fv(impl_->hintLamp, 2, &lamps[0].x);
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
 		if (!object.visible) continue;
+		if (rendering::IsBloodDecalObject(object.id)) {
+			const glm::mat4 decalModel = gameToXr_ * (physicsScene
+				? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object));
+			const GLuint decalTexture = item.hasOverride ? item.overrideTexture
+				: (!item.model->batches.empty() ? item.model->batches.front().textureName : 0);
+			impl_->stainDecals.push_back({decalModel, decalTexture,
+				object.material.runtimeTintEnabled ? object.material.runtimeTint.x : 1.0f, rendering::IsInkMaskDecal(object.id)});
+			continue;
+		}
 		glm::vec3 runtimeTint = object.material.runtimeTintEnabled
 			? object.material.runtimeTint : glm::vec3(1.0f);
 		if (object.id == "hiriti") {
 			const auto corruption = rendering::infection::HirityTint(
 				rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
 			runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
+			runtimeTint *= rendering::hirity_overload::Tint(rendering::hirity_overload::Level(),
+				std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
 		}
 		glm::mat4 gameModel = physicsScene
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
 			: ObjectMatrix(object);
+		if (object.id == "hiriti") rendering::final_sequence::SetHirityWorld(gameModel);   // espacio de juego
 		const ObjModel* drawModel = item.model;
 		const bool apparition = hirityApparition_ && object.id == "hiriti";
 		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {
@@ -2047,7 +2155,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		impl_->SetInfectionObject(impl_->infection, object.id);
 		glUniform2f(impl_->tileSize, tile.x, tile.y);
 		glUniform1i(impl_->hasNormalMap, item.overrideNormalTexture ? GL_TRUE : GL_FALSE);
-		glUniform1f(impl_->normalMapStrength, object.material.presente ? object.material.normalStrength : 1.0f);
+		glUniform1f(impl_->normalMapStrength, (object.material.presente ? object.material.normalStrength : 1.0f) * MazeNormalStrengthScale(object.id));
 		glActiveTexture(GL_TEXTURE1);
 		glBindTexture(GL_TEXTURE_2D, item.overrideNormalTexture);
 		glActiveTexture(GL_TEXTURE0);
@@ -2170,6 +2278,8 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		}
 		glUniform3f(impl_->materialEmission, 0.0f, 0.0f, 0.0f);
 	}
+	impl_->DrawStainDecals(viewProjection, gameToXr_, impl_->headlamp, impl_->headlamp.attenuation,
+		impl_->lighting.indirectAmbientBase * impl_->lighting.indirectIntensity, counters_);
 	impl_->DrawMazeDecals(viewProjection, gameToXr_, impl_->headlamp, impl_->headlamp.attenuation,
 		impl_->lighting.indirectAmbientBase * impl_->lighting.indirectIntensity, counters_);
 	LogCameraCullSample("native", cameraCandidates, cameraRejected);
@@ -2294,19 +2404,32 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 	const auto outlines = CollectPieces(impl_->drawItems, scene_.objetos, physicsScene, pieceHelpObjects_, pieceHelp_,
 		glm::vec3(inverseViewGame[3]), lamps);
 	glUniform4f(ph.hintFlat, 0.0f, 0.0f, 0.0f, 0.0f);
+	impl_->stainDecals.clear();
 	glUniform4fv(ph.hintLamp, 2, &lamps[0].x);
 	for (const auto& item : impl_->drawItems) {
 		if (physicsScene && !physicsScene->IsObjectEnabled(static_cast<int>(item.objectIndex))) continue;
 		const SceneObject& object = scene_.objetos[item.objectIndex];
 		if (!object.visible) continue;
+		if (rendering::IsBloodDecalObject(object.id)) {
+			const glm::mat4 decalModel = gameToXr_ * (physicsScene
+				? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object));
+			const GLuint decalTexture = item.hasOverride ? item.overrideTexture
+				: (!item.model->batches.empty() ? item.model->batches.front().textureName : 0);
+			impl_->stainDecals.push_back({decalModel, decalTexture,
+				object.material.runtimeTintEnabled ? object.material.runtimeTint.x : 1.0f, rendering::IsInkMaskDecal(object.id)});
+			continue;
+		}
 		glm::vec3 runtimeTint = object.material.runtimeTintEnabled
 			? object.material.runtimeTint : glm::vec3(1.0f);
 		if (object.id == "hiriti") {
 			const auto corruption = rendering::infection::HirityTint(
 				rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
 			runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
+			runtimeTint *= rendering::hirity_overload::Tint(rendering::hirity_overload::Level(),
+				std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
 		}
 		glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
+		if (object.id == "hiriti") rendering::final_sequence::SetHirityWorld(gameModel);   // espacio de juego
 		const ObjModel* drawModel = item.model;
 		const bool apparition = hirityApparition_ && object.id == "hiriti";
 		if (const ObjModel* face = item.hirityFaces[static_cast<std::size_t>(std::clamp(hirityFace_, 0, 12))]) {
@@ -2320,7 +2443,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		glUniform1i(ph.worldTiling, object.material.presente ? GL_TRUE : GL_FALSE);
 		impl_->SetInfectionObject(ph.infection, object.id);
 		glUniform1i(ph.hasNormalMap, item.overrideNormalTexture ? GL_TRUE : GL_FALSE);
-		glUniform1f(ph.normalMapStrength, object.material.presente ? object.material.normalStrength : 1.0f);
+		glUniform1f(ph.normalMapStrength, (object.material.presente ? object.material.normalStrength : 1.0f) * MazeNormalStrengthScale(object.id));
 		glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, item.overrideNormalTexture); glActiveTexture(GL_TEXTURE0);
 		glUniform2f(ph.worldTileSize, object.material.tileSize.x, object.material.tileSize.y);
 		glUniform1f(ph.dirtStrength, object.material.dirtStrength);
@@ -2446,6 +2569,8 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 		}
 		glUniform1f(ph.textureEmission, 0.0f);
 	}
+	impl_->DrawStainDecals(projection * view, gameToXr_, impl_->headlamp, impl_->headlamp.attenuation,
+		impl_->lighting.indirectAmbientBase * impl_->lighting.indirectIntensity, counters_);
 	impl_->DrawMazeDecals(projection * view, gameToXr_, impl_->headlamp, impl_->headlamp.attenuation,
 		impl_->lighting.indirectAmbientBase * impl_->lighting.indirectIntensity, counters_);
 	LogCameraCullSample("shared", cameraCandidates, cameraRejected);

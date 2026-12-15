@@ -1,4 +1,6 @@
 #pragma once
+#include "src/gameplay/run/FinalSequence.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -13,6 +15,9 @@ public:
         elapsed_ = 0.0; keySplit_ = -1.0; running_ = true; finished_ = false;
         outcome_ = Outcome::None; preview_ = false; endingTime_ = 0.0;
     }
+    // V7.5: identidad de la ejecucion de la secuencia final. Sube una vez por cada victoria que empieza (host/local al
+    // resolver, cliente al recibir el resultado); no es un reloj ni un estado de victoria nuevo.
+    unsigned FinalSequenceSerial() const { return finalSerial_; }
     // The deadline belongs to whoever owns the run: offline and the LAN host resolve the result,
     // a client only receives it (ApplyAuthority).
     void Advance(double seconds, bool active, bool enforceDeadline = false) {
@@ -36,6 +41,7 @@ public:
         preview_ = false;
         // A player who joins an already finished session gets the result, not a replay of its ending.
         if (outcomeChanged) endingTime_ = synced_ ? 0.0 : EndingDuration();
+        if (outcomeChanged && outcome == Outcome::Escaped) ++finalSerial_;
         synced_ = true;
     }
     void MarkKey() { if (running_ && keySplit_ < 0.0) keySplit_ = elapsed_; }
@@ -78,10 +84,19 @@ public:
     static constexpr double kVictoryDuration = 3.8;
     static constexpr double kDefeatVoiceAt = 1.65;
     double EndingDuration() const {
-        return outcome_ == Outcome::Escaped ? kVictoryDuration :
+        return outcome_ == Outcome::Escaped ? kFinalSequenceSeconds + kVictoryDuration :
             outcome_ == Outcome::TimeExpired ? kDefeatDuration : 0.0;
     }
     double EndingTime() const { return endingTime_; }
+    // V7.5: la victoria empieza con la secuencia del agua en los servidores y despues viene el amanecer de siempre.
+    // Segundos desde la validacion mientras dura la secuencia; negativo si no es una victoria en curso.
+    double FinalSequenceTime() const {
+        return outcome_ == Outcome::Escaped && endingTime_ < kFinalSequenceSeconds ? endingTime_ : -1.0;
+    }
+    // Tiempo del amanecer (0 hasta que acaba la secuencia). Para la derrota es el tiempo normal del final.
+    double CinematicTime() const {
+        return outcome_ == Outcome::Escaped ? std::max(0.0, endingTime_ - kFinalSequenceSeconds) : endingTime_;
+    }
     bool EndingActive() const { return outcome_ != Outcome::None && endingTime_ < EndingDuration(); }
     // Return true exactly once when the defeat line should play. Ignore pause/focus loss;
     // cap frame steps so a slow load cannot skip the apparition.
@@ -101,6 +116,7 @@ private:
     bool Resolve(Outcome result, bool preview) {
         if (outcome_ != Outcome::None || result == Outcome::None) return false;
         outcome_ = result; preview_ = preview; endingTime_ = 0.0;
+        if (result == Outcome::Escaped) ++finalSerial_;
         running_ = false; finished_ = true;
         return true;
     }
@@ -108,6 +124,7 @@ private:
     bool preview_ = false;
     double elapsed_ = 0.0, keySplit_ = -1.0, endingTime_ = 0.0;
     bool running_ = false, finished_ = false;
+    unsigned finalSerial_ = 0;
     bool synced_ = false; // at least one host snapshot seen
 };
 }

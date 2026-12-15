@@ -2,6 +2,7 @@
 #include "src/gameplay/navigation/NavMap.h"
 #include "src/gameplay/navigation/SignPlanner.h"
 #include "src/gameplay/navigation/MazeSignRoute.h"
+#include "src/rendering/NavSigns.h"
 
 #include <algorithm>
 #include <cmath>
@@ -103,6 +104,117 @@ static glm::vec2 DoorPos(const NavMap& map, const char* id)
 	return glm::vec2(0.0f);
 }
 
+// V7.5: orientation marks exist only inside the maze, keep clear of walls, point along the real route and use the
+// real orientation of the arrow texture.
+static glm::vec2 ArrowWorld(const SignPlacement& s)
+{
+	const glm::vec2 n(s.normal.x, s.normal.y), r(s.right.x, s.right.y);
+	return r * std::cos(s.arrowAngle) + (-n) * std::sin(s.arrowAngle);
+}
+
+static float MinWallDistance(const NavMap& map, const glm::vec2& p)
+{
+	float best = 1.0e9f;
+	for (const Rect& r : map.rects) {
+		if (r.zMax < map.floorZ + 1.0f || !r.wallLike) continue;
+		best = std::min(best, RectDistance(r, p));
+	}
+	return best;
+}
+
+static void CheckGuidanceRoute(const NavMap& map, const MazeSignRoute& r, const char* name, int maxSigns)
+{
+	const std::string tag = std::string(" (") + name + ")";
+	CHECK(r.valid && r.route.size() >= 2, "route exists" + tag);
+	if (!r.valid) return;
+	CHECK(r.clearance >= 0.45f, "route planned with at least 0.45 m of wall clearance" + tag);
+	const float total = PathLength(r.route);
+	for (float s = 0.0f; s <= total; s += 0.2f)
+		CHECK(MinWallDistance(map, PointAlong(r.route, s)) >= r.clearance - 0.06f, "route keeps its clearance from every wall" + tag);
+	CHECK(static_cast<int>(r.plan.signs.size()) <= maxSigns && r.plan.signs.size() >= 2, "only the necessary signs, not every corridor" + tag);
+	for (std::size_t i = 0; i < r.plan.signs.size(); ++i) {
+		const SignPlacement& s = r.plan.signs[i];
+		const glm::vec2 p(s.position.x, s.position.y), n(s.normal.x, s.normal.y);
+		CHECK(InsideLabyrinthFootprint(map, p), "sign inside the maze footprint" + tag);
+		CHECK(map.rects[static_cast<std::size_t>(s.hostRect)].id.find("laberinto") != std::string::npos, "sign on a maze wall" + tag);
+		if (i > 0) CHECK(s.routeS >= r.plan.signs[i - 1].routeS - 1.0e-3f, "signs ordered along the route" + tag);
+		const glm::vec2 dir = ArrowWorld(s);
+		// 1. The drawn arrow (using the real texture orientation) points where the route goes after the decision point.
+		const rendering::NavSignDraw d{ s.position, s.right, s.normal, s.arrowAngle, 0.22f };
+		const glm::mat4 m = rendering::NavSignModel(d);
+		const glm::vec3 head = glm::normalize(glm::vec3(m * glm::vec4(rendering::kArrowHeadLocal, 0.0f, 0.0f)));
+		const glm::vec3 up(0.0f, 0.0f, 1.0f);
+		const glm::vec3 expected = glm::normalize(s.right * std::cos(s.arrowAngle) + up * std::sin(s.arrowAngle));
+		CHECK(glm::dot(head, expected) > 0.999f, "the arrow head of the sampled texture points along arrowAngle" + tag);
+		if (!s.destination) {
+			const glm::vec2 ahead = PointAlong(r.route, s.routeS + 2.0f) - PointAlong(r.route, s.routeS);
+			if (glm::length(ahead) > 0.5f)
+				CHECK(glm::dot(glm::normalize(dir), glm::normalize(ahead)) > 0.5f, "arrow follows the route direction" + tag + " sign " + std::to_string(i + 1));
+			CHECK(glm::dot(dir, -n) <= 0.46f, "arrow is not drawn pointing into its own wall" + tag);
+			// 2. Nothing solid within 0.9 m ahead of where a reader stands (0.8 m in front of the sign).
+			const glm::vec2 stand = p + n * 0.8f;
+			bool blocked = false;
+			for (const Rect& w : map.rects)
+				if (w.wallLike && SegmentHitsRect(w, stand, stand + glm::normalize(dir) * 0.9f, 0.0f)) blocked = true;
+			CHECK(!blocked, "the arrow does not point at an obstacle" + tag + " sign " + std::to_string(i + 1));
+		}
+		// 3. Readable from the direction the player approaches from.
+		const glm::vec2 viewer = PointAlong(r.route, std::max(0.0f, s.routeS - 4.0f));
+		const glm::vec2 toViewer = glm::normalize(viewer - p);
+		CHECK(glm::dot(toViewer, n) >= 0.30f, "sign visible from the approach direction" + tag);
+	}
+}
+
+static void TestMazeGuidance(const NavMap& map, const NavGrid&, const glm::vec2& safe)
+{
+	const glm::vec2 door = DoorPos(map, "Puerta_Lab_1");
+	CHECK(door != glm::vec2(0.0f), "the maze entry door exists");
+	const MazeGuidance g = BuildMazeGuidance(map, door, safe);
+	const MazeGuidance again = BuildMazeGuidance(map, door, safe);
+	CHECK(g.valid(), "maze guidance has both the way in and the way back");
+	if (!g.valid()) return;
+	CHECK(InsideLabyrinthFootprint(map, g.entry) && glm::length(g.entry - door) < 1.5f, "entry point is just inside the maze door");
+	CHECK(glm::length(g.safeApproach - safe) <= 2.6f, "the way in ends next to the safe");
+	CheckGuidanceRoute(map, g.toSafe, "ida", 20);
+	CheckGuidanceRoute(map, g.toExit, "regreso", 20);
+	CHECK(glm::length(g.toExit.route.front() - g.toSafe.route.back()) < 0.05f && glm::length(g.toExit.route.back() - g.toSafe.route.front()) < 0.05f,
+		"the way back is the way in reversed");
+	// Deterministic: desktop, OpenXR and late clients derive identical marks from the shared scene.
+	CHECK(g.toSafe.plan.signs.size() == again.toSafe.plan.signs.size() && g.toExit.plan.signs.size() == again.toExit.plan.signs.size(),
+		"guidance is reproducible");
+	for (std::size_t i = 0; i < g.toSafe.plan.signs.size() && i < again.toSafe.plan.signs.size(); ++i)
+		CHECK(glm::length(g.toSafe.plan.signs[i].position - again.toSafe.plan.signs[i].position) < 1e-5f &&
+			g.toSafe.plan.signs[i].arrowAngle == again.toSafe.plan.signs[i].arrowAngle, "identical placement on every client");
+	// No contradictory arrows: an in-route sign and a return-route sign on the same wall spot never coexist because only
+	// one phase is drawn; within a phase, signs closer than 1.6 m are merged.
+	for (const MazeSignRoute* route : { &g.toSafe, &g.toExit })
+		for (std::size_t i = 0; i < route->plan.signs.size(); ++i)
+			for (std::size_t j = i + 1; j < route->plan.signs.size(); ++j) {
+				const auto& a = route->plan.signs[i]; const auto& b = route->plan.signs[j];
+				CHECK(glm::length(glm::vec2(a.position - b.position)) >= 1.5f || a.destination || b.destination, "signs are not stacked");
+			}
+	if (const char* out = std::getenv("NAV_SIGNS")) {   // evidence for docs/quest/V7_5_REPORT.md
+		std::ofstream f(out);
+		f << "{\"routes\":{";
+		bool first = true;
+		for (const auto& [name, r] : { std::pair<const char*, const MazeSignRoute*>{ "ida", &g.toSafe }, { "regreso", &g.toExit } }) {
+			f << (first ? "" : ",") << "\"" << name << "\":{\"clearance\":" << r->clearance << ",\"route\":[";
+			for (std::size_t i = 0; i < r->route.size(); ++i) f << (i ? "," : "") << "[" << r->route[i].x << "," << r->route[i].y << "]";
+			f << "],\"signs\":[";
+			for (std::size_t i = 0; i < r->plan.signs.size(); ++i) {
+				const auto& s = r->plan.signs[i];
+				const glm::vec2 d = ArrowWorld(s);
+				f << (i ? "," : "") << "{\"i\":" << i + 1 << ",\"p\":[" << s.position.x << "," << s.position.y << "],\"n\":[" << s.normal.x << ","
+					<< s.normal.y << "],\"dir\":[" << d.x << "," << d.y << "],\"dest\":" << (s.destination ? 1 : 0)
+					<< ",\"wall\":" << MinWallDistance(map, glm::vec2(s.position.x, s.position.y)) << "}";
+			}
+			f << "]}";
+			first = false;
+		}
+		f << "}}\n";
+	}
+}
+
 static void TestRealScene()
 {
 	SceneData scene;
@@ -114,6 +226,19 @@ static void TestRealScene()
 		const auto texture = std::filesystem::path(ESCAPETHEUAB_SOURCE_DIR) / "assets/textures/navigation" /
 			("blood_arrow_0" + std::to_string(i) + ".png");
 		CHECK(std::filesystem::is_regular_file(texture), "shared arrow texture exists for desktop and Quest packaging");
+	}
+	if (const char* rectsOut = std::getenv("NAV_RECTS")) {   // evidence for docs/quest/V7_5 maze plans
+		std::ofstream out(rectsOut);
+		out << "{\"floorZ\":" << map.floorZ << ",\"rects\":[";
+		for (size_t i = 0; i < map.rects.size(); ++i) {
+			const Rect& r = map.rects[i];
+			out << (i ? "," : "") << "{\"id\":\"" << r.id << "\",\"c\":[" << r.center.x << "," << r.center.y << "],\"h\":["
+				<< r.half.x << "," << r.half.y << "],\"a\":[" << r.axis.x << "," << r.axis.y << "],\"z\":[" << r.zMin << "," << r.zMax << "]}";
+		}
+		out << "],\"doors\":[";
+		for (size_t i = 0; i < map.doors.size(); ++i)
+			out << (i ? "," : "") << "{\"id\":\"" << map.doors[i].id << "\",\"p\":[" << map.doors[i].position.x << "," << map.doors[i].position.y << "]}";
+		out << "]}\n";
 	}
 	NavGrid grid; grid.Build(map);
 	CHECK(map.rects.size() > 80, "scene yields many static obstacles");
@@ -129,35 +254,14 @@ static void TestRealScene()
 	const glm::vec2 spawn(scene.spawn.pies.x, scene.spawn.pies.y);
 	const glm::vec2 safe = Obj(scene, "lab_safe"), broom = Obj(scene, "obj_escoba"),
 		stain = Obj(scene, "obj_mancha_sangre"), board = Obj(scene, "obj_tauler");
-	const MazeSignRoute shared = BuildMazeSignRoute(map, safe);
-	const MazeSignRoute sharedAgain = BuildMazeSignRoute(map, safe);
-	CHECK(shared.valid && shared.route.size() >= 2 && !shared.plan.signs.empty(),
-		"shared maze route has stable wall placements from the authored scene");
-	CHECK(shared.route.size() == sharedAgain.route.size() && shared.plan.signs.size() == sharedAgain.plan.signs.size(),
-		"shared maze route is reproducible for desktop, OpenXR and late network clients");
-	if (shared.valid && sharedAgain.valid) {
-		for (std::size_t i = 0; i < shared.route.size(); ++i)
-			CHECK(glm::length(shared.route[i] - sharedAgain.route[i]) < 1e-5f && grid.Walkable(shared.route[i]),
-				"shared route nodes are deterministic and walkable");
-		for (std::size_t i = 0; i < shared.plan.signs.size(); ++i) {
-			const auto& a = shared.plan.signs[i];
-			const auto& b = sharedAgain.plan.signs[i];
-			CHECK(glm::length(a.position - b.position) < 1e-5f && glm::length(a.normal - b.normal) < 1e-5f &&
-				a.variant == b.variant && a.arrowAngle == b.arrowAngle,
-				"all clients derive identical blood-mark placement and orientation");
-			CHECK(a.hostRect >= 0 && static_cast<std::size_t>(a.hostRect) < map.rects.size() &&
-				map.rects[static_cast<std::size_t>(a.hostRect)].id.find("laberinto") != std::string::npos &&
-				InsideLabyrinthFootprint(map, glm::vec2(a.position)),
-				"shared marks are constrained to authored interior maze walls");
-		}
-	}
+	TestMazeGuidance(map, grid, safe);
 	{
 		// The lab door starts locked: guidance must never send the player through a plugged door.
 		const glm::vec2 labDoor = DoorPos(map, "Puerta_Lab_3");
 		CHECK(labDoor != glm::vec2(0.0f), "the scene has the locked lab door");
-		const MazeSignRoute locked = BuildMazeSignRoute(map, safe, {labDoor});
-		CHECK(locked.valid, "the maze route exists with the lab door locked");
-		for (const glm::vec2& p : locked.route)
+		const MazeGuidance locked = BuildMazeGuidance(map, DoorPos(map, "Puerta_Lab_1"), safe, {labDoor});
+		CHECK(locked.valid(), "the maze route exists with the lab door locked");
+		for (const glm::vec2& p : locked.toSafe.route)
 			CHECK(glm::length(p - labDoor) >= 0.9f, "a locked door is never part of the shared route");
 		for (const glm::vec2& target : {safe, broom, stain, board}) {
 			const auto path = grid.FindPath(spawn, target, {labDoor});

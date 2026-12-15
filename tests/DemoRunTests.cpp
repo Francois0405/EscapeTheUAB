@@ -1,4 +1,5 @@
 #include "src/gameplay/run/RunClock.h"
+#include "src/rendering/FinalSequenceVisuals.h"
 #include "src/gameplay/slidingPuzzle/SlidingPuzzle.h"
 #include "src/gameplay/chemicalPuzzle/chemicalPuzzle.h"
 #ifdef NDEBUG
@@ -9,7 +10,73 @@
 #include <iostream>
 #include <limits>
 
+static void FinalSequenceChecks() {
+    using game::run::Clock;
+    using game::run::Outcome;
+    Clock c;
+    c.Start();
+    c.Advance(42.0, true, true);
+    assert(c.Escape() && c.Elapsed() == 42.0 && c.FinalSequenceTime() == 0.0 && c.EndingActive());
+    // The run clock is stopped at validation, not at the end of the animation.
+    c.Advance(5.0, true, true);
+    assert(c.Elapsed() == 42.0 && !c.Running());
+    game::run::FinalCueTracker cues;
+    int splash = 0, shortCircuit = 0, react = 0;
+    double last = c.FinalSequenceTime();
+    for (int i = 0; i < 400 && c.EndingActive(); ++i) {
+        c.AdvanceEnding(0.05, true);
+        const auto cue = cues.Advance(c.FinalSequenceTime());
+        splash += cue.splash; shortCircuit += cue.shortCircuit; react += cue.hirityReact;
+        assert(c.FinalSequenceTime() < 0.0 || c.FinalSequenceTime() >= last);
+        if (c.FinalSequenceTime() >= 0.0) last = c.FinalSequenceTime();
+    }
+    assert(splash == 1 && shortCircuit == 1 && react == 1);   // runs once
+    assert(c.FinalSequenceTime() < 0.0 && !c.EndingActive() && c.Result() == Outcome::Escaped && c.Elapsed() == 42.0);
+    assert(std::abs(c.CinematicTime() - Clock::kVictoryDuration) < 1e-9);
+    // The sequence is bounded: soft green overload, racks off one by one, corruption retreats, nothing strobes.
+    const auto start = game::run::EvaluateFinalSequence(0.0), mid = game::run::EvaluateFinalSequence(1.5),
+        end = game::run::EvaluateFinalSequence(4.4), after = game::run::EvaluateFinalSequence(game::run::kFinalSequenceSeconds);
+    assert(start.active && start.overload == 0.0f && mid.overload > 0.5f && end.overload < 0.4f && !after.active);
+    assert(mid.rackLevel[0] < 1.0f && mid.rackLevel[7] == 1.0f && end.rackLevel[7] == 0.0f && end.rackLevel[0] == 0.0f);
+    float previous = -1.0f;
+    for (int i = 0; i < game::run::kFinalRackCount; ++i) {
+        const float level = game::run::EvaluateFinalSequence(2.2).rackLevel[static_cast<std::size_t>(i)];
+        assert(level >= previous - 1e-6f); previous = level;   // progressive order
+    }
+    assert(mid.corruptionRetreat > start.corruptionRetreat && end.corruptionRetreat > 0.9f);
+    float maxStep = 0.0f, prev = 0.0f;
+    for (int i = 0; i <= 460; ++i) {
+        const float level = game::run::EvaluateFinalSequence(i * 0.01).overload;
+        if (i) maxStep = std::max(maxStep, std::abs(level - prev));
+        prev = level;
+    }
+    assert(maxStep < 0.06f);   // no flash: the level changes smoothly frame to frame
+    // Restart resets everything; a late joiner receives the result without replaying the sequence.
+    c.Start();
+    assert(c.FinalSequenceTime() < 0.0 && c.Result() == Outcome::None && c.EndingTime() == 0.0);
+    Clock client;
+    client.ApplyAuthority(10.0, false, true, Outcome::Escaped);
+    assert(client.FinalSequenceTime() < 0.0 && !client.EndingActive());
+    Clock guest;
+    guest.ApplyAuthority(1.0, true, false, Outcome::None);
+    guest.ApplyAuthority(42.0, false, true, Outcome::Escaped);
+    assert(guest.FinalSequenceTime() == 0.0 && guest.EndingActive());   // a connected client plays it in step with the host
+    // Hirity green: exact palette, no change when off, never above the discrete spark budget.
+    namespace ho = rendering::hirity_overload;
+    assert(ho::Tint(0.0f, 3.0) == glm::vec3(1.0f));
+    assert(std::abs(ho::kMainSrgb[0] - 0x34 / 255.0f) < 1e-6f && std::abs(ho::kMainSrgb[1] - 0xCE / 255.0f) < 1e-6f &&
+        std::abs(ho::kCoreSrgb[2] - 0xB0 / 255.0f) < 1e-6f);
+    for (double s = 0.0; s < 6.0; s += 0.013) {
+        const glm::vec3 tint = ho::Tint(1.0f, s);
+        assert(tint.g > tint.r && tint.g > 1.0f && tint.r < tint.g * 0.6f && std::isfinite(tint.b));   // green dominates, not blue
+    }
+    int sparkSteps = 0;
+    for (int i = 0; i < 140; ++i) sparkSteps += ho::Spark(i / 14.0 + 0.001) > 0.0f;
+    assert(sparkSteps > 0 && sparkSteps < 40);   // discrete, sparse
+}
+
 int main() {
+    FinalSequenceChecks();
     game::run::Clock clock;
     clock.Advance(100, true);
     assert(clock.Elapsed() == 0 && clock.Text() == "00:00");

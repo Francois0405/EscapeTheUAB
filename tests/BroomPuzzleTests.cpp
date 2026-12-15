@@ -29,8 +29,53 @@ namespace
 	}
 }
 
+namespace
+{
+	// Quest decides who advances puzzle 3 from the session role. The pre-V7.4 code returned when
+	// !IsHosting(), which is also true offline, so single-player cleaning never ran.
+	void CheckBroomRolePlan()
+	{
+		using game::interaction::BroomUpdateInputs;
+		using game::interaction::PlanBroomUpdate;
+		BroomUpdateInputs in;
+		in.gameplayReady = true;
+		in.localInputActive = true;
+		in.delta = 0.05f;
+
+		auto offline = PlanBroomUpdate(in);
+		check(offline.updateGameplay && !offline.processNetwork && !offline.applyReplicatedState &&
+			offline.cleanDelta == 0.05f, "offline Quest runs the puzzle locally without network work");
+
+		in.online = in.host = true;
+		auto host = PlanBroomUpdate(in);
+		check(host.updateGameplay && host.processNetwork && host.cleanDelta == 0.05f, "host cleans and handles requests");
+
+		in.localInputActive = false;   // host menu open
+		in.sharedRunActive = true;
+		auto hostMenu = PlanBroomUpdate(in);
+		check(hostMenu.updateGameplay && hostMenu.processNetwork && hostMenu.cleanDelta == 0.05f && !hostMenu.localInputActive,
+			"a visitor's broom keeps cleaning while the host menu is open, but the host's own hand does not count");
+		in.sharedRunActive = false;
+		check(PlanBroomUpdate(in).cleanDelta == 0.0f, "host with no active shared run does not advance");
+
+		in.host = false; in.client = true; in.localInputActive = true; in.sharedRunActive = true;
+		auto client = PlanBroomUpdate(in);
+		check(client.applyReplicatedState && !client.updateGameplay && !client.processNetwork && client.cleanDelta == 0.0f,
+			"a client only applies authoritative snapshots");
+
+		in = BroomUpdateInputs{};
+		in.gameplayReady = true; in.localInputActive = false; in.delta = 0.05f;   // offline, paused/menu
+		check(PlanBroomUpdate(in).cleanDelta == 0.0f, "offline pause or menu does not advance cleaning");
+		in.localInputActive = true; in.runFinished = true;
+		check(PlanBroomUpdate(in).cleanDelta == 0.0f, "a finished run does not advance cleaning");
+		in.runFinished = false; in.delta = -1.0f;
+		check(PlanBroomUpdate(in).cleanDelta == 0.0f, "invalid deltas are ignored");
+	}
+}
+
 int main()
 {
+	CheckBroomRolePlan();
 	physics::PhysicsWorld world;
 	auto scene = std::make_unique<physics::PhysicsScene>(world);
 	std::vector<SceneObject> objects;
@@ -233,6 +278,7 @@ int main()
 	check(cleanedNow && puzzle.manchaLimpia() && lastOpacity == 0.0f && lastCode == 1.0f,
 		"the stain ends fully transparent and the code fully visible");
 	check(puzzle.llaveDisponible() && scene->IsObjectEnabled(keyIndex), "the key appears when the stain is clean");
+	check(!game::interaction::UpdateBroomCleaning(context, dt), "the completion event (puzzle3.code_found) fires only once");
 
 	rayOrigin = glm::vec3(100.0f, 99.0f, 0.0f);
 	rayDirection = glm::vec3(0.0f, 1.0f, 0.0f);
@@ -275,6 +321,26 @@ int main()
 	refreshTarget();
 	check(target.accion == game::interaction::InteractionAction::PickUp && target.indiceDinamico == waterIndex,
 		"the revealed water can be targeted for pickup inside the open safe");
+
+	// V7.5: el vaso se guarda como objeto de mision (mano libre), sin duplicarse ni poder perderse.
+	check(puzzle.vasoDisponible() && !puzzle.vasoGuardado() && !game::interaction::UpdateWaterStorage(context),
+		"the glass stays in the safe until somebody takes it");
+	check(scene->TryGrab(rayOrigin, rayDirection) == waterIndex, "the glass is grabbed from the open safe");
+	check(game::interaction::UpdateWaterStorage(context) && puzzle.vasoGuardado() && !puzzle.vasoDisponible() &&
+		!scene->HasGrab() && !scene->IsObjectEnabled(waterIndex),
+		"taking the glass stores it as a mission item: hand free and body hidden");
+	check(!game::interaction::UpdateWaterStorage(context) && puzzle.guardarVaso(), "storing twice is a no-op (no duplication)");
+	{
+		const auto stored = puzzle.estado();
+		check(stored.waterStored && puzzle.aplicarEstado(stored) && puzzle.vasoGuardado() && !scene->IsObjectEnabled(waterIndex) &&
+			objects[openSafeIndex].visible && !objects[safeIndex].visible,
+			"a late joiner or a rebuilt scene keeps the glass stored and the safe open");
+		check(!puzzle.aplicarEstadoReplicado(1.0f, true, false, 0, true, false, true),
+			"the glass cannot be stored before the code is solved");
+		check(puzzle.aplicarEstadoReplicado(1.0f, true, true, 0, false, true, false) && puzzle.vasoDisponible() &&
+			scene->IsObjectEnabled(waterIndex), "an authoritative snapshot without the flag puts the glass back in the safe once");
+		check(puzzle.aplicarEstado(stored) && puzzle.vasoGuardado() && !scene->IsObjectEnabled(waterIndex), "and stores it again");
+	}
 
 	// 6) Una partida nueva lo reinicia todo.
 	check(puzzle.iniciar() && !puzzle.llaveRecogida() && !puzzle.manchaLimpia() &&

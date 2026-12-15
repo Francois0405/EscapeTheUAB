@@ -66,6 +66,22 @@ int main()
 		Check(queue.Pending() == 1 && view.plaque && view.plaque->kind == Kind::NewMission, "no historical completions");
 	}
 	{
+		game::objectives::Snapshot s;
+		s.enabled = s.moved = s.doorOpened = s.broomAvailable = s.broomTaken =
+			s.stainCleaned = s.codeSolved = true;
+		auto rows = game::objectives::Build(s);
+		Check(rows.current < rows.count && rows.items[rows.current].id == game::objectives::Id::Water,
+			"opening the safe directs the player to pick up the water");
+		s.waterHeld = true;
+		rows = game::objectives::Build(s);
+		Check(rows.current < rows.count && rows.items[rows.current].id == game::objectives::Id::Servers,
+			"holding the water directs the player to the server racks");
+		s.escaped = true;
+		rows = game::objectives::Build(s);
+		Check(rows.current == rows.count || rows.current == game::objectives::kMaxRows,
+			"the final objective completes after the authoritative victory");
+	}
+	{
 		game::story::Journal journal;
 		Check(journal.Empty(), "empty journal");
 		Check(game::story::NoteIndex("story_maze_note") == 2 && game::story::NoteIndex("obj_radio") == -1, "note ids");
@@ -76,8 +92,23 @@ int main()
 		journal.Reset();
 		Check(journal.Empty(), "new run");
 		// The chemistry solution is never written down.
-		for (const auto& note : game::story::kNotes)
-			Check(std::string(note.body).find_first_of("0123456789") == std::string::npos, "no quantities in notes");
+		for (int i = 0; i < game::story::kPaperNoteCount; ++i)
+			Check(std::string(game::story::kNotes[static_cast<std::size_t>(i)].body).find_first_of("0123456789") == std::string::npos,
+				"no quantities in notes");
+		// V7.5: the discovered-code entry is composed from the puzzle's own constant and is not a scene paper.
+		{
+			const std::string code = game::story::kNotes[game::story::kCodeNote].body;
+			Check(code.find(std::string(game::puzzle3::kSolution)) != std::string::npos, "code entry shows the lock solution");
+			Check(game::story::NoteIndex("") == -1, "the code entry is not reachable as a scene object");
+			game::story::Journal found;
+			Check(!found.Has(game::story::kCodeNote), "code hidden before the stain is clean");
+			Check(found.Add(game::story::kCodeNote) && !found.Add(game::story::kCodeNote), "code is registered once");
+			found.Reset();
+			Check(!found.Has(game::story::kCodeNote), "restart forgets the code entry");
+		}
+		Check(std::string(game::story::kNotes[0].body).find("flor") == std::string::npos &&
+			std::string(game::story::kNotes[1].body).find("Cada aparición") == std::string::npos,
+			"team-approved chemistry notes preserve the deduction without revealing the color-to-dose rule");
 	}
 	if (failures) return 1;
 	std::puts("StoryPlaques: OK");

@@ -9,6 +9,7 @@
 #include <glm/gtx/quaternion.hpp>
 #include "src/platform/android/QuestAssets.h"
 #include "src/platform/android/QuestHandRenderer.h"
+#include "src/platform/android/QuestWatchRenderer.h"
 #include "src/platform/android/QuestAvatarRenderer.h"
 #include "src/platform/android/QuestSceneRenderer.h"
 #include "src/rendering/ServerActivity.h"
@@ -22,6 +23,9 @@
 #include "src/vr/VrTitleCorridor.h"
 #include "src/vr/VrWatch.h"
 #include "src/vr/VrWristDevices.h"
+#include "src/vr/VrWatchModel.h"
+#include "src/vr/VrImmersiveUi.h"
+#include "src/vr/VrSprint.h"
 #include "src/vr/QuestAtmosphere.h"
 #include "src/vr/QuestAudioPreferences.h"
 #include "src/gameplay/player/VrMovement.h"
@@ -59,6 +63,7 @@
 #include "src/rendering/NightApparition.h"
 #include "src/gameplay/interaction/Plaques.h"
 #include "src/gameplay/story/Notes.h"
+#include "src/rendering/FinalSequenceVisuals.h"
 #include "src/rendering/AccentSurfaces.h"
 #include <filesystem>
 #include "src/gameplay/sanity/Sanity.h"
@@ -394,7 +399,6 @@ public:
 		gameplayReady_ = true;
 		spawnHeadingAligned_ = false;
 		headWallGuard_.Reset();
-		watchSeenSeconds_ = 0.0f;
 		titleMode_ = true;
 		menu_.OpenTitle();
 		menuBlocking_ = menuReplace_ = true;
@@ -459,7 +463,6 @@ public:
 		storyJournal_.Reset();
 		behindScare_.Reset();
 		plaques_.Reset();
-		plaqueView_ = {};
 		openNote_ = -1;
 		storyDoorOpened_ = false;
 		++storyGeneration_;
@@ -481,7 +484,22 @@ public:
 		teleportArcXr_.clear();
 		spawnHeadingAligned_ = false;
 		headWallGuard_.Reset();
-		watchSeenSeconds_ = 0.0f;
+		missionNew_ = false;
+		missionHint_.clear();
+		puzzleNotice_.clear(); puzzleCardCue_.clear(); puzzleNoticeUntil_ = 0.0; puzzle2StateKnown_ = false; puzzle2CardSeenSeconds_ = 0.0f; puzzle3StateKnown_ = false;
+		puzzle2Highlight_ = 0.0f; puzzle2HighlightObjects_ = {-1, -1};
+		keycardObjectIndex_ = televisionObjectIndex_ = -2;
+		// V7.2: a new match starts from the authored spawn, not from where the previous one ended.
+		virtualOrigin_ = {};
+		virtualYawRadians_ = 0.0f;
+		spawnPlaced_ = false;
+		sprintState_ = {};
+		watchDelta_.Reset();
+		watchAlertSeconds_ = 0.0;
+		watchLit_ = false;
+		puzzleCodeDigit_ = 0;
+		puzzleCodePreviousFailures_ = 0;
+		puzzleCodeRepeatSeconds_ = 0.0f;
 		subtitles_.ResetDialogue();
 		subtitles_.Clear();
 		if (audioReady_) {
@@ -596,6 +614,14 @@ public:
 				}
 			}
 		}
+		if (!titleMode_ && !spawnPlaced_ && gameplayReady_ && headOrientationValid_ && sessionState_ == XR_SESSION_STATE_FOCUSED) {
+			const auto& p = lastGameHeadPose_;
+			const vr::space::RigPose raw{{p.position.x, p.position.y, p.position.z}, {p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z}};
+			spawnHeadingAligned_ = vr::space::AlignSpawnHeading(virtualOrigin_, raw);
+			const auto head = vr::space::ApplyVirtualOrigin(raw, virtualOrigin_, glm::vec3(0));
+			virtualOrigin_.translation -= glm::vec3(head.position.x, comfort_.seated ? head.position.y : 0.0f, head.position.z);
+			spawnPlaced_ = true;
+		}
 		// The initial heading is aligned once, after valid stereo tracking and gameplay startup.
 		if (!titleMode_ && !spawnHeadingAligned_ && gameplayReady_ && headOrientationValid_ && sessionState_ == XR_SESSION_STATE_FOCUSED) {
 			const auto& p = lastGameHeadPose_;
@@ -604,7 +630,14 @@ public:
 			if (spawnHeadingAligned_) Log(ANDROID_LOG_INFO, "Quest spawn heading aligned with scene lookDirection");
 		}
 		UpdateVirtualHeadDerivedState();
-		if (viewsLocated && !hudTried_) { hudTried_ = true; if (!hud_.Initialize()) Log(ANDROID_LOG_WARN, "Quest HUD unavailable"); }
+		// Visual only: a hand beyond a solid wall is not drawn; interaction is already refused by HandBeyondWall.
+		for (std::size_t side = 0; side < 2; ++side)
+			handRenderer_.SetSuppressed(side, gameplayReady_ && !titleMode_ && headOrientationValid_ && input_.aimTracked[side] && HandBeyondWall(static_cast<int>(side)));
+		if (viewsLocated && !hudTried_) {
+			hudTried_ = true;
+			if (!hud_.Initialize()) Log(ANDROID_LOG_WARN, "Quest HUD unavailable");
+			if (!watchRenderer_.Initialize()) Log(ANDROID_LOG_WARN, "Quest watch unavailable");
+		}
 		UpdateMenu(deltaSeconds);  // menu rays/anchors now use this frame's located head pose
 		sceneRenderer_.UpdateMenuStorm(titleMode_ && titleRigReady_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED, deltaSeconds);
@@ -614,11 +647,29 @@ public:
 				networkGame_.AuthoritativeRunRunning());
 		const bool runActive = gameplayReady_ && !titleMode_ && !menuBlocking_ && headOrientationValid_ &&
 			sessionState_ == XR_SESSION_STATE_FOCUSED && sessionAllowsPlay;
-		const double runDeltaSeconds = watchDelta_.Step(rawRunDeltaSeconds, runActive);
+		const bool sharedHostRunning = networkGame_.IsHosting() && gameplayReady_ && !titleMode_ &&
+			sessionState_ == XR_SESSION_STATE_FOCUSED &&
+			networkGame_.CurrentSessionPhase() == netgame::SessionPhase::Active;
+		const bool clockActive = runActive || sharedHostRunning;
+		const double runDeltaSeconds = watchDelta_.Step(rawRunDeltaSeconds, clockActive);
 		const int previousHour = runClock_.NightHour();
-		runClock_.Advance(runDeltaSeconds, runActive &&
+		runClock_.Advance(runDeltaSeconds, clockActive &&
 			(!networkGame_.IsClient() || !networkGame_.HasAuthoritativeRunClock()), !networkGame_.IsClient());
+		if (networkGame_.IsHosting() && runClock_.Finished() &&
+			networkGame_.CurrentSessionPhase() != netgame::SessionPhase::Finished)
+			networkGame_.PublishSessionPhase(netgame::SessionPhase::Finished);
 		rendering::server_activity::SetTime(runClock_.Elapsed());
+		{
+			// V7.5: water-at-the-servers sequence, driven only by the shared run clock; the player's view never moves.
+			const double finalTime = runClock_.FinalSequenceTime();
+			rendering::final_sequence::Apply(finalTime, runClock_.Result() == game::run::Outcome::Escaped, runClock_.Elapsed(), runClock_.FinalSequenceSerial());
+			if (finalTime >= 0.0 && rendering::final_sequence::Current().impactRack < 0)
+				rendering::final_sequence::SetImpactFromScene(sceneRenderer_.SceneForGameplay().objetos);
+			const auto cues = finalCueTracker_.Advance(finalTime);
+			if (cues.splash && audioReady_)
+				audio_.playOneShot("assets/audio/sfx/final_short_circuit.wav", audio_.editorSettings().effects);
+			if (cues.hirityReact) hiritiAnimator_.ReactFace(1, 2.6f);
+		}
 		// HIRITY_CORRUPTION_V9: temporary Hirity reaction; the permanent progression only follows runClock_.
 		if (!runActive) infectionActivity_.Reset();
 		const int anomalyEvents = hiritiDirector_.ConsumeAnomalyEvents();
@@ -690,6 +741,7 @@ public:
 		lap = perf::PerfClock::now();
 		if (!pauseSim) sceneRenderer_.Update(deltaSeconds);
 		UpdateExitHint(deltaSeconds, !pauseSim && sessionState_ == XR_SESSION_STATE_FOCUSED && !menuBlocking_);
+		UpdatePuzzle2Feedback(pauseSim ? 0.0f : deltaSeconds);
 		UpdatePieceHelp(deltaSeconds, !pauseSim && sessionState_ == XR_SESSION_STATE_FOCUSED && !menuBlocking_ &&
 			headOrientationValid_);
 		UpdateChemistryHelp(deltaSeconds, !pauseSim && sessionState_ == XR_SESSION_STATE_FOCUSED && !menuBlocking_);
@@ -726,6 +778,15 @@ public:
 				networkGame_.PublishRunClock(elapsedMs, runClock_.Running(), runClock_.Finished(), static_cast<uint8_t>(runClock_.Result()));
 			}
 			netgame::session::UpdateSession(*networkContext_, networkTimeSeconds_, gameplayReady_);
+			if (networkGame_.IsHosting()) {
+				std::vector<netgame::NetworkGame::WaterEscapeRequest> requests;
+				networkGame_.TakeWaterEscapeRequests(requests);
+				for (const auto& request : requests) {
+					if (!runClock_.Running() || runClock_.Result() != game::run::Outcome::None ||
+						networkGame_.CurrentSessionPhase() != netgame::SessionPhase::Active) break;
+					game::interaction::ValidateRemoteWaterEscape(MakeInteractionContext(), request);
+				}
+			}
 			if (networkGame_.IsClient()) {
 				netgame::SessionPhase phase;
 				if (networkGame_.TakeSessionPhase(phase) && phase != netgame::SessionPhase::Waiting && titleMode_) {
@@ -749,7 +810,21 @@ public:
 		networkGame_.TakePuzzleSanityPulses(sanityEvents);
 		for (uint8_t puzzleId : sanityEvents) if (puzzleId == 1 || puzzleId == 2 || puzzleId == 3)
 			sanity_.TriggerPuzzleEffect(0.28f + 0.22f * sanity_.Insanity(), 4.0f);
-		UpdateNetworkBroomPuzzle(runActive ? static_cast<float>(runDeltaSeconds) : 0.0f);
+		UpdateNetworkBroomPuzzle(static_cast<float>(runDeltaSeconds), runActive, sharedHostRunning);
+		// V7.5: the glass becomes a mission item as soon as somebody grabs it (host/offline); everyone sees it replicated.
+		if (broomPuzzle_ && gameplayReady_ && physicsScene_) {
+			game::interaction::UpdateWaterStorage(MakeInteractionContext());
+			if (broomPuzzle_->vasoGuardado() && !waterStoredAnnounced_) {
+				plaques_.Push({game::plaques::Kind::Completed, "Vaso de agua obtenido"});
+				PulseHaptic();
+			}
+			waterStoredAnnounced_ = broomPuzzle_ && broomPuzzle_->vasoGuardado();
+		}
+		// V7.5: the code is written in the journal once the stain is clean (also for late joiners: clean state is replicated).
+		if (broomPuzzle_ && broomPuzzle_->manchaLimpia() && storyJournal_.Add(game::story::kCodeNote)) {
+			plaques_.Push({game::plaques::Kind::Note, game::story::kNotes[game::story::kCodeNote].title});
+			PulseHaptic();
+		}
 		UpdateNetworkChemicalPuzzle();
 		sceneRenderer_.SetAtmosphereExposure(std::clamp(
 			vr::atmosphere::Exposure(exposureLevel_) * (1.0f - 0.025f * sanity_.Exposure()) + 0.045f * sanity_.PuzzleEffect(), 0.8f, 1.15f));
@@ -767,7 +842,7 @@ public:
 			std::hypot(input_.move.x, input_.move.y) > 0.18f;
 		environmentAudio_.Update(audio_, sceneRenderer_.AnimatedScene(), deltaSeconds, environmentActive,
 			gameplayReady_ && physicsWorld_.IsPlayerGrounded(),
-			walking ? fps::StepState::Walking : fps::StepState::Idle,
+			walking ? (sprintState_.blend > 0.5f ? fps::StepState::Sprint : fps::StepState::Walking) : fps::StepState::Idle,
 			gameplayReady_ ? physicsWorld_.PlayerFeetPosition() : glm::vec3(0.0f));
 		audio_.updateLampHum(environmentActive ? audio::CeilingLampSources(sceneRenderer_.Scene().objetos) : std::vector<CeilingLampSource>{},
 			lastHeadGamePosition_, deltaSeconds, environmentActive);
@@ -860,7 +935,9 @@ public:
 			physicsWorld_.RemovePlayerBody();
 			if (physicsScene_) physicsScene_->ClearBodies();
 			handRenderer_.Shutdown();
+			watchRenderer_.Shutdown();
 			hud_.Shutdown();
+			watchScreenBuilt_ = false;
 			DestroyMsaaTarget();
 			if (audioReady_) { audio_.shutdown(); audioReady_ = false; }
 			sceneRenderer_.Release();
@@ -1335,6 +1412,7 @@ private:
 		// Sticks are independent of pose tracking: a controller resting out of the cameras' view still walks and turns.
 		input_.turnStickX = input_.turnActive ? rightStick.x : 0.0f;
 		input_.turnStickY = input_.turnActive ? rightStick.y : 0.0f;
+		PollBooleanButton(leftStickClickAction_, leftHandPath_, leftStickClickDown_, input_.leftStickClick);   // L3: voluntary sprint
 		PollBooleanButton(leftMenuAction_, leftHandPath_, leftMenuDown_, input_.leftMenu);
 		PollBooleanButton(rightAAction_, rightHandPath_, rightADown_, input_.rightA);
 		PollBooleanButton(rightBAction_, rightHandPath_, rightBDown_, input_.rightB);
@@ -1376,6 +1454,11 @@ private:
 	{
 		pointerValid_ = false;
 		if (!gameplayReady_ || !physicsScene_) return;
+		if (runClock_.Finished()) {
+			hintTarget_ = {};
+			if (physicsScene_->HasGrab()) ReleaseHeldObject();
+			return;
+		}
 		if (puzzleCodeEntryOpen_) {
 			puzzleCodeRepeatSeconds_ = std::max(0.0f, puzzleCodeRepeatSeconds_ - deltaSeconds);
 			if (!puzzleCodePending_ && puzzleCodeRepeatSeconds_ <= 0.0f && std::abs(input_.turnStickY) > 0.68f) {
@@ -1432,7 +1515,7 @@ private:
 		if (openNote_ >= 0 && input_.rightA.pressed) openNote_ = storyJournal_.Step(openNote_, 1);
 		bool chemicalGripActionHandled = false;
 		const auto logChemicalGripAttempt = [this, &origin, &direction](const char* event, bool handled) {
-			const auto& objects = sceneRenderer_.SceneForGameplay().objetos;
+			const auto& objects = sceneRenderer_.Scene().objetos;
 			const auto objectId = [&objects](int index) -> const char* {
 				return index >= 0 && index < static_cast<int>(objects.size())
 					? objects[static_cast<std::size_t>(index)].id.c_str() : "none";
@@ -1511,7 +1594,8 @@ private:
 				const bool puzzlePiece = (interactionTarget_.indiceDinamico >= 0 &&
 					IsSlidingPuzzlePiece(interactionTarget_.indiceDinamico)) || reward;
 				// Grip only grabs loose objects; the trigger also toggles doors and moves puzzle pieces.
-				if (triggerPressed || (pickUp && !puzzlePiece)) {
+				if (triggerPressed || (pickUp && !puzzlePiece) ||
+					interactionTarget_.accion == gi::InteractionAction::UseWaterAtServers) {
 					const bool doorTarget = interactionTarget_.accion == gi::InteractionAction::Open || interactionTarget_.accion == gi::InteractionAction::Close ||
 						interactionTarget_.accion == gi::InteractionAction::UseLockedDoor;
 					if (triggerPressed && doorTarget) {
@@ -1626,7 +1710,39 @@ private:
 		networkGame_.PublishHirityPresentation(state);
 	}
 
-	void UpdateNetworkBroomPuzzle(float activeDelta)
+	// `adb shell setprop debug.escapetheuab.broom 1`: rate-limited log of the broom/stain contact chain.
+	bool BroomDiagnosticsEnabled()
+	{
+		const double now = gameClockSeconds_;
+		if (now - broomDiagPropertyCheck_ >= 1.0 || broomDiagPropertyCheck_ > now) {
+			broomDiagPropertyCheck_ = now;
+			char value[PROP_VALUE_MAX] = {};
+			broomDiagEnabled_ = __system_property_get("debug.escapetheuab.broom", value) > 0 && value[0] == '1';
+		}
+		return broomDiagEnabled_;
+	}
+
+	void LogBroomDiagnostics(const game::interaction::BroomUpdatePlan& plan, bool cleanedNow)
+	{
+		if (!BroomDiagnosticsEnabled() || !broomPuzzle_) return;
+		const bool important = cleanedNow || plan.cleanDelta > 0.0f;
+		if (gameClockSeconds_ < broomDiagNextLog_ && !cleanedNow) return;
+		broomDiagNextLog_ = gameClockSeconds_ + (important ? 0.5 : 2.0);
+		const auto contact = broomPuzzle_->evaluarContacto(
+			networkGame_.IsHosting() && networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno);
+		const uint32_t owner = networkGame_.IsHosting() ? networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) : 0u;
+		char line[512];
+		std::snprintf(line, sizeof(line),
+			"[broom] mode=%s planGameplay=%d planNet=%d delta=%.4f localInput=%d held=%d owner=%u center=(%.2f,%.2f,%.2f) tip=(%.2f,%.2f,%.2f) stainLocal=(%.2f,%.2f) dz=%.3f contact=%d reason=%s progress=%.3f done=%d",
+			networkGame_.IsClient() ? "client" : networkGame_.IsHosting() ? "host" : "offline",
+			plan.updateGameplay, plan.processNetwork, plan.cleanDelta, plan.localInputActive,
+			broomPuzzle_->escobaSujeta(), owner, contact.broomCenter.x, contact.broomCenter.y, contact.broomCenter.z,
+			contact.tip.x, contact.tip.y, contact.tip.z, contact.local.x, contact.local.y, contact.verticalDistance,
+			contact.touching, contact.reason, broomPuzzle_->progresoLimpieza(), cleanedNow);
+		Log(ANDROID_LOG_INFO, line);
+	}
+
+	void UpdateNetworkBroomPuzzle(float runDelta, bool localInputActive, bool sharedRunActive)
 	{
 		if (!broomPuzzle_) return;
 		if (!broomPuzzle_->codigoResuelto()) puzzle3EffectSent_ = false;
@@ -1643,7 +1759,7 @@ private:
 				const uint8_t flags = state.flags;
 				if (!broomPuzzle_->aplicarEstadoReplicado(state.cleanPermille / 1000.0f,
 					(flags & 0x01u) != 0, (flags & 0x04u) != 0, state.failedAttempts,
-					(flags & 0x08u) != 0, (flags & 0x10u) != 0)) {
+					(flags & 0x08u) != 0, (flags & 0x10u) != 0, (flags & 0x20u) != 0)) {
 					Log(ANDROID_LOG_WARN, "Rejected invalid authoritative puzzle 3 snapshot");
 				} else {
 					if (puzzleCodePending_ && state.failedAttempts > puzzleCodePreviousFailures_) {
@@ -1660,22 +1776,40 @@ private:
 			}
 			return;
 		}
-		if (!networkGame_.IsHosting()) return;
+		game::interaction::BroomUpdateInputs inputs;
+		inputs.online = networkGame_.IsHosting() || networkGame_.IsClient();
+		inputs.host = networkGame_.IsHosting();
+		inputs.client = networkGame_.IsClient();
+		inputs.localInputActive = localInputActive;
+		inputs.sharedRunActive = sharedRunActive;
+		inputs.gameplayReady = gameplayReady_;
+		inputs.runFinished = runClock_.Finished();
+		inputs.delta = runDelta;
+		const auto plan = game::interaction::PlanBroomUpdate(inputs);
+		if (!plan.updateGameplay) return;
 
 		broomPuzzle_->observarEscoba();
-		if (networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno)
-			broomPuzzle_->marcarEscobaCogida();
-		const int keyIndex = broomPuzzle_->keyObjectIndex();
-		const auto& sceneObjects = sceneRenderer_.SceneForGameplay().objetos;
-		if (keyIndex >= 0 && keyIndex < static_cast<int>(sceneObjects.size()) && broomPuzzle_->llaveDisponible() &&
-			networkGame_.DynamicOwner(netgame::HashId(sceneObjects[static_cast<std::size_t>(keyIndex)].id)) != netgame::kSinDueno)
-			broomPuzzle_->recogerLlave(keyIndex);
-		if (activeDelta > 0.0f && gameplayReady_ && !menuBlocking_ && !runClock_.Finished() &&
-			game::interaction::UpdateBroomCleaning(MakeInteractionContext(), activeDelta)) {
-			if (broomPuzzle_->hayCajaFuerte() && hiritiAnimator_.IsDiscovered()) {
-				if (audioReady_) TriggerQuestHirityDialogue("puzzle3.code_found", true);
-			}
+		if (plan.processNetwork) {
+			if (networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) != netgame::kSinDueno)
+				broomPuzzle_->marcarEscobaCogida();
+			const int keyIndex = broomPuzzle_->keyObjectIndex();
+			const auto& sceneObjects = sceneRenderer_.SceneForGameplay().objetos;
+			if (keyIndex >= 0 && keyIndex < static_cast<int>(sceneObjects.size()) && broomPuzzle_->llaveDisponible() &&
+				networkGame_.DynamicOwner(netgame::HashId(sceneObjects[static_cast<std::size_t>(keyIndex)].id)) != netgame::kSinDueno)
+				broomPuzzle_->recogerLlave(keyIndex);
 		}
+		bool cleanedNow = false;
+		if (plan.cleanDelta > 0.0f) {
+			// The local hand only counts while the player can act; a visitor's broom keeps cleaning under the host's menu.
+			auto context = MakeInteractionContext();
+			const bool localActive = plan.localInputActive;
+			context.fpsInputActive = [localActive] { return localActive; };
+			cleanedNow = game::interaction::UpdateBroomCleaning(context, plan.cleanDelta);
+			if (cleanedNow && broomPuzzle_->hayCajaFuerte() && hiritiAnimator_.IsDiscovered() && audioReady_)
+				TriggerQuestHirityDialogue("puzzle3.code_found", true);
+		}
+		LogBroomDiagnostics(plan, cleanedNow);
+		if (!plan.processNetwork) return;
 
 		if (gameplayReady_ && networkGame_.IsActive() && !runClock_.Finished()) {
 			std::vector<netgame::NetworkGame::BroomPuzzleCodeRequest> requests;
@@ -1706,7 +1840,8 @@ private:
 		const auto& lock = broomPuzzle_->cerradura();
 		state.flags = (broomPuzzle_->escobaCogida() ? 0x01u : 0u) |
 			(broomPuzzle_->manchaLimpia() ? 0x02u : 0u) | (lock.Solved() ? 0x04u : 0u) |
-			(broomPuzzle_->llaveDisponible() ? 0x08u : 0u) | (broomPuzzle_->llaveRecogida() ? 0x10u : 0u);
+			(broomPuzzle_->llaveDisponible() ? 0x08u : 0u) | (broomPuzzle_->llaveRecogida() ? 0x10u : 0u) |
+			(broomPuzzle_->vasoGuardado() ? 0x20u : 0u);
 		state.failedAttempts = static_cast<uint8_t>(std::clamp(lock.Failures(), 0, 255));
 		networkGame_.PublishBroomPuzzleState(state);
 	}
@@ -1852,6 +1987,18 @@ private:
 				PulseHaptic();
 				if (storyJournal_.Add(note))
 					plaques_.Push({game::plaques::Kind::Note, game::story::kNotes[static_cast<std::size_t>(note)].title});
+			},
+			[this] {
+				if (networkGame_.IsClient() || !gameplayReady_ || titleMode_ ||
+					!runClock_.Running() || !slidingPuzzle_ || !slidingPuzzle_->estaResuelto() ||
+					!chemicalPuzzle_ || !chemicalPuzzle_->tarjetaVerdeRecogida() ||
+					!broomPuzzle_ || !broomPuzzle_->codigoResuelto()) return;
+				if (runClock_.Escape()) {
+					ReleaseHeldObject();
+					if (networkGame_.IsHosting())
+						networkGame_.SetDynamicOwner(netgame::HashId("obj_water"), netgame::kSinDueno);
+					PulseHaptic(0.35f, 0.08f, true);
+				}
 			}
 		};
 	}
@@ -1922,6 +2069,7 @@ private:
 		puzzle1EffectSent_ = false;
 		tutorialState_.Reset();
 		tutorialTurned_ = false; tutorialYawStartSet_ = tutorialFeetStartSet_ = false;
+		tutorialFinalLineSeconds_ = 0.0f;
 		subtitles_.ResetDialoguePrefix("tutorial.");
 	}
 
@@ -2020,7 +2168,8 @@ private:
 		UpdateTutorialCues();
 		sceneRenderer_.SetHirityPresentation(hiritiAnimator_.FaceVariant(), hiritiAnimator_.HasGaze() ? hiritiAnimator_.GazeWeight() : 0.0f, hiritiAnimator_.VisualGaze());
 		sceneRenderer_.SetBloodNavigation(gameplayReady_ && !titleMode_ && runClock_.Running() &&
-			!menuBlocking_ && hiritiAnimator_.IsDiscovered(), physicsWorld_.PlayerFeetPosition());
+			!menuBlocking_ && hiritiAnimator_.IsDiscovered(), physicsWorld_.PlayerFeetPosition(),
+			broomPuzzle_ && broomPuzzle_->vasoGuardado());
 		TraceHiriti(deltaSeconds);
 	}
 
@@ -2066,12 +2215,16 @@ private:
 	{
 		subtitleLines_.clear();
 		hiritySpeaking_ = false;
-		if (!subtitlesOn_ || !audioReady_ || menuBlocking_) return;
+		if (!audioReady_ || menuBlocking_) return;
+		const auto current = [this](bool captions, subtitles::Visible& out) {
+			return subtitles_.Current([this](unsigned int id) { return audio_.isPlaying(id); },
+				[this](unsigned int id) { return audio_.playbackCursorSeconds(id); }, subtitles::Filter{captions, true}, out);
+		};
+		// Who is speaking drives the infection effect and the heartbeat mix, with or without subtitles.
+		subtitles::Visible spoken;
+		hiritySpeaking_ = current(false, spoken) && spoken.speaker == "Hirity";
 		subtitles::Visible visible;
-		const subtitles::Filter filter{captionsOn_, true};
-		if (!subtitles_.Current([this](unsigned int id) { return audio_.isPlaying(id); },
-				[this](unsigned int id) { return audio_.playbackCursorSeconds(id); }, filter, visible)) return;
-		hiritySpeaking_ = visible.speaker == "Hirity";
+		if (!subtitlesOn_ || !current(captionsOn_, visible)) return;
 		std::string text = visible.speaker.empty() ? visible.text : visible.speaker + ": " + visible.text;
 		// Pending recordings are development information: players just read the silent subtitle.
 		// Wrap using the subtitle font, not the title menu atlas face.
@@ -2104,6 +2257,12 @@ private:
 			s.broomTaken = broomPuzzle_->escobaCogida();
 			s.stainCleaned = broomPuzzle_->manchaLimpia();
 			s.codeSolved = broomPuzzle_->codigoResuelto();
+			const int held = physicsScene_ && physicsScene_->HasGrab() ? physicsScene_->GrabbedObject() : -1;
+			const auto& objects = sceneRenderer_.Scene().objetos;
+			s.waterHeld = (held >= 0 && held < static_cast<int>(objects.size()) &&
+				objects[static_cast<std::size_t>(held)].id == "obj_water") ||
+				(networkGame_.IsActive() && networkGame_.DynamicOwner(netgame::HashId("obj_water")) != netgame::kSinDueno) ||
+				broomPuzzle_->vasoGuardado();
 			s.broomAvailable = networkGame_.IsActive() || s.doorOpened || s.broomTaken || s.stainCleaned;
 		}
 		// Same rule as the door lock (KeyInventory::SyncKeycard): with a keycard reward, the broom waits for the card.
@@ -2115,6 +2274,7 @@ private:
 			if (broomPuzzle_ && broomPuzzle_->hayCajaFuerte())
 				s.broomAvailable = s.keycardCollected || s.broomTaken || s.stainCleaned;
 		}
+		s.escaped = runClock_.Result() == game::run::Outcome::Escaped;
 		return s;
 	}
 
@@ -2122,28 +2282,18 @@ private:
 	void UpdateStoryPanels()
 	{
 		using entornvgi::platform::android::CanvasLayer;
-		if (!gameplayReady_ || titleMode_) { openNote_ = -1; plaqueView_ = {}; return; }
+		if (!gameplayReady_ || titleMode_) { openNote_ = -1; return; }
 		for (const auto& door : sceneRenderer_.AnimatedScene().objetos)
 			storyDoorOpened_ = storyDoorOpened_ || door.estado != glb::DoorState::Closed;
 		const game::objectives::Snapshot s = StorySnapshot();
 		plaques_.Observe(s, game::objectives::Build(s));
 		if (RunOver()) openNote_ = -1;   // the ending owns the view
-		plaqueView_ = plaques_.Update(gameClockSeconds_, !menuBlocking_ && !RunOver() && openNote_ < 0);
-		if (plaqueView_.started && audioReady_)
-			audio_.playOneShot("assets/audio/sfx/plaque.wav", audio_.editorSettings().effects);
-		if (plaqueView_.plaque) {
-			const float a = plaqueView_.alpha;
-			const glm::vec4 gold(1.0f, 0.80f, 0.42f, a), paper(0.93f, 0.91f, 0.86f, a);
-			hud_.CanvasBegin(CanvasLayer::Plaque);
-			hud_.CanvasChamferedRect(-214, -42, 214, 42, 8, glm::vec4(gold.r, gold.g, gold.b, a * (plaqueView_.plaque->major ? 1.0f : 0.7f)));
-			hud_.CanvasChamferedRect(-211, -39, 211, 39, 7, glm::vec4(0.055f, 0.043f, 0.047f, a));
-			const auto centred = [&](float y, const std::string& value, float scale, const glm::vec4& color) {
-				const float width = hud_.CanvasTextWidth(value, scale);
-				if (width > 400.0f) scale *= 400.0f / width;
-				hud_.CanvasText(-hud_.CanvasTextWidth(value, scale) * 0.5f, y, value, scale, color);
-			};
-			centred(-34, game::plaques::Header(plaqueView_.plaque->kind), 1.35f, gold);
-			centred(2, plaqueView_.plaque->text, 1.75f, paper);
+		const auto plaque = plaques_.Update(gameClockSeconds_, !menuBlocking_ && !RunOver() && openNote_ < 0);
+		if (plaque.started) {
+			// No window in front of the eyes: a sound, a tap on the right wrist and a mark on its device.
+			if (audioReady_) audio_.playOneShot("assets/audio/sfx/plaque.wav", audio_.editorSettings().effects);
+			PulseHaptic(0.3f, 0.06f);
+			if (plaque.plaque->kind == game::plaques::Kind::NewMission) missionNew_ = true;
 		}
 		if (openNote_ < 0) return;
 		const auto& note = game::story::kNotes[static_cast<std::size_t>(openNote_)];
@@ -2262,7 +2412,7 @@ private:
 
 	vr::wrist::Mission CurrentMission() const
 	{
-		return vr::wrist::Current(game::objectives::Build(StorySnapshot()), networkGame_.IsOnline());
+		return vr::wrist::Current(StorySnapshot());
 	}
 
 	bool WristAnchor(std::size_t side, vr::space::RigPose& pose, vr::wrist::Anchor& source) const
@@ -2295,7 +2445,8 @@ private:
 				const int index = slidingPuzzle_->indiceCopia(slot == 0 ? 6 : 14);
 				if (slidingPuzzle_->piezaEscondidaPendiente(index)) objects[slot] = index;
 			}
-		sceneRenderer_.SetPieceHelp(strength, objects);
+		if (strength <= 0.001f && puzzle2Highlight_ > 0.001f) sceneRenderer_.SetPieceHelp(puzzle2Highlight_, puzzle2HighlightObjects_);
+		else sceneRenderer_.SetPieceHelp(strength, objects);
 	}
 
 	// Local help towards the classroom exit after a long search.
@@ -2335,7 +2486,7 @@ private:
 
 	void UpdateChemistryHelp(float deltaSeconds, bool active)
 	{
-		if (!gameplayReady_ || titleMode_ || RunOver()) { chemistryHelp_.Reset(); return; }
+		if (!gameplayReady_ || titleMode_ || RunOver()) { chemistryHelp_.Reset(); missionHint_.clear(); return; }
 		if (!chemicalPuzzle_) return;
 		bool nearBench = false;
 		const glm::vec3 feet = physicsWorld_.PlayerFeetPosition();
@@ -2343,13 +2494,161 @@ private:
 			if (object.id == "obj_plantaPuzle2") nearBench = glm::distance(glm::vec2(object.position), glm::vec2(feet)) < 5.0f;
 		const bool solved = chemicalPuzzle_->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto ||
 			chemicalPuzzle_->tarjetaVerdeRecogida();
-		if (const int event = chemistryHelp_.Update(solved, nearBench, active, deltaSeconds); event != 0)
+		if (solved) missionHint_.clear();
+		if (const int event = chemistryHelp_.Update(solved, nearBench, active, deltaSeconds); event != 0) {
+			// The hint stays readable on the mission device; it is puzzle help, not decoration.
+			if (event != game::help::ChemistryHelp::kSolved) missionHint_ = game::help::ChemistryHelp::Text(event);
 			plaques_.Push({event == game::help::ChemistryHelp::kSolved ? game::plaques::Kind::Completed : game::plaques::Kind::Hint,
 				game::help::ChemistryHelp::Text(event), event == game::help::ChemistryHelp::kSolved});
+		}
+	}
+
+
+	// V7.2 puzzle 2: every cue below is derived from the authoritative ChemicalPuzzleObj state (the host's
+	// snapshot on a client), never from a counter of its own, and none of them reveals an amount.
+	int ChemicalDoseTotal() const
+	{
+		int total = 0;
+		if (chemicalPuzzle_) for (int dose : chemicalPuzzle_->puzzle().getActuales()) total += dose;
+		return total;
+	}
+	bool ChemicalAllColoursPresent() const
+	{
+		if (!chemicalPuzzle_) return false;
+		for (int dose : chemicalPuzzle_->puzzle().getActuales()) if (dose <= 0) return false;
+		return true;
+	}
+	void ShowPuzzleNotice(const std::string& text, double seconds)
+	{
+		puzzleNotice_ = text;
+		puzzleNoticeUntil_ = gameClockSeconds_ + seconds;
+	}
+	int FindSceneObject(const char* id) const
+	{
+		const auto& objects = sceneRenderer_.Scene().objetos;
+		for (std::size_t i = 0; i < objects.size(); ++i) if (objects[i].id == id) return static_cast<int>(i);
+		return -1;
+	}
+	void UpdatePuzzle2Feedback(float deltaSeconds)
+	{
+		if (!gameplayReady_ || titleMode_ || RunOver() || !chemicalPuzzle_) {
+			puzzle2StateKnown_ = false; puzzle3StateKnown_ = false; puzzle2Highlight_ = std::max(0.0f, puzzle2Highlight_ - deltaSeconds / 0.4f);
+			puzzleNotice_.clear(); puzzleCardCue_.clear();
+			return;
+		}
+		if (keycardObjectIndex_ == -2) keycardObjectIndex_ = FindSceneObject("obj_keycard");
+		if (televisionObjectIndex_ == -2) televisionObjectIndex_ = FindSceneObject("obj_televisionVintage");
+		using Result = ChemicalPuzzleObj::ResultadoValidacion;
+		const int result = static_cast<int>(chemicalPuzzle_->resultadoValidacion());
+		const int doses = ChemicalDoseTotal();
+		const bool card = chemicalPuzzle_->tarjetaVerdeRecogida();
+		if (puzzle2StateKnown_) {
+			if (doses > puzzle2PrevDoses_) PulseHaptic(0.28f, 0.045f);   // one accepted dose, one tap
+			if (result != puzzle2PrevResult_) {
+				if (result == static_cast<int>(Result::Correcto) && !card)
+					ShowPuzzleNotice("Mezcla correcta. Recoge la tarjeta verde del laboratorio.", 9.0);
+				else if (result == static_cast<int>(Result::Incorrecto))
+					ShowPuzzleNotice("Mezcla incorrecta. El recipiente se ha vaciado: prueba de nuevo.", 6.0);
+			}
+			if (card && !puzzle2PrevCard_) ShowPuzzleNotice("Tarjeta verde recogida.", 3.0);
+		}
+		puzzle2StateKnown_ = true;
+		puzzle2PrevDoses_ = doses; puzzle2PrevResult_ = result; puzzle2PrevCard_ = card;
+		// Puzzle 3 (broom -> stain -> code -> device): the same authoritative state on host and clients.
+		if (broomPuzzle_) {
+			const bool clean = broomPuzzle_->manchaLimpia(), solved = broomPuzzle_->codigoResuelto();
+			if (puzzle3StateKnown_) {
+				if (clean && !puzzle3PrevClean_) { ShowPuzzleNotice("La mancha está limpia. Lee el código que ha aparecido.", 8.0); PulseHaptic(0.35f, 0.08f); }
+				if (solved && !puzzle3PrevSolved_) ShowPuzzleNotice("Código correcto.", 4.0);
+			}
+			puzzle3StateKnown_ = true; puzzle3PrevClean_ = clean; puzzle3PrevSolved_ = solved;
+		} else puzzle3StateKnown_ = false;
+
+		// Highlight: the green card once the mix is validated, the television while the full mix is carried.
+		const bool cardWaiting = chemicalPuzzle_->usaValidacionEnTelevision() &&
+			result == static_cast<int>(Result::Correcto) && !card;
+		const int heldIndex = physicsScene_ ? physicsScene_->GrabbedObject() : -1;
+		const bool holdsVessel = chemicalPuzzle_->esVasoPrincipal(heldIndex);
+		const bool carryingMix = chemicalPuzzle_->usaValidacionEnTelevision() && holdsVessel &&
+			result != static_cast<int>(Result::Correcto) && ChemicalAllColoursPresent();
+		puzzle2HighlightObjects_ = {-1, -1};
+		if (cardWaiting) puzzle2HighlightObjects_[0] = keycardObjectIndex_;
+		else if (carryingMix) puzzle2HighlightObjects_[0] = televisionObjectIndex_;
+		// The reward appears at its authored place for everybody; if it is out of sight, say which way to look.
+		puzzleCardCue_.clear();
+		if (!cardWaiting || keycardObjectIndex_ < 0 || !headOrientationValid_) puzzle2CardSeenSeconds_ = 0.0f;
+		else if (puzzle2CardSeenSeconds_ < 1.0f) {
+			glm::vec3 target = sceneRenderer_.SceneForGameplay().objetos[static_cast<std::size_t>(keycardObjectIndex_)].position;
+			if (physicsScene_) physicsScene_->DynamicObjectPosition(keycardObjectIndex_, target);
+			glm::vec2 toward(target.x - lastHeadGamePosition_.x, target.y - lastHeadGamePosition_.y);
+			const glm::vec2 forward(lastHeadGameForward_.x, lastHeadGameForward_.y);
+			const float distance = glm::length(toward);
+			if (distance > 1.0e-3f && glm::length(forward) > 1.0e-3f) {
+				toward /= distance;
+				const float facing = glm::dot(toward, glm::normalize(forward));
+				if (facing > 0.64f) puzzle2CardSeenSeconds_ += deltaSeconds;
+				else {
+					const float side = forward.x * toward.y - forward.y * toward.x;   // > 0: to the left
+					puzzleCardCue_ = facing < -0.4f ? "La tarjeta verde está a tu espalda"
+						: side > 0.0f ? "La tarjeta verde está a tu izquierda" : "La tarjeta verde está a tu derecha";
+				}
+			}
+		}
+		const bool wanted = puzzle2HighlightObjects_[0] >= 0;
+		puzzle2Highlight_ = wanted ? std::min(0.75f, puzzle2Highlight_ + deltaSeconds / 0.4f)
+			: std::max(0.0f, puzzle2Highlight_ - deltaSeconds / 0.4f);
+	}
+
+	// Contextual label for the mixing vessel: six colours, all counts (zero included), no targets.
+	std::vector<entornvgi::platform::android::HudLine> ChemicalContextLines(const glm::vec4& accent, const glm::vec4& dim) const
+	{
+		using entornvgi::platform::android::HudLine;
+		std::vector<HudLine> lines;
+		if (!chemicalPuzzle_ || !physicsScene_ || !gameplayReady_) return lines;
+		const int heldIndex = physicsScene_->GrabbedObject();
+		const bool holdsFlask = heldIndex >= 0 && chemicalPuzzle_->indiceQuimicoDeObjeto(heldIndex) >= 0;
+		const bool holdsVessel = chemicalPuzzle_->esVasoPrincipal(heldIndex);
+		const bool aimsVessel = hintTarget_.indiceDinamico >= 0 && chemicalPuzzle_->esVasoPrincipal(hintTarget_.indiceDinamico);
+		if (!holdsFlask && !holdsVessel && !aimsVessel) return lines;
+		if (chemicalPuzzle_->resultadoValidacion() == ChemicalPuzzleObj::ResultadoValidacion::Correcto) return lines;
+		static const char* kLabels[ChemicalPuzzle::NUM_QUIMICOS] = {"Rojo", "Verde", "Azul", "Amarillo", "Blanco", "Morado"};
+		const auto& doses = chemicalPuzzle_->puzzle().getActuales();
+		std::string first = "Mezcla: ", second;
+		for (int i = 0; i < ChemicalPuzzle::NUM_QUIMICOS; ++i) {
+			std::string& row = i < 3 ? first : second;
+			if (!row.empty() && row.back() != ' ') row += "   ";
+			row += std::string(kLabels[i]) + " " + std::to_string(doses[static_cast<std::size_t>(i)]);
+		}
+		lines.push_back({first, accent});
+		lines.push_back({second, accent});
+		if (holdsVessel && chemicalPuzzle_->usaValidacionEnTelevision() && ChemicalAllColoursPresent())
+			lines.push_back({"Lleva la mezcla al escáner (el televisor) del laboratorio", dim});
+		return lines;
+	}
+
+	// Puzzle 3 while the broom is in hand: how to clean, never the code and never a percentage.
+	std::vector<entornvgi::platform::android::HudLine> BroomContextLines(const glm::vec4& accent, const glm::vec4& dim) const
+	{
+		using entornvgi::platform::android::HudLine;
+		std::vector<HudLine> lines;
+		if (!broomPuzzle_ || !physicsScene_ || !gameplayReady_ || broomPuzzle_->manchaLimpia()) return lines;
+		const bool heldHere = broomPuzzle_->escobaSujeta() ||
+			(networkGame_.IsClient() && networkGame_.DynamicOwner(netgame::HashId("obj_escoba")) == networkGame_.LocalPeerId());
+		if (!heldHere) return lines;
+		lines.push_back({"Pasa las cerdas de la escoba sobre la mancha de sangre", accent});
+		if (broomPuzzle_->progresoLimpieza() > 0.0f && broomPuzzle_->progresoLimpieza() < 1.0f)
+			lines.push_back({"Sigue limpiando", dim});
+		return lines;
 	}
 
 	void UpdateDefeatEnding(float deltaSeconds)
 	{
+		if (runClock_.Result() == game::run::Outcome::Escaped) {
+			// Victory keeps the player's view fixed; advance only the shared result timing.
+			runClock_.AdvanceEnding(deltaSeconds, sessionState_ == XR_SESSION_STATE_FOCUSED && !menuBlocking_);
+			sceneRenderer_.ClearHirityApparition();
+			return;
+		}
 		if (!gameplayReady_ || runClock_.Result() != game::run::Outcome::TimeExpired) {
 			sceneRenderer_.ClearHirityApparition();
 			endingViewSet_ = false;
@@ -2405,9 +2704,16 @@ private:
 			lines.push_back({"Entrada: " + broomPuzzle_->cerradura().Entry() + (puzzleCodePending_ ? "  ..." : "  [" + std::to_string(puzzleCodeDigit_) + "]"), white});
 			lines.push_back({puzzleCodeMessage_.empty() ? "Stick derecho: elegir | A: anadir | B: borrar" : puzzleCodeMessage_, dim});
 			lines.push_back({puzzleCodePending_ ? "Esperando al anfitrion" : "Gatillo: validar | Menú: cancelar", dim});
+		} else if (puzzleNoticeUntil_ > gameClockSeconds_ && !puzzleNotice_.empty()) {
+			lines.push_back({puzzleNotice_, accent});
+		} else if (!puzzleCardCue_.empty() && !(physicsScene_ && physicsScene_->HasGrab())) {
+			lines.push_back({puzzleCardCue_, accent});
 		} else if (teleportAiming_ && hintsEnabled_) {
 			lines.push_back({teleportResult_.valid ? "Suelta el joystick: teletransportarte" : "Destino no válido", teleportResult_.valid ? accent : glm::vec4(1.0f, 0.45f, 0.4f, 1.0f)});
+		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::UseWaterAtServers) {
+			lines.push_back({"Grip o gatillo derecho: sacar y usar el vaso en los servidores", accent});
 		} else if (hintsEnabled_ && physicsScene_ && gameplayReady_ && physicsScene_->HasGrab()) {
+			// The generic "drop / throw" reminder is only for the tutorial; puzzle prompts stay.
 			if (rightGripChemicalActionFired_)
 				lines.push_back({"Mezcla actualizada", accent});
 			else if (hintTarget_.accion == gi::InteractionAction::PourChemical) {
@@ -2419,9 +2725,9 @@ private:
 			}
 			else if (hintTarget_.accion == gi::InteractionAction::ValidateChemical)
 				lines.push_back({input_.rightGrip.down ? "Suelta Grip: validar" : "Grip: validar", accent});
-			else
+			else if (!tutorialDone_)
 				lines.push_back({"Grip: soltar", accent});
-			lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
+			if (!tutorialDone_) lines.push_back({"Gatillo (mantener y soltar): lanzar", white});
 		} else if (doorNoticeUntil_ > gameClockSeconds_ && !doorNotice_.empty()) {
 			lines.push_back({doorNotice_, accent});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::UseLockedDoor) {
@@ -2430,11 +2736,16 @@ private:
 				? (hintTarget_.objetoAnimado && hintTarget_.objetoAnimado->id == game::inventory::kKeycardDoorId
 					? "Puerta cerrada: falta la tarjeta verde" : "Puerta cerrada: falta la llave")
 				: "Gatillo derecho: usar llave", accent});
-		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Open) {
+		} else if (hintsEnabled_ && !tutorialDone_ && hintTarget_.accion == gi::InteractionAction::Open) {
 			lines.push_back({"Gatillo derecho: abrir puerta", accent});
-		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::Close) {
+		} else if (hintsEnabled_ && !tutorialDone_ && hintTarget_.accion == gi::InteractionAction::Close) {
 			lines.push_back({"Gatillo derecho: cerrar puerta", accent});
 		} else if (hintsEnabled_ && hintTarget_.accion == gi::InteractionAction::PickUp) {
+			if (hintTarget_.indiceDinamico >= 0 && hintTarget_.indiceDinamico <
+				static_cast<int>(sceneRenderer_.SceneForGameplay().objetos.size()) &&
+				sceneRenderer_.SceneForGameplay().objetos[static_cast<std::size_t>(hintTarget_.indiceDinamico)].id == "obj_water")
+				lines.push_back({"Grip derecho: recoger el vaso de agua", accent});
+			else
 			if (slidingPuzzle_ && slidingPuzzle_->piezaEscondidaPendiente(hintTarget_.indiceDinamico))
 				lines.push_back({"Gatillo derecho: recoger pieza escondida", accent});
 			else if (hintTarget_.indiceDinamico >= 0 && IsSlidingPuzzlePiece(hintTarget_.indiceDinamico))
@@ -2445,7 +2756,7 @@ private:
 						? "Gatillo derecho: mover pieza" : "Solo piezas junto al hueco", accent});
 			else if (slidingPuzzle_ && hintTarget_.indiceDinamico == slidingPuzzle_->keyObjectIndex())
 				lines.push_back({"Gatillo derecho: recoger llave", accent});
-			else
+			else if (!tutorialDone_)
 				lines.push_back({"Grip: agarrar", accent});
 		} else if (!tutorialDone_ && gameplayReady_ && headOrientationValid_) {
 			if (!tutorialYawStartSet_) { tutorialYawStart_ = virtualYawRadians_; tutorialYawStartSet_ = true; }
@@ -2468,7 +2779,7 @@ private:
 			endingFadeOut_ += runClock_.EndingActive() ? 0.0f : deltaSeconds;
 			if (runClock_.EndingActive()) {
 				const double t = runClock_.EndingTime();
-				if (runClock_.Result() == game::run::Outcome::TimeExpired && t >= game::run::Clock::kDefeatVoiceAt && t < 4.65)
+				if (subtitlesOn_ && runClock_.Result() == game::run::Outcome::TimeExpired && t >= game::run::Clock::kDefeatVoiceAt && t < 4.65)
 					lines.push_back({"Hirity: Ven aquí...", accent});
 			} else {
 				const bool victory = runClock_.Result() == game::run::Outcome::Escaped;
@@ -2477,28 +2788,26 @@ private:
 				lines.push_back({"Otra partida: menú izquierdo, MENU PRINCIPAL y JUGAR.", dim});
 			}
 		}
-		else if (gameplayReady_ && !menuBlocking_) {
-			const bool watchTracked = vr::wrist::HudPanelVisible(watchOnWrist_, wristVisible_[0],
-				wristAnchorTracked_[0], deltaSeconds, wristHudGraceSeconds_[0]);
-			const bool missionTracked = vr::wrist::HudPanelVisible(missionsOnWrist_, wristVisible_[1],
-				wristAnchorTracked_[1], deltaSeconds, wristHudGraceSeconds_[1]);
-			if (!missionTracked) lines.push_back({CurrentMission().hud, accent});
-			if (runClock_.Elapsed() < 10.0) lines.push_back({"Has despertado. Busca cómo salir de la UAB.", accent});
-			if (wristVisible_[0]) watchSeenSeconds_ += deltaSeconds;
-			if (!watchTracked || watchSeenSeconds_ < 0.5f || watchAlertSeconds_ > 0.0) lines.push_back({runClock_.HudText(), accent});
-			if (!watchTracked)
-				lines.push_back({"CORDURA " + std::to_string(static_cast<int>(sanity_.Percent() + .5f)) + "%", dim});
-			if (hintsEnabled_ && runClock_.Elapsed() < 12.0 && (watchTracked || missionTracked)) {
-				if (watchTracked && missionTracked) lines.push_back({"Izquierda: reloj | Derecha: misiones", dim});
-				else lines.push_back({watchTracked ? "Mira la muñeca izquierda: reloj" : "Mira la muñeca derecha: misiones", dim});
-			}
-		}
+		// Nothing else follows the eyes while playing: time and sanity are on the left wrist, the mission on
+		// the right one and both in the pause menu. Losing the hands never brings a panel back.
 		// Head through a wall: the view is black, so say why (drawn above the fade).
 		if (headWallGuard_.Behind())
 			lines = {{"Tu cabeza está al otro lado de una pared.", accent}, {"Vuelve atrás.", accent}};
+		if (!menuBlocking_ && !titleMode_ && !puzzleCodeEntryOpen_ && !RunOver()) {
+			auto chemical = ChemicalContextLines(accent, dim);
+			lines.insert(lines.end(), chemical.begin(), chemical.end());
+			auto broom = BroomContextLines(accent, dim);
+			lines.insert(lines.end(), broom.begin(), broom.end());
+		}
 		// Once the controls have been practised the diagram goes away and one line finishes the tutorial.
-		if (!tutorialDone_ && tutorialState_.Has(game::tutorial::Event::Throw) && lines.empty()) {
-			if (const char* prompt = tutorialState_.Prompt(game::tutorial::Platform::QuestControllers)) lines.push_back({prompt, accent});
+		// A few seconds only: the step left (moving a puzzle piece) can be far away, and the mission
+		// device and the aiming help already cover it.
+		if (!tutorialDone_ && tutorialState_.Has(game::tutorial::Event::Throw) && lines.empty() &&
+			gameplayReady_ && !menuBlocking_ && !RunOver() && tutorialFinalLineSeconds_ < 8.0f) {
+			if (const char* prompt = tutorialState_.Prompt(game::tutorial::Platform::QuestControllers)) {
+				lines.push_back({prompt, accent});
+				tutorialFinalLineSeconds_ += deltaSeconds;
+			}
 		}
 		hud_.SetLines(std::move(lines));
 	}
@@ -2506,8 +2815,9 @@ private:
 	void UpdateGameplay(float deltaSeconds, const XrQuaternionf& headOrientation, bool paused)
 	{
 		if (!gameplayReady_) return;
-		if (paused) { physicsWorld_.SetPlayerVelocity(glm::vec3(0.0f)); return; }   // single-player pause: nothing advances
+		if (paused) { sprintState_ = {}; physicsWorld_.SetPlayerVelocity(glm::vec3(0.0f)); return; }   // single-player pause: nothing advances
 		if (!headOrientationValid_) {
+			sprintState_ = {};
 			physicsWorld_.SetPlayerVelocity(glm::vec3(0.0f));
 			physicsScene_->SyncKinematics(sceneRenderer_.AnimatedScene());
 			physicsWorld_.Update(deltaSeconds);
@@ -2525,7 +2835,13 @@ private:
 			? glm::vec2(input_.move.x, input_.move.y) : glm::vec2(0.0f),
 			glm::vec2(gameForward.x, gameForward.y));
 		// Walking speed is a comfort preference (balanced 1.4 m/s); teleport mode never walks continuously.
-		const float walkSpeed = (comfort_.locomotion == vr::input::LocomotionMode::Teleport || menuBlocking_ || RunOver()) ? 0.0f : comfort_.moveSpeed;
+		// L3 held while the stick is pushed: run. Never in teleport mode, in menus, without head tracking or
+		// when the match is over; the multiplier ramps in and out and is dropped at once when any of that fails.
+		const bool sprintAllowed = comfort_.locomotion == vr::input::LocomotionMode::Continuous && !menuBlocking_ && !RunOver() &&
+			sessionState_ == XR_SESSION_STATE_FOCUSED && !teleportAiming_ && input_.moveActive && input_.aimTracked[0] &&
+			std::hypot(input_.move.x, input_.move.y) > vr::sprint::kStickThreshold;
+		const float sprintMultiplier = vr::sprint::Step(sprintState_, input_.leftStickClick.down, sprintAllowed, deltaSeconds);
+		const float walkSpeed = (comfort_.locomotion == vr::input::LocomotionMode::Teleport || menuBlocking_ || RunOver()) ? 0.0f : comfort_.moveSpeed * sprintMultiplier;
 		physicsWorld_.SetPlayerVelocity(glm::vec3(movement * walkSpeed, 0.0f));
 		physicsScene_->SyncKinematics(sceneRenderer_.AnimatedScene());
 		physicsWorld_.Update(deltaSeconds);
@@ -2883,6 +3199,8 @@ private:
 		menuPrefsPath_ = directory + "/vr_menu_prefs.ini";
 		std::ifstream file(menuPrefsPath_);
 		std::string line, address;
+		bool immersiveMarker = false;
+		std::optional<bool> savedSubtitles, savedCaptions;
 		while (std::getline(file, line)) {
 			const auto eq = line.find('=');
 			if (eq == std::string::npos) continue;
@@ -2901,13 +3219,16 @@ private:
 			else if (key == "master") masterVolume_ = vr::audio_prefs::ParseGain(value).value_or(0.5f);
 			else if (key == "voices") voiceVolume_ = vr::audio_prefs::ParseGain(value).value_or(1.0f);
 			else if (key == "address") address = value;
-			else if (key == "subtitles") subtitlesOn_ = value != "0";
-			else if (key == "captions") captionsOn_ = value != "0";
-			else if (key == "watch_mode") watchOnWrist_ = value != "0";
-			else if (key == "missions_mode") missionsOnWrist_ = value != "0";
+			else if (key == "subtitles") savedSubtitles = value != "0";
+			else if (key == "captions") savedCaptions = value != "0";
+			else if (key == vr::immersive::kPrefsMarker) immersiveMarker = true;
 			else if (key == "watch_sound") watchSound_ = value != "0";
 			else if (key == "watch_haptic") watchHaptic_ = value != "0";
 		}
+		// The former HUD choices (watch_mode, missions_mode) are no longer read.
+		const auto textPrefs = vr::immersive::ResolveTextPrefs(immersiveMarker, savedSubtitles, savedCaptions);
+		subtitlesOn_ = textPrefs.subtitles;
+		captionsOn_ = textPrefs.captions;
 		if (!address.empty()) menu_.SetAddress(address);
 		hud_.SetTextScale(TextScaleFactor());
 		vr::menu::Bindings bindings;
@@ -2935,7 +3256,7 @@ private:
 		if (!file) return;
 		file << "scene_shader_v2=" << shaderMode_ << "\npointer=" << pointerMode_ << "\nhints=" << (hintsEnabled_ ? 1 : 0) << "\nscares=" << intenseScares_ << "\ntextscale=" << textScaleIndex_
 			<< "\nsubtitles=" << (subtitlesOn_ ? 1 : 0) << "\ncaptions=" << (captionsOn_ ? 1 : 0) << "\nmaster=" << masterVolume_ << "\nvoices=" << voiceVolume_ << "\naddress=" << menu_.Address()
-			<< "\nwatch_mode=" << watchOnWrist_ << "\nmissions_mode=" << missionsOnWrist_ << "\nwatch_sound=" << watchSound_
+			<< '\n' << vr::immersive::kPrefsMarker << "=1" << "\nwatch_sound=" << watchSound_
 			<< "\nwatch_haptic=" << watchHaptic_ << "\nheadlamp=" << headlampEnabled_ << "\ndust=" << dustLevel_ << "\nexposure=" << exposureLevel_ << "\n";
 		// Missing channels inherit the project's editor_mix.json, including future changes.
 		if (audioMix_.effects) file << "effects=" << *audioMix_.effects << '\n';
@@ -2997,8 +3318,6 @@ private:
 			std::snprintf(text, sizeof(text), "%.0f %%", gain * 100.0f); return text;
 		}
 		if (id == "acc.textsize") return textScaleIndex_ == 0 ? "Normal" : textScaleIndex_ == 1 ? "Grande" : "Muy grande";
-		if (id == "watch.mode") return watchOnWrist_ ? "Muñeca izquierda" : "HUD";
-		if (id == "watch.missions") return missionsOnWrist_ ? "Muñeca derecha" : "HUD";
 		if (id == "watch.sound") return watchSound_ ? "Sí" : "No";
 		if (id == "watch.haptic") return watchHaptic_ ? "Sí" : "No";
 		if (id == "acc.hints") return hintsEnabled_ ? "Activadas" : "Desactivadas";
@@ -3019,7 +3338,8 @@ private:
 		}
 		if (id == "update.status") return updateNotice_;
 		if (id == "run.status") return runClock_.NightText() + " | Tiempo real " + runClock_.Text()
-			+ (runClock_.Overtime() ? " (EXTRA)" : " / 10:00");
+			+ (runClock_.Overtime() ? " (EXTRA)" : " / 10:00")
+			+ " | Cordura " + std::to_string(static_cast<int>(sanity_.Percent() + .5f)) + "%";
 		if (id == "net.players") {
 			const auto d = networkGame_.GetDiagnosticInfo();
 			char text[96]; std::snprintf(text, sizeof(text), "Jugadores remotos conectados: %zu   Tu número: %u", d.remotos, static_cast<unsigned>(d.peerLocal));
@@ -3050,8 +3370,6 @@ private:
 			ApplyAudioPrefs();
 		}
 		else if (id == "acc.textsize") { textScaleIndex_ = (textScaleIndex_ + step + 3) % 3; hud_.SetTextScale(TextScaleFactor()); }
-		else if (id == "watch.mode") watchOnWrist_ = !watchOnWrist_;
-		else if (id == "watch.missions") missionsOnWrist_ = !missionsOnWrist_;
 		else if (id == "watch.sound") watchSound_ = !watchSound_;
 		else if (id == "watch.haptic") watchHaptic_ = !watchHaptic_;
 		else if (id == "acc.hints") hintsEnabled_ = !hintsEnabled_;
@@ -3161,10 +3479,16 @@ private:
 			if (audioReady_) audio_.resetMusicCursor();
 			// Same greeting as the desktop intro (Quest has no phone to pick up). Late joiners skip it.
 			if (!networkGame_.IsClient()) TriggerQuestHirityDialogue("intro.awake_new");
-			// Align the real gaze to the level spawn only on the first play.
+		}
+		// V7.2: seat the real head over the spawn capsule once per match. This used to live inside the
+		// "first play" branch, so a LAN client whose authoritative clock was already running (late join, or
+		// the host started while the client sat in the title) kept an arbitrary tracking offset: the head
+		// ended up inside a wall, the head guard blacked the view out and the player looked "stuck".
+		if (!spawnPlaced_ && headOrientationValid_) {
 			spawnHeadingAligned_ = vr::space::AlignSpawnHeading(virtualOrigin_, RawHead());
 			const auto head = vr::space::ApplyVirtualOrigin(RawHead(), virtualOrigin_, glm::vec3(0));
 			virtualOrigin_.translation -= glm::vec3(head.position.x, comfort_.seated ? head.position.y : 0.0f, head.position.z);
+			spawnPlaced_ = true;
 			UpdateVirtualHeadDerivedState();
 		}
 		titleMode_ = titleRigReady_ = menuPanelPlaced_ = false;
@@ -3174,12 +3498,14 @@ private:
 	}
 	void ReturnTitle()
 	{
+		// V7.2: MENU PRINCIPAL ends the local match (leaves/closes the LAN session, drops the held object,
+		// rebuilds the authored world). Pausing and resuming is the REANUDAR path, which never reaches here.
+		RestartRun();
 		titleMode_ = true;
 		titleRigReady_ = menuPanelPlaced_ = false;
 		menuReplace_ = true;
 		menuVisibility_ = 0;
 		menuTransitionFade_ = 1.0f;
-		// Keep the existing run and LAN connection intact; JUGAR can resume it.
 	}
 
 	float MenuPixelToMeter() const { return 0.00115f * (1.0f + 0.5f * (TextScaleFactor() - 1.0f)); }
@@ -3387,6 +3713,13 @@ private:
 			center(0,-187,670,48,menu_.Address().empty()?"Introduce IP:puerto":menu_.Address(),2.45f,paper);
 			center(0,-127,820,34,"Misma red Wi-Fi o Tailscale",1.6f,quiet);
 		}
+		// Voluntary consultation: the pause page repeats what the wrists show (the clock is in run.status).
+		if (pause && gameplayReady_) {
+			const auto mission=CurrentMission();
+			center(0,-200,860,34,std::string("MISIÓN: ")+mission.title+(mission.progress.empty()?"":"  ("+mission.progress+")"),2.0f,warm);
+			center(0,-168,860,30,!missionHint_.empty()&&mission.id==game::objectives::Id::Chemical
+				?"PISTA: "+missionHint_:std::string(mission.detail),1.6f,paper);
+		}
 		for (std::size_t i=0;i<rows.size() && i<menuLayout_.size();++i) {
 			const auto& row=rows[i];
 			const auto& cell=menuLayout_[i];
@@ -3396,9 +3729,6 @@ private:
 			float& anim=menuRowAnim_[i];
 			anim+=((selected?1.0f:0.0f)-anim)*std::min(1.0f,14.0f*std::max(0.0f,deltaSeconds));
 			if (row.kind==vm::RowKind::Info) {
-				// Time lives on the watch (or HUD); only repeat it when the
-				// player deliberately chose HUD mode and it is hidden by pause.
-				if (pause && row.id=="run.status" && watchOnWrist_) continue;
 				const auto info=MenuInfoText(row.id,row.label);
 				if (!info.empty()) center(cx,r.y0,w-16,h,info,1.7f,paper);
 				continue;
@@ -3617,117 +3947,72 @@ private:
 			y + (height-hud_.CanvasLineHeight(scale))*.5f,value,scale,color);
 	}
 
+	// Screen of the wrist watch, from the authoritative run clock. Rebuilt only when something shown changes.
 	void BuildWatchCanvas()
 	{
-		using entornvgi::platform::android::CanvasLayer;
-		const glm::vec4 caseColor(.18f,.22f,.24f,1), dark(.018f,.028f,.030f,1), trim(.07f,.10f,.105f,1);
-		const glm::vec4 gold = runClock_.Overtime() ? glm::vec4(1,.26f,.18f,1) :
-			runClock_.NightHour() >= 5 ? glm::vec4(1,.58f,.22f,1) : glm::vec4(.96f,.80f,.37f,1);
-		const glm::vec4 soft(.62f,.72f,.66f,1), pink(.96f,.57f,.68f,1);
-		hud_.CanvasBegin(CanvasLayer::Watch);
-		// Original field watch silhouette: strap, lugs, beveled housing, side buttons, inset screen.
-		hud_.CanvasChamferedRect(-47,-101,47,101,8,glm::vec4(.045f,.055f,.05f,1));
-		for (int i=0;i<2;++i) {
-			hud_.CanvasRect(-37,-96+i*7,37,-93+i*7,trim);
-			hud_.CanvasRect(-37,86+i*7,37,89+i*7,trim);
-		}
-		hud_.CanvasChamferedRect(-105,-82,105,82,17,caseColor);
-		hud_.CanvasChamferedRect(-100,-77,100,77,14,glm::vec4(.055f,.07f,.08f,1));
-		hud_.CanvasChamferedRect(-94,-71,94,71,11,dark);
-		hud_.CanvasChamferedRect(102,-24,111,-4,3,caseColor);
-		hud_.CanvasChamferedRect(102,10,110,25,3,caseColor);
-		const glm::vec4 led = watchAlertSeconds_ > 0 ? gold : trim;
-		hud_.CanvasRect(-82,-59,-73,-51,led);
-		DeviceText(0,-66,144,16,"UAB // GUARDIA",1.3f,soft);
-		const int hour=std::clamp(runClock_.NightHour(),0,6);
-		const int digits[]{hour/10,hour%10,0,0};
-		const float xs[]{-78,-46,-2,30};
-		for (int d=0;d<4;++d) for (std::size_t i=0;i<vr::wrist::Segments.size();++i) {
-			const auto& seg=vr::wrist::Segments[i];
-			const bool on=(vr::wrist::Digits[digits[d]] & (1u<<i)) != 0;
-			hud_.CanvasChamferedRect(xs[d]+seg.x0,-43+seg.y0,xs[d]+seg.x1,-43+seg.y1,1.3f,
-				on ? gold : trim);
-		}
-		hud_.CanvasRect(-13,-30,-8,-25,gold); hud_.CanvasRect(-13,-17,-8,-12,gold);
-		DeviceText(72,-43,28,21,"AM",1.2f,gold);
-		DeviceText(0,2,170,16,runClock_.Overtime() ? "EXTRA +" + game::run::Clock::Format(runClock_.Elapsed()-game::run::kTargetSeconds) :
-			"RESTAN " + game::run::Clock::Format(std::ceil(runClock_.Remaining())),1.28f,soft);
-		const float hours=static_cast<float>(std::clamp(runClock_.Elapsed()/100.0,0.0,6.0));
-		for (int i=0;i<6;++i) {
-			const float x=-83.5f+i*28.5f;
-			hud_.CanvasRect(x,21,x+25,27,trim);
-			const float fill=std::clamp(hours-i,0.0f,1.0f);
-			if (fill>0) hud_.CanvasRect(x,21,x+25*fill,27,gold);
-		}
-		DeviceText(-83,33,166,16,"CORDURA " + std::to_string(static_cast<int>(sanity_.Percent()+.5f)) + "%",1.27f,pink,false);
-		hud_.CanvasRect(-83,53,83,60,trim);
-		const auto sanity = std::clamp(sanity_.Percent()/100.0f,0.0f,1.0f);
-		if (sanity>0) hud_.CanvasRect(-83,53,-83+166*sanity,60,pink);
+		vr::watch::ScreenState state;
+		state.hour = std::clamp(runClock_.NightHour(), 0, 6);
+		state.overtime = runClock_.Overtime();
+		state.seconds = static_cast<int>(state.overtime ? runClock_.Elapsed() - game::run::kTargetSeconds
+			: std::ceil(runClock_.Remaining()));
+		state.progressPixels = static_cast<int>(std::clamp(runClock_.Elapsed() / 100.0, 0.0, 6.0) * 25.0);
+		state.sanity = static_cast<int>(sanity_.Percent() + .5f);
+		state.alert = watchAlertSeconds_ > 0.0;
+		state.lit = watchLit_;
+		if (watchScreenBuilt_ && state == watchScreen_) return;
+		watchScreen_ = state;
+		watchScreenBuilt_ = true;
+		hud_.CanvasBegin(entornvgi::platform::android::CanvasLayer::Watch);
+		for (const auto& q : vr::watch::ScreenQuads(state)) hud_.CanvasRect(q.x0, q.y0, q.x1, q.y1, q.color);
 	}
 
 	void BuildMissionCanvas()
 	{
 		using entornvgi::platform::android::CanvasLayer;
-		const glm::vec4 caseColor(.13f,.19f,.20f,1), dark(.020f,.034f,.036f,1), line(.08f,.13f,.14f,1);
-		const glm::vec4 mint(.46f,.90f,.77f,1), gold(.98f,.80f,.40f,1), gray(.61f,.69f,.70f,1);
+		const glm::vec4 caseColor(.13f,.19f,.20f,1), dark(.020f,.034f,.036f,1);
+		const glm::vec4 mint(.46f,.90f,.77f,1), gold(.98f,.80f,.40f,1), gray(.72f,.79f,.80f,1);
 		const auto mission = CurrentMission();
 		hud_.CanvasBegin(CanvasLayer::Missions);
-		hud_.CanvasChamferedRect(-66,-125,66,125,9,glm::vec4(.040f,.055f,.055f,1));
-		hud_.CanvasChamferedRect(-149,-117,149,117,15,caseColor);
-		hud_.CanvasChamferedRect(-143,-111,143,111,12,dark);
-		hud_.CanvasRect(-129,-99,-124,-81,mint);
-		DeviceText(-115,-101,242,22,"UAB // MISIONES",1.6f,mint,false);
-		hud_.CanvasRect(-129,-73,129,-71,line);
-		DeviceText(-128,-64,256,26,mission.title,1.9f,gold,false);
-		DeviceText(-128,-35,256,20,mission.detail,1.30f,gray,false);
-		if (mission.tracked > 0) {
-			const char* steps[]{"01  Resolver el puzle","02  Recoger la llave","03  Explorar el laberinto"};
-			for (int i=0;i<mission.tracked;++i) {
-				const float y=-4+30.0f*i;
-				const bool done=i<mission.completed, active=i==mission.completed;
-				hud_.CanvasChamferedRect(-129,y,129,y+25,4,active ? glm::vec4(.09f,.12f,.09f,1) : line);
-				const glm::vec4 state = done ? mint : active ? gold : gray;
-				hud_.CanvasChamferedRect(-119,y+7,-106,y+19,2,state);
-				if (done) hud_.CanvasRect(-116,y+10,-109,y+16,dark);
-				DeviceText(-97,y+1,216,23,steps[i],1.27f,state,false);
-			}
-			DeviceText(0,91,254,13, "PASOS " + std::to_string(mission.completed) + "/" + std::to_string(mission.tracked),1.1f,gray);
-		} else {
-			DeviceText(0,8,250,26,mission.shared ? "MODO COOPERATIVO" : "EXPLORACIÓN",1.38f,mint);
-			DeviceText(0,43,248,23,"Mantente alerta",1.4f,gray);
-			DeviceText(0,88,254,17,"HUYE DE LA UAB",1.25f,gold);
-		}
+		hud_.CanvasChamferedRect(-134,-60,134,60,10,caseColor);
+		hud_.CanvasChamferedRect(-129,-55,129,55,8,dark);
+		DeviceText(-118,-52,150,20,"MISIÓN",1.4f,mint,false);
+		if (missionNew_) DeviceText(84,-52,68,20,"NUEVA",1.4f,gold);
+		DeviceText(-118,-30,236,28,mission.title,1.9f,gold,false);
+		DeviceText(-118,0,236,22,mission.detail,1.3f,gray,false);
+		if (!missionHint_.empty() && mission.id == game::objectives::Id::Chemical)
+			DeviceText(-118,26,236,22,"PISTA: " + missionHint_,1.3f,mint,false);
+		else if (!mission.progress.empty())
+			DeviceText(-118,26,236,22,mission.progress,1.4f,mint,false);
 	}
 
+	// The watch is an object on the left wrist: drawn wherever that wrist is tracked and nowhere otherwise.
+	// The right wrist reader exists only while the player turns that wrist to look at it.
 	void BuildWristDevices(const glm::vec3& playerOffset, glm::mat4& watch, glm::mat4& mission,
 		bool& showWatch, bool& showMission)
 	{
 		showWatch = showMission = false;
-		if (!gameplayReady_ || menuBlocking_ || menuVisibility_ > .001f ||
-			!headOrientationValid_ || !hud_.IsAvailable() || sessionState_ != XR_SESSION_STATE_FOCUSED) {
-			wristVisible_[0] = wristVisible_[1] = false;
-			wristAnchorTracked_[0] = wristAnchorTracked_[1] = false;
+		const bool wasReading = missionVisible_;
+		missionVisible_ = false;
+		if (!gameplayReady_ || titleMode_ || !headOrientationValid_ || sessionState_ != XR_SESSION_STATE_FOCUSED) {
+			watchLit_ = false;
 			return;
 		}
 		const auto& raw = lastGameHeadPose_;
 		const vr::space::RigPose head = vr::space::ApplyVirtualOrigin(
 			{{raw.position.x,raw.position.y,raw.position.z},{raw.orientation.w,raw.orientation.x,raw.orientation.y,raw.orientation.z}},
 			virtualOrigin_,playerOffset);
-		for (std::size_t side=0;side<2;++side) {
-			glm::mat4& panel = side==0 ? watch : mission;
-			const bool enabled = side==0 ? watchOnWrist_ : missionsOnWrist_;
-			vr::space::RigPose pose;
-			vr::wrist::Anchor anchor{};
-			const bool found=enabled && WristAnchor(side,pose,anchor);
-			wristAnchorTracked_[side] = found;
-			// Avoid using stale pre-recenter poses or applying virtual yaw twice.
-			wristVisible_[side] = found && vr::wrist::Panel(head,vr::space::ApplyVirtualOrigin(pose,virtualOrigin_,playerOffset),
-				true,anchor,wristVisible_[side],panel);
-		}
-		showWatch=wristVisible_[0]; showMission=wristVisible_[1];
-		vr::wrist::Separate(head,watch,mission,showWatch,showMission);
-		wristVisible_[0] = showWatch; wristVisible_[1] = showMission;
+		vr::space::RigPose pose;
+		vr::wrist::Anchor anchor{};
+		// Poses are read this frame only: tracking loss, recentre or resume never leave a device behind.
+		showWatch = WristAnchor(0,pose,anchor) && vr::watch::Mount(vr::space::ApplyVirtualOrigin(pose,virtualOrigin_,playerOffset),
+			anchor == vr::wrist::Anchor::Joint, watch);
+		watchLit_ = showWatch && !menuBlocking_ && vr::watch::Consulting(head,watch,watchLit_);
+		if (!hud_.IsAvailable()) return;
 		if (showWatch) BuildWatchCanvas();
+		if (menuBlocking_ || menuVisibility_ > .001f) return;
+		showMission = missionVisible_ = WristAnchor(1,pose,anchor) &&
+			vr::wrist::Panel(head,vr::space::ApplyVirtualOrigin(pose,virtualOrigin_,playerOffset),true,anchor,wasReading,mission);
+		if (wasReading && !showMission) missionNew_ = false;   // read, so no longer new
 		if (showMission) BuildMissionCanvas();
 	}
 
@@ -3767,7 +4052,7 @@ private:
 		const auto& renderOrigin = MenuViewOrigin();
 		const float boundaryFade = TitleBoundaryFade();
 
-		glm::mat4 hudPanel(1.0f), subtitlePanel(1.0f), watchPanel(1.0f), missionPanel(1.0f), plaquePanel(1.0f), notePanel(1.0f), controlsPanel(1.0f);
+		glm::mat4 hudPanel(1.0f), subtitlePanel(1.0f), watchPanel(1.0f), missionPanel(1.0f), notePanel(1.0f), controlsPanel(1.0f);
 		bool showNote = false, showControls = false;
 		bool drawWatch=false, drawMissions=false;
 		BuildWristDevices(playerOffset,watchPanel,missionPanel,drawWatch,drawMissions);
@@ -3796,8 +4081,6 @@ private:
 				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, subtitleLines_.empty() ? -0.24f : -0.08f, -0.9f));
 			subtitlePanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
 				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -0.39f, -0.95f));
-			plaquePanel = glm::translate(glm::mat4(1.0f), glm::vec3(head.position.x, head.position.y, head.position.z)) *
-				glm::mat4_cast(q) * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.27f, -1.2f));
 			showControls = BuildControlsPanel(glm::vec3(head.position.x, head.position.y, head.position.z), q, controlsPanel);
 			showNote = !menuBlocking_ && NotePanelPose(glm::vec3(head.position.x, head.position.y, head.position.z), q, notePanel);
 		}
@@ -3831,6 +4114,7 @@ private:
 					}
 					sceneRenderer_.Draw(viewProjection, gameplayReady_ ? physicsScene_.get() : nullptr, &projectionMatrix, &viewMatrix);
 					handRenderer_.Draw(viewProjection, playerOffset, renderOrigin);
+					if (drawWatch) watchRenderer_.Draw(viewProjection, watchPanel);
 					DrawRemotePlayers(viewProjection);
 					sceneRenderer_.DrawDust(viewProjection);
 					const glm::vec3 eyePosition(renderPose.position.x,renderPose.position.y,renderPose.position.z);
@@ -3840,9 +4124,9 @@ private:
 							entornvgi::platform::android::CanvasLayer::Main, true);
 					}
 					// World-space devices use the opaque scene/hand depth, before MSAA resolve and comfort fade.
-					if (drawWatch) hud_.CanvasDraw(viewProjection,watchPanel,.00062f * (1+.35f*(TextScaleFactor()-1)),1,
+					if (drawWatch) hud_.CanvasDraw(viewProjection,vr::watch::ScreenTransform(watchPanel),vr::watch::kScreenPixelToMeter,1,
 						entornvgi::platform::android::CanvasLayer::Watch);
-					if (drawMissions) hud_.CanvasDraw(viewProjection,missionPanel,.00070f * (1+.35f*(TextScaleFactor()-1)),1,
+					if (drawMissions) hud_.CanvasDraw(viewProjection,missionPanel,.00050f * (1+.35f*(TextScaleFactor()-1)) * (1+.35f*(TextScaleFactor()-1)),1,
 						entornvgi::platform::android::CanvasLayer::Missions);
 					if (useMsaa) {
 						ResolveMsaa(framebuffer_, static_cast<GLsizei>(width_), static_cast<GLsizei>(height_));
@@ -3872,9 +4156,6 @@ private:
 				if (showControls)
 					hud_.CanvasDraw(viewProjection, controlsPanel, 0.00080f * TextScaleFactor(), 0.96f,
 						entornvgi::platform::android::CanvasLayer::Controls);
-				if (!menuBlocking_ && plaqueView_.plaque)
-					hud_.CanvasDraw(viewProjection, plaquePanel, 0.0012f * TextScaleFactor(), 1.0f,
-						entornvgi::platform::android::CanvasLayer::Plaque);
 				if (showNote)
 					hud_.CanvasDraw(viewProjection, notePanel, 0.0014f * TextScaleFactor(), 1.0f,
 						entornvgi::platform::android::CanvasLayer::Note);
@@ -3985,7 +4266,7 @@ private:
 	std::string menuPrefsPath_, menuNetMessage_;
 	// Shared subtitles (SubtitleManager + the desktop catalogue); only the presentation is Quest-specific.
 	subtitles::Manager subtitles_;
-	bool subtitlesOn_{true}, captionsOn_{true};
+	bool subtitlesOn_{false}, captionsOn_{false};   // immersive default; Accessibility turns them on
 	std::vector<std::string> subtitleLines_;
 	rendering::infection::ActivityEnvelope infectionActivity_;
 	bool hiritySpeaking_{};
@@ -4038,7 +4319,6 @@ private:
 	game::tutorial::State tutorialState_;
 	game::story::Journal storyJournal_;
 	game::plaques::Queue plaques_;
-	game::plaques::View plaqueView_{};
 	int openNote_{-1};
 	bool noteAnchored_{}, storyDoorOpened_{};
 	std::uint64_t storyGeneration_{};
@@ -4071,6 +4351,9 @@ private:
 		std::unique_ptr<BroomPuzzleObj> broomPuzzle_;
 	std::unique_ptr<ChemicalPuzzleObj> chemicalPuzzle_;
 		bool puzzleCodeEntryOpen_{}, puzzleCodePending_{};
+		bool waterStoredAnnounced_{};
+		game::run::FinalCueTracker finalCueTracker_;
+		bool broomDiagEnabled_{}; double broomDiagPropertyCheck_ = -10.0, broomDiagNextLog_ = 0.0;
 		int puzzleCodeDigit_{}, puzzleCodePreviousFailures_{};
 		float puzzleCodeRepeatSeconds_{};
 		std::string puzzleCodeMessage_;
@@ -4080,14 +4363,26 @@ private:
 	float endingFadeOut_{};
 	vr::watch::ActiveDelta watchDelta_;
 	double watchAlertSeconds_{};
-	float watchSeenSeconds_{};
 	glm::mat4 controlsWorld_{1.0f};
 	bool controlsAnchored_{};
 	float serverHapticPulseSeconds_{};
-	bool watchOnWrist_{true}, missionsOnWrist_{true}, watchSound_{true}, watchHaptic_{true}, hourChimeReady_{};
-	bool wristVisible_[2]{};
-	bool wristAnchorTracked_[2]{};
-	float wristHudGraceSeconds_[2]{};
+	bool watchSound_{true}, watchHaptic_{true}, hourChimeReady_{};
+	entornvgi::platform::android::QuestWatchRenderer watchRenderer_;
+	vr::watch::ScreenState watchScreen_{};
+	bool watchScreenBuilt_{}, watchLit_{}, missionVisible_{}, missionNew_{};
+	float tutorialFinalLineSeconds_{};
+	std::string missionHint_;
+	// V7.2 puzzle 2 feedback: transient contextual notice, previous authoritative state and the highlight.
+	std::string puzzleNotice_;
+	double puzzleNoticeUntil_{};
+	int puzzle2PrevResult_{0}, puzzle2PrevDoses_{0};
+	bool puzzle2PrevCard_{false}, puzzle2StateKnown_{false};
+	int keycardObjectIndex_{-2}, televisionObjectIndex_{-2};
+	bool puzzle3PrevClean_{false}, puzzle3PrevSolved_{false}, puzzle3StateKnown_{false};
+	vr::sprint::State sprintState_{};
+	float puzzle2Highlight_{0.0f}, puzzle2CardSeenSeconds_{0.0f};
+	std::string puzzleCardCue_;
+	std::array<int, 2> puzzle2HighlightObjects_{-1, -1};
 	sanity::SanitySystem sanity_;
 	netgame::NetworkGame networkGame_;
 	std::unique_ptr<netgame::GlbDoors> networkDoors_;
@@ -4127,7 +4422,7 @@ private:
 	vr::HeadWallGuard headWallGuard_;
 	glm::vec3 lastHeadGameForward_{0.0f, 1.0f, 0.0f};
 	double networkTimeSeconds_{};
-	bool headOrientationValid_{}, spawnHeadingAligned_{};
+	bool headOrientationValid_{}, spawnHeadingAligned_{}, spawnPlaced_{};
 	float virtualYawRadians_{};
 	bool handTrackingExtensionsEnabled_{};
 	bool simultaneousHandsExtensionEnabled_{};

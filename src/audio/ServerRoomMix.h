@@ -9,6 +9,11 @@ struct Room {
 };
 inline float Smooth(float x) { x = std::clamp(x, 0.0f, 1.0f); return x*x*(3.0f-2.0f*x); }
 inline constexpr float StopGain = 0.00015f;
+// Master trim of the fan voice, applied after the room/door curve so the proportions between inside, open door
+// and closed door stay as authored; the player's "Servidores" slider still scales on top.
+// V7.2: the hum was still too loud on Quest and probably on PC. 0.178 = -15 dB, i.e. a further -9 dB from
+// the previous 0.5 (-6 dB). It is one shared fan voice, so the rack count cannot stack it.
+inline constexpr float FanTrim = 0.178f;
 inline bool Contains(const Room& room, float x, float y, float z) {
     return room.valid && std::isfinite(x) && std::isfinite(y) && std::isfinite(z) &&
         x >= room.west && x <= room.east && y >= room.south && y <= room.north &&
