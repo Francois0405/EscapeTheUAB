@@ -163,6 +163,8 @@ void dibuixa_Escena()
 			const int index = slidingPuzzle->indiceCopia(slot == 0 ? 6 : 14);
 			if (slidingPuzzle->piezaEscondidaPendiente(index)) pendingPieces[slot] = index;
 		}
+	const bool sanityVisualsActive = currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
+		!desktopIntroActive() && !sceneEditor.IsEnabled() && !stereoTestMode && !openXrManager.IsSessionRunning();
 
 	RenderLegacyVgiScene({
 		.shader_programID = shader_programID,
@@ -204,9 +206,8 @@ void dibuixa_Escena()
 		.desktopFlashlightShadows = !stereoTestMode && !openXrManager.IsSessionRunning(),
 		.fogDensity = retro::IsActive(retroSettings, sceneEditor.IsEnabled(), stereoTestMode,
 			openXrManager.IsSessionRunning()) ? retroSettings.fogDensity : 0.0f,
-		// La cordura ya no altera geometria, texturas ni color; se conserva el contrato de uniforms.
-		.sanityInsanity = 0.0f,
-		.sanityTime = 0.0f,
+		.sanityInsanity = sanityVisualsActive ? sanitySystem.Insanity() : 0.0f,
+		.sanityTime = sanityVisualsActive ? static_cast<float>(glfwGetTime()) : 0.0f,
 		.showPhone = showPhone && !result && currentGameState != GAME_STATE_MAIN_MENU,
 		.introPhoneOnDesk = desktopIntroPhoneOnDesk(),
 		.introPhoneWorldMatrix = desktopIntroPhoneWorldMatrix(),

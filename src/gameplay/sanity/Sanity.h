@@ -19,7 +19,7 @@ namespace sanity
 	{
 		float degradationDuration = SANITY_DEGRADATION_DURATION;
 		float tintMaxAlpha = 0.0f;           // efecto legado, desactivado
-		float shakeMaxAngle = 0.0f;          // efecto legado, desactivado
+		float shakeMaxAngle = 0.0014f;        // 0,08 grados: desplazamiento visual imperceptible para la punteria
 		float shakeSpeed = 1.0f;             // multiplicador de la velocidad del temblor
 	};
 
@@ -77,6 +77,7 @@ namespace sanity
 		{
 			if (!std::isfinite(delta) || !(delta > 0.0f)) return false;
 			delta = std::min(delta, kMaxFrameDelta);
+			shakeTime_ += delta;
 			const float effectiveDelta = delta * std::clamp(std::isfinite(deteriorationMultiplier) ? deteriorationMultiplier : 0.0f, 0.0f, 8.0f);
 			const float duration = std::max(settings.degradationDuration, 0.001f);
 			elapsed_ = std::min(elapsed_ + effectiveDelta, duration);
@@ -100,7 +101,7 @@ namespace sanity
 			exposure_ += (target - exposure_) * (1.0f - std::exp(-dt / seconds));
 			exposure_ = Clamp01(exposure_);
 		}
-		void Reset() { elapsed_ = 0.0f; exposure_ = 0.0f; pulseAge_ = pulseDuration_; pulseStrength_ = 0.0f; SuspendHeartbeat(); }
+		void Reset() { elapsed_ = 0.0f; exposure_ = 0.0f; shakeTime_ = 0.0f; pulseAge_ = pulseDuration_; pulseStrength_ = 0.0f; SuspendHeartbeat(); }
 		void TriggerPuzzleEffect(float intensity = 0.45f, float duration = 4.0f)
 		{
 			if (!std::isfinite(intensity) || !std::isfinite(duration) || duration <= 0.0f) return;
@@ -147,13 +148,20 @@ namespace sanity
 			return Clamp01(1.0f - (1.0f - permanent) * (1.0f - temporary));
 		}
 
-		// API de compatibilidad para el renderer anterior: no altera la imagen ni la punteria.
+		// El tinte antiguo sigue desactivado; la oscilacion solo afecta al encuadre visual.
 		float TintAlpha() const { return 0.0f; }
-		Shake CameraShake() const { return {}; }
+		Shake CameraShake() const
+		{
+			const float intensity = SmoothStep((Insanity() - 0.30f) / 0.70f);
+			const float amplitude = std::max(settings.shakeMaxAngle, 0.0f) * intensity;
+			const float t = shakeTime_ * std::max(settings.shakeSpeed, 0.0f);
+			return { amplitude * SmoothNoise(t, 0.3f), amplitude * 0.7f * SmoothNoise(t, 2.1f) };
+		}
 
 	private:
 		float elapsed_ = 0.0f;
 		float exposure_ = 0.0f;
+		float shakeTime_ = 0.0f;
 		float beatRemaining_ = 0.0f;
 		float beatAge_ = 1.0f;
 		float pulseAge_ = 5.0f, pulseDuration_ = 4.0f, pulseStrength_ = 0.0f;

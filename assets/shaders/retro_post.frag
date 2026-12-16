@@ -20,7 +20,7 @@ uniform float uGrain;
 uniform float uVignette;
 uniform float uGrading;
 uniform bool uLampBloom;
-uniform float uSanityPermanent; // 0 cuerdo, 1 deterioro permanente
+uniform float uSanityLevel;     // intensidad acumulada: agrupa como maximo dos texeles internos
 uniform float uSanityExposure;  // 0..1, envolvente temporal local al núcleo
 uniform float uSanityEvent;     // pulso breve por acontecimiento de puzle
 
@@ -53,7 +53,10 @@ float ditherOffset(ivec2 p, int channel)
 void main()
 {
 	ivec2 p = clamp(ivec2(floor(vUv * vec2(uInternalSize))), ivec2(0), uInternalSize - 1);
-	vec3 c = texelFetch(uScene, p, 0).rgb;
+	float sanityPixelSize = 1.0 + 0.9 * clamp(uSanityLevel, 0.0, 1.0);
+	ivec2 sanityPixel = ivec2(floor(floor((vec2(p) + 0.5) / sanityPixelSize) * sanityPixelSize));
+	sanityPixel = clamp(sanityPixel, ivec2(0), uInternalSize - 1);
+	vec3 c = texelFetch(uScene, sanityPixel, 0).rgb;
 	if (uLampBloom)
 	{
 		// Halo de umbral alto con ocho lecturas sobre la imagen interna. No lava medios tonos.
@@ -62,7 +65,7 @@ void main()
 		vec3 halo = vec3(0.0);
 		for (int i = 0; i < 8; ++i)
 		{
-			ivec2 q = clamp(p + taps[i], ivec2(0), uInternalSize - 1);
+			ivec2 q = clamp(sanityPixel + taps[i], ivec2(0), uInternalSize - 1);
 			vec3 sampleColor = texelFetch(uScene, q, 0).rgb;
 			float brightness = dot(sampleColor, vec3(0.2126, 0.7152, 0.0722));
 			halo += max(sampleColor - vec3(0.72), vec3(0.0)) * smoothstep(0.72, 0.96, brightness);
@@ -82,12 +85,14 @@ void main()
 	c *= 1.0 - uVignette * edge;
 	// Bounded peripheral loss and desaturation affect the scene texture only; ImGui
 	// menus, subtitles and objective text are composited afterward.
-	float mental = max(0.08 * clamp(uSanityExposure, 0.0, 1.0), clamp(uSanityEvent, 0.0, 0.65));
-	float severity = smoothstep(0.10, 0.65, mental);
+	float exposure = clamp(uSanityExposure, 0.0, 1.0);
+	float eventPulse = clamp(uSanityEvent, 0.0, 0.65);
+	float mental = max(0.035 * exposure, 0.45 * eventPulse);
+	float severity = smoothstep(0.08, 0.38, mental);
 	float mentalEdge = smoothstep(0.18, 0.64, distance(vUv, vec2(0.5)));
-	float mentalShade = min(0.10, 0.07 * severity + 0.025 * uSanityExposure);
+	float mentalShade = min(0.025, 0.018 * severity + 0.007 * exposure);
 	c *= 1.0 - mentalShade * mentalEdge;
-	float mentalDesaturation = min(0.08, 0.055 * severity + 0.02 * uSanityExposure);
+	float mentalDesaturation = min(0.025, 0.018 * severity + 0.007 * exposure);
 	c = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), mentalDesaturation);
 
 	// Granulado estatico, concentrado en sombras y medios y sin aclarar los negros.

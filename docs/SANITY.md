@@ -21,9 +21,18 @@ interacción.
 - El HUD muestra porcentaje, barra fina y pulso ECG.
 - El latido original (lub-dub) escala de 58 a 92 BPM con ganancia moderada; baja durante
   las voces de Hirity y se suspende al pausar.
-- Las capas continuas de escaneo, glitches, lluvia, ojo de pez y temblor no se activan
-  por cordura baja. Las alteraciones visuales de los puzles son pulsos de 4 s: ataque
+- Las capas continuas de escaneo, glitches, lluvia y ojo de pez no se activan por
+  cordura baja. Las alteraciones visuales de los puzles son pulsos de 4 s: ataque
   suave de 350 ms y desvanecimiento, con intensidad acotada según la cordura local.
+- En escritorio, la cordura acumulada añade un temblor de encuadre inferior a 0,08 grados,
+  deformación suave de vértices de hasta 1,8 cm por eje, y una ligera pixelación
+  dependiente del nivel de cordura (como máximo agrupa dos texeles internos). La
+  cuantización de color sigue mezclada al 8 % como máximo. La exposición al núcleo y
+  los pulsos de puzle añaden un sombreado periférico y desaturación limitados al 2,5 %.
+  El temblor solo mueve el punto de mira dibujado, sin cambiar la puntería, la interacción
+  ni la física. Los efectos visuales de cordura no se aplican al editor, F2 ni VR. El generador antiguo
+  de mensajes, lluvia y glitches sigue disponible para desarrollo, pero se actualiza
+  con intensidad cero durante el juego normal.
 - La exposición de servidores solo modula sutilmente la iluminación periférica en
   escritorio y la atmósfera de Quest. Quest no usa ojo de pez, deformación de proyección
   ni camera shake; la pose OpenXR permanece intacta.

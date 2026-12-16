@@ -733,11 +733,12 @@ void RunMainLoop(Ps1Framebuffer& ps1, float previous, const RetroPostFX& postFx)
 					{
 						const auto inicioPostFx = std::chrono::steady_clock::now();
 						beginGpuPostQuery();
-						const float permanentSanityEffect = 0.0f;
-						const float coreExposureEffect = currentGameState == GAME_STATE_PLAYING && !sceneEditor.IsEnabled()
-							? sanitySystem.Exposure() : 0.0f;
+						const bool sanityVisualsActive = currentGameState == GAME_STATE_PLAYING && fpsInputActive() &&
+							!desktopIntroActive() && !sceneEditor.IsEnabled() && !stereoTestMode && !openXrManager.IsSessionRunning();
+						const float sanityLevel = sanityVisualsActive ? sanitySystem.Insanity() : 0.0f;
+						const float coreExposureEffect = sanityVisualsActive ? sanitySystem.Exposure() : 0.0f;
 						postFx.Draw(ps1.color, { ps1.width, ps1.height }, winW, winH, retroSettings,
-							permanentSanityEffect, coreExposureEffect, sanitySystem.PuzzleEffect());
+							sanityLevel, coreExposureEffect, sanityVisualsActive ? sanitySystem.PuzzleEffect() : 0.0f);
 						endGpuPostQuery();
 						if (renderMetrics::enabled) renderMetrics::retroPostMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - inicioPostFx).count();
 					}

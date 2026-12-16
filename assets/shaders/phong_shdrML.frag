@@ -717,18 +717,15 @@ float valueNoise(vec2 p)
                mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0)), f.x), f.y);
 }
 
-// Cordura baja: pixelacion en bloques de la textura y corrupcion de color por bloques. 0 = sin efecto.
+// Cordura: modulacion de textura y color muy contenida para no ocultar pistas.
 uniform float uInsanity;
-uniform float uInsanityTime;
-
-float insHash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
 vec2 insanityUv()
 {
-    float s = smoothstep(0.15, 1.0, uInsanity);
+    float s = smoothstep(0.45, 1.0, uInsanity);
     if (s <= 0.0) return vertexTexCoord;
-    float B = mix(1.0, 10.0, s * s);
-    if (B < 1.5) return vertexTexCoord;
+    float B = mix(1.0, 1.6, s * s);
+    if (B < 1.1) return vertexTexCoord;
     vec2 centro = (floor(gl_FragCoord.xy / B) + 0.5) * B;
     vec2 d = centro - gl_FragCoord.xy;
     return vertexTexCoord + dFdx(vertexTexCoord) * d.x + dFdy(vertexTexCoord) * d.y;
@@ -736,16 +733,11 @@ vec2 insanityUv()
 
 void insanityColor(inout vec3 c)
 {
-    float s = smoothstep(0.15, 1.0, uInsanity);
+    float s = smoothstep(0.40, 1.0, uInsanity);
     if (s <= 0.0) return;
-    float niveles = mix(32.0, 5.0, s * s);
-    c = floor(c * niveles + 0.5) / niveles;
-    float B = mix(24.0, 8.0, s);
-    vec2 celda = floor(gl_FragCoord.xy / B);
-    float tk = floor(uInsanityTime * 9.0);
-    float h = insHash2(celda + tk * vec2(17.0, 31.0));
-    if (h > 1.0 - 0.10 * s * s)
-        c = mix(c, c.gbr * vec3(1.3, 0.5, 0.9) + vec3(0.12, 0.0, 0.0), 0.85);
+    float levels = mix(48.0, 24.0, s * s);
+    vec3 posterized = floor(c * levels + 0.5) / levels;
+    c = mix(c, posterized, 0.08 * s);
 }
 
 // Help for hidden puzzle pieces: flat outline pass and a small warm lamp per pending piece (no Phong slot).

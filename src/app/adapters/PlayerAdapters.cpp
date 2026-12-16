@@ -226,7 +226,8 @@ glm::dvec3 cameraVisualOffset() { return gameplay::player::visualCameraDisplacem
 // de PLAYING el desplazamiento es exactamente cero.
 glm::dvec3 cameraSanityLookOffset()
 {
-	if (currentGameState != GAME_STATE_PLAYING || sceneEditor.IsEnabled() || openXrManager.IsSessionRunning())
+	if (currentGameState != GAME_STATE_PLAYING || fpsPaused || !fpsInputActive() || sceneEditor.IsEnabled() ||
+		stereoTestMode || openXrManager.IsSessionRunning())
 		return glm::dvec3(0.0);
 	const glm::dvec3 horror = hirityHorrorLookOffset();
 	sanity::Shake shake = sanitySystem.CameraShake();

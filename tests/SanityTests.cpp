@@ -74,7 +74,10 @@ int main()
 	Check(Near(system.Fraction(), 0.5f), "caps large frame deltas at half a second");
 	Check(Near(system.TintAlpha(), 0.0f), "no fullscreen tint at low sanity");
 	const sanity::Shake shake = system.CameraShake();
-	Check(shake.yaw == 0.0f && shake.pitch == 0.0f, "no camera shake even at low sanity");
+	Check(std::isfinite(shake.yaw) && std::isfinite(shake.pitch) &&
+		std::abs(shake.yaw) <= system.settings.shakeMaxAngle &&
+		std::abs(shake.pitch) <= system.settings.shakeMaxAngle,
+		"sanity shake remains subtle and bounded");
 	Check(system.HeartbeatActive() && system.HeartbeatPulse() > 0.9f, "first beat starts below threshold");
 	const float mediumBpm = system.HeartbeatBpm(), mediumVolume = system.HeartbeatVolume();
 
