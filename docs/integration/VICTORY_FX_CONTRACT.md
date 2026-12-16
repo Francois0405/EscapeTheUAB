@@ -105,4 +105,35 @@ snapshot de reloj; (3) leerlo en `Presentation.impactRack`. Es un cambio de lóg
   la duración antigua de victoria (3.8 s; ahora 4.6 + 3.8). Test **sin modificar**. No se han vuelto a ejecutar CTest ni las
   suites hasta que Carlos lo pida; el resto de V7.5 sin validar a mano.
 - Al guardar con F6 la caja fuerte, hacerlo desde una build V7.5 para no sobrescribir el laberinto nuevo.
-- Sin implementar (delegado): salpicadura visual, arcos, chispas localizadas, reacción corporal y colapso de Hirity.
+- Implementado en V7.6 (`feat/hirity-victory-fx`; escritorio compilado, Quest sin compilar, sin validación visual): ver §11.
+
+## 11. Efectos visuales de la victoria (V7.6)
+
+Archivos: `src/rendering/VictoryFx.h` (geometría pura, sin GL), `src/rendering/VictoryFxGpu.h` (dibujo GL/GLES compartido),
+y los puntos de integración en `LegacyVgiSceneRenderer.cpp` y `platform/android/QuestSceneRenderer.{h,cpp}`. Solo leen
+`final_sequence::Current()`: sin relojes, red ni lógica de victoria. Cabeceras únicamente: no hay fuentes nuevos que añadir a CMake.
+
+| t (s) | Efecto |
+|---|---|
+| 0.05–1.6 | Salpicadura en el frontal del rack: destello húmedo (α ≤ 0.30), 28 gotas balísticas y 6 regueros |
+| 0.30 → apagado del rack + 0.9 | Chispas discretas (14 ráfagas/s, 5 chispas) y un arco corto sobre el panel del rack |
+| 0.30–4.5 (`overload`) | 1–6 arcos verdes alrededor de Hirity (resplandor #34CE68 + núcleo blanco-verdoso), reconfigurados a 12 Hz |
+| 0.9–1.5 | Respingo: inclinación hacia atrás y +6 % de volumen (además de la cara de susto existente) |
+| 0.30–3.5 | Sacudida proporcional a `overload` (≤ 2.6° y ≈ 0.7 cm) |
+| 3.5–4.6 | Colapso: se hunde 0.4 m, se inclina y gira (curva c²); el brillo cae hasta −50 % |
+| tras 4.6 | Hirity **permanece colapsado** durante el amanecer (`shutdownPhase = corruptionRetreat = 1`); vuelve solo al reiniciar la partida |
+
+Un único lote (≤ 3072 vértices) y un `glDrawArrays` por ojo, mezcla aditiva sin escribir profundidad, sin luces ni
+sombras ni post-proceso. Determinista por `(sequenceId, elapsed)`: ambos ojos y todos los peers generan lo mismo.
+
+**Cambio respecto a la §3:** `hirityWorld` se publica ahora DESPUÉS de la mirada (`BlendHirityGaze`) y de la pose del
+colapso, es decir, es la matriz con la que se dibujó realmente; así los arcos siguen el cubo. Sigue en espacio de juego.
+
+**Suposiciones y límites (no validados visualmente):**
+- Geometría del rack aproximada (`kRackHalfWidth/Depth/HitHeight/Top` en `VictoryFx.h`); `impactPosition` es el origen del objeto (suelo).
+  La cara del rack se elige por el lado de `y` desde el que mira la cámara.
+- Hirity se trata como un cubo [-1,1]³ local (su OBJ) con Z hacia arriba; los arcos salen de una carcasa de semilado 1.10.
+- Sigue valiendo la limitación del §7: el rack impactado es el primero de `RackIds` hasta que Carlos lo haga autoritativo; el efecto
+  consume `impactRack/impactPosition` tal cual, sin asumir el primero.
+- Validado: `EntornVGI` Release (Windows) compila; prueba aislada de `VictoryFx.h` (0–4.6 s, paso 10 ms): vértices finitos, color en [0,1], múltiplo de 6, determinista, máximo 936 de 3072, vacío sin secuencia o sin rack, pose identidad en t=0 y colapso (−2.0 locales = 0.4 m) en 4.6 s. **No validado:** compilación de los shaders en runtime (GL 330 / GLES 300), APK Quest y aspecto visual.
+- `RunResultScreenTests` sigue pendiente (ver arriba).

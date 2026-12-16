@@ -13,6 +13,7 @@
 #include "src/rendering/InfectionShaders.h"
 #include "src/rendering/HirityOverload.h"
 #include "src/rendering/FinalSequenceVisuals.h"
+#include "src/rendering/VictoryFxGpu.h"
 #include "src/rendering/InfectionTimeline.h"
 #include "src/rendering/GlesPhongPatch.h"
 #include "src/rendering/BakedLightingController.h"
@@ -514,6 +515,7 @@ struct QuestSceneRenderer::Impl {
 	GLint cameraPosition{-1}, fogDensity{-1}, directScale{-1}, ambientBase{-1}, indirectIntensity{-1},
 		indirectFloorColor{-1}, indirectSkyColor{-1}, materialEmission{-1}, exposure{-1}, clueLight{-1};
 	GLuint dustProgram{}, dustVao{}, dustVbo{};
+	rendering::victory_fx::Gpu victoryFx;   // V7.6: efectos de la victoria (lazy; un draw call por ojo)
 	GLint dustViewProjection{-1};
 	GLuint mazeDecalProgram{}, mazeDecalVao{}, mazeDecalVbo{};
 	GLint mazeDecalInk{-1}, mazeDecalViewProjection{-1}, mazeDecalModel{-1}, mazeDecalTexture{-1}, mazeDecalOpacity{-1},
@@ -1346,6 +1348,7 @@ void main() {
 		if (dustVao) glDeleteVertexArrays(1, &dustVao);
 		if (dustVbo) glDeleteBuffers(1, &dustVbo);
 		if (dustProgram) glDeleteProgram(dustProgram);
+		victoryFx.Release();
 		if (mazeDecalVao) glDeleteVertexArrays(1, &mazeDecalVao);
 		if (mazeDecalVbo) glDeleteBuffers(1, &mazeDecalVbo);
 		if (mazeDecalProgram) glDeleteProgram(mazeDecalProgram);
@@ -2053,7 +2056,11 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 {
 	if (!loaded_ || !impl_) return;
 	counters_.Reset();
-	if (sharedShader_ && impl_->phong.ready && projection && view) { DrawShared(*projection, *view, physicsScene); return; }
+	if (sharedShader_ && impl_->phong.ready && projection && view) {
+		DrawShared(*projection, *view, physicsScene);
+		DrawVictoryFx(*projection, *view);
+		return;
+	}
 	glUseProgram(impl_->program);
 	impl_->BindAccent(impl_->accent);
 	const auto& lighting = impl_->lighting;
@@ -2134,6 +2141,7 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
 			runtimeTint *= rendering::hirity_overload::Tint(rendering::hirity_overload::Level(),
 				std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
+			runtimeTint *= rendering::victory_fx::HirityEnergyTint(rendering::final_sequence::Current());   // V7.6
 		}
 		glm::mat4 gameModel = physicsScene
 			? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object)
@@ -2145,6 +2153,10 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 			drawModel = face;
 			gameModel = apparition ? hirityApparitionMatrix_
 				: rendering::BlendHirityGaze(gameModel, hirityGaze_, hirityGazeWeight_);
+		}
+		if (object.id == "hiriti" && !apparition) {   // V7.6: sacudida, susto y colapso; arcos siguen la matriz dibujada
+			gameModel = gameModel * rendering::victory_fx::HirityPose(rendering::final_sequence::Current());
+			rendering::final_sequence::SetHirityWorld(gameModel);
 		}
 		// In front of walls and furniture, keeping its own depth order.
 		if (apparition) glDepthRangef(0.0f, 0.02f);
@@ -2284,6 +2296,17 @@ void QuestSceneRenderer::Draw(const glm::mat4& viewProjection, const ::physics::
 		impl_->lighting.indirectAmbientBase * impl_->lighting.indirectIntensity, counters_);
 	LogCameraCullSample("native", cameraCandidates, cameraRejected);
 	glBindVertexArray(0); glBindTexture(GL_TEXTURE_2D, 0); glUseProgram(0);
+	if (projection && view) DrawVictoryFx(*projection, *view);
+}
+
+// V7.6: efectos de la victoria. Se calculan del mismo Presentation en ambos ojos (determinista), asi que son
+// estereoscopicamente coherentes; no mueven la camara ni anaden luces.
+void QuestSceneRenderer::DrawVictoryFx(const glm::mat4& projection, const glm::mat4& view)
+{
+	if (!loaded_ || !impl_) return;
+	const glm::mat4 viewGame = view * gameToXr_;
+	counters_.drawCalls += static_cast<uint32_t>(impl_->victoryFx.Draw(rendering::final_sequence::Current(),
+		projection * viewGame, viewGame, true, true));
 }
 
 void QuestSceneRenderer::PrepareDust(const glm::vec3& headXr, float seconds, int budget)
@@ -2427,6 +2450,7 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 			runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
 			runtimeTint *= rendering::hirity_overload::Tint(rendering::hirity_overload::Level(),
 				std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
+			runtimeTint *= rendering::victory_fx::HirityEnergyTint(rendering::final_sequence::Current());   // V7.6
 		}
 		glm::mat4 gameModel = physicsScene ? physicsScene->VisualMatrixOf(static_cast<int>(item.objectIndex), object) : ObjectMatrix(object);
 		if (object.id == "hiriti") rendering::final_sequence::SetHirityWorld(gameModel);   // espacio de juego
@@ -2436,6 +2460,10 @@ void QuestSceneRenderer::DrawShared(const glm::mat4& projection, const glm::mat4
 			drawModel = face;
 			gameModel = apparition ? hirityApparitionMatrix_
 				: rendering::BlendHirityGaze(gameModel, hirityGaze_, hirityGazeWeight_);
+		}
+		if (object.id == "hiriti" && !apparition) {   // V7.6: sacudida, susto y colapso; arcos siguen la matriz dibujada
+			gameModel = gameModel * rendering::victory_fx::HirityPose(rendering::final_sequence::Current());
+			rendering::final_sequence::SetHirityWorld(gameModel);
 		}
 		if (apparition) glDepthRangef(0.0f, 0.02f);
 		++counters_.objectsDrawn;

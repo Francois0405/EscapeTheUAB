@@ -5,6 +5,7 @@
 #include "src/rendering/InfectionRenderer.h"
 #include "src/rendering/HirityOverload.h"
 #include "src/rendering/FinalSequenceVisuals.h"
+#include "src/rendering/VictoryFxGpu.h"
 #include "src/rendering/InfectionTimeline.h"
 #include "NightApparition.h"
 #include "src/rendering/SceneLightUniforms.h"
@@ -456,6 +457,10 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 					rendering::infection::EffectiveSeconds(rendering::server_activity::Time()));
 				runtimeTint *= glm::vec3(corruption[0], corruption[1], corruption[2]);
 				runtimeTint *= rendering::hirity_overload::Tint(rendering::hirity_overload::Level(), glfwGetTime());
+				// V7.6: perdida de energia y reaccion corporal (sacudida, susto, colapso) a partir de Current().
+				runtimeTint *= rendering::victory_fx::HirityEnergyTint(rendering::final_sequence::Current());
+				const glm::mat4 victoryPose = rendering::victory_fx::HirityPose(rendering::final_sequence::Current());
+				for (glm::mat4& matrix : matrices) matrix = matrix * victoryPose;
 				rendering::final_sequence::SetHirityWorld(matrices.front());
 			}
 			model->SetInstanceMaterialOverride(texturaOverride, obj.material.presente ? brilloPhong : -1.0f, runtimeTint);
@@ -761,6 +766,11 @@ void RenderLegacyVgiScene(const SceneRenderContext& ctx)
 	// Finish the world query before the separate dust GPU timer; preserve world depth.
 	ctx.endGpuQuery();
 	if (ctx.drawWorldDust) ctx.drawWorldDust();
+	{	// V7.6: salpicadura, chispas y arcos de la victoria (un draw call; solo durante la secuencia final).
+		static rendering::victory_fx::Gpu victoryFx;
+		victoryFx.Draw(rendering::final_sequence::Current(), ctx.ProjectionMatrix * ctx.ViewMatrix, ctx.ViewMatrix,
+			false, false);
+	}
 
 	// Pase local de primera persona. El mundo ya no necesita su profundidad para dibujar
 	// mas geometria: se conserva el color, se limpia solo depth y el modelo mantiene su
