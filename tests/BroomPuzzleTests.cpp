@@ -71,11 +71,72 @@ namespace
 		in.runFinished = false; in.delta = -1.0f;
 		check(PlanBroomUpdate(in).cleanDelta == 0.0f, "invalid deltas are ignored");
 	}
+
+	void CheckBroomSceneWithoutOptionalRewards()
+	{
+		physics::PhysicsWorld world;
+		physics::PhysicsScene scene(world);
+		std::vector<SceneObject> objects;
+
+		SceneObject floor = MakeObject("floor", { 0.0f, 0.0f, -0.5f }, glm::vec3(0.0f), glm::vec3(1.0f));
+		floor.fisica = { true, physics::BodyType::Static, physics::BodyShape::Box,
+			{ 10.0f, 10.0f, 0.5f }, glm::vec3(0.0f), 0.0f };
+		objects.push_back(floor);
+
+		SceneObject broom = MakeObject("obj_escoba", { 1.5f, 3.0f, 0.9f },
+			{ 90.0f, 10.1362429f, 90.0f }, glm::vec3(0.25f));
+		broom.fisica = { true, physics::BodyType::Dynamic, physics::BodyShape::Box,
+			{ 0.42753f, 3.2748f, 1.0f }, { 0.0f, -0.27636f, 0.0f }, 0.25f };
+		const int broomIndex = static_cast<int>(objects.size());
+		objects.push_back(broom);
+
+		SceneObject stain = MakeObject("obj_mancha_sangre", { 1.5f, 3.0f, 0.01f },
+			{ 0.0f, 0.0f, 25.0f }, { 0.55f, 0.55f, 1.0f });
+		objects.push_back(stain);
+
+		SceneObject safe = MakeObject("lab_safe", { 100.0f, 100.0f, 0.0f }, glm::vec3(0.0f), glm::vec3(1.0f));
+		safe.fisica = { true, physics::BodyType::Static, physics::BodyShape::Box,
+			{ 0.5f, 0.5f, 0.5f }, glm::vec3(0.0f), 0.0f };
+		objects.push_back(safe); // La escena integrada no tiene lab_safe_open ni obj_water.
+
+		glb::AnimatedScene animated;
+		std::string error;
+		const bool sceneCreated = scene.Create(objects, animated, {}, error);
+		check(sceneCreated, "create physics for the scene without optional safe rewards");
+		if (!sceneCreated) return;
+		BroomPuzzleObj puzzle(objects, scene);
+		const bool puzzleStarted = puzzle.iniciar();
+		check(puzzleStarted, "the missing safe-open variant does not disable the broom puzzle");
+		if (!puzzleStarted) return;
+
+		const glm::vec3 originOverStain(1.5f, 1.65f, 1.5f);
+		const glm::vec3 direction(0.0f, 1.0f, -0.05f);
+		check(scene.HoldDynamicObject(broomIndex, originOverStain, direction), "the broom can be held without optional rewards");
+		for (int i = 0; i < 120; ++i) {
+			scene.UpdateGrab(originOverStain, direction);
+			world.Update(1.0f / 60.0f);
+		}
+		const glm::mat4 visual = scene.VisualMatrixOf(broomIndex, objects[broomIndex]);
+		const glm::vec3 up = glm::normalize(glm::vec3(visual * glm::vec4(0.0f, 1.0f, 0.0f, 0.0f)));
+		check(up.z > 0.995f, "the integrated scene still forces the held broom upright");
+
+		const auto contact = puzzle.evaluarContacto();
+		if (!contact.touching)
+			std::cerr << "broom no-reward contact: " << contact.reason << " local=(" << contact.local.x << ","
+				<< contact.local.y << ") dz=" << contact.verticalDistance << " center=(" << contact.broomCenter.x
+				<< "," << contact.broomCenter.y << "," << contact.broomCenter.z << ") tip=(" << contact.tip.x << ","
+				<< contact.tip.y << "," << contact.tip.z << ")\n";
+		check(contact.touching, "the broom bristles contact the stain in the integrated scene");
+		for (int i = 0; i < 220 && !puzzle.manchaLimpia(); ++i)
+			puzzle.barrer(1.0f / 30.0f);
+		check(puzzle.manchaLimpia(), "the stain objective completes without optional safe rewards");
+	}
 }
 
 int main()
 {
 	CheckBroomRolePlan();
+	CheckBroomSceneWithoutOptionalRewards();
 	physics::PhysicsWorld world;
 	auto scene = std::make_unique<physics::PhysicsScene>(world);
 	std::vector<SceneObject> objects;
@@ -86,7 +147,8 @@ int main()
 
 	// Mismas medidas que escoba.obj en la escena real (eje largo = Y del modelo, cerdas hacia -Y).
 	const float scale = 0.25f;
-	SceneObject broom = MakeObject("obj_escoba", { 1.5f, 0.0f, 0.9f }, { 90.0f, 0.0f, 0.0f }, glm::vec3(scale));
+	SceneObject broom = MakeObject("obj_escoba", { 1.5f, 0.0f, 0.9f },
+		{ 90.0f, 10.1362429f, 90.0f }, glm::vec3(scale));
 	broom.fisica = { true, physics::BodyType::Dynamic, physics::BodyShape::Box,
 		{ 0.4275f, 3.2748f, 1.0f }, { 0.0f, -0.2764f, 0.0f }, 0.25f };
 	const int broomIndex = static_cast<int>(objects.size());
@@ -215,9 +277,12 @@ int main()
 	const glm::vec3 up = glm::normalize(glm::vec3(visual * glm::vec4(0.0f, 1.0f, 0.0f, 0.0f)));
 	const glm::vec3 bristleTip = glm::vec3(visual * glm::vec4(0.0f, -3.551f, 0.0f, 1.0f));
 	const glm::vec3 handleTop = glm::vec3(visual * glm::vec4(0.0f, 2.998f, 0.0f, 1.0f));
+	const auto contact = puzzle.evaluarContacto();
 	check(up.z > 0.995f, "the held broom is upright (handle up)");
 	check(std::abs(bristleTip.z - 0.0f) < 0.03f, "the bristles rest on the floor, not through it");
 	check(bristleTip.z > -0.02f, "the broom never sinks below the floor");
+	check(glm::distance(contact.tip, bristleTip) < 0.02f,
+		"the cleaning contact point matches the visible broom bristles");
 	check(handleTop.z > 1.4f && handleTop.z < 1.8f, "the handle top is about hand height");
 
 	// 3) Soltar con E cuando no se mira la mancha.

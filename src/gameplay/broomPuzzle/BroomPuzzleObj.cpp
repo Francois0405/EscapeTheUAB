@@ -44,17 +44,17 @@ bool BroomPuzzleObj::iniciar()
     // La llave es opcional (de momento la escena solo revela el codigo bajo la mancha).
     if (m_broomIndex < 0 || m_stainIndex < 0) return false;
     if (m_safeIndex >= 0) {
-        if (m_openSafeIndex < 0 || !m_objetosEscena[static_cast<std::size_t>(m_safeIndex)].fisica.presente ||
+        if (!m_objetosEscena[static_cast<std::size_t>(m_safeIndex)].fisica.presente ||
             m_objetosEscena[static_cast<std::size_t>(m_safeIndex)].fisica.tipo != physics::BodyType::Static ||
-            !m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].fisica.presente ||
-            m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].fisica.tipo != physics::BodyType::Static) {
-            std::cerr << "La caja fuerte necesita colision estatica cerrada y suelo estatico en la variante abierta\n";
+            (m_openSafeIndex >= 0 && (!m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].fisica.presente ||
+                m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].fisica.tipo != physics::BodyType::Static))) {
+            std::cerr << "La caja fuerte necesita colision estatica en sus variantes disponibles\n";
             return false;
         }
         if (!m_escenaFisica.SetObjectEnabled(m_safeIndex, true) ||
-            !m_escenaFisica.SetObjectEnabled(m_openSafeIndex, false)) return false;
+            (m_openSafeIndex >= 0 && !m_escenaFisica.SetObjectEnabled(m_openSafeIndex, false))) return false;
         m_objetosEscena[static_cast<std::size_t>(m_safeIndex)].visible = true;
-        m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].visible = false;
+        if (m_openSafeIndex >= 0) m_objetosEscena[static_cast<std::size_t>(m_openSafeIndex)].visible = false;
     }
     if (m_waterIndex >= 0 && !m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, false)) {
         std::cerr << "obj_water debe tener fisicas dinamicas para ocultarse como recompensa\n";
@@ -66,10 +66,9 @@ bool BroomPuzzleObj::iniciar()
         std::cerr << "La escoba necesita physics para poder cogerse\n";
         return false;
     }
-    // Agarrada en vertical, el eje Y del modelo es el vertical del mundo: el centro del collider queda a
-    // (mitad en Y + desplazamiento en Y) por encima de la punta de las cerdas (el punto mas bajo).
-    const float centerHeight = std::abs(broom.escala.y) *
-        (broom.fisica.halfExtents.y + broom.fisica.desplazamiento.y);
+    // El centro fisico ya esta desplazado por `fisica.desplazamiento`. Una vez vertical,
+    // la punta de las cerdas queda a un semialto del collider por debajo de ese centro.
+    const float centerHeight = std::abs(broom.escala.y) * broom.fisica.halfExtents.y;
     m_broomCenterHeight = centerHeight;
     m_escenaFisica.ConfigureUprightGrab(m_broomIndex, centerHeight);
 
@@ -107,6 +106,12 @@ bool BroomPuzzleObj::aplicarEstadoCajaFuerte(bool solved)
 {
     if (m_safeIndex < 0) return true;
     const bool waterOut = solved && !m_waterStored;   // guardado en el inventario de mision: nunca reaparece en la caja
+    if (m_openSafeIndex < 0) {
+        if (m_waterIndex >= 0 && m_safeOpened != solved &&
+            !m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, waterOut)) return false;
+        m_safeOpened = solved;
+        return true;
+    }
     if (m_waterIndex >= 0 && m_safeOpened != solved &&
         !m_escenaFisica.SetDynamicObjectEnabled(m_waterIndex, waterOut)) return false;
     if (m_safeOpened != solved && !m_escenaFisica.SetObjectEnabled(m_safeIndex, !solved)) {
