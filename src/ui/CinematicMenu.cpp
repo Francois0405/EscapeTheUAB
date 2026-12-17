@@ -562,7 +562,7 @@ void DrawCredits(ImVec2 position, float scale)
 	ImGui::SetCursorScreenPos(ImVec2(p.x + 25.0f * scale, p.y + 145.0f * scale));
 	ImGui::TextColored(ImVec4(0.91f, 0.76f, 0.43f, 1.0f), "ESCAPE THE UAB");
 	ImGui::SetCursorScreenPos(ImVec2(p.x + 25.0f * scale, p.y + 180.0f * scale));
-	ImGui::TextWrapped("Un proyecto colaborativo de videojuego 3D sobre el motor grafico y las herramientas de VGI.");
+	ImGui::TextWrapped("Un projecte colaboratiu de videojoc 3D sobre el motor gràfic de VGI. Fet per Enric Martí Gòdia.");
 	ImGui::SetCursorScreenPos(ImVec2(p.x + 25.0f * scale, p.y + 238.0f * scale));
 	ImGui::TextUnformatted("C++20  /  OpenGL  /  Dear ImGui");
 	ImGui::SetCursorScreenPos(ImVec2(p.x + 25.0f * scale, p.y + 270.0f * scale));
