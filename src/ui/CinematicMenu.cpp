@@ -570,7 +570,7 @@ void DrawCredits(ImVec2 position, float scale)
 	ImGui::SetCursorScreenPos(ImVec2(p.x + 25.0f * scale, p.y + 296.0f * scale));
 	ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
 	ImGui::PushTextWrapPos(ImGui::GetCursorPos().x + 330.0f * scale);  // window-local, not screen
-	ImGui::TextWrapped("Foto DualShock 4: ITEagle Europe, Wikimedia Commons, CC BY-SA 4.0 (recortada).");
+	ImGui::TextWrapped("Fet per François Liraud Mathieu, Carlos Morales, Jia Fu Yang, Marc Sala, Martí Pagès (Hiro!), Albert Sánchez. Música feta per: Victinitotodilepro");
 	ImGui::PopTextWrapPos();
 	ImGui::PopStyleColor();
 	if (BackLink(ImVec2(p.x + 25.0f * scale, p.y + 354.0f * scale), scale, 0)) PopPage();
