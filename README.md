@@ -177,7 +177,7 @@ acceder fuera de los arrays.
 | F1 | Paneles de depuración ([inventario](docs/architecture/UI_PANELS.md)) |
 | F2 / F3 | Vista estéreo de prueba / activar OpenXR |
 | F4 | Paneles de multijugador y objetos dinámicos (visibles al arrancar) |
-| F6 | Editor de escenas |
+| F6 | Editor de escenas (solo compilación Debug) |
 
 Con F1 abierto, WASD no mueve al jugador.
 
