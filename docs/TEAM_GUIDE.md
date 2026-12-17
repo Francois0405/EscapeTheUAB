@@ -83,7 +83,7 @@ dependencias de `vcpkg.json`.
 
 ## Controles y diagnóstico
 
-F1 paneles, F2 estéreo de prueba, F3 OpenXR, **F4 multijugador y objetos dinámicos**, F6 editor,
+F1 paneles, F2 estéreo de prueba, F3 OpenXR, **F4 multijugador y objetos dinámicos**, F6 editor (solo Debug),
 E interactuar (mantener para cargar el lanzamiento), F linterna, Esc pausa, WASD, Shift, Ctrl.
 
 F4 muestra el panel de red y la tabla de objetos dinámicos (propietario, pose del host y pose aplicada).

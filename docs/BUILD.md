@@ -80,13 +80,20 @@ además, solo se permite desde `master` con `workflow_dispatch` y
 `publish: true`, y requiere configurar el entorno protegido `release`
 con revisores y permisos de Pages. No se publica automáticamente.
 
-El empaquetado está separado de la compilación. Tras generar un build Release,
-`./package-linux-release.sh` crea un `.tar.gz`, o
-`powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\package-windows-release.ps1` crea un `.zip`; ambos reutilizan el
-build existente y no recompilan. Incluyen el ejecutable, los assets y un
-lanzador. Son paquetes locales de preparación con un aviso de bloqueo de
-distribución mientras queden licencias pendientes. Linux usa además las
-bibliotecas compartidas y el controlador OpenGL instalados en el sistema.
+El empaquetado usa un build Release y deja el resultado, con su `.sha256`, en `build/dist/`:
+
+| Plataforma | Orden | Archivo |
+|---|---|---|
+| Windows x64 | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\package-windows-release.ps1` | `.zip` |
+| Linux | `bash package-linux-release.sh` | `.tar.gz` |
+| macOS | `bash package-macos-release.sh` | `.zip` |
+
+Sin opciones reutilizan el build existente; `-Build` (Windows) o `--build` (Linux y macOS) compilan antes.
+El nombre incluye versión, commit (`-dirty` si hay cambios sin confirmar) y fecha. El paquete lleva el
+ejecutable, los assets sin ficheros de trabajo, un lanzador y `LEEME.txt`; en Release no existe el editor (F6).
+Windows añade el runtime de Visual C++; macOS no está firmado ni notarizado; Linux usa las bibliotecas
+compartidas y el controlador OpenGL del sistema. Son paquetes locales con un aviso de bloqueo de
+distribución mientras queden licencias pendientes.
 
 ## Comprobación de actualizaciones
 

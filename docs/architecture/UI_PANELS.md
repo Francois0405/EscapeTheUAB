@@ -14,7 +14,7 @@ ventanas heredadas VGI, paneles F1, editor y contador de FPS. Los contextos se c
 | Paneles F1 del juego | `isFpsMode && showDebugPanels` |
 | Ventanas heredadas VGI | `!fpsModeActive() \|\| showDebugPanels` (en el juego: también con F1) |
 | Paneles de red (F4) | `showNetworkPanel`, **`true` al arrancar** (`src/app/AppState.cpp`), en cualquier estado, incluido el menú |
-| Editor (F6) | `sceneEditor.IsEnabled()` |
+| Editor (F6, solo Debug) | `sceneEditor.IsEnabled()` |
 
 F1 alterna `showDebugPanels` (`src/app/input/KeyboardInput.cpp`) y, al activarlo, vuelve a abrir la ventana
 «EntornVGI Menu». Con F1 abierto se libera el cursor, no hay movimiento y se oculta la retícula.

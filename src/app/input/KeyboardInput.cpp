@@ -113,7 +113,11 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		return;
 	}
 
-	// F6: alternar entre PLAY y EDIT.
+	// F6: alternar entre PLAY y EDIT. El editor es solo de Debug; en Release la tecla no hace nada
+	// (tampoco debe llegar a los atajos heredados de VGI).
+	#ifndef ENTORNVGI_DEBUG_UI
+	if (key == GLFW_KEY_F6) return;
+	#else
 	if (key == GLFW_KEY_F6 &&
 		action == GLFW_PRESS &&
 		mods == 0 &&
@@ -129,6 +133,7 @@ void OnKeyDown(GLFWwindow* window, int key, int scancode, int action, int mods)
 		syncFpsCursor(window);
 		return;
 	}
+	#endif
 
 	#ifdef ENTORNVGI_DEBUG_UI
 	if (key == GLFW_KEY_F1 && action == GLFW_PRESS && currentGameState == GAME_STATE_PLAYING && (fpsModeActive() || sceneEditor.IsEnabled()))
